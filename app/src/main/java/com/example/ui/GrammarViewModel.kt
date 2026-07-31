@@ -63,12 +63,25 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             val q = query.trim().lowercase()
             val matchesQuery = q.isEmpty() ||
                     item.koreanWord.lowercase().contains(q) ||
+                    item.category.lowercase().contains(q) ||
+                    item.topic.lowercase().contains(q) ||
+                    item.explanation.lowercase().contains(q) ||
                     item.primaryNepaliMeaning.lowercase().contains(q) ||
                     item.primaryEnglishMeaning.lowercase().contains(q) ||
                     item.primaryNepaliDefinition.lowercase().contains(q) ||
                     item.synonyms.any { it.lowercase().contains(q) } ||
                     item.antonyms.any { it.lowercase().contains(q) } ||
-                    item.allRelatedWords.any { it.lowercase().contains(q) }
+                    item.allRelatedWords.any { it.lowercase().contains(q) } ||
+                    item.meanings.any { m ->
+                        m.englishMeaning.lowercase().contains(q) ||
+                        m.nepaliMeaning.lowercase().contains(q) ||
+                        m.nepaliDefinition.lowercase().contains(q) ||
+                        m.relatedWords.any { rw -> rw.lowercase().contains(q) }
+                    } ||
+                    item.examples.any { ex ->
+                        ex.korean.lowercase().contains(q) ||
+                        ex.nepali.lowercase().contains(q)
+                    }
 
             matchesCategory && matchesTopic && matchesStatus && matchesQuery
         }
@@ -79,10 +92,21 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     )
 
     // Detail view selection
-    val selectedDetailItem = MutableStateFlow<GrammarItem?>(null)
+    private val selectedDetailItemId = MutableStateFlow<String?>(null)
+
+    val selectedDetailItem: StateFlow<GrammarItem?> = combine(
+        allItems,
+        selectedDetailItemId
+    ) { items, id ->
+        if (id == null) null else items.firstOrNull { it.id == id }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
 
     fun selectItemForDetail(item: GrammarItem?) {
-        selectedDetailItem.value = item
+        selectedDetailItemId.value = item?.id
     }
 
     fun findAndSelectByWord(wordOrPattern: String) {
@@ -90,25 +114,44 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         val found = allItems.value.firstOrNull { item ->
             item.koreanWord.lowercase() == q ||
                     item.koreanWord.lowercase().contains(q) ||
-                    item.synonyms.any { it.lowercase() == q } ||
-                    item.antonyms.any { it.lowercase() == q } ||
-                    item.allRelatedWords.any { it.lowercase().contains(q) }
+                    item.synonyms.any { it.lowercase().contains(q) } ||
+                    item.antonyms.any { it.lowercase().contains(q) } ||
+                    item.allRelatedWords.any { it.lowercase().contains(q) } ||
+                    item.meanings.any { m ->
+                        m.englishMeaning.lowercase().contains(q) ||
+                        m.nepaliMeaning.lowercase().contains(q) ||
+                        m.nepaliDefinition.lowercase().contains(q)
+                    } ||
+                    item.examples.any { ex ->
+                        ex.korean.lowercase().contains(q) ||
+                        ex.nepali.lowercase().contains(q)
+                    }
         }
         if (found != null) {
-            selectedDetailItem.value = found
+            selectedDetailItemId.value = found.id
         }
     }
 
-    // Toggle Known / Learning / Bookmark
+    // Toggle Known / Learning / Bookmark / Unmark (None)
     fun markAsKnown(item: GrammarItem) {
         viewModelScope.launch {
-            repository.updateKnownStatus(item.id, isKnown = true, isLearning = false)
+            val newKnown = !item.isKnown
+            val newLearning = if (newKnown) false else item.isLearning
+            repository.updateKnownStatus(item.id, isKnown = newKnown, isLearning = newLearning)
         }
     }
 
     fun markAsStillLearning(item: GrammarItem) {
         viewModelScope.launch {
-            repository.updateKnownStatus(item.id, isKnown = false, isLearning = true)
+            val newLearning = !item.isLearning
+            val newKnown = if (newLearning) false else item.isKnown
+            repository.updateKnownStatus(item.id, isKnown = newKnown, isLearning = newLearning)
+        }
+    }
+
+    fun markAsNone(item: GrammarItem) {
+        viewModelScope.launch {
+            repository.updateKnownStatus(item.id, isKnown = false, isLearning = false)
         }
     }
 
@@ -182,11 +225,16 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun selectQuizOption(questionIndex: Int, optionIndex: Int) {
-        val currentQuestions = quizQuestions.value.toMutableList()
+        val currentQuestions = quizQuestions.value
         if (questionIndex in currentQuestions.indices) {
-            val q = currentQuestions[questionIndex]
-            q.userSelectedIndex = optionIndex
-            quizQuestions.value = currentQuestions
+            val updatedQuestions = currentQuestions.mapIndexed { idx, q ->
+                if (idx == questionIndex) {
+                    q.copy(userSelectedIndex = optionIndex)
+                } else {
+                    q
+                }
+            }
+            quizQuestions.value = updatedQuestions
         }
     }
 

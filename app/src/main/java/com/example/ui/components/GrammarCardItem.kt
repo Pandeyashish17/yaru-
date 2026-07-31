@@ -46,6 +46,7 @@ fun GrammarCardItem(
     onClick: () -> Unit,
     onToggleKnown: () -> Unit,
     onToggleBookmark: () -> Unit,
+    searchQuery: String = "",
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -143,8 +144,9 @@ fun GrammarCardItem(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Korean Word Pattern
-            Text(
+            HighlightedText(
                 text = item.koreanWord,
+                query = searchQuery,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
@@ -155,8 +157,9 @@ fun GrammarCardItem(
             Spacer(modifier = Modifier.height(4.dp))
 
             // Nepali Meaning
-            Text(
+            HighlightedText(
                 text = item.primaryNepaliMeaning,
+                query = searchQuery,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
@@ -167,8 +170,9 @@ fun GrammarCardItem(
 
             if (item.primaryNepaliDefinition.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                HighlightedText(
                     text = item.primaryNepaliDefinition,
+                    query = searchQuery,
                     style = MaterialTheme.typography.bodySmall.copy(
                         lineHeight = 18.sp
                     ),
@@ -176,6 +180,46 @@ fun GrammarCardItem(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            // If query matches an example sentence, display that matching example with yellow highlight
+            val qTrim = searchQuery.trim().lowercase()
+            if (qTrim.isNotEmpty()) {
+                val matchingExample = item.examples.firstOrNull { ex ->
+                    ex.korean.lowercase().contains(qTrim) || ex.nepali.lowercase().contains(qTrim)
+                }
+                if (matchingExample != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .padding(8.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "Matched Example (उदाहरण):",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            HighlightedText(
+                                text = matchingExample.korean,
+                                query = searchQuery,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            HighlightedText(
+                                text = matchingExample.nepali,
+                                query = searchQuery,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
 
             // Footer with quick toggle

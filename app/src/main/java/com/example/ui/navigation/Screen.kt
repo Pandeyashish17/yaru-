@@ -6,9 +6,11 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
@@ -22,6 +24,13 @@ sealed class Screen(
         title = "Library (सङ्ग्रह)",
         selectedIcon = Icons.AutoMirrored.Filled.MenuBook,
         unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook
+    )
+
+    object Search : Screen(
+        route = "search",
+        title = "Search (खोज)",
+        selectedIcon = Icons.Filled.Search,
+        unselectedIcon = Icons.Outlined.Search
     )
 
     object Flashcards : Screen(
@@ -53,6 +62,6 @@ sealed class Screen(
     )
 
     companion object {
-        val bottomNavScreens = listOf(Library, Flashcards, Quiz, Progress)
+        val bottomNavScreens = listOf(Library, Search, Flashcards, Quiz, Progress)
     }
 }

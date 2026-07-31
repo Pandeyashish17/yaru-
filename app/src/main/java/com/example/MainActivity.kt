@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.ProgressScreen
 import com.example.ui.screens.QuizScreen
+import com.example.ui.screens.SearchScreen
 import com.example.ui.theme.KoreanGrammarTheme
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +58,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (currentRoute != Screen.Detail.route) {
                 NavigationBar {
@@ -108,6 +111,21 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                     },
                     onNavigateToQuiz = {
                         navController.navigate(Screen.Quiz.route)
+                    },
+                    onNavigateToSearch = {
+                        navController.navigate(Screen.Search.route)
+                    }
+                )
+            }
+
+            composable(Screen.Search.route) {
+                SearchScreen(
+                    viewModel = viewModel,
+                    onNavigateToDetail = {
+                        navController.navigate(Screen.Detail.route)
+                    },
+                    onBackClick = {
+                        navController.popBackStack()
                     }
                 )
             }
