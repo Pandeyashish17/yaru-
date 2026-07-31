@@ -1,0 +1,6 @@
+{
+  "name": "Korean Grammar",
+  "description": "Korean grammar learning app for Nepali speakers with structured lessons, flashcards, quizzes, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
