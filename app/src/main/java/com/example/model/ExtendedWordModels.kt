@@ -1,0 +1,46 @@
+package com.example.model
+
+data class AntonymPair(
+    val id: Int,
+    val firstWord: String,
+    val firstEnglish: String,
+    val firstNepali: String,
+    val secondWord: String,
+    val secondEnglish: String,
+    val secondNepali: String
+)
+
+data class SynonymGroup(
+    val id: Int,
+    val synonyms: List<String>,
+    val english: String,
+    val nepali: String
+)
+
+data class HomonymMeaning(
+    val korean: String,
+    val english: String,
+    val nepali: String
+)
+
+data class HomonymGroup(
+    val word: String,
+    val meanings: List<HomonymMeaning>
+)
+
+data class MultiMeaningSub(
+    val english: String,
+    val nepali: String
+)
+
+data class MultiMeaningWord(
+    val word: String,
+    val meanings: List<MultiMeaningSub>
+)
+
+data class ExtendedVerb(
+    val korean: String,
+    val english: String,
+    val nepali: String,
+    val initialConsonant: String
+)

@@ -1,6 +1,6 @@
 {
-  "name": "Korean Grammar",
-  "description": "Korean grammar learning app for Nepali speakers with structured lessons, flashcards, quizzes, and progress tracking.",
+  "name": "Yaru",
+  "description": "Korean learning app for Nepali speakers featuring vocabulary categories (Fruits, Vegetables, Animals) with multi-word meanings, audio speech, and noun and verb grammar lessons.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

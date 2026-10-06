@@ -2,24 +2,28 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val IndigoPrimary = Color(0xFF3F51B5)
-val IndigoPrimaryDark = Color(0xFF283593)
-val IndigoPrimaryLight = Color(0xFFC5CAE9)
+// Pure Minimalist Palette (White background, black text)
+val MinimalBg = Color(0xFFFFFFFF)
+val MinimalSurface = Color(0xFFFFFFFF)
+val MinimalSurfaceVariant = Color(0xFFF7F7F7)
+val MinimalBorder = Color(0xFFE5E5E5)
+val MinimalBorderSubtle = Color(0xFFF0F0F0)
 
-val TealSecondary = Color(0xFF00897B)
-val TealSecondaryLight = Color(0xFFB2DFDB)
+// Text Colors
+val MinimalTextPrimary = Color(0xFF111111)
+val MinimalTextSecondary = Color(0xFF555555)
+val MinimalTextMuted = Color(0xFF888888)
 
-val AmberTertiary = Color(0xFFF57C00)
-val AmberTertiaryLight = Color(0xFFFFE0B2)
+// Accent
+val MinimalPrimary = Color(0xFF000000)
+val MinimalAccent = Color(0xFF000000)
+val MinimalAccentLight = Color(0xFFF4F4F4)
+val MinimalAccentDark = Color(0xFF000000)
 
-val MasteredGreen = Color(0xFF2E7D32)
-val MasteredGreenBg = Color(0xFFE8F5E9)
-
-val LearningOrange = Color(0xFFE65100)
-val LearningOrangeBg = Color(0xFFFFF3E0)
-
-val SurfaceLight = Color(0xFFF8F9FE)
-val SurfaceContainerLight = Color(0xFFEEF2FB)
-
-val KoreanCardBg = Color(0xFFF0F4FF)
-val NepaliCardBg = Color(0xFFFFF8F0)
+// Feedback & Badges
+val MasteredGreen = Color(0xFF16A34A)
+val MasteredGreenBg = Color(0xFFF0FDF4)
+val LearningOrange = Color(0xFFEA580C)
+val LearningOrangeBg = Color(0xFFFFF7ED)
+val KoreanCardBg = Color(0xFFFFFFFF)
+val NepaliCardBg = Color(0xFFFFFFFF)

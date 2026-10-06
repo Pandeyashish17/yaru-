@@ -5,33 +5,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
-import com.example.ui.screens.FlashcardScreen
+import com.example.ui.screens.AntonymsScreen
+import com.example.ui.screens.BasicMeaningsScreen
+import com.example.ui.screens.CategoryFlashcardScreen
+import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
-import com.example.ui.screens.LibraryScreen
-import com.example.ui.screens.ProgressScreen
-import com.example.ui.screens.QuizScreen
+import com.example.ui.screens.GrammarHubScreen
+import com.example.ui.screens.GrammarListScreen
+import com.example.ui.screens.HomonymsScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.MultiMeaningsScreen
+import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SynonymsScreen
+import com.example.ui.screens.WordCategoriesScreen
+import com.example.ui.screens.WordListScreen
 import com.example.ui.theme.KoreanGrammarTheme
 
 class MainActivity : ComponentActivity() {
@@ -44,7 +47,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             KoreanGrammarTheme {
-                KoreanGrammarApp(viewModel = viewModel)
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    KoreanGrammarApp(viewModel = viewModel)
+                }
             }
         }
     }
@@ -53,115 +61,204 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KoreanGrammarApp(viewModel: GrammarViewModel) {
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
 
-    Scaffold(
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Home.route,
         modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (currentRoute != Screen.Detail.route) {
-                NavigationBar {
-                    Screen.bottomNavScreens.forEach { screen ->
-                        val selected = currentRoute == screen.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                    contentDescription = screen.title
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = screen.title.split(" (")[0],
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            modifier = Modifier.testTag("nav_${screen.route}")
-                        )
-                    }
-                }
-            }
+        enterTransition = { fadeIn(animationSpec = tween(180)) },
+        exitTransition = { fadeOut(animationSpec = tween(180)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(180)) },
+        popExitTransition = { fadeOut(animationSpec = tween(180)) }
+    ) {
+        // 1. Home Screen
+        composable(Screen.Home.route) {
+            HomeScreen(
+                viewModel = viewModel,
+                onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
+                onNavigateToGrammar = { navController.navigate(Screen.GrammarHub.route) },
+                onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+            )
         }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Library.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(Screen.Library.route) {
-                LibraryScreen(
-                    viewModel = viewModel,
-                    onNavigateToDetail = {
-                        navController.navigate(Screen.Detail.route)
-                    },
-                    onNavigateToFlashcards = {
-                        navController.navigate(Screen.Flashcards.route)
-                    },
-                    onNavigateToQuiz = {
-                        navController.navigate(Screen.Quiz.route)
-                    },
-                    onNavigateToSearch = {
-                        navController.navigate(Screen.Search.route)
-                    }
-                )
-            }
 
-            composable(Screen.Search.route) {
-                SearchScreen(
-                    viewModel = viewModel,
-                    onNavigateToDetail = {
-                        navController.navigate(Screen.Detail.route)
-                    },
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            }
+        // 2. Words flow: Category selection
+        composable(Screen.WordCategories.route) {
+            WordCategoriesScreen(
+                viewModel = viewModel,
+                onSelectCategory = { categoryId ->
+                    navController.navigate(Screen.WordList.createRoute(categoryId))
+                },
+                onNavigateToBasicMeanings = {
+                    navController.navigate(Screen.BasicMeanings.route)
+                },
+                onNavigateToAntonyms = {
+                    navController.navigate(Screen.Antonyms.route)
+                },
+                onNavigateToSynonyms = {
+                    navController.navigate(Screen.Synonyms.route)
+                },
+                onNavigateToVerbs = {
+                    navController.navigate(Screen.ExtendedVerbs.route)
+                },
+                onNavigateToHomonyms = {
+                    navController.navigate(Screen.Homonyms.route)
+                },
+                onNavigateToMultiMeanings = {
+                    navController.navigate(Screen.MultiMeanings.route)
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
 
-            composable(Screen.Flashcards.route) {
-                FlashcardScreen(
-                    viewModel = viewModel,
-                    onNavigateToDetail = {
-                        navController.navigate(Screen.Detail.route)
-                    }
-                )
-            }
+        // 2. Words flow: Basic Meanings (Days, 1-100 table, Months, 25th, 1Lakh-10Crores, Counters, Time)
+        composable(Screen.BasicMeanings.route) {
+            BasicMeaningsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
 
-            composable(Screen.Quiz.route) {
-                QuizScreen(
-                    viewModel = viewModel,
-                    onNavigateToDetail = {
-                        navController.navigate(Screen.Detail.route)
-                    }
-                )
-            }
+        // 2. Words flow: Antonyms (반대말)
+        composable(Screen.Antonyms.route) {
+            AntonymsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
 
-            composable(Screen.Progress.route) {
-                ProgressScreen(
-                    viewModel = viewModel
-                )
-            }
+        // 2. Words flow: Synonyms (유의어 / 동의어)
+        composable(Screen.Synonyms.route) {
+            SynonymsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
 
-            composable(Screen.Detail.route) {
-                GrammarDetailScreen(
-                    viewModel = viewModel,
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            }
+        // 2. Words flow: Extended Verbs (동사 Alphabetical)
+        composable(Screen.ExtendedVerbs.route) {
+            ExtendedVerbsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 2. Words flow: Homonyms (동음이의어)
+        composable(Screen.Homonyms.route) {
+            HomonymsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 2. Words flow: Multiple Meanings (다의어)
+        composable(Screen.MultiMeanings.route) {
+            MultiMeaningsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 2. Words flow: Word list for that category
+        composable(
+            route = Screen.WordList.route,
+            arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val categoryId = backStackEntry.arguments?.getString("categoryId") ?: "fruits"
+            WordListScreen(
+                categoryId = categoryId,
+                viewModel = viewModel,
+                onNavigateToFlashcards = { catId ->
+                    navController.navigate(Screen.CategoryFlashcard.createRoute(catId))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 2. Words flow: Flashcard mode for that category
+        composable(
+            route = Screen.CategoryFlashcard.route,
+            arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val categoryId = backStackEntry.arguments?.getString("categoryId") ?: "fruits"
+            CategoryFlashcardScreen(
+                categoryId = categoryId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 3. Grammar flow: Hub with Search & 2 big cards (Noun & Verb)
+        composable(Screen.GrammarHub.route) {
+            GrammarHubScreen(
+                viewModel = viewModel,
+                onNavigateToNounList = {
+                    navController.navigate(Screen.GrammarList.createRoute("noun"))
+                },
+                onNavigateToVerbList = {
+                    navController.navigate(Screen.GrammarList.createRoute("verb"))
+                },
+                onNavigateToDetail = {
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 3. Grammar flow: Pattern list for Noun or Verb
+        composable(
+            route = Screen.GrammarList.route,
+            arguments = listOf(navArgument("grammarType") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val grammarType = backStackEntry.arguments?.getString("grammarType") ?: "noun"
+            GrammarListScreen(
+                grammarType = grammarType,
+                viewModel = viewModel,
+                onNavigateToDetail = {
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Grammar Detail screen
+        composable(Screen.GrammarDetail.route) {
+            GrammarDetailScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Saved items screen
+        composable(Screen.Saved.route) {
+            SavedScreen(
+                viewModel = viewModel,
+                onNavigateToGrammarDetail = {
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 4. Dedicated Global Search Screen (searches every word, meaning, note & grammar pattern with yellow highlights)
+        composable(Screen.Search.route) {
+            SearchScreen(
+                viewModel = viewModel,
+                onNavigateToGrammarDetail = { item ->
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
+                onBackClick = { navController.popBackStack() }
+            )
         }
     }
 }

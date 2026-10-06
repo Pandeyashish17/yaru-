@@ -11,241 +11,155 @@ object GrammarAssetDataLoader {
 
     fun loadAllGrammarData(context: Context): List<GrammarItem> {
         val nounItems = loadFromFile(context, "grammar/noun_grammar.json", "Noun (नामसँग जोडिने)")
+            .sortedByDescending { computeNounImportance(it) }
         val verbItems = loadFromFile(context, "grammar/verb_grammar.json", "Verb / Adjective (क्रियासँग जोडिने)")
-        
-        val allRaw = nounItems + verbItems
-        return sortAndGroupGrammarItems(allRaw)
+            .sortedByDescending { computeVerbImportance(it) }
+
+        return nounItems + verbItems
     }
 
-    private data class AnnotatedItem(
-        val item: GrammarItem,
-        val topicName: String,
-        val rankIndex: Int,
-        val frequencyScore: Int
-    )
-
-    private fun sortAndGroupGrammarItems(items: List<GrammarItem>): List<GrammarItem> {
-        val annotated = items.map { item ->
-            val (topic, rank, freq) = analyzeTopicAndFrequency(item)
-            AnnotatedItem(
-                item = item.copy(topic = topic),
-                topicName = topic,
-                rankIndex = rank,
-                frequencyScore = freq
-            )
-        }
-
-        val grouped = annotated.groupBy { it.rankIndex }
-        val sortedKeys = grouped.keys.sorted()
-
-        val result = mutableListOf<GrammarItem>()
-
-        for (rank in sortedKeys) {
-            val groupItems = grouped[rank] ?: continue
-
-            val groupNouns = groupItems.filter { it.item.category.contains("Noun") }
-                .sortedByDescending { it.frequencyScore }
-                .map { it.item }
-                .toMutableList()
-
-            val groupVerbs = groupItems.filter { !it.item.category.contains("Noun") }
-                .sortedByDescending { it.frequencyScore }
-                .map { it.item }
-                .toMutableList()
-
-            val interleavedGroup = mutableListOf<GrammarItem>()
-            val maxLen = maxOf(groupNouns.size, groupVerbs.size)
-            for (i in 0 until maxLen) {
-                if (i < groupNouns.size) interleavedGroup.add(groupNouns[i])
-                if (i < groupVerbs.size) interleavedGroup.add(groupVerbs[i])
-            }
-
-            result.addAll(interleavedGroup)
-        }
-
-        return result
-    }
-
-    private data class TopicAnalysis(val topicName: String, val rankIndex: Int, val frequencyScore: Int)
-
-    private fun analyzeTopicAndFrequency(item: GrammarItem): TopicAnalysis {
+    /**
+     * Scores Noun grammar patterns by frequency and importance in everyday Korean.
+     * High score (1000+) = Essential everyday particles.
+     * Medium score (500-900) = Very common intermediate particles.
+     * Lower score = Advanced / rare / formal written particles.
+     */
+    private fun computeNounImportance(item: GrammarItem): Int {
         val w = item.koreanWord.trim()
-        val cat = item.category
-        val meaningsStr = item.meanings.joinToString(" ") { "${it.englishMeaning} ${it.nepaliMeaning} ${it.nepaliDefinition}" }
-        val search = "$w $meaningsStr ${item.explanation}".lowercase()
+        val text = "$w ${item.explanation}".lowercase()
 
-        // 1. Basic Particles & Markers (कण)
-        if (cat.contains("Noun") && (
-                w.contains("은/는") || w.contains("이/가") || w.contains("을/를") || w.contains("의") ||
-                w.contains(" 에") || w.endsWith("에") || w.contains("에서") || w.contains("에게") || w.contains("한테") ||
-                w.contains("께") || w.contains("(으)로") || w.contains("과/와") || w.contains("하고") ||
-                w.contains("랑") || w.contains(" 도") || w.endsWith("도") || w.contains(" 만") || w.endsWith("만") ||
-                w.contains("부터") || w.contains("까지") || w.contains("마다") || w.contains("(이)나") ||
-                w.contains("밖에") || w.contains("조차") || w.contains("마저") || w.contains("뿐") ||
-                w.contains("으로서") || w.contains("로써") || w.contains("야말로") || w.contains("에다가") ||
-                search.contains("marker") || search.contains(" particle") || search.contains("कण") || search.contains("विभक्ति")
-            ) && !search.contains("कारण") && !search.contains("때문에") && !search.contains("समय") && !search.contains("तुलना")) {
+        return when {
+            // Rank 1: Essential Subject, Topic, Object, Location markers
+            w.contains("은/는") -> 1000
+            w.contains("이/가") -> 990
+            w.contains("을/를") -> 980
+            w == "에" || w.startsWith("N + 에") || w.startsWith("에 ") -> 970
+            w.contains("에서") -> 960
 
-            val freq = when {
-                w.contains("은/는") || w.contains("이/가") || w.contains("을/를") || w.contains("의") -> 100
-                w.contains("에") || w.contains("에서") || w.contains("에게") || w.contains("한테") -> 95
-                w.contains("과/와") || w.contains("하고") || w.contains("도") || w.contains("만") || w.contains("부터") || w.contains("까지") -> 90
-                w.contains("(으)로") || w.contains("마다") || w.contains("(이)나") || w.contains("밖에") -> 80
-                else -> 60
-            }
-            return TopicAnalysis("Particles & Markers (कण)", 1, freq)
+            // Rank 2: Inclusion, Restriction, Means, Possessive
+            w.contains(" 도") || w.endsWith("도") || w == "도" -> 940
+            w.contains(" 만") || w.endsWith("만") || w == "만" -> 930
+            w.contains("(으)로") || w.contains("으로") || w.contains("로") -> 920
+            w.contains(" 의") || w.endsWith("의") || w == "의" -> 910
+
+            // Rank 3: Target, Giving, With, Range
+            w.contains("에게") || w.contains("한테") -> 890
+            w.contains("과/와") || w.contains("하고") || w.contains("(이)랑") -> 880
+            w.contains("부터") && w.contains("까지") -> 870
+            w.contains("부터") -> 860
+            w.contains("까지") -> 850
+            w.contains("께") -> 840
+            w.contains("에게서") || w.contains("한테서") -> 830
+
+            // Rank 4: Comparison, Selection, Extent
+            w.contains("보다") -> 800
+            w.contains("처럼") || w.contains("같이") -> 790
+            w.contains("(이)나") || w.contains("이나") -> 780
+            w.contains("마다") -> 770
+            w.contains("밖에") -> 760
+            w.contains("때문에") -> 750
+            w.contains("만큼") -> 740
+
+            // Rank 5: Intermediate particles
+            w.contains("덕분에") -> 680
+            w.contains("대신에") || w.contains("대신") -> 660
+            w.contains("동안") -> 650
+            w.contains("위해") || w.contains("위하여") -> 640
+            w.contains("비해") || w.contains("비해서") -> 620
+
+            // Rank 6: Advanced & Formal markers
+            w.contains("조차") -> 500
+            w.contains("마저") -> 480
+            w.contains("야말로") -> 460
+            w.contains("(으)로서") -> 440
+            w.contains("(으)로서") || w.contains("로써") -> 420
+            w.contains("에다가") -> 400
+            w.contains("치고") -> 380
+            w.contains("따라") -> 360
+
+            else -> 300
         }
-
-        // 2. Cause & Reason (कारण)
-        if (w.contains("아/어서") || w.contains("어서") || w.contains("으니까") || w.contains("때문에") ||
-            w.contains("덕분에") || w.contains("느라고") || w.contains("바람에") || w.contains("고자") ||
-            w.contains("로 인해") || search.contains("कारण") || search.contains("because") ||
-            search.contains("due to") || search.contains("reason")) {
-
-            val freq = when {
-                w.contains("아/어서") || w.contains("으니까") || w.contains("때문에") -> 100
-                w.contains("덕분에") || w.contains("느라고") || w.contains("바람에") -> 85
-                else -> 65
-            }
-            return TopicAnalysis("Cause & Reason (कारण)", 2, freq)
-        }
-
-        // 3. Time & Sequence (समय)
-        if (w.contains("전에") || w.contains("후에") || w == "고" || w.contains("고 나서") ||
-            w.contains("면서") || w.contains("자마자") || w.contains("시작하다") || w.contains("끝내다") ||
-            w.contains("때") || w.contains("동안") || (w.contains("지") && search.contains("भयो")) ||
-            w.contains("았/었다가") || w.contains("중") || w.contains("내내") || w.contains("만에") ||
-            w.contains("채로") || w.contains("곤 하다") || w.contains("던") || w.contains("중이다") ||
-            search.contains("समय") || search.contains("अवधि") || search.contains("time") || search.contains("before") || search.contains("after")) {
-
-            val freq = when {
-                w.contains("전에") || w.contains("후에") || w == "고" || w.contains("때") || w.contains("동안") -> 100
-                w.contains("고 나서") || w.contains("면서") || w.contains("자마자") -> 85
-                else -> 65
-            }
-            return TopicAnalysis("Time & Sequence (समय)", 3, freq)
-        }
-
-        // 4. Condition & Connective (शर्त)
-        if (w.contains("(으)면") || (w.contains("면") && !w.contains("라면")) || w.contains("아/어야") ||
-            w.contains("더라도") || w.contains("거든") || w.contains("다면") || w.contains("(으)하려면") ||
-            w.contains("면 좋겠다") || w.contains("거나") || w.contains("든지") ||
-            search.contains("शर्त") || search.contains("यदि") || search.contains("if") || search.contains("condition")) {
-
-            val freq = when {
-                w.contains("(으)면") || w.contains("거나") -> 100
-                w.contains("(으)하려면") || w.contains("아/어야") || w.contains("더라도") -> 85
-                else -> 65
-            }
-            return TopicAnalysis("Condition & Connective (शर्त)", 4, freq)
-        }
-
-        // 5. Contrast & Comparison (तुलना)
-        if (w.contains("지만") || w.contains("는데") || w.contains("기는 하지만") || w.contains("면서도") ||
-            w.contains("보다") || w.contains("처럼") || w.contains("같이") || w.contains("만큼") ||
-            w.contains("수록") || w.contains("대신") || w.contains("비해") || w.contains("달리") ||
-            w.contains("불구하고") || search.contains("तुलना") || search.contains("विपरीत") ||
-            search.contains("but") || search.contains("contrast") || search.contains("than")) {
-
-            val freq = when {
-                w.contains("지만") || w.contains("는데") || w.contains("보다") || w.contains("처럼") -> 100
-                w.contains("만큼") || w.contains("수록") || w.contains("대신") -> 80
-                else -> 60
-            }
-            return TopicAnalysis("Contrast & Comparison (तुल나)", 5, freq)
-        }
-
-        // 6. Intent & Desire (इच्छा/योजना)
-        if (w.contains("고 싶다") || w.contains("고 싶어하다") || w.contains("려고 하다") || w.contains("려고") ||
-            w.contains("러 가다") || w.contains("러 오다") || w.contains("위해") || w.contains("기로 하다") ||
-            w.contains("(으)ㄹ게요") || w.contains("(으)ㄹ 거예요") || w.contains("참이다") || w.contains("까 하다") ||
-            w.contains("까 봐") || search.contains("इच्छा") || search.contains("योजना") ||
-            search.contains("want") || search.contains("plan") || search.contains("intent")) {
-
-            val freq = when {
-                w.contains("고 싶다") || w.contains("(으)ㄹ 거예요") || w.contains("(으)ㄹ게요") || w.contains("려고 하다") || w.contains("러 가다") -> 100
-                w.contains("위해") || w.contains("기로 하다") -> 85
-                else -> 65
-            }
-            return TopicAnalysis("Intent & Desire (इच्छा/योजना)", 6, freq)
-        }
-
-        // 7. Ability & Experience (क्षमता/अनुभव)
-        if (w.contains("수 있다") || w.contains("수 없다") || w.contains("줄 알다") || w.contains("줄 모르다") ||
-            w.contains("아/어 보다") || w.contains("적이 있다") || w.contains("적이 없다") || w.contains("쉽다/어렵다") ||
-            search.contains("क्षमता") || search.contains("अनुभव") || search.contains("ability") || search.contains("experience")) {
-
-            val freq = when {
-                w.contains("수 있다") || w.contains("수 없다") || w.contains("아/어 보다") || w.contains("적이 있다") -> 100
-                else -> 70
-            }
-            return TopicAnalysis("Ability & Experience (क्षमता/अनुभव)", 7, freq)
-        }
-
-        // 8. Obligation & Permission (कर्तव्य/अनुमति)
-        if (w.contains("야 하다") || w.contains("야 되다") || w.contains("어도 되다") || w.contains("면 안 되다") ||
-            w.contains("지 말다") || w.contains("(으)세요") || w.contains("(으)ㅂ시다") || w.contains("도록 하다") ||
-            w.contains("지 않다") || w.contains("지 못하다") || search.contains("कर्तव्य") ||
-            search.contains("अनुमति") || search.contains("निषेध") || search.contains("must") || search.contains("should")) {
-
-            val freq = when {
-                w.contains("야 하다") || w.contains("어도 되다") || w.contains("면 안 되다") || w.contains("(으)세요") || w.contains("지 않다") || w.contains("지 못하다") -> 100
-                w.contains("지 말다") || w.contains("(으)ㅂ시다") -> 85
-                else -> 65
-            }
-            return TopicAnalysis("Obligation & Permission (कर्तव्य/अनुमति)", 8, freq)
-        }
-
-        // 9. Progressive & State (अवस्था)
-        if (w.contains("고 있다") || w.contains("아/어 있다") || w.contains("아/어지다") || w.contains("게 되다") ||
-            w.contains("게 하다") || w.contains("놓다") || w.contains("두다") || w.contains("아/어 가다") ||
-            search.contains("निरन्तर") || search.contains("अवस्था") || search.contains("state") || search.contains("progressive")) {
-
-            val freq = when {
-                w.contains("고 있다") || w.contains("아/어지다") || w.contains("게 되다") -> 100
-                else -> 70
-            }
-            return TopicAnalysis("Progressive & State (अवस्था)", 9, freq)
-        }
-
-        // 10. Polite Sentences & Requests (शिष्ट वाक्य)
-        if (w.contains("아요/어요") || w.contains("ㅂ니다") || w.contains("입니다") || w.contains("이에요") ||
-            w.contains("아/어 주세요") || w.contains("(으)ㄹ까요") || w.contains("어때요") || w.contains("잖아요") ||
-            w.contains("기는요") || w.contains("군요") || w.contains("구나") || search.contains("अनुरोध") || search.contains("polite")) {
-
-            val freq = when {
-                w.contains("아요/어요") || w.contains("ㅂ니다") || w.contains("입니다") || w.contains("아/어 주세요") -> 100
-                else -> 75
-            }
-            return TopicAnalysis("Polite Sentences & Requests (शिष्ट वाक्य)", 10, freq)
-        }
-
-        // 11. Indirect Speech (अप्रत्यक्ष कथन)
-        if (w.contains("다고 하다") || w.contains("자고 하다") || w.contains("라고 하다") || w.contains("냐고 하다") ||
-            w.contains("대요") || w.contains("래요") || w.contains("재요") || w.contains("냬요") ||
-            search.contains("अप्रत्यक्ष") || search.contains("quote") || search.contains("reported")) {
-
-            return TopicAnalysis("Indirect Speech (अप्रत्यक्ष कथन)", 11, 75)
-        }
-
-        // 12. Supposition & Guess (अनुमान)
-        if (w.contains("것 같다") || w.contains("보이다") || w.contains("나 보다") || w.contains("걸요") ||
-            w.contains("듯하다") || w.contains("텐데") || w.contains("뻔했다") || search.contains("अनुमान") || search.contains("guess")) {
-
-            return TopicAnalysis("Supposition & Guess (अनुमान)", 12, 75)
-        }
-
-        // Default: Particles for noun, or General Grammar for verb
-        if (cat.contains("Noun")) {
-            return TopicAnalysis("Particles & Markers (कण)", 1, 50)
-        }
-        return TopicAnalysis("General Grammar (सामान्य)", 13, 40)
     }
 
-    private fun loadFromFile(context: Context, assetPath: String, categoryName: String): List<GrammarItem> {
+    /**
+     * Scores Verb / Adjective grammar patterns by frequency and importance in everyday Korean.
+     * High score (1000+) = Fundamental sentence endings and essential connectors.
+     * Medium score (500-900) = Daily conversational grammar.
+     * Lower score = Specialized, nuanced, or advanced written forms.
+     */
+    private fun computeVerbImportance(item: GrammarItem): Int {
+        val w = item.koreanWord.trim()
+        val text = "$w ${item.explanation}".lowercase()
+
+        return when {
+            // Rank 1: Daily Essential Endings (Polite, Formal, Past, Future)
+            w.contains("아/어/여요") || w.contains("아요/어요") -> 1000
+            w.contains("ㅂ/습니다") || w.contains("습니다") -> 990
+            w.contains("았/었/였") || w.contains("았/었어요") -> 980
+            w.contains("(으)ㄹ 거예요") || w.contains("ㄹ 거예요") -> 970
+            w.contains("-(으)세요") || w.contains("세요") -> 960
+
+            // Rank 2: Essential Conjunctions & Modals
+            w == "고" || w.startsWith("고 ") || w.contains("-고") -> 950
+            w.contains("지만") -> 940
+            w.contains("(으)면") || w.contains("으면") -> 930
+            w.contains("아/어서") || w.contains("어서") -> 920
+            w.contains("(으)ㄹ 수 있다") || w.contains("수 있다/없다") -> 910
+            w.contains("아/어야 하다") || w.contains("어야 하다") || w.contains("어야 되다") -> 900
+
+            // Rank 3: Intent, Desire, Questions, Suggestions
+            w.contains("고 싶다") || w.contains("고 싶어요") -> 880
+            w.contains("(으)러 가다") || w.contains("러 가다/오다") -> 870
+            w.contains("(으)려고 하다") || w.contains("려고 하다") -> 860
+            w.contains("(으)ㄹ게요") -> 850
+            w.contains("(으)ㄹ까요") -> 840
+            w.contains("(으)ㅂ시다") || w.contains("자") -> 830
+            w.contains("-지 마세요") || w.contains("지 말다") -> 820
+
+            // Rank 4: Experience, Reason, Simultaneous, Background
+            w.contains("아/어 보다") || w.contains("어 보다") -> 800
+            w.contains("(으)ㄴ 적이 있다") || w.contains("적이 있다") -> 790
+            w.contains("(으)니까") || w.contains("으니까") -> 780
+            w.contains("기 때문에") -> 770
+            w.contains("(으)면서") || w.contains("면서") -> 760
+            w.contains("는데") || w.contains("(으)ㄴ/는데") -> 750
+            w.contains("아/어도 되다") || w.contains("어도 되다") -> 740
+            w.contains("(으)면 안 되다") -> 730
+
+            // Rank 5: Sequence, Time, Habit, Plan
+            w.contains("기 전에") -> 700
+            w.contains("(으)ㄴ 후에") || w.contains("ㄴ 후에") -> 690
+            w.contains("고 나서") -> 680
+            w.contains("자마자") -> 670
+            w.contains("기로 하다") -> 660
+            w.contains("는 동안") -> 650
+            w.contains("(으)ㄹ 때") -> 640
+            w.contains("중이다") || w.contains("는 중") -> 630
+            w.contains("고 있다") -> 620
+
+            // Rank 6: Indirect speech & Advanced connectors
+            w.contains("다고 하다") -> 580
+            w.contains("냐고 하다") -> 560
+            w.contains("자고 하다") -> 550
+            w.contains("(으)라고 하다") -> 540
+            w.contains("느라고") -> 520
+            w.contains("바람에") -> 500
+            w.contains("덕분에") -> 490
+            w.contains("탓에") -> 480
+            w.contains("수록") || w.contains("(으)ㄹ수록") -> 470
+            w.contains("줄 알다/모르다") -> 460
+            w.contains("척하다") || w.contains("체하다") -> 440
+            w.contains("만 못하다") -> 420
+            w.contains("아/어 버리다") -> 400
+
+            else -> 350
+        }
+    }
+
+    private fun loadFromFile(context: Context, relativePath: String, categoryName: String): List<GrammarItem> {
         val list = mutableListOf<GrammarItem>()
         try {
-            val jsonString = context.assets.open(assetPath).bufferedReader().use { it.readText() }
+            val jsonString = context.assets.open(relativePath).bufferedReader().use { it.readText() }
             val jsonObject = JSONObject(jsonString)
             val jsonArray = jsonObject.optJSONArray("vocabulary") ?: JSONArray()
             for (i in 0 until jsonArray.length()) {

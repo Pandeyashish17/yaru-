@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [GrammarEntity::class, QuizHistoryEntity::class],
-    version = 1,
+    entities = [GrammarEntity::class, QuizHistoryEntity::class, VocabularyBookmarkEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class GrammarDatabase : RoomDatabase() {

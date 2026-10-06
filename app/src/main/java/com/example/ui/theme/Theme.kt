@@ -1,56 +1,65 @@
 package com.example.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.app.Activity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
-private val LightColorScheme = lightColorScheme(
-    primary = IndigoPrimary,
-    onPrimary = Color.White,
-    primaryContainer = IndigoPrimaryLight,
-    onPrimaryContainer = IndigoPrimaryDark,
-    secondary = TealSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = TealSecondaryLight,
-    tertiary = AmberTertiary,
-    tertiaryContainer = AmberTertiaryLight,
-    background = SurfaceLight,
-    surface = Color.White,
-    surfaceVariant = SurfaceContainerLight,
-    onBackground = Color(0xFF1A1C1E),
-    onSurface = Color(0xFF1A1C1E)
-)
+// Pure white background and black text
+val PureWhite = Color(0xFFFFFFFF)
+val PureBlack = Color(0xFF000000)
+val DarkText = Color(0xFF111111)
+val GrayText = Color(0xFF555555)
+val LightGrayBorder = Color(0xFFE5E5E5)
+val SubtleGray = Color(0xFFF7F7F7)
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFB3C5FF),
-    onPrimary = IndigoPrimaryDark,
-    primaryContainer = IndigoPrimary,
-    secondary = Color(0xFF80CBC4),
-    tertiary = Color(0xFFFFB74D),
-    background = Color(0xFF121318),
-    surface = Color(0xFF1C1D24),
-    surfaceVariant = Color(0xFF282A36),
-    onBackground = Color(0xFFE2E2E9),
-    onSurface = Color(0xFFE2E2E9)
+private val PureWhiteColorScheme = lightColorScheme(
+    primary = PureBlack,
+    onPrimary = PureWhite,
+    primaryContainer = SubtleGray,
+    onPrimaryContainer = DarkText,
+    secondary = PureBlack,
+    onSecondary = PureWhite,
+    secondaryContainer = SubtleGray,
+    onSecondaryContainer = DarkText,
+    tertiary = GrayText,
+    onTertiary = PureWhite,
+    background = PureWhite,
+    surface = PureWhite,
+    surfaceVariant = SubtleGray,
+    onBackground = DarkText,
+    onSurface = DarkText,
+    onSurfaceVariant = GrayText,
+    outline = LightGrayBorder,
+    outlineVariant = LightGrayBorder
 )
 
 @Composable
 fun KoreanGrammarTheme(
-    darkTheme: Boolean = false,
-    dynamicColor: Boolean = false,
+    darkTheme: Boolean = false, // Always false: strictly pure white background & black text
     content: @Composable () -> Unit
 ) {
-    val colorScheme = LightColorScheme
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                window.statusBarColor = Color.White.toArgb()
+                window.navigationBarColor = Color.White.toArgb()
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightStatusBars = true
+                insetsController.isAppearanceLightNavigationBars = true
+            }
+        }
+    }
 
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = PureWhiteColorScheme,
         typography = Typography,
         content = content
     )

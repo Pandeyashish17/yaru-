@@ -1,0 +1,1490 @@
+[
+  [
+    {
+      "korean": "배",
+      "english": "stomach",
+      "nepali": "पेट"
+    },
+    {
+      "korean": "배",
+      "english": "pear",
+      "nepali": "नाशपाती"
+    },
+    {
+      "korean": "배",
+      "english": "ship, boat",
+      "nepali": "जहाज"
+    }
+  ],
+  [
+    {
+      "korean": "눈",
+      "english": "eye",
+      "nepali": "आँखा"
+    },
+    {
+      "korean": "눈",
+      "english": "snow",
+      "nepali": "हिउँ"
+    }
+  ],
+  [
+    {
+      "korean": "밤",
+      "english": "night",
+      "nepali": "रात"
+    },
+    {
+      "korean": "밤",
+      "english": "chestnut",
+      "nepali": "शाहबलूत (चेस्टनट)"
+    }
+  ],
+  [
+    {
+      "korean": "말",
+      "english": "horse",
+      "nepali": "घोडा"
+    },
+    {
+      "korean": "말",
+      "english": "word, speech",
+      "nepali": "शब्द, कुरा"
+    }
+  ],
+  [
+    {
+      "korean": "차",
+      "english": "car",
+      "nepali": "गाडी"
+    },
+    {
+      "korean": "차",
+      "english": "tea",
+      "nepali": "चिया"
+    }
+  ],
+  [
+    {
+      "korean": "사과",
+      "english": "apple",
+      "nepali": "स्याउ"
+    },
+    {
+      "korean": "사과",
+      "english": "apology",
+      "nepali": "माफी"
+    }
+  ],
+  [
+    {
+      "korean": "병",
+      "english": "bottle",
+      "nepali": "बोतल"
+    },
+    {
+      "korean": "병",
+      "english": "illness, disease",
+      "nepali": "रोग, बिमारी"
+    }
+  ],
+  [
+    {
+      "korean": "이",
+      "english": "tooth",
+      "nepali": "दाँत"
+    },
+    {
+      "korean": "이",
+      "english": "two",
+      "nepali": "दुई"
+    },
+    {
+      "korean": "이",
+      "english": "this",
+      "nepali": "यो"
+    }
+  ],
+  [
+    {
+      "korean": "일",
+      "english": "work, job",
+      "nepali": "काम"
+    },
+    {
+      "korean": "일",
+      "english": "day (of the month)",
+      "nepali": "दिन (तारिख)"
+    },
+    {
+      "korean": "일",
+      "english": "one",
+      "nepali": "एक"
+    }
+  ],
+  [
+    {
+      "korean": "바람",
+      "english": "wind",
+      "nepali": "हावा"
+    },
+    {
+      "korean": "바람",
+      "english": "wish, hope",
+      "nepali": "इच्छा"
+    }
+  ],
+  [
+    {
+      "korean": "시장",
+      "english": "market",
+      "nepali": "बजार"
+    },
+    {
+      "korean": "시장",
+      "english": "mayor",
+      "nepali": "मेयर"
+    },
+    {
+      "korean": "시장",
+      "english": "hungry",
+      "nepali": "भोक लागेको"
+    }
+  ],
+  [
+    {
+      "korean": "엄마",
+      "english": "mom",
+      "nepali": "आमा"
+    },
+    {
+      "korean": "얼마",
+      "english": "how much",
+      "nepali": "कति"
+    }
+  ],
+  [
+    {
+      "korean": "사람",
+      "english": "person",
+      "nepali": "मानिस"
+    },
+    {
+      "korean": "사랑",
+      "english": "love",
+      "nepali": "माया, प्रेम"
+    }
+  ],
+  [
+    {
+      "korean": "사다",
+      "english": "to buy",
+      "nepali": "किन्नु"
+    },
+    {
+      "korean": "싸다",
+      "english": "to be cheap",
+      "nepali": "सस्तो हुनु"
+    },
+    {
+      "korean": "싸다",
+      "english": "to pack, to wrap",
+      "nepali": "प्याक गर्नु, बेर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "있다",
+      "english": "to be, to have",
+      "nepali": "हुनु"
+    },
+    {
+      "korean": "잊다",
+      "english": "to forget",
+      "nepali": "बिर्सनु"
+    }
+  ],
+  [
+    {
+      "korean": "발",
+      "english": "foot, sole of foot",
+      "nepali": "खुट्टा, पैताला"
+    },
+    {
+      "korean": "팔",
+      "english": "arm; eight",
+      "nepali": "पाखुरा; आठ"
+    }
+  ],
+  [
+    {
+      "korean": "달",
+      "english": "moon",
+      "nepali": "चन्द्रमा"
+    },
+    {
+      "korean": "다리",
+      "english": "leg",
+      "nepali": "खुट्टा"
+    }
+  ],
+  [
+    {
+      "korean": "피",
+      "english": "blood",
+      "nepali": "रगत"
+    },
+    {
+      "korean": "비",
+      "english": "rain",
+      "nepali": "वर्षा"
+    }
+  ],
+  [
+    {
+      "korean": "땅",
+      "english": "ground, land",
+      "nepali": "जमीन"
+    },
+    {
+      "korean": "땀",
+      "english": "sweat",
+      "nepali": "पसिना"
+    }
+  ],
+  [
+    {
+      "korean": "입",
+      "english": "mouth",
+      "nepali": "मुख"
+    },
+    {
+      "korean": "잎",
+      "english": "leaf",
+      "nepali": "पात"
+    }
+  ],
+  [
+    {
+      "korean": "피자",
+      "english": "pizza",
+      "nepali": "पिज्जा"
+    },
+    {
+      "korean": "비자",
+      "english": "visa",
+      "nepali": "भिसा"
+    }
+  ],
+  [
+    {
+      "korean": "풀",
+      "english": "grass; glue",
+      "nepali": "घाँस; गम"
+    },
+    {
+      "korean": "불",
+      "english": "fire; light",
+      "nepali": "आगो; बत्ती"
+    }
+  ],
+  [
+    {
+      "korean": "낮",
+      "english": "day, daytime",
+      "nepali": "दिन"
+    },
+    {
+      "korean": "낫",
+      "english": "sickle",
+      "nepali": "हँसिया"
+    }
+  ],
+  [
+    {
+      "korean": "추다",
+      "english": "to dance",
+      "nepali": "नाच्नु"
+    },
+    {
+      "korean": "주다",
+      "english": "to give",
+      "nepali": "दिनु"
+    }
+  ],
+  [
+    {
+      "korean": "게",
+      "english": "crab",
+      "nepali": "गङ्गटा"
+    },
+    {
+      "korean": "개",
+      "english": "dog",
+      "nepali": "कुकुर"
+    }
+  ],
+  [
+    {
+      "korean": "판",
+      "english": "board",
+      "nepali": "बोर्ड"
+    },
+    {
+      "korean": "반",
+      "english": "half",
+      "nepali": "आधा"
+    }
+  ],
+  [
+    {
+      "korean": "그",
+      "english": "that, he",
+      "nepali": "ऊ"
+    },
+    {
+      "korean": "구",
+      "english": "nine",
+      "nepali": "नौ"
+    }
+  ],
+  [
+    {
+      "korean": "곧",
+      "english": "soon, immediately",
+      "nepali": "तत्काल"
+    },
+    {
+      "korean": "곳",
+      "english": "place",
+      "nepali": "ठाउँ"
+    }
+  ],
+  [
+    {
+      "korean": "덮다",
+      "english": "to cover",
+      "nepali": "छोप्नु"
+    },
+    {
+      "korean": "덥다",
+      "english": "to be hot (weather)",
+      "nepali": "गर्मी हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "내",
+      "english": "my",
+      "nepali": "मेरो"
+    },
+    {
+      "korean": "네",
+      "english": "your; yes",
+      "nepali": "तेरो; हजुर"
+    }
+  ],
+  [
+    {
+      "korean": "호수",
+      "english": "lake",
+      "nepali": "ताल"
+    },
+    {
+      "korean": "호스",
+      "english": "hose",
+      "nepali": "पाइप"
+    }
+  ],
+  [
+    {
+      "korean": "자다",
+      "english": "to sleep",
+      "nepali": "सुत्नु"
+    },
+    {
+      "korean": "차다",
+      "english": "to be cold; to kick",
+      "nepali": "चिसो हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "공",
+      "english": "ball; zero",
+      "nepali": "बल; शून्य"
+    },
+    {
+      "korean": "콩",
+      "english": "bean",
+      "nepali": "गेडागुडी"
+    }
+  ],
+  [
+    {
+      "korean": "파다",
+      "english": "to dig",
+      "nepali": "खन्नु"
+    },
+    {
+      "korean": "바다",
+      "english": "sea",
+      "nepali": "समुद्र"
+    }
+  ],
+  [
+    {
+      "korean": "춥다",
+      "english": "to be cold (weather)",
+      "nepali": "जाडो हुनु"
+    },
+    {
+      "korean": "줍다",
+      "english": "to pick up",
+      "nepali": "टिप्नु, जम्मा गर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "묻다",
+      "english": "to ask",
+      "nepali": "सोध्नु"
+    },
+    {
+      "korean": "묶다",
+      "english": "to tie",
+      "nepali": "बाँध्नु"
+    }
+  ],
+  [
+    {
+      "korean": "들다",
+      "english": "to carry, to lift",
+      "nepali": "बोक्नु"
+    },
+    {
+      "korean": "틀다",
+      "english": "to turn on, to play (music)",
+      "nepali": "अन गर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "함께",
+      "english": "together",
+      "nepali": "संग, सँगै"
+    },
+    {
+      "korean": "합계",
+      "english": "total",
+      "nepali": "जम्मा"
+    }
+  ],
+  [
+    {
+      "korean": "운",
+      "english": "luck",
+      "nepali": "भाग्य"
+    },
+    {
+      "korean": "은",
+      "english": "silver",
+      "nepali": "चाँदी"
+    }
+  ],
+  [
+    {
+      "korean": "물",
+      "english": "water",
+      "nepali": "पानी"
+    },
+    {
+      "korean": "불",
+      "english": "fire; light",
+      "nepali": "आगो; बत्ती"
+    }
+  ],
+  [
+    {
+      "korean": "돈",
+      "english": "money",
+      "nepali": "पैसा"
+    },
+    {
+      "korean": "돌",
+      "english": "stone",
+      "nepali": "ढुङ्गा"
+    }
+  ],
+  [
+    {
+      "korean": "빵",
+      "english": "bread",
+      "nepali": "पाउरोटी"
+    },
+    {
+      "korean": "방",
+      "english": "room",
+      "nepali": "कोठा"
+    }
+  ],
+  [
+    {
+      "korean": "어제",
+      "english": "yesterday",
+      "nepali": "हिजो"
+    },
+    {
+      "korean": "언제",
+      "english": "when",
+      "nepali": "कहिले"
+    }
+  ],
+  [
+    {
+      "korean": "쌀",
+      "english": "uncooked rice",
+      "nepali": "चामल"
+    },
+    {
+      "korean": "살",
+      "english": "flesh, body fat",
+      "nepali": "शरीरको मासु"
+    },
+    {
+      "korean": "살",
+      "english": "years old (age counter)",
+      "nepali": "वर्ष (उमेर)"
+    }
+  ],
+  [
+    {
+      "korean": "다리",
+      "english": "leg",
+      "nepali": "खुट्टा"
+    },
+    {
+      "korean": "다리",
+      "english": "bridge",
+      "nepali": "पुल"
+    }
+  ],
+  [
+    {
+      "korean": "시",
+      "english": "poem",
+      "nepali": "कविता"
+    },
+    {
+      "korean": "시",
+      "english": "o'clock, hour",
+      "nepali": "बजे"
+    },
+    {
+      "korean": "시",
+      "english": "city",
+      "nepali": "शहर"
+    }
+  ],
+  [
+    {
+      "korean": "전",
+      "english": "before, ago",
+      "nepali": "अघि, पहिले"
+    },
+    {
+      "korean": "전",
+      "english": "Korean pancake",
+      "nepali": "कोरियन प्यानकेक"
+    }
+  ],
+  [
+    {
+      "korean": "반",
+      "english": "half",
+      "nepali": "आधा"
+    },
+    {
+      "korean": "반",
+      "english": "class (group of students)",
+      "nepali": "कक्षा, समूह"
+    }
+  ],
+  [
+    {
+      "korean": "상",
+      "english": "table",
+      "nepali": "टेबल"
+    },
+    {
+      "korean": "상",
+      "english": "prize, award",
+      "nepali": "पुरस्कार"
+    }
+  ],
+  [
+    {
+      "korean": "화",
+      "english": "anger",
+      "nepali": "रिस"
+    },
+    {
+      "korean": "화",
+      "english": "fire",
+      "nepali": "आगो"
+    }
+  ],
+  [
+    {
+      "korean": "가지",
+      "english": "eggplant",
+      "nepali": "भन्टा"
+    },
+    {
+      "korean": "가지",
+      "english": "branch",
+      "nepali": "हाँगा"
+    },
+    {
+      "korean": "가지",
+      "english": "kind, type",
+      "nepali": "किसिम"
+    }
+  ],
+  [
+    {
+      "korean": "기사",
+      "english": "driver (professional)",
+      "nepali": "चालक"
+    },
+    {
+      "korean": "기사",
+      "english": "news article",
+      "nepali": "समाचार लेख"
+    }
+  ],
+  [
+    {
+      "korean": "이사",
+      "english": "moving house",
+      "nepali": "घर सार्ने काम"
+    },
+    {
+      "korean": "이사",
+      "english": "company director",
+      "nepali": "निर्देशक"
+    }
+  ],
+  [
+    {
+      "korean": "사고",
+      "english": "accident",
+      "nepali": "दुर्घटना"
+    },
+    {
+      "korean": "사고",
+      "english": "thinking",
+      "nepali": "सोचाइ"
+    }
+  ],
+  [
+    {
+      "korean": "방문",
+      "english": "visit",
+      "nepali": "भेट्न जानु, भ्रमण"
+    },
+    {
+      "korean": "방문",
+      "english": "room door",
+      "nepali": "कोठाको ढोका"
+    }
+  ],
+  [
+    {
+      "korean": "부자",
+      "english": "rich person",
+      "nepali": "धनी"
+    },
+    {
+      "korean": "부자",
+      "english": "father and son",
+      "nepali": "बुवा र छोरा"
+    }
+  ],
+  [
+    {
+      "korean": "감",
+      "english": "persimmon",
+      "nepali": "हलुवाबेद"
+    },
+    {
+      "korean": "감",
+      "english": "feeling, sense",
+      "nepali": "अनुभूति, अनुमान"
+    }
+  ],
+  [
+    {
+      "korean": "굴",
+      "english": "oyster",
+      "nepali": "सिपी (ओइस्टर)"
+    },
+    {
+      "korean": "굴",
+      "english": "cave, tunnel",
+      "nepali": "गुफा, सुरुङ"
+    }
+  ],
+  [
+    {
+      "korean": "크다",
+      "english": "to be big",
+      "nepali": "ठूलो हुनु"
+    },
+    {
+      "korean": "키",
+      "english": "height",
+      "nepali": "उचाइ"
+    }
+  ],
+  [
+    {
+      "korean": "길다",
+      "english": "to be long",
+      "nepali": "लामो हुनु"
+    },
+    {
+      "korean": "깊다",
+      "english": "to be deep",
+      "nepali": "गहिरो हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "늦다",
+      "english": "to be late",
+      "nepali": "ढिलो हुनु"
+    },
+    {
+      "korean": "낮다",
+      "english": "to be low",
+      "nepali": "होचो हुनु"
+    },
+    {
+      "korean": "넣다",
+      "english": "to put in",
+      "nepali": "हाल्नु"
+    }
+  ],
+  [
+    {
+      "korean": "적다",
+      "english": "to write down",
+      "nepali": "लेख्नु, टिपोट गर्नु"
+    },
+    {
+      "korean": "적다",
+      "english": "to be few",
+      "nepali": "थोरै हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "맞다",
+      "english": "to be correct",
+      "nepali": "ठिक हुनु"
+    },
+    {
+      "korean": "맞다",
+      "english": "to be hit",
+      "nepali": "कुटिनु, लाग्नु"
+    }
+  ],
+  [
+    {
+      "korean": "부르다",
+      "english": "to call, to sing",
+      "nepali": "बोलाउनु, गाउनु"
+    },
+    {
+      "korean": "부르다",
+      "english": "to be full (stomach)",
+      "nepali": "पेट भरिनु"
+    }
+  ],
+  [
+    {
+      "korean": "걷다",
+      "english": "to walk",
+      "nepali": "हिँड्नु"
+    },
+    {
+      "korean": "걸다",
+      "english": "to hang; to make (a call)",
+      "nepali": "झुन्ड्याउनु; फोन गर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "다르다",
+      "english": "to be different",
+      "nepali": "फरक हुनु"
+    },
+    {
+      "korean": "따르다",
+      "english": "to follow; to pour",
+      "nepali": "पछ्याउनु; खन्याउनु"
+    }
+  ],
+  [
+    {
+      "korean": "닫다",
+      "english": "to close",
+      "nepali": "बन्द गर्नु"
+    },
+    {
+      "korean": "닦다",
+      "english": "to wipe, to clean",
+      "nepali": "पुछ्नु, सफा गर्नु"
+    },
+    {
+      "korean": "달다",
+      "english": "to be sweet",
+      "nepali": "गुलियो हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "가르치다",
+      "english": "to teach",
+      "nepali": "पढाउनु"
+    },
+    {
+      "korean": "가리키다",
+      "english": "to point at",
+      "nepali": "औँल्याउनु, देखाउनु"
+    }
+  ],
+  [
+    {
+      "korean": "살다",
+      "english": "to live",
+      "nepali": "बस्नु, बाँच्नु"
+    },
+    {
+      "korean": "사다",
+      "english": "to buy",
+      "nepali": "किन्नु"
+    }
+  ],
+  [
+    {
+      "korean": "쓰다",
+      "english": "to write",
+      "nepali": "लेख्नु"
+    },
+    {
+      "korean": "쓰다",
+      "english": "to use",
+      "nepali": "प्रयोग गर्नु"
+    },
+    {
+      "korean": "쓰다",
+      "english": "to wear (on head)",
+      "nepali": "लगाउनु (टोपी)"
+    },
+    {
+      "korean": "쓰다",
+      "english": "to be bitter",
+      "nepali": "तितो हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "타다",
+      "english": "to ride",
+      "nepali": "चढ्नु"
+    },
+    {
+      "korean": "타다",
+      "english": "to burn",
+      "nepali": "जल्नु, डढ्नु"
+    }
+  ],
+  [
+    {
+      "korean": "달",
+      "english": "moon",
+      "nepali": "चन्द्रमा"
+    },
+    {
+      "korean": "달",
+      "english": "month",
+      "nepali": "महिना"
+    }
+  ],
+  [
+    {
+      "korean": "열",
+      "english": "ten",
+      "nepali": "दस"
+    },
+    {
+      "korean": "열",
+      "english": "fever",
+      "nepali": "ज्वरो"
+    }
+  ],
+  [
+    {
+      "korean": "신",
+      "english": "shoes",
+      "nepali": "जुत्ता"
+    },
+    {
+      "korean": "신",
+      "english": "god",
+      "nepali": "भगवान"
+    }
+  ],
+  [
+    {
+      "korean": "벌",
+      "english": "bee",
+      "nepali": "मौरी"
+    },
+    {
+      "korean": "벌",
+      "english": "punishment",
+      "nepali": "सजाय"
+    }
+  ],
+  [
+    {
+      "korean": "가게",
+      "english": "shop, store",
+      "nepali": "पसल"
+    },
+    {
+      "korean": "가계",
+      "english": "household finances",
+      "nepali": "घरको आम्दानी खर्च"
+    }
+  ],
+  [
+    {
+      "korean": "고기",
+      "english": "meat",
+      "nepali": "मासु"
+    },
+    {
+      "korean": "거기",
+      "english": "there",
+      "nepali": "त्यहाँ"
+    }
+  ],
+  [
+    {
+      "korean": "머리",
+      "english": "head, hair",
+      "nepali": "टाउको, कपाल"
+    },
+    {
+      "korean": "마리",
+      "english": "counter for animals",
+      "nepali": "जनावर गन्ने एकाइ"
+    }
+  ],
+  [
+    {
+      "korean": "오리",
+      "english": "duck",
+      "nepali": "हाँस"
+    },
+    {
+      "korean": "우리",
+      "english": "we, our",
+      "nepali": "हामी, हाम्रो"
+    }
+  ],
+  [
+    {
+      "korean": "감사",
+      "english": "thanks, gratitude",
+      "nepali": "धन्यवाद"
+    },
+    {
+      "korean": "검사",
+      "english": "inspection, test",
+      "nepali": "जाँच"
+    }
+  ],
+  [
+    {
+      "korean": "과자",
+      "english": "snack, cookie",
+      "nepali": "स्न्याक्स, बिस्कुट"
+    },
+    {
+      "korean": "과장",
+      "english": "section chief",
+      "nepali": "विभाग प्रमुख"
+    }
+  ],
+  [
+    {
+      "korean": "가죽",
+      "english": "leather, skin",
+      "nepali": "छाला"
+    },
+    {
+      "korean": "가축",
+      "english": "livestock",
+      "nepali": "पशुपालन"
+    }
+  ],
+  [
+    {
+      "korean": "주사",
+      "english": "injection",
+      "nepali": "सुई"
+    },
+    {
+      "korean": "주차",
+      "english": "parking",
+      "nepali": "पार्किङ"
+    }
+  ],
+  [
+    {
+      "korean": "밝다",
+      "english": "to be bright",
+      "nepali": "उज्यालो हुनु"
+    },
+    {
+      "korean": "박다",
+      "english": "to hammer, to drive in",
+      "nepali": "ठोक्नु"
+    }
+  ],
+  [
+    {
+      "korean": "드시다",
+      "english": "to eat (honorific)",
+      "nepali": "लिनु, खानु"
+    },
+    {
+      "korean": "두시다",
+      "english": "to put, to leave (honorific)",
+      "nepali": "राख्नु, छोड्नु"
+    }
+  ],
+  [
+    {
+      "korean": "닮다",
+      "english": "to resemble",
+      "nepali": "हेर्दा उस्तै हुनु"
+    },
+    {
+      "korean": "담다",
+      "english": "to put in, to fill",
+      "nepali": "भर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "변하다",
+      "english": "to change",
+      "nepali": "परिवर्तन हुनु"
+    },
+    {
+      "korean": "편하다",
+      "english": "to be comfortable",
+      "nepali": "सहज हुनु"
+    }
+  ],
+  [
+    {
+      "korean": "시키다",
+      "english": "to order, to make someone do",
+      "nepali": "अर्डर गर्नु"
+    },
+    {
+      "korean": "지키다",
+      "english": "to protect, to keep (a promise)",
+      "nepali": "पालना गर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "아이돌",
+      "english": "idol",
+      "nepali": "आइडल"
+    },
+    {
+      "korean": "아이들",
+      "english": "children",
+      "nepali": "बच्चाहरू"
+    }
+  ],
+  [
+    {
+      "korean": "다지다",
+      "english": "to mince, to chop finely",
+      "nepali": "ताच्छनु"
+    },
+    {
+      "korean": "다치다",
+      "english": "to get hurt",
+      "nepali": "चोट लाग्नु"
+    }
+  ],
+  [
+    {
+      "korean": "붙이다",
+      "english": "to stick, to attach",
+      "nepali": "टाँस्नु"
+    },
+    {
+      "korean": "부치다",
+      "english": "to send (mail)",
+      "nepali": "पठाउनु"
+    }
+  ],
+  [
+    {
+      "korean": "피서",
+      "english": "summer vacation (escaping the heat)",
+      "nepali": "गर्मी बिदा मनाउनु"
+    },
+    {
+      "korean": "비서",
+      "english": "secretary",
+      "nepali": "सेक्रेटरी"
+    }
+  ],
+  [
+    {
+      "korean": "토시",
+      "english": "arm warmers",
+      "nepali": "आर्म वार्मर्स"
+    },
+    {
+      "korean": "도시",
+      "english": "city",
+      "nepali": "शहर"
+    }
+  ],
+  [
+    {
+      "korean": "상자",
+      "english": "box",
+      "nepali": "बाकस"
+    },
+    {
+      "korean": "상사",
+      "english": "boss, senior at work",
+      "nepali": "बोस, सिनियर"
+    }
+  ],
+  [
+    {
+      "korean": "제",
+      "english": "my (humble)",
+      "nepali": "मेरो (नम्र रूप)"
+    },
+    {
+      "korean": "재",
+      "english": "ash",
+      "nepali": "खरानी"
+    }
+  ],
+  [
+    {
+      "korean": "헌금",
+      "english": "donation, offering",
+      "nepali": "चन्दा"
+    },
+    {
+      "korean": "현금",
+      "english": "cash",
+      "nepali": "नगद"
+    }
+  ],
+  [
+    {
+      "korean": "콘서트",
+      "english": "concert",
+      "nepali": "कन्सर्ट"
+    },
+    {
+      "korean": "콘센트",
+      "english": "power outlet",
+      "nepali": "प्लग"
+    }
+  ],
+  [
+    {
+      "korean": "기온",
+      "english": "temperature",
+      "nepali": "तापक्रम"
+    },
+    {
+      "korean": "기본",
+      "english": "basics, basic",
+      "nepali": "आधारभूत"
+    }
+  ],
+  [
+    {
+      "korean": "수술",
+      "english": "surgery, operation",
+      "nepali": "अपरेसन, शल्यक्रिया"
+    },
+    {
+      "korean": "서술",
+      "english": "description",
+      "nepali": "वर्णन"
+    }
+  ],
+  [
+    {
+      "korean": "세우다",
+      "english": "to build, to set up, to stand up",
+      "nepali": "स्थापना गर्नु, खडा गर्नु"
+    },
+    {
+      "korean": "새우다",
+      "english": "to stay up all night",
+      "nepali": "रातभर जाग्नु"
+    }
+  ],
+  [
+    {
+      "korean": "단독",
+      "english": "alone, sole",
+      "nepali": "एकल"
+    },
+    {
+      "korean": "도둑",
+      "english": "thief",
+      "nepali": "चोर"
+    }
+  ],
+  [
+    {
+      "korean": "호주",
+      "english": "Australia",
+      "nepali": "अष्ट्रेलिया"
+    },
+    {
+      "korean": "호추",
+      "english": "pepper (spice)",
+      "nepali": "मरिचको धुलो"
+    }
+  ],
+  [
+    {
+      "korean": "수도",
+      "english": "capital city",
+      "nepali": "राजधानी"
+    },
+    {
+      "korean": "수도",
+      "english": "water supply, tap water",
+      "nepali": "धारा, पानी आपूर्ति"
+    }
+  ],
+  [
+    {
+      "korean": "약",
+      "english": "medicine",
+      "nepali": "औषधि"
+    },
+    {
+      "korean": "양",
+      "english": "sheep",
+      "nepali": "भेडा"
+    }
+  ],
+  [
+    {
+      "korean": "필요",
+      "english": "need, necessary",
+      "nepali": "आवश्यक"
+    },
+    {
+      "korean": "비료",
+      "english": "fertilizer",
+      "nepali": "मल"
+    }
+  ],
+  [
+    {
+      "korean": "팥",
+      "english": "red bean",
+      "nepali": "राजमा"
+    },
+    {
+      "korean": "밭",
+      "english": "field (farm)",
+      "nepali": "खेत"
+    }
+  ],
+  [
+    {
+      "korean": "포장",
+      "english": "packing, packaging",
+      "nepali": "प्याकिङ"
+    },
+    {
+      "korean": "보장",
+      "english": "guarantee",
+      "nepali": "ग्यारेन्टी"
+    }
+  ],
+  [
+    {
+      "korean": "중인",
+      "english": "during, in the middle of",
+      "nepali": "अवधिभर"
+    },
+    {
+      "korean": "증인",
+      "english": "witness",
+      "nepali": "साक्षी"
+    }
+  ],
+  [
+    {
+      "korean": "시설",
+      "english": "facility",
+      "nepali": "सुविधा"
+    },
+    {
+      "korean": "사실",
+      "english": "fact, truth",
+      "nepali": "सत्य"
+    }
+  ],
+  [
+    {
+      "korean": "가정",
+      "english": "home, family; assumption",
+      "nepali": "घर, परिवार; मान्यता"
+    },
+    {
+      "korean": "가장",
+      "english": "the most",
+      "nepali": "सबभन्दा"
+    }
+  ],
+  [
+    {
+      "korean": "실수",
+      "english": "mistake",
+      "nepali": "गल्ती"
+    },
+    {
+      "korean": "실시",
+      "english": "implementation, carrying out",
+      "nepali": "लागु"
+    }
+  ],
+  [
+    {
+      "korean": "발송",
+      "english": "sending, dispatch",
+      "nepali": "पठाइ"
+    },
+    {
+      "korean": "발전",
+      "english": "development",
+      "nepali": "विकास"
+    }
+  ],
+  [
+    {
+      "korean": "개선하다",
+      "english": "to improve",
+      "nepali": "सुधार गर्नु"
+    },
+    {
+      "korean": "계산하다",
+      "english": "to calculate, to pay",
+      "nepali": "हिसाब गर्नु"
+    }
+  ],
+  [
+    {
+      "korean": "이상",
+      "english": "more than, above; strange",
+      "nepali": "भन्दा बढी; अनौठो"
+    },
+    {
+      "korean": "예상",
+      "english": "expectation, forecast",
+      "nepali": "अनुमान, सोच्न सकिने"
+    }
+  ],
+  [
+    {
+      "korean": "부자",
+      "english": "rich person",
+      "nepali": "धनी"
+    },
+    {
+      "korean": "부사",
+      "english": "adverb",
+      "nepali": "क्रिया विशेषण"
+    }
+  ],
+  [
+    {
+      "korean": "목초",
+      "english": "grass, pasture",
+      "nepali": "घाँस"
+    },
+    {
+      "korean": "목차",
+      "english": "table of contents",
+      "nepali": "विषयवस्तु, सूची"
+    }
+  ],
+  [
+    {
+      "korean": "족",
+      "english": "tribe, ethnic group",
+      "nepali": "जनजाति"
+    },
+    {
+      "korean": "촉",
+      "english": "tip, nib",
+      "nepali": "टुप्पो"
+    }
+  ],
+  [
+    {
+      "korean": "인해",
+      "english": "because of, due to",
+      "nepali": "किनभने"
+    },
+    {
+      "korean": "인한",
+      "english": "caused by",
+      "nepali": "कारणले"
+    }
+  ],
+  [
+    {
+      "korean": "육교",
+      "english": "pedestrian overpass",
+      "nepali": "आकाशे पुल"
+    },
+    {
+      "korean": "교육",
+      "english": "education",
+      "nepali": "तालिम, शिक्षा"
+    }
+  ]
+]

@@ -1,0 +1,175 @@
+package com.example.data
+
+import android.content.Context
+import com.example.model.AntonymPair
+import com.example.model.ExtendedVerb
+import com.example.model.HomonymGroup
+import com.example.model.HomonymMeaning
+import com.example.model.MultiMeaningSub
+import com.example.model.MultiMeaningWord
+import com.example.model.SynonymGroup
+import org.json.JSONArray
+import org.json.JSONObject
+
+object ExtendedWordsDataLoader {
+
+    private val CHOSUNG_LIST = listOf("ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ")
+
+    fun getInitialConsonant(word: String): String {
+        val trimmed = word.trim()
+        if (trimmed.isEmpty()) return "#"
+        val ch = trimmed[0]
+        if (ch in '\uac00'..'\ud7a3') {
+            val code = ch.code - 0xac00
+            val chosungIndex = code / (21 * 28)
+            if (chosungIndex in CHOSUNG_LIST.indices) {
+                return CHOSUNG_LIST[chosungIndex]
+            }
+        }
+        return "#"
+    }
+
+    fun loadAntonyms(context: Context): List<AntonymPair> {
+        val list = mutableListOf<AntonymPair>()
+        try {
+            val jsonString = context.assets.open("words/antonyms.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val id = obj.optInt("id", i + 1)
+                val firstObj = obj.optJSONObject("first") ?: JSONObject()
+                val secondObj = obj.optJSONObject("second") ?: JSONObject()
+
+                list.add(
+                    AntonymPair(
+                        id = id,
+                        firstWord = firstObj.optString("korean", "").trim(),
+                        firstEnglish = firstObj.optString("english", "").trim(),
+                        firstNepali = firstObj.optString("nepali", "").trim(),
+                        secondWord = secondObj.optString("korean", "").trim(),
+                        secondEnglish = secondObj.optString("english", "").trim(),
+                        secondNepali = secondObj.optString("nepali", "").trim()
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun loadSynonyms(context: Context): List<SynonymGroup> {
+        val list = mutableListOf<SynonymGroup>()
+        try {
+            val jsonString = context.assets.open("words/synonyms.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val id = obj.optInt("id", i + 1)
+                val eng = obj.optString("english", "").trim()
+                val nep = obj.optString("nepali", "").trim()
+                val synArray = obj.optJSONArray("synonyms")
+                val synList = mutableListOf<String>()
+                if (synArray != null) {
+                    for (j in 0 until synArray.length()) {
+                        val s = synArray.optString(j, "").trim()
+                        if (s.isNotEmpty()) synList.add(s)
+                    }
+                }
+                list.add(
+                    SynonymGroup(
+                        id = id,
+                        synonyms = synList,
+                        english = eng,
+                        nepali = nep
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun loadHomonyms(context: Context): List<HomonymGroup> {
+        val list = mutableListOf<HomonymGroup>()
+        try {
+            val jsonString = context.assets.open("words/homonyms.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val subArray = array.optJSONArray(i) ?: continue
+                val meanings = mutableListOf<HomonymMeaning>()
+                var commonWord = ""
+                for (j in 0 until subArray.length()) {
+                    val item = subArray.optJSONObject(j) ?: continue
+                    val kr = item.optString("korean", "").trim()
+                    val en = item.optString("english", "").trim()
+                    val np = item.optString("nepali", "").trim()
+                    if (commonWord.isEmpty() && kr.isNotEmpty()) {
+                        commonWord = kr
+                    }
+                    meanings.add(HomonymMeaning(korean = kr, english = en, nepali = np))
+                }
+                if (meanings.isNotEmpty()) {
+                    list.add(HomonymGroup(word = commonWord, meanings = meanings))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun loadMultiMeanings(context: Context): List<MultiMeaningWord> {
+        val list = mutableListOf<MultiMeaningWord>()
+        try {
+            val jsonString = context.assets.open("words/multi_meanings.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val word = obj.optString("word", "").trim()
+                val meaningsArray = obj.optJSONArray("meanings")
+                val subMeanings = mutableListOf<MultiMeaningSub>()
+                if (meaningsArray != null) {
+                    for (j in 0 until meaningsArray.length()) {
+                        val mObj = meaningsArray.optJSONObject(j) ?: continue
+                        val en = mObj.optString("english", "").trim()
+                        val np = mObj.optString("nepali", "").trim()
+                        subMeanings.add(MultiMeaningSub(english = en, nepali = np))
+                    }
+                }
+                list.add(MultiMeaningWord(word = word, meanings = subMeanings))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun loadVerbs(context: Context): List<ExtendedVerb> {
+        val list = mutableListOf<ExtendedVerb>()
+        try {
+            val jsonString = context.assets.open("words/verbs.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val kr = obj.optString("korean", "").trim()
+                val en = obj.optString("english", "").trim()
+                val np = obj.optString("nepali", "").trim()
+                if (kr.isNotEmpty()) {
+                    list.add(
+                        ExtendedVerb(
+                            korean = kr,
+                            english = en,
+                            nepali = np,
+                            initialConsonant = getInitialConsonant(kr)
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+}

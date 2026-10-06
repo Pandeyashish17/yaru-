@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Korean Grammar"
+rootProject.name = "Yaru"
 
 include(":app")

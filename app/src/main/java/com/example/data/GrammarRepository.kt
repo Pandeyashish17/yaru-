@@ -4,16 +4,19 @@ import android.content.Context
 import com.example.data.local.GrammarDao
 import com.example.data.local.GrammarEntity
 import com.example.data.local.QuizHistoryEntity
+import com.example.data.local.VocabularyBookmarkEntity
 import com.example.model.GrammarItem
 import com.example.model.QuizQuestion
 import com.example.model.QuizSummary
 import com.example.model.QuizType
+import com.example.model.VocabularyWord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
@@ -50,6 +53,21 @@ class GrammarRepository(
             } else {
                 item
             }
+        }
+    }
+
+    val allVocabularyWords: Flow<List<VocabularyWord>> = grammarDao.getAllBookmarkedWordIds().map { bookmarkedIds ->
+        val bookmarkSet = bookmarkedIds.toSet()
+        VocabularyData.allWords.map { word ->
+            word.copy(isBookmarked = bookmarkSet.contains(word.id))
+        }
+    }
+
+    suspend fun toggleWordBookmark(wordId: String, currentBookmarked: Boolean) {
+        if (currentBookmarked) {
+            grammarDao.deleteWordBookmark(wordId)
+        } else {
+            grammarDao.insertWordBookmark(VocabularyBookmarkEntity(wordId = wordId))
         }
     }
 

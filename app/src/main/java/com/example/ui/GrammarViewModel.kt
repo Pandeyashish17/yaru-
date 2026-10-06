@@ -3,13 +3,21 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ExtendedWordsDataLoader
 import com.example.data.GrammarRepository
+import com.example.data.VocabularyData
 import com.example.data.local.GrammarDatabase
-import com.example.data.local.QuizHistoryEntity
+import com.example.model.AntonymPair
+import com.example.model.ExtendedVerb
 import com.example.model.FilterStatus
 import com.example.model.GrammarItem
-import com.example.model.QuizQuestion
-import com.example.model.QuizSummary
+import com.example.model.HomonymGroup
+import com.example.model.MultiMeaningWord
+import com.example.model.SynonymGroup
+import com.example.model.VocabularyCategory
+import com.example.model.VocabularyWord
+import com.example.util.KoreanTTS
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,15 +29,101 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     private val db = GrammarDatabase.getDatabase(application)
     val repository = GrammarRepository(application, db.grammarDao())
+    private val tts = KoreanTTS(application)
 
-    val allItems: StateFlow<List<GrammarItem>> = repository.allGrammarItems
+    // ==========================================
+    // EXTENDED OFFLINE WORDS (Antonyms, Synonyms, Homonyms, Multi-meanings, Verbs)
+    // ==========================================
+    val antonymsList = MutableStateFlow<List<AntonymPair>>(emptyList())
+    val synonymsList = MutableStateFlow<List<SynonymGroup>>(emptyList())
+    val homonymsList = MutableStateFlow<List<HomonymGroup>>(emptyList())
+    val multiMeaningsList = MutableStateFlow<List<MultiMeaningWord>>(emptyList())
+    val verbsList = MutableStateFlow<List<ExtendedVerb>>(emptyList())
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            antonymsList.value = ExtendedWordsDataLoader.loadAntonyms(application)
+            synonymsList.value = ExtendedWordsDataLoader.loadSynonyms(application)
+            homonymsList.value = ExtendedWordsDataLoader.loadHomonyms(application)
+            multiMeaningsList.value = ExtendedWordsDataLoader.loadMultiMeanings(application)
+            verbsList.value = ExtendedWordsDataLoader.loadVerbs(application)
+        }
+    }
+
+    // ==========================================
+    // 1. VOCABULARY / WORD MEANINGS STATE
+    // ==========================================
+
+    val vocabularyCategories: List<VocabularyCategory> = VocabularyData.categories
+
+    val allVocabularyWords: StateFlow<List<VocabularyWord>> = repository.allVocabularyWords
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
+            initialValue = VocabularyData.allWords
         )
 
-    val quizHistory: StateFlow<List<QuizHistoryEntity>> = repository.getQuizHistory()
+    val vocabSearchQuery = MutableStateFlow("")
+    val selectedVocabCategory = MutableStateFlow("all") // "all", "fruits", "vegetables", "animals"
+    val showOnlyBookmarkedVocab = MutableStateFlow(false)
+
+    val filteredVocabularyWords: StateFlow<List<VocabularyWord>> = combine(
+        allVocabularyWords,
+        vocabSearchQuery,
+        selectedVocabCategory,
+        showOnlyBookmarkedVocab
+    ) { words, query, category, onlyBookmarked ->
+        val q = query.trim().lowercase()
+        words.filter { word ->
+            val matchesCategory = (category == "all" || word.categoryId == category)
+            val matchesBookmark = !onlyBookmarked || word.isBookmarked
+
+            val matchesQuery = if (q.isEmpty()) {
+                true
+            } else {
+                word.koreanRaw.lowercase().contains(q) ||
+                word.koreanWords.any { it.lowercase().contains(q) } ||
+                word.englishMeaning.lowercase().contains(q) ||
+                word.englishMeanings.any { it.lowercase().contains(q) } ||
+                word.nepaliMeaning.lowercase().contains(q) ||
+                word.nepaliMeanings.any { it.lowercase().contains(q) } ||
+                word.romanization.lowercase().contains(q) ||
+                word.notes.lowercase().contains(q)
+            }
+
+            matchesCategory && matchesBookmark && matchesQuery
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = VocabularyData.allWords
+    )
+
+    val selectedVocabWord = MutableStateFlow<VocabularyWord?>(null)
+
+    fun selectVocabWordForDetail(word: VocabularyWord?) {
+        selectedVocabWord.value = word
+    }
+
+    fun setSelectedVocabCategory(categoryId: String) {
+        selectedVocabCategory.value = categoryId
+    }
+
+    fun toggleWordBookmark(word: VocabularyWord) {
+        viewModelScope.launch {
+            repository.toggleWordBookmark(word.id, word.isBookmarked)
+        }
+    }
+
+    fun speakKorean(text: String) {
+        tts.speak(text)
+    }
+
+    // ==========================================
+    // 2. GRAMMAR & PATTERNS STATE
+    // ==========================================
+
+    val allItems: StateFlow<List<GrammarItem>> = repository.allGrammarItems
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -132,7 +226,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Toggle Known / Learning / Bookmark / Unmark (None)
     fun markAsKnown(item: GrammarItem) {
         viewModelScope.launch {
             val newKnown = !item.isKnown
@@ -161,127 +254,8 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Flashcard State
-    val flashcardDeck = MutableStateFlow<List<GrammarItem>>(emptyList())
-    val currentFlashcardIndex = MutableStateFlow(0)
-    val isFlashcardFlipped = MutableStateFlow(false)
-
-    fun initFlashcards(sourceItems: List<GrammarItem>? = null) {
-        val list = sourceItems ?: filteredItems.value.ifEmpty { allItems.value }
-        flashcardDeck.value = list.shuffled()
-        currentFlashcardIndex.value = 0
-        isFlashcardFlipped.value = false
-    }
-
-    fun flipFlashcard() {
-        isFlashcardFlipped.value = !isFlashcardFlipped.value
-    }
-
-    fun nextFlashcard(markedAsKnown: Boolean? = null) {
-        val deck = flashcardDeck.value
-        val currentIndex = currentFlashcardIndex.value
-        if (deck.isNotEmpty() && currentIndex < deck.size) {
-            val currentItem = deck[currentIndex]
-            if (markedAsKnown == true) {
-                markAsKnown(currentItem)
-            } else if (markedAsKnown == false) {
-                markAsStillLearning(currentItem)
-            }
-        }
-
-        if (currentIndex + 1 < deck.size) {
-            currentFlashcardIndex.value = currentIndex + 1
-            isFlashcardFlipped.value = false
-        } else {
-            // Deck complete
-            currentFlashcardIndex.value = deck.size
-        }
-    }
-
-    fun shuffleFlashcards() {
-        flashcardDeck.value = flashcardDeck.value.shuffled()
-        currentFlashcardIndex.value = 0
-        isFlashcardFlipped.value = false
-    }
-
-    // Quiz State
-    val quizQuestions = MutableStateFlow<List<QuizQuestion>>(emptyList())
-    val currentQuizIndex = MutableStateFlow(0)
-    val isQuizActive = MutableStateFlow(false)
-    val isQuizFinished = MutableStateFlow(false)
-    val quizSummary = MutableStateFlow<QuizSummary?>(null)
-    val quizCategoryFilter = MutableStateFlow("All")
-
-    fun startQuiz(categoryFilter: String = "All", count: Int = 10) {
-        viewModelScope.launch {
-            quizCategoryFilter.value = categoryFilter
-            val questions = repository.generateQuiz(allItems.value, categoryFilter, count)
-            quizQuestions.value = questions
-            currentQuizIndex.value = 0
-            isQuizActive.value = true
-            isQuizFinished.value = false
-            quizSummary.value = null
-        }
-    }
-
-    fun selectQuizOption(questionIndex: Int, optionIndex: Int) {
-        val currentQuestions = quizQuestions.value
-        if (questionIndex in currentQuestions.indices) {
-            val updatedQuestions = currentQuestions.mapIndexed { idx, q ->
-                if (idx == questionIndex) {
-                    q.copy(userSelectedIndex = optionIndex)
-                } else {
-                    q
-                }
-            }
-            quizQuestions.value = updatedQuestions
-        }
-    }
-
-    fun nextQuizQuestion() {
-        val questions = quizQuestions.value
-        val index = currentQuizIndex.value
-        if (index + 1 < questions.size) {
-            currentQuizIndex.value = index + 1
-        } else {
-            finishQuiz()
-        }
-    }
-
-    private fun finishQuiz() {
-        val questions = quizQuestions.value
-        val correctCount = questions.count { it.isCorrect }
-        val summary = QuizSummary(
-            totalQuestions = questions.size,
-            correctCount = correctCount,
-            questions = questions
-        )
-        quizSummary.value = summary
-        isQuizActive.value = false
-        isQuizFinished.value = true
-
-        viewModelScope.launch {
-            repository.saveQuizResult(summary, quizCategoryFilter.value)
-        }
-    }
-
-    fun restartQuizWithMissedQuestions() {
-        val missed = quizSummary.value?.questions?.filter { !it.isCorrect } ?: emptyList()
-        if (missed.isNotEmpty()) {
-            val resetQuestions = missed.map { q ->
-                q.copy(userSelectedIndex = null)
-            }
-            quizQuestions.value = resetQuestions
-            currentQuizIndex.value = 0
-            isQuizActive.value = true
-            isQuizFinished.value = false
-            quizSummary.value = null
-        }
-    }
-
-    fun resetAllProgress() {
-        viewModelScope.launch {
-            repository.resetAllProgress()
-        }
+    override fun onCleared() {
+        super.onCleared()
+        tts.shutdown()
     }
 }

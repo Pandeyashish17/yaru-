@@ -35,4 +35,14 @@ interface GrammarDao {
 
     @Query("SELECT * FROM quiz_history ORDER BY timestamp DESC LIMIT 20")
     fun getQuizHistory(): Flow<List<QuizHistoryEntity>>
+
+    // Vocabulary Bookmarks
+    @Query("SELECT wordId FROM vocabulary_bookmarks")
+    fun getAllBookmarkedWordIds(): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWordBookmark(bookmark: VocabularyBookmarkEntity)
+
+    @Query("DELETE FROM vocabulary_bookmarks WHERE wordId = :wordId")
+    suspend fun deleteWordBookmark(wordId: String)
 }
