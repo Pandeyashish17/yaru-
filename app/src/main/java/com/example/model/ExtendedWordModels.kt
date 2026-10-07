@@ -25,6 +25,7 @@ data class HomonymMeaning(
 
 data class HomonymGroup(
     val word: String,
+    val words: List<String> = emptyList(),
     val meanings: List<HomonymMeaning>
 )
 

@@ -464,7 +464,7 @@ private fun LargeNumbersCountingSection(onSpeak: (String) -> Unit) {
             description = "कोरियाली भाषामा संख्या गणनाको मुख्य नियम: नेपाली/अंग्रेजीमा ३-३ वटा शून्य (हजार, लाख, करोड) मा एकाइ फेरिन्छ भने, कोरियामा ४-४ वटा शून्य (10,000 = 만 / मान, 100,000,000 = 억 / अक) को आधारमा गणना गरिन्छ!\n\nमूल आधारहरू:\n• 10 = 십 (सिप)\n• 100 = 백 (ब्याक)\n• 1,000 = 천 (छन)\n• 10,000 = 만 (मान)\n• 100,000,000 = 억 (अक)"
         )
 
-        // SPECIAL REQUEST: DETAILED TUTORIAL ON HOW TO COUNT SPECIFIC NUMBERS (3,450 / 35,000 / 40,000)
+        // SPECIAL REQUEST: DETAILED TUTORIAL ON HOW TO COUNT DIGITS (4, 5, 6, 7, 8, 9 DIGITS)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -481,174 +481,137 @@ private fun LargeNumbersCountingSection(onSpeak: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🎯 संख्या गणना गर्ने चरणबद्ध नियम (Step-by-Step Breakdown)",
-                        fontSize = 14.sp,
+                        text = "🎯 कोरियन ठूला संख्याहरू बनाउने र गन्ने सुनौलो नियम",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                Text(
+                    text = "नेपालीमा ३-३ वटा शून्य (हजार, लाख, करोड) का आधारमा गनिन्छ भने, कोरियनमा दायाँबाट ४-४ वटा अंक (१० हजार = 만 / मान, १० करोड = 억 / अक) को समूह बनाएर गनिन्छ!\n\n💡 सुनौलो सूत्र: कुनै पनि संख्याको दायाँबाट ४ अंक छाडेर कमा (,) वा धर्को कोर्नुहोस् — बाँकी अगाडिको भागलाई '만' (मान) भनिन्छ!",
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-                // Example 1: 3,450
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MinimalBorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "१) ३,४५० (3,450) कसरी भन्न?",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "삼천사백오십 [साम-छन-सा-ब्याक-ओ-सिप]",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(
-                                onClick = { onSpeak("삼천사백오십") },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Mic,
-                                    contentDescription = "Pronounce",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                // 1) 4-digit number breakdown: 3,450
+                NumberExplanationCard(
+                    title = "१) ४ अंकको संख्या (4-Digit): ३,४५० (3,450)",
+                    korean = "삼천사백오십",
+                    pronunciation = "[साम-छन-सा-ब्याक-ओ-सिप]",
+                    breakdown = "• 3,000 = 3 (삼) + 1,000 (천) = 삼천 (३ हजार)\n" +
+                                "• 400 = 4 (사) + 100 (백) = 사백 (४ सय)\n" +
+                                "• 50 = 5 (오) + 10 (십) = 오십 (५०)\n" +
+                                "➔ सूत्र: ३ हजार (삼천) + ४ सय (사백) + ५० (오십) = 삼천사백오십",
+                    onSpeak = onSpeak
+                )
 
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "💡 टुक्र्याएर हेरौं (Breakdown):\n" +
-                                   "• 3,000 = 3 (삼) + 1,000 (천) = 삼천 (३ हजार)\n" +
-                                   "• 400 = 4 (사) + 100 (백) = 사백 (४ सय)\n" +
-                                   "• 50 = 5 (오) + 10 (십) = 오십 (५०)\n" +
-                                   "➔ जम्मा: 삼천 + 사백 + 오십 = 삼천사백오십 (३,४५०)",
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                // 2) 5-digit number breakdown: 35,000
+                NumberExplanationCard(
+                    title = "२) ५ अंकको संख्या (5-Digit): ३५,००० (35,000)",
+                    korean = "삼만 오천",
+                    pronunciation = "[साम-मान ओ-छन]",
+                    breakdown = "दायाँबाट ४ शून्य गनेर हेरौं: [3] [5,000] -> ३ वटा 만 (१० हजार) र ५ हजार:\n" +
+                                "• 30,000 = 3 (삼) + 10,000 (만) = 삼만 (३ मान)\n" +
+                                "• 5,000 = 5 (오) + 1,000 (천) = 오천 (५ हजार)\n" +
+                                "➔ सूत्र: ३ मान (삼만) + ५ हजार (오천) = 삼만 오천 (३५ हजार)",
+                    onSpeak = onSpeak
+                )
 
-                // Example 2: 35,000
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MinimalBorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "२) ३५,००० (35,000) कसरी भन्न?",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "삼만 오천 [साम-मान ओ-छन]",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(
-                                onClick = { onSpeak("삼만 오천") },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Mic,
-                                    contentDescription = "Pronounce",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                // 3) 5-digit number breakdown: 40,000
+                NumberExplanationCard(
+                    title = "३) ५ अंकको संख्या (5-Digit): ४०,००० (40,000)",
+                    korean = "사만",
+                    pronunciation = "[सा-मान]",
+                    breakdown = "दायाँबाट ४ शून्य गनेर हेरौं: [4] [0,000] -> ४ वटा 만:\n" +
+                                "• 4 (사) + 10,000 (만) = 사만 (सा-मान)\n" +
+                                "⚠️ ध्यान दिनुहोस्: 'सा-सिप-छन' (४० हजार) कहिल्यै भनिँदैन, सधैं ४ वटा मान = '사만' भनिन्छ!",
+                    onSpeak = onSpeak
+                )
 
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "💡 मुख्य नियम (४ शून्यको आधार '만'):\n" +
-                                   "नेपालीमा 'पैंतीस हजार' भनिन्छ, तर कोरियामा १० हजार (10,000) लाई '만' मानिन्छ!\n" +
-                                   "३५,००० मा ३ वटा १० हजार (30,000) र ५ हजार (5,000) छन्:\n" +
-                                   "• 30,000 = 3 (삼) + 10,000 (만) = 삼만 (३ मान)\n" +
-                                   "• 5,000 = 5 (오) + 1,000 (천) = 오천 (५ हजार)\n" +
-                                   "➔ जम्मा: 삼만 + 오천 = 삼만 오천 (३५,०००)",
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                // 4) 5-digit complex number: 87,654
+                NumberExplanationCard(
+                    title = "४) ५ अंकको मिश्रित संख्या: ८७,६५४ (87,654)",
+                    korean = "팔만 칠천육백오십사",
+                    pronunciation = "[फाल-मान छिल-छन-युक-ब्याक-ओ-सिप-सा]",
+                    breakdown = "दायाँबाट छुट्याउँदा: [8] 만 + [7,654]:\n" +
+                                "• 80,000 = 8 (팔) + 10,000 (만) = 팔만 (८ मान)\n" +
+                                "• 7,000 = 7 (칠) + 1,000 (천) = 칠천 (७ हजार)\n" +
+                                "• 600 = 6 (육) + 100 (백) = 육백 (६ सय)\n" +
+                                "• 54 = 50 (오십) + 4 (사) = 오십사 (५४)\n" +
+                                "➔ जम्मा: 팔만 칠천육백오십사",
+                    onSpeak = onSpeak
+                )
 
-                // Example 3: 40,000
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MinimalBorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "३) ४०,००० (40,000) कसरी भन्न?",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "사만 [सा-मान]",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(
-                                onClick = { onSpeak("사만") },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Mic,
-                                    contentDescription = "Pronounce",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                // 5) 6-digit number (लाख): ३५०,००० (350,000 = ३ लाख ५० हजार)
+                NumberExplanationCard(
+                    title = "५) ६ अंकको संख्या (लाख / 6-Digit): ३५०,००० (350,000)",
+                    korean = "삼십오만",
+                    pronunciation = "[साम-सिप-ओ-मान]",
+                    breakdown = "दायाँबाट ४ अंक छाड्दा: [35] [0,000] -> ३५ वटा '만' (१० हजार):\n" +
+                                "• 350,000 = 35 (삼십오) + 10,000 (만) = 삼십오만\n" +
+                                "नेपालीमा ३ लाख ५० हजार भनिन्छ, तर कोरियामा ३५ वटा 'मान' (삼십오만) भनिन्छ!",
+                    onSpeak = onSpeak
+                )
 
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "💡 मुख्य नियम:\n" +
-                                   "४०,००० = ४ वटा १० हजार (4 × 10,000):\n" +
-                                   "• 4 (사) + 10,000 (만) = 사만 (सा-मान)\n" +
-                                   "ध्यान दिनुहोस्: 'सा-सिप-छन' (४० हजार) कहिल्यै भनिँदैन, सधैं ४ वटा मान = '사만' (सा-मान) भनिन्छ!",
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                // 6) 6-digit complex number: ४८२,३०० (482,300)
+                NumberExplanationCard(
+                    title = "६) ६ अंकको मिश्रित संख्या: ४८२,३०० (482,300)",
+                    korean = "사십팔만 이천삼백",
+                    pronunciation = "[सा-सिप-फाल-मान इ-छन-साम-ब्याक]",
+                    breakdown = "दायाँबाट ४ अंक छुट्याउँदा: [48] 만 + [2,300]:\n" +
+                                "• 480,000 = 48 (사십팔) + 만 = 사십팔만 (४८ मान)\n" +
+                                "• 2,300 = 2,000 (이천) + 300 (삼백) = 이천삼백 (२ हजार ३ सय)\n" +
+                                "➔ जम्मा: 사십팔만 이천삼백 (४ लाख ८२ हजार ३ सय)",
+                    onSpeak = onSpeak
+                )
+
+                // 7) 7-digit number (१० लाख / दस लाख / Million): २,५००,००० (कोरियाको मासिक तलब)
+                NumberExplanationCard(
+                    title = "७) ७ अंकको संख्या (१० लाख / 7-Digit): २,५००,००० (2,500,000)",
+                    korean = "이백오십만",
+                    pronunciation = "[इ-ब्याक-ओ-सिप-मान]",
+                    breakdown = "दायाँबाट ४ अंक छुट्याउँदा: [250] [0,000] -> २५० वटा '만':\n" +
+                                "• 2,500,000 = 250 (이백오십) + 10,000 (만) = 이백오십만\n" +
+                                "💡 कोरियामा २५ लाख वन (२५० मान वन) सामान्य मासिक तलब हो!",
+                    onSpeak = onSpeak
+                )
+
+                // 8) 7-digit complex number: ७,३४५,६०० (7,345,600)
+                NumberExplanationCard(
+                    title = "८) ७ अंकको मिश्रित संख्या: ७,३४५,६०० (7,345,600)",
+                    korean = "칠백삼십사만 오천육백",
+                    pronunciation = "[छिल-ब्याक-साम-सिप-सा-मान ओ-छन-युक-ब्याक]",
+                    breakdown = "दायाँबाट ४ अंक छुट्याउँदा: [734] 만 + [5,600]:\n" +
+                                "• 7,340,000 = 734 (칠백삼십사) + 만 = 칠백삼십사만\n" +
+                                "• 5,600 = 5,000 (오천) + 600 (육백) = 오천육백\n" +
+                                "➔ जम्मा: 칠백삼십사만 오천육백 (७३ लाख ४५ हजार ६ सय)",
+                    onSpeak = onSpeak
+                )
+
+                // 9) 8-digit number (करोड / 8-Digit): ४०,०००,००० (40,000,000 = ४ करोड वन)
+                NumberExplanationCard(
+                    title = "९) ८ अंकको संख्या (करोड / 8-Digit): ४०,०००,००० (40,000,000)",
+                    korean = "사천만",
+                    pronunciation = "[सा-छन-मान]",
+                    breakdown = "दायाँबाट ४ अंक छुट्याउँदा: [4,000] [0,000] -> ४ हजार वटा '만':\n" +
+                                "• 40,000,000 = 4,000 (사천) + 10,000 (만) = 사천만 (४ करोड वन)\n" +
+                                "नेपालीमा ४ करोड, तर कोरियामा ४,००० मान (사천만)!",
+                    onSpeak = onSpeak
+                )
+
+                // 10) 9-digit number (१० करोड = 억 / 9-Digit): १२०,०००,००० (120,000,000 = १२ करोड)
+                NumberExplanationCard(
+                    title = "१०) ९ अंकको संख्या (१० करोड = '억' / 9-Digit): १२०,०००,००० (120,000,000)",
+                    korean = "일억 이천만",
+                    pronunciation = "[इर-अक इ-छन-मान]",
+                    breakdown = "८ वटा शून्य = '억' (१० करोड) को आधार:\n" +
+                                "दायाँबाट ८ अंक छुट्याउँदा: [1] 억 + [2,000] 만:\n" +
+                                "• 100,000,000 = 1 (일) + 억 = 일억 (१० करोड)\n" +
+                                "• 20,000,000 = 2,000 (이천) + 만 = 이천만 (२ करोड)\n" +
+                                "➔ जम्मा: 일억 이천만 (१२ करोड वन)",
+                    onSpeak = onSpeak
+                )
             }
         }
 
@@ -876,6 +839,65 @@ private fun VocabularyItemCard(
                     modifier = Modifier.size(18.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NumberExplanationCard(
+    title: String,
+    korean: String,
+    pronunciation: String,
+    breakdown: String,
+    onSpeak: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "$korean $pronunciation",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(
+                    onClick = { onSpeak(korean) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = "Pronounce",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "💡 कसरी बन्यो र गन्ने तरिका (Breakdown):\n$breakdown",
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

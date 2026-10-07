@@ -99,19 +99,21 @@ object ExtendedWordsDataLoader {
             for (i in 0 until array.length()) {
                 val subArray = array.optJSONArray(i) ?: continue
                 val meanings = mutableListOf<HomonymMeaning>()
-                var commonWord = ""
+                val wordsSet = linkedSetOf<String>()
                 for (j in 0 until subArray.length()) {
                     val item = subArray.optJSONObject(j) ?: continue
                     val kr = item.optString("korean", "").trim()
                     val en = item.optString("english", "").trim()
                     val np = item.optString("nepali", "").trim()
-                    if (commonWord.isEmpty() && kr.isNotEmpty()) {
-                        commonWord = kr
+                    if (kr.isNotEmpty()) {
+                        wordsSet.add(kr)
                     }
                     meanings.add(HomonymMeaning(korean = kr, english = en, nepali = np))
                 }
                 if (meanings.isNotEmpty()) {
-                    list.add(HomonymGroup(word = commonWord, meanings = meanings))
+                    val distinctWords = wordsSet.toList()
+                    val headerWord = distinctWords.joinToString(" / ")
+                    list.add(HomonymGroup(word = headerWord, words = distinctWords, meanings = meanings))
                 }
             }
         } catch (e: Exception) {

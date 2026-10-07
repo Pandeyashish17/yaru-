@@ -22,7 +22,10 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AntonymsScreen
 import com.example.ui.screens.BasicMeaningsScreen
+import com.example.ui.screens.BookMeaningsScreen
+import com.example.ui.screens.BooksPdfListScreen
 import com.example.ui.screens.CategoryFlashcardScreen
+import com.example.ui.screens.ChapterMeaningsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.GrammarHubScreen
@@ -30,6 +33,7 @@ import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MultiMeaningsScreen
+import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SynonymsScreen
@@ -77,6 +81,8 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 viewModel = viewModel,
                 onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
                 onNavigateToGrammar = { navController.navigate(Screen.GrammarHub.route) },
+                onNavigateToBookMeanings = { navController.navigate(Screen.BookMeanings.route) },
+                onNavigateToBooks = { navController.navigate(Screen.BooksPdfList.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) }
             )
@@ -257,6 +263,55 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToGrammarDetail = { item ->
                     navController.navigate(Screen.GrammarDetail.route)
                 },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 5. Book Meanings Screen: 1 ~ 60 chapters
+        composable(Screen.BookMeanings.route) {
+            BookMeaningsScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterNumber ->
+                    navController.navigate(Screen.ChapterMeanings.createRoute(chapterNumber))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Chapter Meanings Screen: Tabular format with search & highlighting
+        composable(
+            route = Screen.ChapterMeanings.route,
+            arguments = listOf(navArgument("chapterNumber") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
+            ChapterMeaningsScreen(
+                chapterNumber = chapterNumber,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 6. Books PDF List Screen: Download All & per-chapter PDF management
+        composable(Screen.BooksPdfList.route) {
+            BooksPdfListScreen(
+                viewModel = viewModel,
+                onOpenPdf = { chapterNumber ->
+                    navController.navigate(Screen.PdfViewer.createRoute(chapterNumber))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Native In-App PDF Viewer Screen
+        composable(
+            route = Screen.PdfViewer.route,
+            arguments = listOf(navArgument("chapterNumber") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
+            PdfViewerScreen(
+                chapterNumber = chapterNumber,
+                viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

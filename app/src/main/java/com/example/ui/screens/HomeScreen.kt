@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
@@ -51,6 +53,8 @@ fun HomeScreen(
     viewModel: GrammarViewModel,
     onNavigateToWords: () -> Unit,
     onNavigateToGrammar: () -> Unit,
+    onNavigateToBookMeanings: () -> Unit,
+    onNavigateToBooks: () -> Unit,
     onNavigateToSaved: () -> Unit,
     onNavigateToSearch: () -> Unit,
     modifier: Modifier = Modifier
@@ -225,6 +229,26 @@ fun HomeScreen(
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 onClick = onNavigateToGrammar,
                 testTag = "home_card_grammar"
+            )
+
+            // 5. Book Meanings Card (Separate Category on Homepage)
+            HomeStudyCard(
+                title = "Book Meanings (교재 단어)",
+                subtitle = "Chapters 1 ~ 60 • पाठगत शब्दावली",
+                description = "सबै पाठका शब्दहरू, नेपाली र अंग्रेजी अर्थ",
+                icon = Icons.Default.AutoStories,
+                onClick = onNavigateToBookMeanings,
+                testTag = "home_card_book_meanings"
+            )
+
+            // 6. Books (교재 PDF) Card (Separate Category on Homepage)
+            HomeStudyCard(
+                title = "Books (교재 PDF)",
+                subtitle = "Chapters 1 ~ 60 PDFs • पुस्तकहरू",
+                description = "पुस्तक डाउनलोड गरी एपभित्रै पढ्नुहोस्",
+                icon = Icons.Default.PictureAsPdf,
+                onClick = onNavigateToBooks,
+                testTag = "home_card_books"
             )
         }
 

@@ -254,6 +254,121 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // ==========================================
+    // BOOK MEANINGS & PDF DOWNLOAD STATE
+    // ==========================================
+    val bookChapters = com.example.data.BookMeaningsDataLoader.chapters
+
+    // Chapter Number -> List<BookWord> cache
+    private val _chapterWordsCache = MutableStateFlow<Map<Int, List<com.example.model.BookWord>>>(emptyMap())
+    val chapterWordsCache: StateFlow<Map<Int, List<com.example.model.BookWord>>> = _chapterWordsCache
+
+    // Download state for PDFs: Set of downloaded chapter numbers
+    val downloadedPdfs = MutableStateFlow<Set<Int>>(emptySet())
+    val isDownloadingAllPdfs = MutableStateFlow<Boolean>(false)
+    val downloadAllProgress = MutableStateFlow<Float>(0f) // 0f to 1f
+    val downloadStatusMessage = MutableStateFlow<String>("")
+
+    init {
+        refreshDownloadedPdfs()
+    }
+
+    fun refreshDownloadedPdfs() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val set = mutableSetOf<Int>()
+            for (ch in bookChapters) {
+                if (com.example.data.BookMeaningsDataLoader.isPdfDownloaded(getApplication(), ch.chapterNumber)) {
+                    set.add(ch.chapterNumber)
+                }
+            }
+            downloadedPdfs.value = set
+        }
+    }
+
+    fun getChapterWords(chapterNumber: Int): List<com.example.model.BookWord> {
+        val cached = _chapterWordsCache.value[chapterNumber]
+        if (cached != null) return cached
+        val words = com.example.data.BookMeaningsDataLoader.loadChapterWords(getApplication(), chapterNumber)
+        _chapterWordsCache.value = _chapterWordsCache.value + (chapterNumber to words)
+        return words
+    }
+
+    private val _allUniqueBookWords = MutableStateFlow<List<com.example.model.BookWord>>(emptyList())
+    val allUniqueBookWords: StateFlow<List<com.example.model.BookWord>> = _allUniqueBookWords
+
+    fun getAllUniqueBookWords(): List<com.example.model.BookWord> {
+        if (_allUniqueBookWords.value.isNotEmpty()) return _allUniqueBookWords.value
+        val list = com.example.data.BookMeaningsDataLoader.loadAllUniqueBookWords(getApplication())
+        _allUniqueBookWords.value = list
+        return list
+    }
+
+    fun downloadSinglePdf(chapterNumber: Int, onComplete: (Boolean) -> Unit = {}) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ch = bookChapters.firstOrNull { it.chapterNumber == chapterNumber } ?: return@launch
+            try {
+                val destFile = com.example.data.BookMeaningsDataLoader.getLocalPdfFile(getApplication(), chapterNumber)
+                val url = java.net.URL(ch.pdfRawUrl)
+                val conn = url.openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 15000
+                conn.readTimeout = 25000
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0")
+                if (conn.responseCode == 200) {
+                    conn.inputStream.use { input ->
+                        destFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    downloadedPdfs.value = downloadedPdfs.value + chapterNumber
+                    onComplete(true)
+                } else {
+                    onComplete(false)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                onComplete(false)
+            }
+        }
+    }
+
+    fun downloadAllPdfs() {
+        if (isDownloadingAllPdfs.value) return
+        viewModelScope.launch(Dispatchers.IO) {
+            isDownloadingAllPdfs.value = true
+            downloadStatusMessage.value = "Starting download of 60 PDFs..."
+            val total = bookChapters.size
+            var completed = 0
+
+            for (ch in bookChapters) {
+                downloadStatusMessage.value = "Downloading Chapter ${ch.chapterNumber} / $total..."
+                try {
+                    val destFile = com.example.data.BookMeaningsDataLoader.getLocalPdfFile(getApplication(), ch.chapterNumber)
+                    val url = java.net.URL(ch.pdfRawUrl)
+                    val conn = url.openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 25000
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0")
+                    if (conn.responseCode == 200) {
+                        conn.inputStream.use { input ->
+                            destFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        downloadedPdfs.value = downloadedPdfs.value + ch.chapterNumber
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+                completed++
+                downloadAllProgress.value = completed.toFloat() / total.toFloat()
+            }
+
+            isDownloadingAllPdfs.value = false
+            downloadStatusMessage.value = "All downloads finished! ${downloadedPdfs.value.size} / $total available offline."
+            refreshDownloadedPdfs()
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         tts.shutdown()

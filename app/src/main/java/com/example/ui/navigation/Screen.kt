@@ -22,4 +22,12 @@ sealed class Screen(val route: String) {
     object GrammarDetail : Screen("grammar_detail")
     object Saved : Screen("saved")
     object Search : Screen("search")
+    object BookMeanings : Screen("book_meanings")
+    object ChapterMeanings : Screen("chapter_meanings/{chapterNumber}") {
+        fun createRoute(chapterNumber: Int) = "chapter_meanings/$chapterNumber"
+    }
+    object BooksPdfList : Screen("books_pdf_list")
+    object PdfViewer : Screen("pdf_viewer/{chapterNumber}") {
+        fun createRoute(chapterNumber: Int) = "pdf_viewer/$chapterNumber"
+    }
 }

@@ -182,6 +182,10 @@
       {
         "english": "end (of a period)",
         "nepali": "अन्त्य"
+      },
+      {
+        "english": "word, speech",
+        "nepali": "शब्द, कुरा"
       }
     ]
   },
@@ -212,6 +216,18 @@
       {
         "english": "one (number)",
         "nepali": "एक"
+      },
+      {
+        "english": "work, job",
+        "nepali": "काम"
+      },
+      {
+        "english": "day (of the month)",
+        "nepali": "दिन (तारिख)"
+      },
+      {
+        "english": "one",
+        "nepali": "एक"
       }
     ]
   },
@@ -237,6 +253,14 @@
       {
         "english": "bitter",
         "nepali": "तीतो"
+      },
+      {
+        "english": "to wear (on head)",
+        "nepali": "लगाउनु (टोपी)"
+      },
+      {
+        "english": "to be bitter",
+        "nepali": "तितो हुनु"
       }
     ]
   },
@@ -271,6 +295,10 @@
       {
         "english": "times, double",
         "nepali": "गुणा"
+      },
+      {
+        "english": "stomach",
+        "nepali": "पेट"
       }
     ]
   },
@@ -309,6 +337,10 @@
       {
         "english": "louse",
         "nepali": "जुम्रा"
+      },
+      {
+        "english": "two",
+        "nepali": "दुई"
       }
     ]
   },
@@ -462,6 +494,10 @@
       {
         "english": "to mix (coffee, drink)",
         "nepali": "घोल्नु"
+      },
+      {
+        "english": "to ride",
+        "nepali": "चढ्नु"
       }
     ]
   },
@@ -589,6 +625,14 @@
       {
         "english": "to get (an injection)",
         "nepali": "सुई लगाउनु"
+      },
+      {
+        "english": "to be correct",
+        "nepali": "ठिक हुनु"
+      },
+      {
+        "english": "to be hit",
+        "nepali": "कुटिनु, लाग्नु"
       }
     ]
   },
@@ -966,6 +1010,10 @@
       {
         "english": "group",
         "nepali": "समूह"
+      },
+      {
+        "english": "class (group of students)",
+        "nepali": "कक्षा, समूह"
       }
     ]
   },
@@ -983,6 +1031,10 @@
       {
         "english": "electricity (in words)",
         "nepali": "बिजुली"
+      },
+      {
+        "english": "Korean pancake",
+        "nepali": "कोरियन प्यानकेक"
       }
     ]
   },
@@ -1391,6 +1443,10 @@
       {
         "english": "bottle",
         "nepali": "बोतल"
+      },
+      {
+        "english": "illness, disease",
+        "nepali": "रोग, बिमारी"
       }
     ]
   },
@@ -1605,6 +1661,10 @@
       {
         "english": "prize, award",
         "nepali": "पुरस्कार"
+      },
+      {
+        "english": "table",
+        "nepali": "टेबल"
       }
     ]
   },
@@ -1648,6 +1708,10 @@
       {
         "english": "head, chairman",
         "nepali": "अध्यक्ष"
+      },
+      {
+        "english": "hungry",
+        "nepali": "भोक लागेको"
       }
     ]
   },
@@ -1825,6 +1889,10 @@
       {
         "english": "tap water, water supply",
         "nepali": "धारा, खानेपानी"
+      },
+      {
+        "english": "water supply, tap water",
+        "nepali": "धारा, पानी आपूर्ति"
       }
     ]
   },
@@ -1935,6 +2003,14 @@
       },
       {
         "english": "full (stomach)",
+        "nepali": "पेट भरिनु"
+      },
+      {
+        "english": "to call, to sing",
+        "nepali": "बोलाउनु, गाउनु"
+      },
+      {
+        "english": "to be full (stomach)",
         "nepali": "पेट भरिनु"
       }
     ]
@@ -2125,6 +2201,10 @@
       {
         "english": "to fill in (a form)",
         "nepali": "भर्नु"
+      },
+      {
+        "english": "to be few",
+        "nepali": "थोरै हुनु"
       }
     ]
   },
@@ -2366,6 +2446,10 @@
       {
         "english": "shoes (in 신발)",
         "nepali": "जुत्ता"
+      },
+      {
+        "english": "shoes",
+        "nepali": "जुत्ता"
       }
     ]
   },
@@ -2378,6 +2462,10 @@
       },
       {
         "english": "driver",
+        "nepali": "चालक"
+      },
+      {
+        "english": "driver (professional)",
         "nepali": "चालक"
       }
     ]
@@ -2405,6 +2493,10 @@
       {
         "english": "thinking, thought",
         "nepali": "सोच"
+      },
+      {
+        "english": "thinking",
+        "nepali": "सोचाइ"
       }
     ]
   },
@@ -2712,6 +2804,62 @@
       {
         "english": "to be reborn, to start a new life",
         "nepali": "पुनर्जन्म हुनु"
+      }
+    ]
+  },
+  {
+    "word": "가지",
+    "meanings": [
+      {
+        "english": "eggplant",
+        "nepali": "भन्टा"
+      },
+      {
+        "english": "branch",
+        "nepali": "हाँगा"
+      },
+      {
+        "english": "kind, type",
+        "nepali": "किसिम"
+      }
+    ]
+  },
+  {
+    "word": "방문",
+    "meanings": [
+      {
+        "english": "visit",
+        "nepali": "भेट्न जानु, भ्रमण"
+      },
+      {
+        "english": "room door",
+        "nepali": "कोठाको ढोका"
+      }
+    ]
+  },
+  {
+    "word": "굴",
+    "meanings": [
+      {
+        "english": "oyster",
+        "nepali": "सिपी (ओइस्टर)"
+      },
+      {
+        "english": "cave, tunnel",
+        "nepali": "गुफा, सुरुङ"
+      }
+    ]
+  },
+  {
+    "word": "벌",
+    "meanings": [
+      {
+        "english": "bee",
+        "nepali": "मौरी"
+      },
+      {
+        "english": "punishment",
+        "nepali": "सजाय"
       }
     ]
   }

@@ -238,9 +238,9 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "🎭",
                     title = "동음이의어 (Homonyms)",
-                    nepaliTitle = "एउटै शब्द तर भिन्न अर्थ (जस्तै 배 = पेट, नाशपाती, जहाज)",
-                    countText = "${homonyms.size} words",
-                    progressHint = "एउटै शब्द",
+                    nepaliTitle = "उस्तै सुनिने तर बिल्कुलै भिन्न अर्थ हुने शब्दहरू (जस्तै: 사다 = किन्नु / 싸다 = सस्तो हुनु / प्याक गर्नु, 배 = पेट / नाशपाती / जहाज)",
+                    countText = "${homonyms.size} groups",
+                    progressHint = "समान/उस्तै उच्चारण",
                     onClick = onNavigateToHomonyms,
                     testTag = "category_card_homonyms"
                 )
