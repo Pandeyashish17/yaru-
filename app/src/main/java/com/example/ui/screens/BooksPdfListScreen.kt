@@ -10,8 +10,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -41,9 +46,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,9 +67,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.BookChapter
+import com.example.model.BookWord
 import com.example.ui.GrammarViewModel
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
+import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BooksPdfListScreen(
@@ -82,6 +98,46 @@ fun BooksPdfListScreen(
     var showPromptDialog by remember { mutableStateOf(downloadedPdfs.isEmpty()) }
     var downloadingChapterId by remember { mutableStateOf<Int?>(null) }
 
+    var searchQuery by remember { mutableStateOf("") }
+    var allUniqueWords by remember { mutableStateOf<List<BookWord>>(emptyList()) }
+
+    // Preload words from words/new.json in background
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            allUniqueWords = viewModel.getAllUniqueBookWords()
+        }
+    }
+
+    val trimmedQuery = searchQuery.trim().lowercase()
+
+    // 1. Chapter filtering
+    val matchingChapters = remember(chapters, trimmedQuery) {
+        if (trimmedQuery.isEmpty()) {
+            chapters
+        } else {
+            chapters.filter { ch ->
+                ch.chapterNumber.toString() == trimmedQuery ||
+                ch.koreanTitle.lowercase().contains(trimmedQuery) ||
+                ch.englishTitle.lowercase().contains(trimmedQuery) ||
+                ch.nepaliTitle.lowercase().contains(trimmedQuery) ||
+                "chapter ${ch.chapterNumber}".contains(trimmedQuery)
+            }
+        }
+    }
+
+    // 2. Word filtering across words/new.json
+    val matchingWords = remember(allUniqueWords, trimmedQuery) {
+        if (trimmedQuery.isEmpty()) {
+            emptyList()
+        } else {
+            allUniqueWords.filter { w ->
+                w.korean.lowercase().contains(trimmedQuery) ||
+                w.nepali.lowercase().contains(trimmedQuery) ||
+                w.english.lowercase().contains(trimmedQuery)
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -92,58 +148,108 @@ fun BooksPdfListScreen(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)
             ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier.testTag("books_back_btn")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.testTag("books_back_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Books (교재 PDF)",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${downloadedPdfs.size} / 60 downloaded • In-App PDF Reader",
+                            fontSize = 12.sp,
+                            color = MinimalTextSecondary
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { viewModel.refreshDownloadedPdfs() },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Books (교재 PDF)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${downloadedPdfs.size} / 60 downloaded • In-App PDF Reader",
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-
-                IconButton(
-                    onClick = { viewModel.refreshDownloadedPdfs() },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                // Search Box: filters both chapter PDFs and words from new.json
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            text = "Search PDF or word (कुनै पनि शब्द वा पाठ खोज्नुहोस्)...",
+                            fontSize = 14.sp,
+                            color = MinimalTextMuted
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MinimalTextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Clear",
+                                    tint = MinimalTextSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MinimalBorder
+                    ),
+                    singleLine = true
+                )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        // Action Header Card: Download All / Progress (hidden once all 60 are downloaded)
-        if (downloadedPdfs.size < 60 || isDownloadingAll) {
+        // Action Header Card: Download All / Progress (hidden once all 60 are downloaded, and only when not actively searching words)
+        if (trimmedQuery.isEmpty() && (downloadedPdfs.size < 60 || isDownloadingAll)) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -221,50 +327,178 @@ fun BooksPdfListScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        // Chapter List
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(chapters, key = { it.chapterNumber }) { ch ->
-                val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
-                val isDownloadingThis = downloadingChapterId == ch.chapterNumber
+        // Content: Chapters and Words (from words/new.json)
+        if (trimmedQuery.isEmpty()) {
+            // Default View: All 60 Chapter PDFs
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(chapters, key = { it.chapterNumber }) { ch ->
+                    val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
+                    val isDownloadingThis = downloadingChapterId == ch.chapterNumber
 
-                PdfChapterCard(
-                    chapter = ch,
-                    isDownloaded = isDownloaded,
-                    isDownloading = isDownloadingThis,
-                    onOpen = {
-                        if (isDownloaded) {
-                            onOpenPdf(ch.chapterNumber)
-                        } else {
+                    PdfChapterCard(
+                        chapter = ch,
+                        isDownloaded = isDownloaded,
+                        isDownloading = isDownloadingThis,
+                        onOpen = {
+                            if (isDownloaded) {
+                                onOpenPdf(ch.chapterNumber)
+                            } else {
+                                downloadingChapterId = ch.chapterNumber
+                                Toast.makeText(context, "Downloading Chapter ${ch.chapterNumber} PDF...", Toast.LENGTH_SHORT).show()
+                                viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
+                                    downloadingChapterId = null
+                                    if (success) {
+                                        Toast.makeText(context, "Downloaded! Opening PDF...", Toast.LENGTH_SHORT).show()
+                                        onOpenPdf(ch.chapterNumber)
+                                    } else {
+                                        Toast.makeText(context, "Failed to download PDF. Please check connection.", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        },
+                        onDownload = {
                             downloadingChapterId = ch.chapterNumber
-                            Toast.makeText(context, "Downloading Chapter ${ch.chapterNumber} PDF...", Toast.LENGTH_SHORT).show()
                             viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
                                 downloadingChapterId = null
                                 if (success) {
-                                    Toast.makeText(context, "Downloaded! Opening PDF...", Toast.LENGTH_SHORT).show()
-                                    onOpenPdf(ch.chapterNumber)
+                                    Toast.makeText(context, "Chapter ${ch.chapterNumber} downloaded!", Toast.LENGTH_SHORT).show()
                                 } else {
-                                    Toast.makeText(context, "Failed to download PDF. Please check connection.", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
-                    },
-                    onDownload = {
-                        downloadingChapterId = ch.chapterNumber
-                        viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
-                            downloadingChapterId = null
-                            if (success) {
-                                Toast.makeText(context, "Chapter ${ch.chapterNumber} downloaded!", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
+                    )
+                }
+            }
+        } else {
+            // Search Active View: Show matching Words Table from words/new.json first, followed by matching Chapter PDFs
+            if (matchingWords.isEmpty() && matchingChapters.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No PDF chapters or words found for \"$searchQuery\"",
+                        fontSize = 14.sp,
+                        color = MinimalTextSecondary
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // 1. Matching Words from words/new.json in Table Format
+                    if (matchingWords.isNotEmpty()) {
+                        item(key = "pdf_search_words_header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "शब्दहरू (${matchingWords.size} words found)",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "from vocabulary database",
+                                    fontSize = 11.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+                        }
+
+                        // Table container with borders
+                        item(key = "pdf_search_words_table") {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.5.dp, MinimalBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    // Table Header Row
+                                    PdfSearchTableHeader()
+
+                                    // Table Rows
+                                    matchingWords.forEachIndexed { index, item ->
+                                        PdfSearchTableRow(
+                                            item = item,
+                                            searchQuery = searchQuery,
+                                            isEven = index % 2 == 0,
+                                            onSpeak = { viewModel.speakKorean(it) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                )
+
+                    // 2. Matching Chapter PDFs
+                    if (matchingChapters.isNotEmpty()) {
+                        item(key = "pdf_search_chapters_header") {
+                            Text(
+                                text = "पाठका PDF हरू (${matchingChapters.size} chapters)",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                            )
+                        }
+
+                        items(matchingChapters, key = { "pdf_ch_${it.chapterNumber}" }) { ch ->
+                            val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
+                            val isDownloadingThis = downloadingChapterId == ch.chapterNumber
+
+                            PdfChapterCard(
+                                chapter = ch,
+                                isDownloaded = isDownloaded,
+                                isDownloading = isDownloadingThis,
+                                onOpen = {
+                                    if (isDownloaded) {
+                                        onOpenPdf(ch.chapterNumber)
+                                    } else {
+                                        downloadingChapterId = ch.chapterNumber
+                                        Toast.makeText(context, "Downloading Chapter ${ch.chapterNumber} PDF...", Toast.LENGTH_SHORT).show()
+                                        viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
+                                            downloadingChapterId = null
+                                            if (success) {
+                                                Toast.makeText(context, "Downloaded! Opening PDF...", Toast.LENGTH_SHORT).show()
+                                                onOpenPdf(ch.chapterNumber)
+                                            } else {
+                                                Toast.makeText(context, "Failed to download PDF. Please check connection.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    }
+                                },
+                                onDownload = {
+                                    downloadingChapterId = ch.chapterNumber
+                                    viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
+                                        downloadingChapterId = null
+                                        if (success) {
+                                            Toast.makeText(context, "Chapter ${ch.chapterNumber} downloaded!", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -409,3 +643,246 @@ private fun PdfChapterCard(
         }
     }
 }
+
+@Composable
+private fun PdfSearchTableHeader() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Col 1: Korean Word
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "कोरियन शब्द",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                // Vertical Column Border
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(MinimalBorder)
+                )
+
+                // Col 2: Nepali Meaning
+                Box(
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "नेपाली अर्थ",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                // Vertical Column Border
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(MinimalBorder)
+                )
+
+                // Col 3: English Meaning
+                Box(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "English",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MinimalBorder, thickness = 1.2.dp)
+        }
+    }
+}
+
+@Composable
+private fun PdfSearchTableRow(
+    item: BookWord,
+    searchQuery: String,
+    isEven: Boolean,
+    onSpeak: (String) -> Unit
+) {
+    val rowBackground = if (isEven) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(rowBackground)
+                .height(IntrinsicSize.Min)
+        ) {
+            // Col 1: Korean Word with Audio Icon
+            Row(
+                modifier = Modifier
+                    .weight(1.05f)
+                    .clickable { onSpeak(item.korean) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                HighlightedText(
+                    text = item.korean,
+                    query = searchQuery,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    defaultColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.width(4.dp))
+
+                Icon(
+                    imageVector = Icons.Default.VolumeUp,
+                    contentDescription = "Speak",
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            // Vertical Column Border
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp)
+                    .background(MinimalBorderSubtle)
+            )
+
+            // Col 2: Nepali Meaning
+            Box(
+                modifier = Modifier
+                    .weight(1.3f)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                HighlightedText(
+                    text = item.nepali,
+                    query = searchQuery,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    defaultColor = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            // Vertical Column Border
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp)
+                    .background(MinimalBorderSubtle)
+            )
+
+            // Col 3: English Meaning
+            Box(
+                modifier = Modifier
+                    .weight(1.1f)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                HighlightedText(
+                    text = if (item.english.isNotEmpty()) item.english else "—",
+                    query = searchQuery,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    defaultColor = if (item.english.isNotEmpty()) MinimalTextSecondary else MinimalTextMuted
+                )
+            }
+        }
+
+        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+    }
+}
+
+@Composable
+private fun HighlightedText(
+    text: String,
+    query: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight,
+    defaultColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val q = query.trim()
+    if (q.isEmpty() || !text.contains(q, ignoreCase = true)) {
+        Text(
+            text = text,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            color = defaultColor,
+            lineHeight = (fontSize.value * 1.3f).sp,
+            modifier = modifier
+        )
+        return
+    }
+
+    val annotated = buildAnnotatedString {
+        val lowerText = text.lowercase()
+        val lowerQuery = q.lowercase()
+        var startIndex = 0
+
+        while (startIndex < text.length) {
+            val matchIndex = lowerText.indexOf(lowerQuery, startIndex)
+            if (matchIndex == -1) {
+                append(text.substring(startIndex))
+                break
+            } else {
+                if (matchIndex > startIndex) {
+                    append(text.substring(startIndex, matchIndex))
+                }
+                withStyle(
+                    SpanStyle(
+                        background = Color(0xFFFFE082),
+                        color = Color(0xFF000000),
+                        fontWeight = FontWeight.Bold
+                    )
+                ) {
+                    append(text.substring(matchIndex, matchIndex + q.length))
+                }
+                startIndex = matchIndex + q.length
+            }
+        }
+    }
+
+    Text(
+        text = annotated,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        color = defaultColor,
+        lineHeight = (fontSize.value * 1.3f).sp,
+        modifier = modifier
+    )
+}
+
+

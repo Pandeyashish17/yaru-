@@ -15,15 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Hearing
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,8 +61,13 @@ fun HomeScreen(
     viewModel: GrammarViewModel,
     onNavigateToWords: () -> Unit,
     onNavigateToGrammar: () -> Unit,
+    onNavigateToBasicMeanings: () -> Unit,
+    onNavigateToBatchim: () -> Unit,
+    onNavigateToCounters: () -> Unit,
     onNavigateToBookMeanings: () -> Unit,
     onNavigateToBooks: () -> Unit,
+    onNavigateToPhrases: () -> Unit,
+    onNavigateToIrregularVerbs: () -> Unit,
     onNavigateToSaved: () -> Unit,
     onNavigateToSearch: () -> Unit,
     modifier: Modifier = Modifier
@@ -66,6 +79,8 @@ fun HomeScreen(
     val savedGrammarCount = grammarItems.count { it.isBookmarked }
     val totalSaved = savedWordsCount + savedGrammarCount
 
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -76,7 +91,8 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1f)
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. Top Header Area
@@ -169,14 +185,6 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                    text = "Korean Vocabulary & Grammar for Nepali Speakers",
-                    fontSize = 13.sp,
-                    color = MinimalTextSecondary
-                )
             }
 
             // 2. Dedicated Search Bar Button
@@ -211,11 +219,33 @@ fun HomeScreen(
                 }
             }
 
+            // 1. Book (교재) Card
+            HomeStudyCard(
+                title = "Book (교재)",
+                icon = Icons.Default.PictureAsPdf,
+                onClick = onNavigateToBooks,
+                testTag = "home_card_books"
+            )
+
+            // 2. Batchim (받침) Card
+            HomeStudyCard(
+                title = "Batchim (받침)",
+                icon = Icons.Default.Hearing,
+                onClick = onNavigateToBatchim,
+                testTag = "home_card_batchim"
+            )
+
+            // 3. Basic Meanings Card
+            HomeStudyCard(
+                title = "Basic Meanings (기초 표현)",
+                icon = Icons.Default.DateRange,
+                onClick = onNavigateToBasicMeanings,
+                testTag = "home_card_basic_meanings"
+            )
+
             // 3. Words Card
             HomeStudyCard(
                 title = "Words (단어)",
-                subtitle = "Categorized vocabulary • शब्दावली",
-                description = "기초 표현, 숫자, 시간, 요일, 교통, 음식, 가족...",
                 icon = Icons.Default.Translate,
                 onClick = onNavigateToWords,
                 testTag = "home_card_words"
@@ -224,32 +254,44 @@ fun HomeScreen(
             // 4. Grammar Card
             HomeStudyCard(
                 title = "Grammar (문법)",
-                subtitle = "Noun & Verb patterns • व्याकरण नियमहरू",
-                description = "नाम र क्रियासँग जोडिने नियमहरू (은/는, 이/가, 기 때문에)",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 onClick = onNavigateToGrammar,
                 testTag = "home_card_grammar"
             )
 
-            // 5. Book Meanings Card (Separate Category on Homepage)
+            // 5. Book Meanings Card
             HomeStudyCard(
                 title = "Book Meanings (교재 단어)",
-                subtitle = "Chapters 1 ~ 60 • पाठगत शब्दावली",
-                description = "सबै पाठका शब्दहरू, नेपाली र अंग्रेजी अर्थ",
                 icon = Icons.Default.AutoStories,
                 onClick = onNavigateToBookMeanings,
                 testTag = "home_card_book_meanings"
             )
 
-            // 6. Books (교재 PDF) Card (Separate Category on Homepage)
+            // 6. Counters Card
             HomeStudyCard(
-                title = "Books (교재 PDF)",
-                subtitle = "Chapters 1 ~ 60 PDFs • पुस्तकहरू",
-                description = "पुस्तक डाउनलोड गरी एपभित्रै पढ्नुहोस्",
-                icon = Icons.Default.PictureAsPdf,
-                onClick = onNavigateToBooks,
-                testTag = "home_card_books"
+                title = "काउन्टर (Counters / 단위 명사)",
+                icon = Icons.Default.Calculate,
+                onClick = onNavigateToCounters,
+                testTag = "home_card_counters"
             )
+
+            // 7. Irregular Verbs (불규칙 동사) Card
+            HomeStudyCard(
+                title = "Irregular Verbs (불규칙 동사)",
+                icon = Icons.Default.Spellcheck,
+                onClick = onNavigateToIrregularVerbs,
+                testTag = "home_card_irregular_verbs"
+            )
+
+            // 8. Phrases (वाक्यांशहरू) Card
+            HomeStudyCard(
+                title = "Phrases (वाक्यांशहरू)",
+                icon = Icons.Default.Forum,
+                onClick = onNavigateToPhrases,
+                testTag = "home_card_phrases"
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         // Clean Footer pinned to bottom
@@ -260,8 +302,6 @@ fun HomeScreen(
 @Composable
 private fun HomeStudyCard(
     title: String,
-    subtitle: String,
-    description: String,
     icon: ImageVector,
     onClick: () -> Unit,
     testTag: String
@@ -269,10 +309,10 @@ private fun HomeStudyCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -282,52 +322,36 @@ private fun HomeStudyCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(46.dp)
+                    modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                Column {
-                    Text(
-                        text = title,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = description,
-                        fontSize = 11.sp,
-                        color = MinimalTextSecondary,
-                        maxLines = 1
-                    )
-                }
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
             Icon(

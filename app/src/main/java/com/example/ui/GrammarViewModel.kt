@@ -369,6 +369,21 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // ==========================================
+    // PHRASES (57 Categories)
+    // ==========================================
+    fun getPhraseCategories(): List<com.example.model.PhraseCategory> {
+        return com.example.data.PhrasesDataLoader.getCategories(getApplication())
+    }
+
+    fun getPhrasesForCategory(filename: String): List<com.example.model.PhraseItem> {
+        return com.example.data.PhrasesDataLoader.getPhrasesForCategory(getApplication(), filename)
+    }
+
+    fun getAllPhrases(includeBadWords: Boolean = false): List<com.example.model.PhraseItem> {
+        return com.example.data.PhrasesDataLoader.getAllPhrases(getApplication(), includeBadWords)
+    }
+
     override fun onCleared() {
         super.onCleared()
         tts.shutdown()

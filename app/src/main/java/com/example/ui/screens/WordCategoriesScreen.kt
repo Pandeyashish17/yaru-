@@ -50,6 +50,7 @@ fun WordCategoriesScreen(
     viewModel: GrammarViewModel,
     onSelectCategory: (String) -> Unit,
     onNavigateToBasicMeanings: () -> Unit,
+    onNavigateToCounters: () -> Unit,
     onNavigateToAntonyms: () -> Unit,
     onNavigateToSynonyms: () -> Unit,
     onNavigateToVerbs: () -> Unit,
@@ -111,11 +112,6 @@ fun WordCategoriesScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = "${categories.size + 6} categories • ${allWords.size + verbs.size} words",
-                            fontSize = 12.sp,
-                            color = MinimalTextSecondary
-                        )
                     }
                 }
 
@@ -149,9 +145,6 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "⭐",
                     title = "기초 표현 (Basic Meanings)",
-                    nepaliTitle = "दिन, बार, १-१००, १ लाख-१० करोड, समय",
-                    countText = "विशेष संकलन",
-                    progressHint = "दिन / नम्बर / समय",
                     onClick = onNavigateToBasicMeanings,
                     testTag = "category_card_basic_meanings"
                 )
@@ -159,16 +152,9 @@ fun WordCategoriesScreen(
 
             // Standard categorized vocabulary
             items(categories, key = { it.id }) { cat ->
-                val categoryWords = allWords.filter { it.categoryId == cat.id }
-                val savedCount = categoryWords.count { it.isBookmarked }
-                val totalCount = categoryWords.size
-
                 CategoryLargeCard(
                     emoji = cat.emoji,
                     title = "${cat.koreanTitle} (${cat.englishTitle})",
-                    nepaliTitle = cat.nepaliTitle,
-                    countText = "$totalCount words",
-                    progressHint = "$savedCount / $totalCount saved",
                     onClick = { onSelectCategory(cat.id) },
                     testTag = "category_card_${cat.id}"
                 )
@@ -199,9 +185,6 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "🔄",
                     title = "반대말 (Antonyms)",
-                    nepaliTitle = "विपरीतार्थक शब्दहरू (उल्टो अर्थ दिने शब्द)",
-                    countText = "${antonyms.size} pairs",
-                    progressHint = "가다 ↔ 오다",
                     onClick = onNavigateToAntonyms,
                     testTag = "category_card_antonyms"
                 )
@@ -212,9 +195,6 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "🤝",
                     title = "유의어 / 동의어 (Synonyms)",
-                    nepaliTitle = "समानार्थक शब्दहरू (उस्तै अर्थ दिने शब्द)",
-                    countText = "${synonyms.size} groups",
-                    progressHint = "먹다 = 드시다",
                     onClick = onNavigateToSynonyms,
                     testTag = "category_card_synonyms"
                 )
@@ -224,10 +204,7 @@ fun WordCategoriesScreen(
             item(key = "category_verbs") {
                 CategoryLargeCard(
                     emoji = "🏃",
-                    title = "동사 (Verbs Alphabetical)",
-                    nepaliTitle = "क्रियाहरूको वर्णमाला सूची (ㄱ ~ ㅎ छनोट)",
-                    countText = "${verbs.size} verbs",
-                    progressHint = "वर्णमाला क्रम",
+                    title = "동사 (Verbs)",
                     onClick = onNavigateToVerbs,
                     testTag = "category_card_verbs"
                 )
@@ -238,9 +215,6 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "🎭",
                     title = "동음이의어 (Homonyms)",
-                    nepaliTitle = "उस्तै सुनिने तर बिल्कुलै भिन्न अर्थ हुने शब्दहरू (जस्तै: 사다 = किन्नु / 싸다 = सस्तो हुनु / प्याक गर्नु, 배 = पेट / नाशपाती / जहाज)",
-                    countText = "${homonyms.size} groups",
-                    progressHint = "समान/उस्तै उच्चारण",
                     onClick = onNavigateToHomonyms,
                     testTag = "category_card_homonyms"
                 )
@@ -251,11 +225,18 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "📖",
                     title = "다의어 (Multiple Meanings)",
-                    nepaliTitle = "एउटै शब्दका बहुअर्थ तथा प्रयोगका सन्दर्भहरू",
-                    countText = "${multiMeanings.size} words",
-                    progressHint = "विभिन्न सन्दर्भ",
                     onClick = onNavigateToMultiMeanings,
                     testTag = "category_card_multi_meanings"
+                )
+            }
+
+            // 6. Korean Counters (단위 명사) - Separate Category
+            item(key = "category_korean_counters") {
+                CategoryLargeCard(
+                    emoji = "🔢",
+                    title = "단위 명사 (Counters)",
+                    onClick = onNavigateToCounters,
+                    testTag = "category_card_counters"
                 )
             }
 
@@ -270,9 +251,6 @@ fun WordCategoriesScreen(
 private fun CategoryLargeCard(
     emoji: String,
     title: String,
-    nepaliTitle: String,
-    countText: String,
-    progressHint: String,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -311,33 +289,20 @@ private fun CategoryLargeCard(
                     }
                 }
 
-                Column {
-                    Text(
-                        text = title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "$nepaliTitle • $countText",
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
                 Text(
-                    text = progressHint,
-                    fontSize = 11.sp,
-                    color = MinimalTextSecondary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MinimalTextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

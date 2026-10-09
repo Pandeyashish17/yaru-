@@ -60,7 +60,6 @@ private enum class BasicTab(val label: String, val icon: String) {
     MONTHS("महिना (Months)", "🗓️"),
     DAYS_OF_MONTH("मिति / २५ गते (Dates)", "📆"),
     LARGE_NUMBERS("१ लाख - १० करोड (Large Numbers)", "💰"),
-    COUNTERS("काउन्टर (Counters)", "📦"),
     TIME("समय (How to Tell Time)", "⏰")
 }
 
@@ -200,9 +199,6 @@ fun BasicMeaningsScreen(
                 }
                 BasicTab.LARGE_NUMBERS -> {
                     item { LargeNumbersCountingSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.COUNTERS -> {
-                    item { CountersSection(onSpeak = { viewModel.speakKorean(it) }) }
                 }
                 BasicTab.TIME -> {
                     item { HowToTellTimeSection(onSpeak = { viewModel.speakKorean(it) }) }
@@ -661,37 +657,7 @@ private fun LargeNumbersCountingSection(onSpeak: (String) -> Unit) {
 }
 
 // ==========================================
-// 6. COUNTING COUNTERS (단위 명사)
-// ==========================================
-@Composable
-private fun CountersSection(onSpeak: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeaderCard(
-            title = "단위 명사 (Counting Units / वस्तु गन्ने काउन्टरहरू)",
-            description = "नियम: Pure Korean (고유어) संख्या + काउन्टर। ध्यान दिनुहोस्: 하나 -> 한, 둘 -> 두, 셋 -> 세, 넷 -> 네, 스물 -> 스무 मा रूपान्तरण हुन्छ!"
-        )
-
-        val counters = listOf(
-            Triple("개 (वटा)", "General items", "사과 한 개 (१ वटा स्याउ), 빵 두 개 (२ वटा पाउरोटी)"),
-            Triple("명 / 분 (जना / मान्यजन)", "People", "사람 한 명 (१ जना मानिस), 손님 두 분 (२ जना पाहुना)"),
-            Triple("마리 (वटा जनावर)", "Animals/birds", "강아지 한 마리 (१ वटा कुकुर), 고양이 두 마리 (२ वटा बिरालो)"),
-            Triple("잔 (कप / ग्लास)", "Cups / glasses", "커피 한 잔 (१ कप कफी), 물 두 잔 (२ ग्लास पानी)"),
-            Triple("병 (बोतल)", "Bottles", "맥주 한 병 (१ बोतल बियर), 콜라 두 병 (२ बोतल कोक)"),
-            Triple("권 (वटा किताब)", "Books / notebooks", "책 한 권 (१ वटा किताब), 공책 세 권 (३ वटा कापी)"),
-            Triple("장 (प्रति / पाना)", "Sheets / tickets", "종이 한 장 (१ पाना कागज), 표 두 장 (२ वटा टिकट)"),
-            Triple("대 (वटा गाडी/मेसिन)", "Vehicles / electronics", "차 한 대 (१ वटा गाडी), 컴퓨터 두 대 (२ वटा कम्प्युटर)"),
-            Triple("켤레 (जोडा)", "Pairs (shoes/socks)", "신발 한 켤레 (१ जोडा जुत्ता), 양말 두 켤레 (२ जोडा मोजा)"),
-            Triple("살 (वर्ष उमेर)", "Age (years old)", "스무 살 (२० वर्ष), 스물다섯 살 (२५ वर्ष)")
-        )
-
-        counters.forEach { (kr, eng, nep) ->
-            VocabularyItemCard(korean = kr, english = eng, nepali = nep, onSpeak = onSpeak)
-        }
-    }
-}
-
-// ==========================================
-// 7. HOW TO TELL TIME (समय बताउने तरिका)
+// 6. HOW TO TELL TIME (समय बताउने तरिका)
 // ==========================================
 @Composable
 private fun HowToTellTimeSection(onSpeak: (String) -> Unit) {

@@ -4,11 +4,15 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object WordCategories : Screen("word_categories")
     object BasicMeanings : Screen("basic_meanings")
+    object BasicMeaningDetail : Screen("basic_meaning_detail/{categoryId}") {
+        fun createRoute(categoryId: String) = "basic_meaning_detail/$categoryId"
+    }
     object Antonyms : Screen("antonyms")
     object Synonyms : Screen("synonyms")
     object ExtendedVerbs : Screen("extended_verbs")
     object Homonyms : Screen("homonyms")
     object MultiMeanings : Screen("multi_meanings")
+    object KoreanCounters : Screen("korean_counters")
     object WordList : Screen("word_list/{categoryId}") {
         fun createRoute(categoryId: String) = "word_list/$categoryId"
     }
@@ -29,5 +33,20 @@ sealed class Screen(val route: String) {
     object BooksPdfList : Screen("books_pdf_list")
     object PdfViewer : Screen("pdf_viewer/{chapterNumber}") {
         fun createRoute(chapterNumber: Int) = "pdf_viewer/$chapterNumber"
+    }
+    object PhrasesCategories : Screen("phrases_categories")
+    object PhrasesDetail : Screen("phrases_detail/{filename}") {
+        fun createRoute(filename: String) = "phrases_detail/$filename"
+    }
+    object PhrasesFlashcard : Screen("phrases_flashcard/{filename}") {
+        fun createRoute(filename: String) = "phrases_flashcard/$filename"
+    }
+    object IrregularVerbs : Screen("irregular_verbs")
+    object IrregularVerbDetail : Screen("irregular_verb_detail/{typeId}") {
+        fun createRoute(typeId: String) = "irregular_verb_detail/$typeId"
+    }
+    object BatchimRules : Screen("batchim_rules")
+    object BatchimRuleDetail : Screen("batchim_rule_detail/{ruleId}") {
+        fun createRoute(ruleId: String) = "batchim_rule_detail/$ruleId"
     }
 }

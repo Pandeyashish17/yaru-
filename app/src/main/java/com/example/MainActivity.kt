@@ -21,7 +21,11 @@ import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AntonymsScreen
+import com.example.ui.screens.BasicMeaningDetailScreen
+import com.example.ui.screens.BasicMeaningsCategoriesScreen
 import com.example.ui.screens.BasicMeaningsScreen
+import com.example.ui.screens.BatchimRuleDetailScreen
+import com.example.ui.screens.BatchimRulesScreen
 import com.example.ui.screens.BookMeaningsScreen
 import com.example.ui.screens.BooksPdfListScreen
 import com.example.ui.screens.CategoryFlashcardScreen
@@ -32,8 +36,14 @@ import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.IrregularVerbDetailScreen
+import com.example.ui.screens.IrregularVerbsScreen
+import com.example.ui.screens.KoreanCountersScreen
 import com.example.ui.screens.MultiMeaningsScreen
 import com.example.ui.screens.PdfViewerScreen
+import com.example.ui.screens.PhrasesCategoriesScreen
+import com.example.ui.screens.PhrasesDetailScreen
+import com.example.ui.screens.PhrasesFlashcardScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SynonymsScreen
@@ -81,8 +91,13 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 viewModel = viewModel,
                 onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
                 onNavigateToGrammar = { navController.navigate(Screen.GrammarHub.route) },
+                onNavigateToBasicMeanings = { navController.navigate(Screen.BasicMeanings.route) },
+                onNavigateToBatchim = { navController.navigate(Screen.BatchimRules.route) },
+                onNavigateToCounters = { navController.navigate(Screen.KoreanCounters.route) },
                 onNavigateToBookMeanings = { navController.navigate(Screen.BookMeanings.route) },
                 onNavigateToBooks = { navController.navigate(Screen.BooksPdfList.route) },
+                onNavigateToPhrases = { navController.navigate(Screen.PhrasesCategories.route) },
+                onNavigateToIrregularVerbs = { navController.navigate(Screen.IrregularVerbs.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) }
             )
@@ -97,6 +112,9 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 },
                 onNavigateToBasicMeanings = {
                     navController.navigate(Screen.BasicMeanings.route)
+                },
+                onNavigateToCounters = {
+                    navController.navigate(Screen.KoreanCounters.route)
                 },
                 onNavigateToAntonyms = {
                     navController.navigate(Screen.Antonyms.route)
@@ -118,9 +136,25 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // 2. Words flow: Basic Meanings (Days, 1-100 table, Months, 25th, 1Lakh-10Crores, Counters, Time)
+        // 2. Basic Meanings flow: 7 Categories Hub Screen
         composable(Screen.BasicMeanings.route) {
-            BasicMeaningsScreen(
+            BasicMeaningsCategoriesScreen(
+                onSelectCategory = { categoryId ->
+                    navController.navigate(Screen.BasicMeaningDetail.createRoute(categoryId))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Basic Meaning Detail: Selected Category with tables & examples
+        composable(
+            route = Screen.BasicMeaningDetail.route,
+            arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val categoryId = backStackEntry.arguments?.getString("categoryId") ?: "days"
+            BasicMeaningDetailScreen(
+                initialCategoryId = categoryId,
                 viewModel = viewModel,
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
@@ -166,6 +200,15 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
         // 2. Words flow: Multiple Meanings (다의어)
         composable(Screen.MultiMeanings.route) {
             MultiMeaningsScreen(
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 2. Words flow: Korean Counters (काउन्टर / 단위 명사)
+        composable(Screen.KoreanCounters.route) {
+            KoreanCountersScreen(
                 viewModel = viewModel,
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
@@ -312,6 +355,95 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             PdfViewerScreen(
                 chapterNumber = chapterNumber,
                 viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 7. Phrases Flow: 57 Categories
+        composable(Screen.PhrasesCategories.route) {
+            PhrasesCategoriesScreen(
+                viewModel = viewModel,
+                onSelectCategory = { filename ->
+                    navController.navigate(Screen.PhrasesDetail.createRoute(filename))
+                },
+                onStartAllFlashcards = {
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("all"))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Phrases Detail: Sentences table with search
+        composable(
+            route = Screen.PhrasesDetail.route,
+            arguments = listOf(navArgument("filename") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val filename = backStackEntry.arguments?.getString("filename") ?: ""
+            PhrasesDetailScreen(
+                filename = filename,
+                viewModel = viewModel,
+                onNavigateToFlashcard = { catFilename ->
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute(catFilename))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Phrases Flashcard Screen: All or category-specific with language flip
+        composable(
+            route = Screen.PhrasesFlashcard.route,
+            arguments = listOf(navArgument("filename") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val filename = backStackEntry.arguments?.getString("filename") ?: "all"
+            PhrasesFlashcardScreen(
+                filename = filename,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 8. Irregular Verbs Flow: Overview & 7 Categories
+        composable(Screen.IrregularVerbs.route) {
+            IrregularVerbsScreen(
+                onSelectCategory = { typeId ->
+                    navController.navigate(Screen.IrregularVerbDetail.createRoute(typeId))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Irregular Verb Detail: Specific rule & conjugated verbs
+        composable(
+            route = Screen.IrregularVerbDetail.route,
+            arguments = listOf(navArgument("typeId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val typeId = backStackEntry.arguments?.getString("typeId") ?: "eu"
+            IrregularVerbDetailScreen(
+                typeId = typeId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 9. Batchim Rules Flow: Pronunciation Rules Hub
+        composable(Screen.BatchimRules.route) {
+            BatchimRulesScreen(
+                onSelectRule = { ruleId ->
+                    navController.navigate(Screen.BatchimRuleDetail.createRoute(ruleId))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Batchim Rule Detail: Specific pronunciation rule with explanations & examples
+        composable(
+            route = Screen.BatchimRuleDetail.route,
+            arguments = listOf(navArgument("ruleId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val ruleId = backStackEntry.arguments?.getString("ruleId") ?: "rule_1"
+            BatchimRuleDetailScreen(
+                ruleId = ruleId,
                 onBackClick = { navController.popBackStack() }
             )
         }
