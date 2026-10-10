@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.model.BasicMeaningCategory
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -123,11 +122,6 @@ fun BasicMeaningsCategoriesScreen(
                 )
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                AppFooter()
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
     }
 }

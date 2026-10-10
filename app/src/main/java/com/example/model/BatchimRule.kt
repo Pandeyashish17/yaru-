@@ -9,6 +9,7 @@ data class BatchimWord(
 data class BatchimConsonantGroup(
     val consonant: String,
     val nepaliSound: String,
+    val explanation: String = "",
     val words: List<BatchimWord>
 )
 
@@ -18,7 +19,8 @@ data class BatchimRule(
     val title: String,
     val summary: String,
     val fullExplanation: String,
-    val notes: String,
+    val notes: String = "",
+    val soundMappings: List<Pair<String, String>> = emptyList(),
     val consonantGroups: List<BatchimConsonantGroup>,
     val isReady: Boolean = true
 )

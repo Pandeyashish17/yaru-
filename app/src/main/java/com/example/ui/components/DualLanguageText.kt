@@ -47,13 +47,13 @@ fun ExampleSentenceCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .background(Color.White)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                color = Color(0xFFE5E5E5),
                 shape = RoundedCornerShape(12.dp)
             )
-            .padding(12.dp)
+            .padding(14.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -61,26 +61,24 @@ fun ExampleSentenceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "उदाहरण $index",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFF0F0F0))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "उदाहरण $index",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF111111),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
                     contentDescription = "Copy Example",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = Color(0xFF555555),
                     modifier = Modifier
                         .size(18.dp)
                         .clickable {
@@ -98,7 +96,7 @@ fun ExampleSentenceCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Korean Text
             Text(
@@ -108,17 +106,17 @@ fun ExampleSentenceCard(
                     fontSize = 17.sp,
                     lineHeight = 24.sp
                 ),
-                color = MaterialTheme.colorScheme.primary
+                color = Color(0xFF111111)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Nepali Translation (Devanagari)
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
                     imageVector = Icons.Outlined.Translate,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = Color(0xFF666666),
                     modifier = Modifier
                         .size(16.dp)
                         .padding(top = 2.dp)
@@ -130,7 +128,7 @@ fun ExampleSentenceCard(
                         fontSize = 15.sp,
                         lineHeight = 22.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color(0xFF222222)
                 )
             }
         }

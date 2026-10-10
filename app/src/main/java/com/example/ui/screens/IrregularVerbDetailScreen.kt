@@ -66,7 +66,6 @@ import com.example.data.IrregularVerbsData
 import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.model.IrregularVerbConjugation
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
@@ -408,12 +407,6 @@ private fun IrregularRuleExplanationTab(category: IrregularVerbCategory) {
                 }
             }
         }
-
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            AppFooter()
-            Spacer(modifier = Modifier.height(16.dp))
-        }
     }
 }
 
@@ -554,12 +547,6 @@ private fun IrregularVerbsListTab(
                     onSpeak = onSpeak
                 )
             }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            AppFooter()
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -786,12 +773,6 @@ private fun IrregularExceptionsTab(
                     }
                 }
             }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            AppFooter()
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ fun InteractiveChipGroup(
     onChipClick: (String) -> Unit,
     chipColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    isLinked: (String) -> Boolean = { true },
     modifier: Modifier = Modifier
 ) {
     if (chips.isEmpty()) return
@@ -45,30 +47,38 @@ fun InteractiveChipGroup(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chips.forEach { chipText ->
+            val linked = isLinked(chipText)
             Box(
                 modifier = Modifier
                     .testTag("chip_$chipText")
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(chipColor)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (linked) chipColor else Color(0xFFF8F8F8))
+                    .border(
+                        width = 1.dp,
+                        color = if (linked) Color(0xFFDCDCDC) else Color(0xFFEEEEEE),
+                        shape = RoundedCornerShape(12.dp)
+                    )
                     .clickable { onChipClick(chipText) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = chipText,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = if (linked) FontWeight.SemiBold else FontWeight.Normal,
                             fontSize = 13.sp
                         ),
-                        color = contentColor
+                        color = if (linked) contentColor else Color(0xFF666666)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Navigate to $chipText",
-                        tint = contentColor,
-                        modifier = Modifier.size(12.dp)
-                    )
+                    if (linked) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Navigate to $chipText grammar explanation",
+                            tint = contentColor,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
         }

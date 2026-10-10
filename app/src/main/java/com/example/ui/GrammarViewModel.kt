@@ -199,29 +199,128 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         initialValue = null
     )
 
+    private val detailHistory = mutableListOf<String>()
+
+    private fun cleanGrammarPattern(s: String): String {
+        return s.replace(Regex("^(N\\s*\\+|\\s*V/A\\s*\\+|\\s*V\\s*\\+|\\s*A\\s*\\+)\\s*"), "")
+            .replace(Regex("\\s*\\([^)]*\\)"), "")
+            .replace(Regex("[?!\\s~]"), "")
+            .lowercase()
+            .trim()
+    }
+
+    private fun getGrammarParts(s: String): List<String> {
+        return s.split(Regex("[/~,]"))
+            .map { cleanGrammarPattern(it) }
+            .filter { it.isNotEmpty() }
+    }
+
+    fun resolveGrammarItemForChip(chipText: String, currentItemId: String? = null): GrammarItem? {
+        val cChip = cleanGrammarPattern(chipText)
+        if (cChip.isEmpty()) return null
+        val chipParts = getGrammarParts(chipText)
+        val items = allItems.value
+
+        // Filter out current item to prevent self-linking
+        val candidates = if (currentItemId != null) {
+            items.filter { it.id != currentItemId }
+        } else {
+            items
+        }
+
+        // 1. Exact clean match
+        for (item in candidates) {
+            if (cleanGrammarPattern(item.koreanWord) == cChip) {
+                return item
+            }
+        }
+
+        // 2. Part match (e.g. "ㅂ니다/습니다" matches "V/A + ㅂ니다/습니다")
+        for (item in candidates) {
+            val itemParts = getGrammarParts(item.koreanWord)
+            for (cp in chipParts) {
+                if (itemParts.contains(cp)) {
+                    return item
+                }
+            }
+        }
+
+        // 3. Partial part match
+        for (item in candidates) {
+            val itemParts = getGrammarParts(item.koreanWord)
+            for (cp in chipParts) {
+                for (ip in itemParts) {
+                    if (cp.length >= 2 && (cp == ip || cp in ip || ip in cp)) {
+                        return item
+                    }
+                }
+            }
+        }
+
+        // 4. Substring match
+        if (cChip.length >= 2) {
+            for (item in candidates) {
+                val cItem = cleanGrammarPattern(item.koreanWord)
+                if (cChip in cItem || cItem in cChip) {
+                    return item
+                }
+            }
+        }
+
+        return null
+    }
+
+    fun isGrammarLinkAvailable(chipText: String, currentItemId: String? = null): Boolean {
+        return resolveGrammarItemForChip(chipText, currentItemId) != null
+    }
+
     fun selectItemForDetail(item: GrammarItem?) {
+        detailHistory.clear()
+        if (item != null) {
+            detailHistory.add(item.id)
+        }
         selectedDetailItemId.value = item?.id
     }
 
+    fun openLinkedGrammar(chipText: String, currentItem: GrammarItem? = null): Boolean {
+        val target = resolveGrammarItemForChip(chipText, currentItem?.id)
+        if (target != null) {
+            detailHistory.add(target.id)
+            selectedDetailItemId.value = target.id
+            return true
+        }
+        return false
+    }
+
+    fun navigateBackInDetailHistory(): Boolean {
+        if (detailHistory.size > 1) {
+            detailHistory.removeAt(detailHistory.lastIndex)
+            selectedDetailItemId.value = detailHistory.last()
+            return true
+        }
+        return false
+    }
+
     fun findAndSelectByWord(wordOrPattern: String) {
+        val target = resolveGrammarItemForChip(wordOrPattern, selectedDetailItemId.value)
+        if (target != null) {
+            detailHistory.add(target.id)
+            selectedDetailItemId.value = target.id
+            return
+        }
         val q = wordOrPattern.trim().lowercase()
         val found = allItems.value.firstOrNull { item ->
-            item.koreanWord.lowercase() == q ||
-                    item.koreanWord.lowercase().contains(q) ||
-                    item.synonyms.any { it.lowercase().contains(q) } ||
-                    item.antonyms.any { it.lowercase().contains(q) } ||
-                    item.allRelatedWords.any { it.lowercase().contains(q) } ||
-                    item.meanings.any { m ->
-                        m.englishMeaning.lowercase().contains(q) ||
-                        m.nepaliMeaning.lowercase().contains(q) ||
-                        m.nepaliDefinition.lowercase().contains(q)
-                    } ||
-                    item.examples.any { ex ->
-                        ex.korean.lowercase().contains(q) ||
-                        ex.nepali.lowercase().contains(q)
-                    }
+            item.id != selectedDetailItemId.value && (
+                item.koreanWord.lowercase() == q ||
+                item.koreanWord.lowercase().contains(q) ||
+                item.meanings.any { m ->
+                    m.englishMeaning.lowercase().contains(q) ||
+                    m.nepaliMeaning.lowercase().contains(q)
+                }
+            )
         }
         if (found != null) {
+            detailHistory.add(found.id)
             selectedDetailItemId.value = found.id
         }
     }

@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -184,12 +183,6 @@ fun BasicMeaningDetailScreen(
                 "time" -> {
                     item { TimeCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
                 }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                AppFooter()
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }

@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,38 +14,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,8 +45,13 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ExampleSentenceCard
 import com.example.ui.components.InteractiveChipGroup
-import com.example.ui.theme.LearningOrange
-import com.example.ui.theme.MasteredGreen
+
+private val TextPrimary = Color(0xFF111111)
+private val TextSecondary = Color(0xFF555555)
+private val CardBorderColor = Color(0xFFE5E5E5)
+private val PillBackground = Color(0xFFF5F5F5)
+private val PillBorderColor = Color(0xFFE0E0E0)
+private val ChipBackground = Color(0xFFF3F3F3)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,18 +63,43 @@ fun GrammarDetailScreen(
     val currentItemState by viewModel.selectedDetailItem.collectAsStateWithLifecycle()
     val item = currentItemState ?: return
 
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
-    BackHandler { onBackClick() }
+
+    val handleBack = {
+        if (!viewModel.navigateBackInDetailHistory()) {
+            onBackClick()
+        }
+    }
+    BackHandler { handleBack() }
+
+    val onChipClicked: (String) -> Unit = { chipText ->
+        val opened = viewModel.openLinkedGrammar(chipText, item)
+        if (!opened) {
+            Toast.makeText(context, "'$chipText' को छुट्टै व्याकरण पृष्ठ उपलब्ध छैन", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Scaffold(
+        containerColor = Color.White,
         topBar = {
             TopAppBar(
-                title = {},
+                title = {
+                    Text(
+                        text = "व्याकरण विवरण",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        ),
+                        color = TextPrimary
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = handleBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Back",
+                            tint = TextPrimary
                         )
                     }
                 },
@@ -85,12 +108,12 @@ fun GrammarDetailScreen(
                         Icon(
                             imageVector = if (item.isBookmarked) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = "Bookmark",
-                            tint = if (item.isBookmarked) Color(0xFFFFB300) else Color.Gray
+                            tint = if (item.isBookmarked) TextPrimary else Color(0xFF888888)
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color.White
                 )
             )
         }
@@ -99,16 +122,17 @@ fun GrammarDetailScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(Color.White)
                 .verticalScroll(scrollState)
                 .padding(16.dp)
         ) {
             // Header Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorderColor),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                    containerColor = Color.White
                 )
             ) {
                 Column(
@@ -116,12 +140,27 @@ fun GrammarDetailScreen(
                         .fillMaxWidth()
                         .padding(20.dp)
                 ) {
-                    Text(
-                        text = if (item.topic.isNotBlank() && item.topic != item.category) "${item.category} • ${item.topic}" else item.category,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    val badgeLabel = if (item.topic.isNotBlank() && item.topic != item.category) {
+                        "${item.category} • ${item.topic}"
+                    } else {
+                        item.category
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(PillBackground)
+                            .border(1.dp, PillBorderColor, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -131,102 +170,28 @@ fun GrammarDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ),
-                        color = MaterialTheme.colorScheme.primary
+                        color = TextPrimary
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = item.primaryNepaliMeaning,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
-                            lineHeight = 26.sp
+                            lineHeight = 28.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
 
                     if (item.primaryEnglishMeaning.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "English: ${item.primaryEnglishMeaning}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Study Status Action Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = { viewModel.markAsKnown(item) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("detail_mark_known_btn"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (item.isKnown) MasteredGreen else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (item.isKnown) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = if (item.isKnown) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (item.isKnown) "Mastered" else "Mark Known",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = { viewModel.markAsStillLearning(item) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("detail_mark_learning_btn"),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (item.isLearning) LearningOrange.copy(alpha = 0.15f) else Color.Transparent,
-                        contentColor = if (item.isLearning) LearningOrange else MaterialTheme.colorScheme.onSurface
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Timer,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (item.isLearning) "Learning" else "Still Learning",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
-
-                if (item.isKnown || item.isLearning) {
-                    OutlinedButton(
-                        onClick = { viewModel.markAsNone(item) },
-                        modifier = Modifier
-                            .testTag("detail_mark_none_btn"),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(
-                            text = "Reset",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            color = TextSecondary,
+                            fontSize = 14.sp
                         )
                     }
                 }
@@ -237,23 +202,25 @@ fun GrammarDetailScreen(
             // Nepali Definition & Breakdown Section
             if (item.primaryNepaliDefinition.isNotEmpty()) {
                 Text(
-                    text = "नेपाली अर्थ र नियम (Definition & Usage)",
+                    text = "नेपाली अर्थ र नियम",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = TextPrimary,
+                    fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    border = BorderStroke(1.dp, CardBorderColor),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Text(
                         text = item.primaryNepaliDefinition,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             lineHeight = 24.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = TextPrimary,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -263,15 +230,17 @@ fun GrammarDetailScreen(
             // Full Explanation Paragraph
             if (item.explanation.isNotEmpty()) {
                 Text(
-                    text = "बिस्तृत विवरण (Detailed Explanation)",
+                    text = "विस्तृत विवरण (Explanation)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = TextPrimary,
+                    fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    border = BorderStroke(1.dp, CardBorderColor),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Text(
                         text = item.explanation,
@@ -279,7 +248,7 @@ fun GrammarDetailScreen(
                             fontSize = 15.sp,
                             lineHeight = 24.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = TextPrimary,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -289,16 +258,18 @@ fun GrammarDetailScreen(
             // Interactive Synonyms & Antonyms Chips
             if (item.synonyms.isNotEmpty() || item.antonyms.isNotEmpty() || item.allRelatedWords.isNotEmpty()) {
                 Text(
-                    text = "सम्बन्धित र पर्यायवाची शब्दहरू (Synonyms, Antonyms & Related)",
+                    text = "सम्बन्धित र पर्यायवाची शब्दहरू",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = TextPrimary,
+                    fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    border = BorderStroke(1.dp, CardBorderColor),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         if (item.synonyms.isNotEmpty()) {
@@ -306,17 +277,18 @@ fun GrammarDetailScreen(
                                 text = "पर्यायवाची (Synonyms):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.secondary
+                                color = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
                                 title = "Synonyms",
                                 chips = item.synonyms,
-                                onChipClick = { word -> viewModel.findAndSelectByWord(word) },
-                                chipColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                onChipClick = onChipClicked,
+                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                chipColor = ChipBackground,
+                                contentColor = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                         }
 
                         if (item.antonyms.isNotEmpty()) {
@@ -324,17 +296,18 @@ fun GrammarDetailScreen(
                                 text = "विपरीतार्थी (Antonyms):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.tertiary
+                                color = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
                                 title = "Antonyms",
                                 chips = item.antonyms,
-                                onChipClick = { word -> viewModel.findAndSelectByWord(word) },
-                                chipColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                onChipClick = onChipClicked,
+                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                chipColor = ChipBackground,
+                                contentColor = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                         }
 
                         if (item.allRelatedWords.isNotEmpty()) {
@@ -342,15 +315,16 @@ fun GrammarDetailScreen(
                                 text = "सम्बन्धित शब्दहरू (Related Words):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
                                 title = "Related Words",
                                 chips = item.allRelatedWords,
-                                onChipClick = { word -> viewModel.findAndSelectByWord(word) },
-                                chipColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                onChipClick = onChipClicked,
+                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                chipColor = ChipBackground,
+                                contentColor = TextPrimary
                             )
                         }
                     }
@@ -363,7 +337,8 @@ fun GrammarDetailScreen(
                 Text(
                     text = "उदाहरणात्मक वाक्यहरू (Example Sentences)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = TextPrimary,
+                    fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 

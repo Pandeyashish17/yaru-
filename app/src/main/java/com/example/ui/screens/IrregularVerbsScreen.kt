@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.IrregularVerbsData
 import com.example.model.IrregularVerbCategory
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -145,11 +144,6 @@ fun IrregularVerbsScreen(
                 )
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                AppFooter()
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
     }
 }

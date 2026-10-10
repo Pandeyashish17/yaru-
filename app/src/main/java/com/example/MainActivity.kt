@@ -46,6 +46,7 @@ import com.example.ui.screens.PhrasesDetailScreen
 import com.example.ui.screens.PhrasesFlashcardScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
@@ -78,13 +79,24 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Home.route,
+        startDestination = Screen.Splash.route,
         modifier = Modifier.fillMaxSize(),
         enterTransition = { fadeIn(animationSpec = tween(180)) },
         exitTransition = { fadeOut(animationSpec = tween(180)) },
         popEnterTransition = { fadeIn(animationSpec = tween(180)) },
         popExitTransition = { fadeOut(animationSpec = tween(180)) }
     ) {
+        // 0. Splash Screen
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                onFinishSplash = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         // 1. Home Screen
         composable(Screen.Home.route) {
             HomeScreen(

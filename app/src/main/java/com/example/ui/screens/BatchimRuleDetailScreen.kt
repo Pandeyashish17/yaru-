@@ -3,7 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,8 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
+import com.example.model.BatchimConsonantGroup
 import com.example.model.BatchimWord
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
@@ -80,26 +81,31 @@ fun BatchimRuleDetailScreen(
     var selectedConsonant by remember { mutableStateOf("ALL") }
     var searchQuery by remember { mutableStateOf("") }
 
-    // Aggregate words based on filter
-    val filteredWords = remember(rule, selectedConsonant, searchQuery) {
+    // Filtered groups with matching words
+    val activeGroups: List<BatchimConsonantGroup> = remember(rule, selectedConsonant, searchQuery) {
         val groups = if (selectedConsonant == "ALL") {
             rule.consonantGroups
         } else {
             rule.consonantGroups.filter { it.consonant == selectedConsonant }
         }
 
-        val allWords = groups.flatMap { grp -> grp.words.map { Pair(it, grp.consonant) } }
-
         if (searchQuery.isBlank()) {
-            allWords
+            groups
         } else {
             val q = searchQuery.trim().lowercase()
-            allWords.filter { (word, _) ->
-                word.korean.contains(q, ignoreCase = true) ||
-                word.english.contains(q, ignoreCase = true) ||
-                word.nepali.contains(q, ignoreCase = true)
+            groups.mapNotNull { grp ->
+                val matchingWords = grp.words.filter { word ->
+                    word.korean.contains(q, ignoreCase = true) ||
+                    word.english.contains(q, ignoreCase = true) ||
+                    word.nepali.contains(q, ignoreCase = true)
+                }
+                if (matchingWords.isNotEmpty()) grp.copy(words = matchingWords) else null
             }
         }
+    }
+
+    val totalMatchingWords = remember(activeGroups) {
+        activeGroups.sumOf { it.words.size }
     }
 
     Column(
@@ -153,10 +159,10 @@ fun BatchimRuleDetailScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 // Rule Title Card
                 Card(
@@ -166,46 +172,47 @@ fun BatchimRuleDetailScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = rule.title,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Sound Mapping Grid
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            PronunciationBadge("ㄱ", "ख जस्तो")
-                            PronunciationBadge("ㄷ", "थ जस्तो")
-                            PronunciationBadge("ㅂ", "फ जस्तो")
-                            PronunciationBadge("ㅈ", "छ जस्तो")
+                        if (rule.fullExplanation.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = rule.fullExplanation,
+                                fontSize = 13.5.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                lineHeight = 19.sp
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = rule.fullExplanation,
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 20.sp
-                        )
+                        // Sound Mapping Badges if provided (compact)
+                        if (rule.soundMappings.isNotEmpty() && rule.ruleNumber != 2) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                rule.soundMappings.forEach { (consonant, sound) ->
+                                    PronunciationBadge(consonant, sound)
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Important Note Card (ध्यान दिनुहोस्)
+            // Important Note Card (only if non-empty notes)
             if (rule.notes.isNotBlank()) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         ),
@@ -213,7 +220,7 @@ fun BatchimRuleDetailScreen(
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.Top
                         ) {
                             Icon(
@@ -221,24 +228,24 @@ fun BatchimRuleDetailScreen(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .size(20.dp)
+                                    .size(18.dp)
                                     .padding(top = 2.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = rule.notes,
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 19.sp
+                                lineHeight = 18.sp
                             )
                         }
                     }
                 }
             }
 
-            // Search Bar & Filter Chips
+            // Search Bar & Horizontally Scrollable Filter Tabs
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Search Field
                     OutlinedTextField(
                         value = searchQuery,
@@ -281,12 +288,14 @@ fun BatchimRuleDetailScreen(
                         )
                     )
 
-                    // Consonant Tabs
+                    // Consonant Tabs (HORIZONTALLY SCROLLABLE)
+                    val totalWordsCount = rule.consonantGroups.sumOf { it.words.size }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val totalWordsCount = rule.consonantGroups.sumOf { it.words.size }
                         FilterChip(
                             selected = selectedConsonant == "ALL",
                             onClick = { selectedConsonant = "ALL" },
@@ -316,8 +325,8 @@ fun BatchimRuleDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "उदाहरण शब्दहरू (${filteredWords.size})",
-                            fontSize = 14.sp,
+                            text = "उदाहरण शब्दहरू ($totalMatchingWords)",
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -325,21 +334,68 @@ fun BatchimRuleDetailScreen(
                 }
             }
 
-            // Word Cards (Sentence-by-sentence / clean individual cards)
-            items(filteredWords) { (word, consonant) ->
-                BatchimWordCard(
-                    word = word,
-                    consonant = consonant,
-                    onSpeak = { tts.speak(word.korean) }
-                )
+            // Word Groups with Section Headers & Nepali Explanations
+            activeGroups.forEach { grp ->
+                item(key = "group_header_${grp.consonant}") {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = grp.consonant,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        text = "${grp.words.size} शब्दहरू",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            if (grp.explanation.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = grp.explanation,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                items(grp.words, key = { "${grp.consonant}_${it.korean}" }) { word ->
+                    BatchimWordCard(
+                        word = word,
+                        consonant = grp.nepaliSound.ifBlank { grp.consonant },
+                        onSpeak = { tts.speak(word.korean) }
+                    )
+                }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
-
-        AppFooter()
     }
 }
 
@@ -351,24 +407,24 @@ private fun PronunciationBadge(consonant: String, sound: String) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = consonant,
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
                 text = "→",
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 color = MinimalTextSecondary
             )
             Text(
                 text = sound,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -394,7 +450,7 @@ private fun BatchimWordCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -402,7 +458,7 @@ private fun BatchimWordCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = word.korean,
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -421,10 +477,16 @@ private fun BatchimWordCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
+
+                val meaningText = if (word.english.isNotBlank() && word.nepali.isNotBlank()) {
+                    "${word.english}  •  ${word.nepali}"
+                } else {
+                    word.nepali.ifBlank { word.english }
+                }
 
                 Text(
-                    text = "${word.english}  •  ${word.nepali}",
+                    text = meaningText,
                     fontSize = 13.sp,
                     color = MinimalTextSecondary
                 )

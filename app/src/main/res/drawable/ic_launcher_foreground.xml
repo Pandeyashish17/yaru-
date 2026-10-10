@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_yaru_mascot_1791192541835"
+        android:drawable="@drawable/img_mascot_icon"
         android:gravity="center" />
 </layer-list>

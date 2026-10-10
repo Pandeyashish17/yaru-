@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
 import com.example.model.BatchimRule
-import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -167,12 +166,7 @@ fun BatchimRulesScreen(
                 )
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
-
-        AppFooter()
     }
 }
 
