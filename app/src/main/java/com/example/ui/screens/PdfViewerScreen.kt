@@ -23,9 +23,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddAlert
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.AddToDrive
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.util.PdfShareUtils
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -185,6 +194,48 @@ fun PdfViewerScreen(
                         text = if (isLoading) "Loading pages..." else "${chapter?.nepaliTitle ?: ""} • $pageCount Pages (${(scale * 100).toInt()}%)",
                         fontSize = 11.sp,
                         color = MinimalTextSecondary
+                    )
+                }
+
+                // Share PDF Icon
+                IconButton(
+                    onClick = {
+                        PdfShareUtils.sharePdf(
+                            context = context,
+                            chapterNumber = chapterNumber,
+                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
+                        )
+                    },
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("pdf_viewer_share_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "Share PDF",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                // Open in Drive Icon
+                IconButton(
+                    onClick = {
+                        PdfShareUtils.openInGoogleDrive(
+                            context = context,
+                            chapterNumber = chapterNumber,
+                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
+                        )
+                    },
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("pdf_viewer_drive_btn")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_cloud_drive),
+                        contentDescription = "Open in Drive",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 

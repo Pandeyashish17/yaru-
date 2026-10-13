@@ -78,22 +78,13 @@ fun SplashScreen(
                 .scale(scaleAnim.value)
                 .alpha(alphaAnim.value)
         ) {
-            // Mascot Artwork
-            Surface(
-                modifier = Modifier.size(240.dp),
-                shape = CircleShape,
-                color = Color.White,
-                shadowElevation = 8.dp
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_mascot_logo),
-                    contentDescription = "야르! Korean Mascot",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-            }
+            // Mascot Artwork - Display unclipped as requested
+            Image(
+                painter = painterResource(id = R.drawable.img_mascot_logo),
+                contentDescription = "야르! Korean Mascot",
+                modifier = Modifier.size(260.dp),
+                contentScale = ContentScale.Fit
+            )
 
             Spacer(modifier = Modifier.height(28.dp))
 

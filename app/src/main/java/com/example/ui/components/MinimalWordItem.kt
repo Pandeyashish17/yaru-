@@ -112,42 +112,74 @@ fun MinimalWordItem(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
+                    val kWords = word.koreanWords.ifEmpty { listOf(word.koreanRaw) }
+                    val eWords = word.englishMeanings.ifEmpty { listOf(word.englishMeaning) }
+                    val nWords = word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) }
+                    val maxCount = maxOf(kWords.size, eWords.size, nWords.size)
+
                     Column(modifier = Modifier.weight(1f)) {
-                        // Nepali Meaning
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "नेपाली:",
-                                fontSize = 12.sp,
-                                color = MinimalTextSecondary,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = word.nepaliMeaning,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        if (maxCount > 1) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (i in 0 until maxCount) {
+                                    val kw = if (i < kWords.size) kWords[i] else kWords.last()
+                                    val ew = if (i < eWords.size) eWords[i] else eWords.last()
+                                    val nw = if (i < nWords.size) nWords[i] else nWords.last()
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        // English Meaning
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "English:",
-                                fontSize = 12.sp,
-                                color = MinimalTextSecondary,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = word.englishMeaning,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "${i + 1}. $kw",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            IconButton(
+                                                onClick = { onSpeak(kw) },
+                                                modifier = Modifier.size(20.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.VolumeUp,
+                                                    contentDescription = "Speak",
+                                                    tint = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "English: $ew",
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "नेपाली: $nw",
+                                            fontSize = 13.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            // Normal format for single word
+                            Column {
+                                Text(
+                                    text = "English: ${word.englishMeaning}",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = "नेपाली: ${word.nepaliMeaning}",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
 
@@ -164,57 +196,6 @@ fun MinimalWordItem(
                             tint = if (word.isBookmarked) MaterialTheme.colorScheme.onSurface else MinimalTextMuted,
                             modifier = Modifier.size(18.dp)
                         )
-                    }
-                }
-
-                // If multiple sub-breakdowns exist
-                if (word.hasMultipleKoreanWords || word.breakdowns.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val breakdowns = if (word.breakdowns.isNotEmpty()) {
-                            word.breakdowns
-                        } else {
-                            word.koreanWords.mapIndexed { i, kw ->
-                                com.example.model.WordBreakdown(
-                                    korean = kw,
-                                    romanization = "",
-                                    englishMeaning = word.englishMeanings.getOrNull(i) ?: word.englishMeaning,
-                                    nepaliMeaning = word.nepaliMeanings.getOrNull(i) ?: word.nepaliMeaning
-                                )
-                            }
-                        }
-
-                        breakdowns.forEach { b ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "• ${b.korean} : ${b.nepaliMeaning} (${b.englishMeaning})",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                IconButton(
-                                    onClick = { onSpeak(b.korean) },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.VolumeUp,
-                                        contentDescription = "Speak",
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 

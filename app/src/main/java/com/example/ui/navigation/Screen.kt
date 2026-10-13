@@ -43,6 +43,7 @@ sealed class Screen(val route: String) {
         fun createRoute(filename: String) = "phrases_flashcard/$filename"
     }
     object IrregularVerbs : Screen("irregular_verbs")
+    object IrregularVerbsAndPhrases : Screen("irregular_verbs_and_phrases")
     object IrregularVerbDetail : Screen("irregular_verb_detail/{typeId}") {
         fun createRoute(typeId: String) = "irregular_verb_detail/$typeId"
     }

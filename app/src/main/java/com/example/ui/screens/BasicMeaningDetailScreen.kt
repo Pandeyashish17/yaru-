@@ -17,12 +17,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import android.widget.Toast
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,6 +76,9 @@ fun BasicMeaningDetailScreen(
     }
     val selectedTabIndex = categories.indexOfFirst { it.id == currentCategory.id }.coerceAtLeast(0)
 
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -112,16 +120,43 @@ fun BasicMeaningDetailScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = onNavigateToSearch,
-                    modifier = Modifier.size(38.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    IconButton(
+                        onClick = {
+                            val text = getCopyTextForBasicCategory(currentCategory.id)
+                            clipboardManager.setText(AnnotatedString(text))
+                            Toast.makeText(
+                                context,
+                                "Copied ${currentCategory.title}!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("basic_meaning_copy_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copy all words in this category",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onNavigateToSearch,
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -759,4 +794,129 @@ private fun rememberNumbersCatalogList(): List<NumberCatalogItem> {
         NumberCatalogItem(99, "구십구", "아흔아홉", "गु-सिप-गु / आहुन-आहोप"),
         NumberCatalogItem(100, "백 (baek)", "온 / 백 (baek)", "ब्याक (दुवैमा 백 प्रयोग)")
     )
+}
+
+private fun getCopyTextForBasicCategory(categoryId: String): String {
+    return when (categoryId.lowercase()) {
+        "days" -> """
+일요일 - Sunday - आइतबार
+월요일 - Monday - सोमबार
+화요일 - Tuesday - मंगलबार
+수요일 - Wednesday - बुधबार
+목요일 - Thursday - बिहीबार
+금요일 - Friday - शुक्रबार
+토요일 - Saturday - शनिबार
+오늘 - Today - आज
+어제 - Yesterday - हिजो
+내일 - Tomorrow - भोलि
+모레 - Day after tomorrow - पर्सि
+그저께 - Day before yesterday - अस्ति
+주말 - Weekend - सप्ताहन्त
+평일 - Weekday - कार्यदिन
+매일 - Every day - हरेक दिन
+        """.trimIndent()
+        "numbers" -> """
+영 / 공 - 0 - शून्य
+일 - 1 - एक (Sino)
+이 - 2 - दुई (Sino)
+삼 - 3 - तीन (Sino)
+사 - 4 - चार (Sino)
+오 - 5 - पाँच (Sino)
+육 - 6 - छ (Sino)
+칠 - 7 - सात (Sino)
+팔 - 8 - आठ (Sino)
+구 - 9 - नौ (Sino)
+십 - 10 - दश (Sino)
+백 - 100 - सय (Sino)
+천 - 1,000 - हजार (Sino)
+만 - 10,000 - दश हजार (Sino)
+억 - 100,000,000 - दश करोड (Sino)
+하나 (한) - 1 - एक (Pure Korean)
+둘 (두) - 2 - दुई (Pure Korean)
+셋 (세) - 3 - तीन (Pure Korean)
+넷 (네) - 4 - चार (Pure Korean)
+다섯 - 5 - पाँच (Pure Korean)
+여섯 - 6 - छ (Pure Korean)
+일곱 - 7 - सात (Pure Korean)
+여덟 - 8 - आठ (Pure Korean)
+아홉 - 9 - नौ (Pure Korean)
+열 - 10 - दश (Pure Korean)
+스물 (스무) - 20 - बीस (Pure Korean)
+서른 - 30 - तीस (Pure Korean)
+마흔 - 40 - चालीस (Pure Korean)
+쉰 - 50 - पचास (Pure Korean)
+예순 - 60 - साठी (Pure Korean)
+일흔 - 70 - सत्तरी (Pure Korean)
+여든 - 80 - असी (Pure Korean)
+아흔 - 90 - नब्बे (Pure Korean)
+        """.trimIndent()
+        "months" -> """
+1월 (일월) - January - जनवरी
+2월 (이월) - February - फेब्रुअरी
+3월 (삼월) - March - मार्च
+4월 (사월) - April - अप्रिल
+5월 (오월) - May - मे
+6월 (유월) - June - जुन
+7월 (칠월) - July - जुलाई
+8월 (팔월) - August - अगस्ट
+9월 (구월) - September - सेप्टेम्बर
+10월 (시월) - October - अक्टोबर
+11월 (십일월) - November - नोभेम्बर
+12월 (십이월) - December - डिसेम्बर
+봄 - Spring - वसन्त ऋतु
+여름 - Summer - ग्रीष्म ऋतु
+가을 - Autumn - शरद ऋतु
+겨울 - Winter - शिशिर ऋतु
+이번 달 - This month - यो महिना
+지난달 - Last month - गएको महिना
+다음 달 - Next month - अर्को महिना
+매달 / 매월 - Every month - हरेक महिना
+        """.trimIndent()
+        "dates" -> """
+1일 (일일) - 1st - १ गते
+2일 (이일) - 2nd - २ गते
+3일 (삼일) - 3rd - ३ गते
+4일 (사일) - 4th - ४ गते
+5일 (오일) - 5th - ५ गते
+6일 (육일) - 6th - ६ गते
+7일 (칠일) - 7th - ७ गते
+8일 (팔일) - 8th - ८ गते
+9일 (구일) - 9th - ९ गते
+10일 (십일) - 10th - १० गते
+15일 (십오일) - 15th - १५ गते
+20일 (이십일) - 20th - २० गते
+25일 (이십오일) - 25th - २५ गते
+30일 (삼십일) - 30th - ३० गते
+31일 (삼십일일) - 31st - ३१ गते
+생일 - Birthday - जन्मदिन
+        """.trimIndent()
+        "time" -> """
+한 시 - 1 o'clock - १ बजे
+두 시 - 2 o'clock - २ बजे
+세 시 - 3 o'clock - ३ बजे
+네 시 - 4 o'clock - ४ बजे
+다섯 시 - 5 o'clock - ५ बजे
+여섯 시 - 6 o'clock - ६ बजे
+일곱 시 - 7 o'clock - ७ बजे
+여덟 시 - 8 o'clock - ८ बजे
+아홉 시 - 9 o'clock - ९ बजे
+열 시 - 10 o'clock - १० बजे
+열한 시 - 11 o'clock - ११ बजे
+열두 시 - 12 o'clock - १२ बजे
+일 분 - 1 minute - १ मिनेट
+십 분 - 10 minutes - १० मिनेट
+이십 분 - 20 minutes - २० मिनेट
+삼십 분 / 반 - 30 minutes / Half - ३० मिनेट / साढे
+사십오 분 - 45 minutes - ४५ मिनेट
+오전 - AM / Morning - बिहानी (AM)
+오후 - PM / Afternoon - दिउँसो (PM)
+새벽 - Dawn - बिहान झिसमिसे
+아침 - Morning - बिहान
+점심 - Noon / Lunchtime - दिउँसो
+저녁 - Evening - साँझ
+밤 - Night - रात
+지금 몇 시예요? - What time is it now? - अहिले कति बज्यो?
+        """.trimIndent()
+        else -> ""
+    }
 }

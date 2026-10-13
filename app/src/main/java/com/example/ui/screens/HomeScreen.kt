@@ -75,6 +75,7 @@ fun HomeScreen(
     onNavigateToBooks: () -> Unit,
     onNavigateToPhrases: () -> Unit,
     onNavigateToIrregularVerbs: () -> Unit,
+    onNavigateToIrregularVerbsAndPhrases: () -> Unit = onNavigateToIrregularVerbs,
     onNavigateToSaved: () -> Unit,
     onNavigateToSearch: () -> Unit,
     modifier: Modifier = Modifier
@@ -186,42 +187,12 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "무엇을 배울까요?",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "야르! कोरियाली भाषा अध्ययन",
-                            fontSize = 12.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-
-                    Surface(
-                        modifier = Modifier.size(52.dp),
-                        shape = CircleShape,
-                        color = Color.White,
-                        border = BorderStroke(1.5.dp, Color(0xFFFFD54F)),
-                        shadowElevation = 3.dp
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_mascot_logo),
-                            contentDescription = "야르! Mascot",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
+                Text(
+                    text = "무엇을 배울까요?",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
 
             // 2. Dedicated Search Bar Button
@@ -256,7 +227,7 @@ fun HomeScreen(
                 }
             }
 
-            // 1. Book (교재) Card
+            // 1. Book (교재)
             HomeStudyCard(
                 title = "Book (교재)",
                 icon = Icons.Default.PictureAsPdf,
@@ -264,31 +235,23 @@ fun HomeScreen(
                 testTag = "home_card_books"
             )
 
-            // 2. Batchim (받침) Card
+            // 2. Book Meaning (교재 단어)
             HomeStudyCard(
-                title = "Batchim (받침)",
-                icon = Icons.Default.Hearing,
-                onClick = onNavigateToBatchim,
-                testTag = "home_card_batchim"
+                title = "Book Meaning (교재 단어)",
+                icon = Icons.Default.AutoStories,
+                onClick = onNavigateToBookMeanings,
+                testTag = "home_card_book_meanings"
             )
 
-            // 3. Basic Meanings Card
+            // 3. Basic Meaning (기초 표현)
             HomeStudyCard(
-                title = "Basic Meanings (기초 표현)",
+                title = "Basic Meaning (기초 표현)",
                 icon = Icons.Default.DateRange,
                 onClick = onNavigateToBasicMeanings,
                 testTag = "home_card_basic_meanings"
             )
 
-            // 3. Words Card
-            HomeStudyCard(
-                title = "Words (단어)",
-                icon = Icons.Default.Translate,
-                onClick = onNavigateToWords,
-                testTag = "home_card_words"
-            )
-
-            // 4. Grammar Card
+            // 4. Grammar (문법)
             HomeStudyCard(
                 title = "Grammar (문법)",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
@@ -296,31 +259,23 @@ fun HomeScreen(
                 testTag = "home_card_grammar"
             )
 
-            // 5. Book Meanings Card
+            // 5. Counters (단위 명사)
             HomeStudyCard(
-                title = "Book Meanings (교재 단어)",
-                icon = Icons.Default.AutoStories,
-                onClick = onNavigateToBookMeanings,
-                testTag = "home_card_book_meanings"
-            )
-
-            // 6. Counters Card
-            HomeStudyCard(
-                title = "काउन्टर (Counters / 단위 명사)",
+                title = "Counters (단위 명사)",
                 icon = Icons.Default.Calculate,
                 onClick = onNavigateToCounters,
                 testTag = "home_card_counters"
             )
 
-            // 7. Irregular Verbs (불규칙 동사) Card
+            // 6. Irregular verbs (불규칙 동사)
             HomeStudyCard(
-                title = "Irregular Verbs (불규칙 동사)",
+                title = "Irregular verbs (불규칙 동사)",
                 icon = Icons.Default.Spellcheck,
                 onClick = onNavigateToIrregularVerbs,
                 testTag = "home_card_irregular_verbs"
             )
 
-            // 8. Phrases (वाक्यांशहरू) Card
+            // 7. Phrases (वाक्यांशहरू)
             HomeStudyCard(
                 title = "Phrases (वाक्यांशहरू)",
                 icon = Icons.Default.Forum,

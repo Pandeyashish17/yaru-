@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,16 +40,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.model.BasicMeaningCategory
+import com.example.ui.GrammarViewModel
+import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
 fun BasicMeaningsCategoriesScreen(
-    onSelectCategory: (String) -> Unit,
+    viewModel: GrammarViewModel,
+    onNavigateToBatchim: () -> Unit,
+    onSelectBasicMeaningCategory: (String) -> Unit,
+    onSelectWordCategory: (String) -> Unit,
+    onNavigateToCounters: () -> Unit,
+    onNavigateToAntonyms: () -> Unit,
+    onNavigateToSynonyms: () -> Unit,
+    onNavigateToVerbs: () -> Unit,
+    onNavigateToHomonyms: () -> Unit,
+    onNavigateToMultiMeanings: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
+
+    val wordCategories = viewModel.vocabularyCategories
 
     Column(
         modifier = modifier
@@ -105,48 +119,174 @@ fun BasicMeaningsCategoriesScreen(
             }
         }
 
+        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            items(BasicMeaningsCatalog.CATEGORIES, key = { it.id }) { category ->
-                BasicMeaningCategoryCard(
-                    category = category,
-                    onClick = { onSelectCategory(category.id) }
+            // ==========================================
+            // SECTION 1: CORE BASIC MEANINGS (Batchim + Days, Numbers, Months, Dates, Time)
+            // ==========================================
+            item(key = "header_core_basic_meanings") {
+                Text(
+                    text = "기초 필수 표현 (Basic Expressions)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                 )
             }
 
+            // Batchim at the top of Basic Meanings
+            item(key = "basic_batchim_card") {
+                CategoryRowCard(
+                    emoji = "🔤",
+                    title = "받침 발음 규칙 (Batchim Rules)",
+                    onClick = onNavigateToBatchim,
+                    testTag = "basic_category_card_batchim"
+                )
+            }
+
+            items(BasicMeaningsCatalog.CATEGORIES, key = { "basic_${it.id}" }) { category ->
+                CategoryRowCard(
+                    emoji = category.emoji,
+                    title = category.title,
+                    onClick = { onSelectBasicMeaningCategory(category.id) },
+                    testTag = "basic_category_card_${category.id}"
+                )
+            }
+
+            // ==========================================
+            // SECTION 2: TOPICAL WORD CATEGORIES (Subcategories from Words)
+            // ==========================================
+            item(key = "header_word_categories") {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "주제별 단어 (Topic Vocabulary)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
+            }
+
+            items(wordCategories, key = { "word_cat_${it.id}" }) { cat ->
+                CategoryRowCard(
+                    emoji = cat.emoji,
+                    title = "${cat.koreanTitle} (${cat.englishTitle})",
+                    onClick = { onSelectWordCategory(cat.id) },
+                    testTag = "word_category_card_${cat.id}"
+                )
+            }
+
+            // ==========================================
+            // SECTION 3: EXTENDED WORD SUB-CATEGORIES
+            // ==========================================
+            item(key = "header_extended_categories") {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "विस्तृत शब्दावली (Extended Vocabulary)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
+            }
+
+            // 1. Antonyms (반대말)
+            item(key = "category_antonyms") {
+                CategoryRowCard(
+                    emoji = "🔄",
+                    title = "반대말 (Antonyms)",
+                    onClick = onNavigateToAntonyms,
+                    testTag = "category_card_antonyms"
+                )
+            }
+
+            // 2. Synonyms (유의어 / 동의어)
+            item(key = "category_synonyms") {
+                CategoryRowCard(
+                    emoji = "🤝",
+                    title = "유의어 / 동의어 (Synonyms)",
+                    onClick = onNavigateToSynonyms,
+                    testTag = "category_card_synonyms"
+                )
+            }
+
+            // 3. Verbs (동사 - Alphabetical order)
+            item(key = "category_verbs") {
+                CategoryRowCard(
+                    emoji = "🏃",
+                    title = "동사 (Verbs)",
+                    onClick = onNavigateToVerbs,
+                    testTag = "category_card_verbs"
+                )
+            }
+
+            // 4. Homonyms (동음이의어)
+            item(key = "category_homonyms") {
+                CategoryRowCard(
+                    emoji = "🎭",
+                    title = "동음이의어 (Homonyms)",
+                    onClick = onNavigateToHomonyms,
+                    testTag = "category_card_homonyms"
+                )
+            }
+
+            // 5. Multiple Meanings (다의어)
+            item(key = "category_multi_meanings") {
+                CategoryRowCard(
+                    emoji = "📖",
+                    title = "다의어 (Multiple Meanings)",
+                    onClick = onNavigateToMultiMeanings,
+                    testTag = "category_card_multi_meanings"
+                )
+            }
+
+            // 6. Korean Counters (단위 명사)
+            item(key = "category_korean_counters") {
+                CategoryRowCard(
+                    emoji = "🔢",
+                    title = "단위 명사 (Counters)",
+                    onClick = onNavigateToCounters,
+                    testTag = "category_card_counters"
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun BasicMeaningCategoryCard(
-    category: BasicMeaningCategory,
-    onClick: () -> Unit
+private fun CategoryRowCard(
+    emoji: String,
+    title: String,
+    onClick: () -> Unit,
+    testTag: String
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .testTag("basic_category_card_${category.id}"),
+            .testTag(testTag),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -161,12 +301,12 @@ private fun BasicMeaningCategoryCard(
                     modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = category.emoji, fontSize = 20.sp)
+                        Text(text = emoji, fontSize = 20.sp)
                     }
                 }
 
                 Text(
-                    text = category.title,
+                    text = title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface

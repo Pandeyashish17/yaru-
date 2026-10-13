@@ -37,6 +37,7 @@ import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IrregularVerbDetailScreen
+import com.example.ui.screens.IrregularVerbsAndPhrasesScreen
 import com.example.ui.screens.IrregularVerbsScreen
 import com.example.ui.screens.KoreanCountersScreen
 import com.example.ui.screens.MultiMeaningsScreen
@@ -110,6 +111,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToBooks = { navController.navigate(Screen.BooksPdfList.route) },
                 onNavigateToPhrases = { navController.navigate(Screen.PhrasesCategories.route) },
                 onNavigateToIrregularVerbs = { navController.navigate(Screen.IrregularVerbs.route) },
+                onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) }
             )
@@ -148,11 +150,36 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // 2. Basic Meanings flow: 7 Categories Hub Screen
+        // 2. Basic Meanings flow: Hub with Batchim, Days, Numbers, Time, and All Word Subcategories
         composable(Screen.BasicMeanings.route) {
             BasicMeaningsCategoriesScreen(
-                onSelectCategory = { categoryId ->
+                viewModel = viewModel,
+                onNavigateToBatchim = {
+                    navController.navigate(Screen.BatchimRules.route)
+                },
+                onSelectBasicMeaningCategory = { categoryId ->
                     navController.navigate(Screen.BasicMeaningDetail.createRoute(categoryId))
+                },
+                onSelectWordCategory = { categoryId ->
+                    navController.navigate(Screen.WordList.createRoute(categoryId))
+                },
+                onNavigateToCounters = {
+                    navController.navigate(Screen.KoreanCounters.route)
+                },
+                onNavigateToAntonyms = {
+                    navController.navigate(Screen.Antonyms.route)
+                },
+                onNavigateToSynonyms = {
+                    navController.navigate(Screen.Synonyms.route)
+                },
+                onNavigateToVerbs = {
+                    navController.navigate(Screen.ExtendedVerbs.route)
+                },
+                onNavigateToHomonyms = {
+                    navController.navigate(Screen.Homonyms.route)
+                },
+                onNavigateToMultiMeanings = {
+                    navController.navigate(Screen.MultiMeanings.route)
                 },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
@@ -414,7 +441,25 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // 8. Irregular Verbs Flow: Overview & 7 Categories
+        // 8. Irregular Verbs and Phrases Flow: Unified Hub
+        composable(Screen.IrregularVerbsAndPhrases.route) {
+            IrregularVerbsAndPhrasesScreen(
+                viewModel = viewModel,
+                onSelectIrregularCategory = { typeId ->
+                    navController.navigate(Screen.IrregularVerbDetail.createRoute(typeId))
+                },
+                onSelectPhraseCategory = { filename ->
+                    navController.navigate(Screen.PhrasesDetail.createRoute(filename))
+                },
+                onStartAllPhrasesFlashcards = {
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("all"))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Irregular Verbs Flow: Overview & 7 Categories
         composable(Screen.IrregularVerbs.route) {
             IrregularVerbsScreen(
                 onSelectCategory = { typeId ->

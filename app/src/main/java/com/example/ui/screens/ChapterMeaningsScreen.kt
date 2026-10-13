@@ -27,12 +27,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,13 +76,31 @@ fun ChapterMeaningsScreen(
 
     var allWords by remember { mutableStateOf<List<BookWord>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
+    var debouncedQuery by remember { mutableStateOf("") }
+    var isDebouncing by remember { mutableStateOf(false) }
+
+    // 3-Second Debounce for search query input
+    LaunchedEffect(searchQuery) {
+        val trimmed = searchQuery.trim()
+        if (trimmed.isEmpty()) {
+            debouncedQuery = ""
+            isDebouncing = false
+        } else if (trimmed == debouncedQuery) {
+            isDebouncing = false
+        } else {
+            isDebouncing = true
+            delay(3000L) // 3-second debounce
+            debouncedQuery = trimmed
+            isDebouncing = false
+        }
+    }
 
     LaunchedEffect(chapterNumber) {
         allWords = viewModel.getChapterWords(chapterNumber)
     }
 
-    val filteredWords = remember(allWords, searchQuery) {
-        val q = searchQuery.trim().lowercase()
+    val filteredWords = remember(allWords, debouncedQuery) {
+        val q = debouncedQuery.lowercase()
         if (q.isEmpty()) {
             allWords
         } else {
@@ -162,8 +182,20 @@ fun ChapterMeaningsScreen(
                         )
                     },
                     trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
+                        if (isDebouncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .padding(end = 2.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { 
+                                searchQuery = ""
+                                debouncedQuery = ""
+                                isDebouncing = false
+                            }) {
                                 Icon(
                                     imageVector = Icons.Default.Clear,
                                     contentDescription = "Clear",

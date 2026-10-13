@@ -27,6 +27,10 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.util.PdfShareUtils
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -260,6 +264,20 @@ fun BooksPdfListScreen(
                                 Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
                             }
                         }
+                    },
+                    onShare = {
+                        PdfShareUtils.sharePdf(
+                            context = context,
+                            chapterNumber = ch.chapterNumber,
+                            chapterTitle = ch.koreanTitle
+                        )
+                    },
+                    onOpenInDrive = {
+                        PdfShareUtils.openInGoogleDrive(
+                            context = context,
+                            chapterNumber = ch.chapterNumber,
+                            chapterTitle = ch.koreanTitle
+                        )
                     }
                 )
             }
@@ -311,7 +329,9 @@ private fun PdfChapterCard(
     isDownloaded: Boolean,
     isDownloading: Boolean,
     onOpen: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+    onOpenInDrive: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -375,32 +395,76 @@ private fun PdfChapterCard(
                 }
             }
 
-            if (isDownloading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            } else if (isDownloaded) {
-                Button(
-                    onClick = onOpen,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(text = "Read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            } else {
-                IconButton(
-                    onClick = onDownload,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Download,
-                        contentDescription = "Download",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (isDownloading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.primary
                     )
+                } else if (isDownloaded) {
+                    // Share Icon button
+                    IconButton(
+                        onClick = onShare,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Share Chapter PDF",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    // Open in Drive Icon button
+                    IconButton(
+                        onClick = onOpenInDrive,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_cloud_drive),
+                            contentDescription = "Open in Drive",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = onOpen,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(text = "Read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    // Open in Drive (Online fallback)
+                    IconButton(
+                        onClick = onOpenInDrive,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_cloud_drive),
+                            contentDescription = "Open online in Drive",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDownload,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "Download",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }

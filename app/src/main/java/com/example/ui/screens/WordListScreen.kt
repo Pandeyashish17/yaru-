@@ -22,11 +22,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import android.widget.Toast
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import com.example.model.VocabularyWord
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,6 +76,9 @@ fun WordListScreen(
     val categoryWords = remember(allWords, categoryId) {
         allWords.filter { it.categoryId == categoryId }
     }
+
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
 
     // By default, show meanings is ENABLED per user requirement
     var showAllMeanings by remember { mutableStateOf(true) }
@@ -125,11 +134,36 @@ fun WordListScreen(
                     }
                 }
 
-                // Top Right Action Buttons: Search + Toggle Meanings
+                // Top Right Action Buttons: Copy All + Search + Toggle Meanings
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    // Copy all words button
+                    IconButton(
+                        onClick = {
+                            if (categoryWords.isNotEmpty()) {
+                                val text = formatWordsForClipboard(categoryWords)
+                                clipboardManager.setText(AnnotatedString(text))
+                                Toast.makeText(
+                                    context,
+                                    "Copied ${categoryWords.size} words!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("word_list_copy_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copy all words in this category",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
                     // Search icon button -> opens separate global search page
                     IconButton(
                         onClick = onNavigateToSearch,
@@ -302,4 +336,26 @@ fun WordListScreen(
             }
         }
     }
+}
+
+private fun formatWordsForClipboard(words: List<VocabularyWord>): String {
+    val sb = StringBuilder()
+    for (word in words) {
+        val kWords = word.koreanWords.ifEmpty { listOf(word.koreanRaw) }
+        val eWords = word.englishMeanings.ifEmpty { listOf(word.englishMeaning) }
+        val nWords = word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) }
+        val maxCount = maxOf(kWords.size, eWords.size, nWords.size)
+
+        if (maxCount > 1) {
+            for (i in 0 until maxCount) {
+                val kw = if (i < kWords.size) kWords[i] else kWords.last()
+                val ew = if (i < eWords.size) eWords[i] else eWords.last()
+                val nw = if (i < nWords.size) nWords[i] else nWords.last()
+                sb.append("$kw - $ew - $nw\n")
+            }
+        } else {
+            sb.append("${word.koreanRaw} - ${word.englishMeaning} - ${word.nepaliMeaning}\n")
+        }
+    }
+    return sb.toString().trimEnd()
 }
