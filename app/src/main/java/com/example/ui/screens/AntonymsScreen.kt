@@ -22,6 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import android.widget.Toast
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
@@ -137,16 +142,43 @@ fun AntonymsScreen(
                         }
                     }
 
-                    IconButton(
-                        onClick = onNavigateToSearch,
-                        modifier = Modifier.size(38.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        val context = LocalContext.current
+                        val clipboardManager = LocalClipboardManager.current
+                        IconButton(
+                            onClick = {
+                                if (filteredList.isNotEmpty()) {
+                                    val text = filteredList.joinToString("\n\n") { item ->
+                                        "${item.firstWord} (${item.firstEnglish} / ${item.firstNepali}) ↔ ${item.secondWord} (${item.secondEnglish} / ${item.secondNepali})"
+                                    }
+                                    clipboardManager.setText(AnnotatedString(text))
+                                    Toast.makeText(context, "Copied ${filteredList.size} antonym pairs!", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.size(38.dp).testTag("antonyms_copy_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy all antonyms",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onNavigateToSearch,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 

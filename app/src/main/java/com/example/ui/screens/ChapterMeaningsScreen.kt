@@ -27,6 +27,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
+import android.widget.Toast
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,7 +94,7 @@ fun ChapterMeaningsScreen(
             isDebouncing = false
         } else {
             isDebouncing = true
-            delay(3000L) // 3-second debounce
+            delay(5000L) // 5-second debounce
             debouncedQuery = trimmed
             isDebouncing = false
         }
@@ -156,6 +161,28 @@ fun ChapterMeaningsScreen(
                             text = "${chapter?.nepaliTitle ?: ""} • ${allWords.size} words",
                             fontSize = 12.sp,
                             color = MinimalTextSecondary
+                        )
+                    }
+
+                    val context = LocalContext.current
+                    val clipboardManager = LocalClipboardManager.current
+                    IconButton(
+                        onClick = {
+                            if (allWords.isNotEmpty()) {
+                                val text = allWords.joinToString("\n") { w ->
+                                    "${w.korean} - English: ${w.english}, Nepali: ${w.nepali}"
+                                }
+                                clipboardManager.setText(AnnotatedString(text))
+                                Toast.makeText(context, "Copied ${allWords.size} words!", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.size(38.dp).testTag("chapter_meanings_copy_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copy all words in chapter",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

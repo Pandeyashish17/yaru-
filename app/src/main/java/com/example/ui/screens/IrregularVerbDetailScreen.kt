@@ -1,13 +1,15 @@
 package com.example.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,12 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
@@ -39,26 +41,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +65,7 @@ import com.example.data.IrregularVerbsData
 import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.model.IrregularVerbConjugation
+import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
@@ -76,6 +76,8 @@ fun IrregularVerbDetailScreen(
     typeId: String,
     onBackClick: () -> Unit
 ) {
+    BackHandler { onBackClick() }
+
     val context = LocalContext.current
     val tts = remember { KoreanTTS(context) }
     DisposableEffect(Unit) {
@@ -86,14 +88,21 @@ fun IrregularVerbDetailScreen(
         IrregularVerbsData.getCategoryById(typeId) ?: IrregularVerbsData.CATEGORIES.first()
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val clipboardManager = LocalClipboardManager.current
     var searchQuery by remember { mutableStateOf("") }
 
-    val tabs = listOf(
-        "नियम र तरिका",
-        "क्रिया सूची (${category.verbs.size})",
-        "अपवादहरू (${category.exceptions.size})"
-    )
+    val filteredVerbs = remember(searchQuery, category.verbs) {
+        if (searchQuery.isBlank()) {
+            category.verbs
+        } else {
+            val q = searchQuery.trim().lowercase()
+            category.verbs.filter {
+                it.base.lowercase().contains(q) ||
+                it.meaning.lowercase().contains(q) ||
+                it.informal.lowercase().contains(q)
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -127,6 +136,21 @@ fun IrregularVerbDetailScreen(
                 },
                 actions = {
                     IconButton(
+                        onClick = {
+                            val text = formatIrregularCategoryForClipboard(category)
+                            clipboardManager.setText(AnnotatedString(text))
+                            Toast.makeText(context, "Copied verbs to clipboard!", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.testTag("copy_irregular_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copy verbs",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
                         onClick = { tts.speak(category.koreanTitle) },
                         modifier = Modifier.testTag("tts_type_title_btn")
                     ) {
@@ -143,152 +167,111 @@ fun IrregularVerbDetailScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        // Single continuous scrollable view - NO TABS!
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 40.dp)
         ) {
-            // Clean Tab Bar
-            ScrollableTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                edgePadding = 16.dp,
-                indicator = { tabPositions ->
-                    if (selectedTab < tabPositions.size) {
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            ) {
-                tabs.forEachIndexed { index, tabTitle ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = {
-                            Text(
-                                text = tabTitle,
-                                fontSize = 13.5.sp,
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedTab == index) MaterialTheme.colorScheme.primary else MinimalTextSecondary
-                            )
-                        }
-                    )
-                }
-            }
-
-            when (selectedTab) {
-                0 -> IrregularRuleExplanationTab(category = category)
-                1 -> IrregularVerbsListTab(
-                    category = category,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    onSpeak = { tts.speak(it) }
-                )
-                2 -> IrregularExceptionsTab(
-                    exceptions = category.exceptions,
-                    onSpeak = { tts.speak(it) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IrregularRuleExplanationTab(category: IrregularVerbCategory) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(6.dp))
-            // Quick Summary Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            // SECTION 1: RULE EXPLANATION & SUMMARY
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = category.summaryRule,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "उदाहरण: ${category.shortExample}",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        }
-
-        // Full Rule Explanation
-        item {
-            ExplanationSectionCard(
-                title = "नियम (Rule Explanation)",
-                icon = Icons.Default.HelpOutline
-            ) {
-                Text(
-                    text = category.fullRuleNepali,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        // When Changes vs When Doesn't Change
-        item {
-            ExplanationSectionCard(
-                title = "कुन बेला बदलिन्छ र कुन बेला बदलिँदैन?",
-                icon = Icons.Default.CheckCircle
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // When changes
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
                             Text(
-                                text = "✓ बदलिने अवस्थाहरू:",
-                                fontSize = 13.sp,
+                                text = "संक्षिप्त नियम (Summary)",
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            category.whenChanges.forEach { changeItem ->
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = category.summaryRule,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                ExplanationSectionCard(
+                    title = "नियम विवरण (Rule Explanation)",
+                    icon = Icons.Default.HelpOutline
+                ) {
+                    Text(
+                        text = category.fullRuleNepali,
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            if (category.steps.isNotEmpty()) {
+                item {
+                    ExplanationSectionCard(
+                        title = "परिवर्तन प्रक्रिया (Conjugation Steps)",
+                        icon = Icons.Default.CheckCircle
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            category.steps.forEach { step ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = step,
+                                        fontSize = 13.sp,
+                                        lineHeight = 19.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (category.examplesExplained.isNotEmpty()) {
+                item {
+                    ExplanationSectionCard(
+                        title = "उदाहरण र स्पष्टीकरण",
+                        icon = Icons.Default.Info
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            category.examplesExplained.forEach { example ->
                                 Row(
                                     modifier = Modifier.padding(vertical = 2.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Text(text = "• ", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                                     Text(
-                                        text = changeItem,
+                                        text = example,
                                         fontSize = 13.sp,
                                         lineHeight = 19.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -297,29 +280,24 @@ private fun IrregularRuleExplanationTab(category: IrregularVerbCategory) {
                             }
                         }
                     }
+                }
+            }
 
-                    // When doesn't change
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.fillMaxWidth()
+            if (category.notes.isNotEmpty()) {
+                item {
+                    ExplanationSectionCard(
+                        title = "ध्यान दिनुपर्ने कुराहरू",
+                        icon = Icons.Default.Warning
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "✕ नबदलिने अवस्थाहरू:",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            category.whenNotChanges.forEach { noChangeItem ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            category.notes.forEach { note ->
                                 Row(
                                     modifier = Modifier.padding(vertical = 2.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    Text(text = "• ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                                    Text(text = "⚠️ ", fontSize = 12.sp)
                                     Text(
-                                        text = noChangeItem,
+                                        text = note,
                                         fontSize = 13.sp,
                                         lineHeight = 19.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -330,80 +308,106 @@ private fun IrregularRuleExplanationTab(category: IrregularVerbCategory) {
                     }
                 }
             }
-        }
 
-        // How to Conjugate Steps
-        item {
-            ExplanationSectionCard(
-                title = "कसरी गर्ने? (चरणबद्ध तरिका)",
-                icon = Icons.Default.Lightbulb
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    category.steps.forEach { step ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+            // SECTION 2: VERBS LIST
+            item {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    Text(
+                        text = "मुख्य क्रिया सूची (${category.verbs.size} वटा क्रियाहरू)",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("irregular_verbs_search_input"),
+                        placeholder = {
                             Text(
-                                text = step,
+                                text = "Search verbs (उदा: ${category.verbs.firstOrNull()?.base ?: ""})...",
                                 fontSize = 13.sp,
-                                lineHeight = 19.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                color = MinimalTextMuted
                             )
-                        }
-                    }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MinimalTextSecondary
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Clear",
+                                        tint = MinimalTextSecondary
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface
+                        )
+                    )
                 }
             }
-        }
 
-        // Examples Explained
-        item {
-            ExplanationSectionCard(
-                title = "उदाहरण र स्पष्टीकरण",
-                icon = Icons.Default.Info
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    category.examplesExplained.forEach { example ->
-                        Row(
-                            modifier = Modifier.padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(text = "• ", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                            Text(
-                                text = example,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+            if (filteredVerbs.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "कुनै क्रिया भेटिएन",
+                            fontSize = 14.sp,
+                            color = MinimalTextSecondary
+                        )
                     }
                 }
+            } else {
+                items(filteredVerbs) { verb ->
+                    IrregularVerbConjugationCard(
+                        verb = verb,
+                        onSpeak = { tts.speak(it) }
+                    )
+                }
             }
-        }
 
-        // Important Notes
-        item {
-            ExplanationSectionCard(
-                title = "ध्यान दिनुपर्ने कुराहरू",
-                icon = Icons.Default.Warning
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    category.notes.forEach { note ->
-                        Row(
-                            modifier = Modifier.padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(text = "⚠️ ", fontSize = 12.sp)
-                            Text(
-                                text = note,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+            // SECTION 3: EXCEPTIONS
+            if (category.exceptions.isNotEmpty()) {
+                item {
+                    Column(modifier = Modifier.padding(top = 14.dp)) {
+                        Text(
+                            text = "नियम लागू नहुने अपवादहरू (${category.exceptions.size})",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "यी क्रियाहरू यो समूहका जस्ता देखिए पनि सामान्य नियमअनुसार परिवर्तन हुन्छन्:",
+                            fontSize = 12.5.sp,
+                            color = MinimalTextSecondary
+                        )
                     }
+                }
+
+                items(category.exceptions) { exception ->
+                    IrregularExceptionItemCard(
+                        exception = exception,
+                        onSpeak = { tts.speak(it) }
+                    )
                 }
             }
         }
@@ -444,109 +448,6 @@ private fun ExplanationSectionCard(
             }
             Spacer(modifier = Modifier.height(10.dp))
             content()
-        }
-    }
-}
-
-@Composable
-private fun IrregularVerbsListTab(
-    category: IrregularVerbCategory,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onSpeak: (String) -> Unit
-) {
-    val filteredVerbs = remember(searchQuery, category.verbs) {
-        if (searchQuery.isBlank()) {
-            category.verbs
-        } else {
-            val q = searchQuery.trim().lowercase()
-            category.verbs.filter {
-                it.base.lowercase().contains(q) ||
-                it.meaning.lowercase().contains(q) ||
-                it.informal.lowercase().contains(q)
-            }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("irregular_verbs_search_input"),
-                placeholder = {
-                    Text(
-                        text = "क्रिया खोज्नुहोस् (उदा: ${category.verbs.firstOrNull()?.base ?: ""})...",
-                        fontSize = 13.sp,
-                        color = MinimalTextMuted
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MinimalTextSecondary
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear",
-                                tint = MinimalTextSecondary
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "${filteredVerbs.size} क्रियाहरू भेटिए",
-                fontSize = 12.sp,
-                color = MinimalTextSecondary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-        }
-
-        if (filteredVerbs.isEmpty()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "कुनै क्रिया भेटिएन",
-                        fontSize = 14.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-            }
-        } else {
-            items(filteredVerbs) { verb ->
-                IrregularVerbConjugationCard(
-                    verb = verb,
-                    onSpeak = onSpeak
-                )
-            }
         }
     }
 }
@@ -670,109 +571,89 @@ private fun ConjugationPill(
 }
 
 @Composable
-private fun IrregularExceptionsTab(
-    exceptions: List<IrregularException>,
+private fun IrregularExceptionItemCard(
+    exception: IrregularException,
     onSpeak: (String) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "नियम नमान्ने नियमित क्रियाहरू (규칙 동사)",
-                        fontSize = 15.sp,
+                        text = exception.base,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "तलका क्रियाहरू हेर्दा अनियमितजस्तै देखिए तापनि नियमित नियम अनुसार सामान्य रूपमा रूपान्तरण हुन्छन् (कुनै आवाज झर्दैन वा बदलिँदैन):",
+                        text = "(${exception.meaning})",
                         fontSize = 13.sp,
-                        lineHeight = 19.sp,
                         color = MinimalTextSecondary
                     )
-                }
-            }
-        }
-
-        items(exceptions) { ex ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = ex.base,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "(${ex.meaning})",
-                                fontSize = 13.sp,
-                                color = MinimalTextSecondary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                            ) {
-                                Text(
-                                    text = "→ ${ex.informal}",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = ex.note,
-                            fontSize = 12.sp,
-                            color = MinimalTextMuted
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { onSpeak(ex.base) },
-                        modifier = Modifier.size(36.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Pronounce",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "→ ${exception.informal}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = exception.note,
+                    fontSize = 12.sp,
+                    color = MinimalTextMuted
+                )
+            }
+
+            IconButton(
+                onClick = { onSpeak(exception.base) },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VolumeUp,
+                    contentDescription = "Pronounce",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
+}
+
+private fun formatIrregularCategoryForClipboard(category: IrregularVerbCategory): String {
+    val sb = StringBuilder()
+    sb.append("=== ${category.koreanTitle} - ${category.nepaliTitle} ===\n")
+    sb.append("${category.summaryRule}\n\n")
+    sb.append("--- क्रिया सूची ---\n")
+    category.verbs.forEach { v ->
+        sb.append("${v.base} - ${v.meaning} | 해요: ${v.informal} | 합니다: ${v.formal} | 해서: ${v.cause}\n")
+    }
+    if (category.exceptions.isNotEmpty()) {
+        sb.append("\n--- अपवादहरू ---\n")
+        category.exceptions.forEach { ex ->
+            sb.append("${ex.base} - ${ex.meaning} | → ${ex.informal} (${ex.note})\n")
+        }
+    }
+    return sb.toString().trimEnd()
 }

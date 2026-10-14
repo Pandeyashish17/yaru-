@@ -145,6 +145,7 @@ fun BasicMeaningsCategoriesScreen(
                 CategoryRowCard(
                     emoji = "🔤",
                     title = "받침 발음 규칙 (Batchim Rules)",
+                    subtitle = "कोरियन अन्तिम व्यञ्जन (हल्न्त) उच्चारणका ७ मुख्य नियमहरू",
                     onClick = onNavigateToBatchim,
                     testTag = "basic_category_card_batchim"
                 )
@@ -154,6 +155,7 @@ fun BasicMeaningsCategoriesScreen(
                 CategoryRowCard(
                     emoji = category.emoji,
                     title = category.title,
+                    subtitle = category.subtitle,
                     onClick = { onSelectBasicMeaningCategory(category.id) },
                     testTag = "basic_category_card_${category.id}"
                 )
@@ -177,6 +179,7 @@ fun BasicMeaningsCategoriesScreen(
                 CategoryRowCard(
                     emoji = cat.emoji,
                     title = "${cat.koreanTitle} (${cat.englishTitle})",
+                    subtitle = cat.nepaliTitle,
                     onClick = { onSelectWordCategory(cat.id) },
                     testTag = "word_category_card_${cat.id}"
                 )
@@ -267,6 +270,7 @@ fun BasicMeaningsCategoriesScreen(
 private fun CategoryRowCard(
     emoji: String,
     title: String,
+    subtitle: String = "",
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -305,12 +309,22 @@ private fun CategoryRowCard(
                     }
                 }
 
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (subtitle.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            fontSize = 12.sp,
+                            color = MinimalTextSecondary
+                        )
+                    }
+                }
             }
 
             Icon(

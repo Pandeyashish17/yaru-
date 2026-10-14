@@ -161,38 +161,6 @@ fun BasicMeaningDetailScreen(
             }
         }
 
-        // 2. Horizontal Category Switcher Tabs (Only 5 categories, no repeating subtitles)
-        ScrollableTabRow(
-            selectedTabIndex = selectedTabIndex,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 12.dp,
-            indicator = { tabPositions ->
-                if (selectedTabIndex < tabPositions.size) {
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        ) {
-            categories.forEach { cat ->
-                val isSelected = cat.id == currentCategory.id
-                Tab(
-                    selected = isSelected,
-                    onClick = { currentCategoryId = cat.id },
-                    text = {
-                        Text(
-                            text = "${cat.emoji} ${cat.title}",
-                            fontSize = 13.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MinimalTextSecondary
-                        )
-                    }
-                )
-            }
-        }
-
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // 3. Category Content View

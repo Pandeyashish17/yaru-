@@ -3,6 +3,7 @@ package com.example.ui.navigation
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
     object Home : Screen("home")
+    object KoreanAlphabets : Screen("korean_alphabets")
     object WordCategories : Screen("word_categories")
     object BasicMeanings : Screen("basic_meanings")
     object BasicMeaningDetail : Screen("basic_meaning_detail/{categoryId}") {

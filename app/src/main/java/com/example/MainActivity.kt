@@ -34,6 +34,7 @@ import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
+import com.example.ui.screens.HangulAlphabetsScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IrregularVerbDetailScreen
@@ -104,6 +105,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 viewModel = viewModel,
                 onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
                 onNavigateToGrammar = { navController.navigate(Screen.GrammarHub.route) },
+                onNavigateToHangul = { navController.navigate(Screen.KoreanAlphabets.route) },
                 onNavigateToBasicMeanings = { navController.navigate(Screen.BasicMeanings.route) },
                 onNavigateToBatchim = { navController.navigate(Screen.BatchimRules.route) },
                 onNavigateToCounters = { navController.navigate(Screen.KoreanCounters.route) },
@@ -114,6 +116,14 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+            )
+        }
+
+        // Korean Alphabets / Hangul Screen
+        composable(Screen.KoreanAlphabets.route) {
+            HangulAlphabetsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
             )
         }
 

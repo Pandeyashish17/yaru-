@@ -68,6 +68,7 @@ fun HomeScreen(
     viewModel: GrammarViewModel,
     onNavigateToWords: () -> Unit,
     onNavigateToGrammar: () -> Unit,
+    onNavigateToHangul: () -> Unit,
     onNavigateToBasicMeanings: () -> Unit,
     onNavigateToBatchim: () -> Unit,
     onNavigateToCounters: () -> Unit,
@@ -227,23 +228,15 @@ fun HomeScreen(
                 }
             }
 
-            // 1. Book (교재)
+            // 1. Korean Alphabets / Hangul (한글)
             HomeStudyCard(
-                title = "Book (교재)",
-                icon = Icons.Default.PictureAsPdf,
-                onClick = onNavigateToBooks,
-                testTag = "home_card_books"
+                title = "Korean Alphabets (한글 / Hangul)",
+                icon = Icons.Default.Translate,
+                onClick = onNavigateToHangul,
+                testTag = "home_card_hangul"
             )
 
-            // 2. Book Meaning (교재 단어)
-            HomeStudyCard(
-                title = "Book Meaning (교재 단어)",
-                icon = Icons.Default.AutoStories,
-                onClick = onNavigateToBookMeanings,
-                testTag = "home_card_book_meanings"
-            )
-
-            // 3. Basic Meaning (기초 표현)
+            // 2. Basic Meaning (기초 표현)
             HomeStudyCard(
                 title = "Basic Meaning (기초 표현)",
                 icon = Icons.Default.DateRange,
@@ -251,7 +244,23 @@ fun HomeScreen(
                 testTag = "home_card_basic_meanings"
             )
 
-            // 4. Grammar (문법)
+            // 3. Book (교재)
+            HomeStudyCard(
+                title = "Book (교재)",
+                icon = Icons.Default.PictureAsPdf,
+                onClick = onNavigateToBooks,
+                testTag = "home_card_books"
+            )
+
+            // 4. Book Meaning (교재 단어)
+            HomeStudyCard(
+                title = "Book Meaning (교재 단어)",
+                icon = Icons.Default.AutoStories,
+                onClick = onNavigateToBookMeanings,
+                testTag = "home_card_book_meanings"
+            )
+
+            // 5. Grammar (문법)
             HomeStudyCard(
                 title = "Grammar (문법)",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
@@ -259,7 +268,7 @@ fun HomeScreen(
                 testTag = "home_card_grammar"
             )
 
-            // 5. Counters (단위 명사)
+            // 6. Counters (단위 명사)
             HomeStudyCard(
                 title = "Counters (단위 명사)",
                 icon = Icons.Default.Calculate,
@@ -267,7 +276,7 @@ fun HomeScreen(
                 testTag = "home_card_counters"
             )
 
-            // 6. Irregular verbs (불규칙 동사)
+            // 7. Irregular verbs (불규칙 동사)
             HomeStudyCard(
                 title = "Irregular verbs (불규칙 동사)",
                 icon = Icons.Default.Spellcheck,
@@ -275,7 +284,7 @@ fun HomeScreen(
                 testTag = "home_card_irregular_verbs"
             )
 
-            // 7. Phrases (वाक्यांशहरू)
+            // 8. Phrases (वाक्यांशहरू)
             HomeStudyCard(
                 title = "Phrases (वाक्यांशहरू)",
                 icon = Icons.Default.Forum,

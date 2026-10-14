@@ -351,10 +351,10 @@ private fun formatWordsForClipboard(words: List<VocabularyWord>): String {
                 val kw = if (i < kWords.size) kWords[i] else kWords.last()
                 val ew = if (i < eWords.size) eWords[i] else eWords.last()
                 val nw = if (i < nWords.size) nWords[i] else nWords.last()
-                sb.append("$kw - $ew - $nw\n")
+                sb.append("$kw\nEnglish: $ew\nNepali: $nw\n\n")
             }
         } else {
-            sb.append("${word.koreanRaw} - ${word.englishMeaning} - ${word.nepaliMeaning}\n")
+            sb.append("${word.koreanRaw}\nEnglish: ${word.englishMeaning}\nNepali: ${word.nepaliMeaning}\n\n")
         }
     }
     return sb.toString().trimEnd()

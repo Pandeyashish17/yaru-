@@ -93,7 +93,7 @@ fun BookMeaningsScreen(
             isDebouncing = false
         } else {
             isDebouncing = true
-            delay(3000L) // 3-second debounce
+            delay(5000L) // 5-second debounce
             debouncedQuery = trimmed
             isDebouncing = false
         }
