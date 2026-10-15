@@ -598,7 +598,7 @@ private fun ConsonantsUnifiedCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(74.dp)
+                        .width(86.dp)
                         .padding(vertical = 9.dp, horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -629,7 +629,7 @@ private fun ConsonantsUnifiedCard(
 
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.1f)
                         .padding(vertical = 9.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -637,22 +637,6 @@ private fun ConsonantsUnifiedCard(
                         text = "Nepali\n(नेपाली उच्चारण)",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
-
-                Box(
-                    modifier = Modifier
-                        .width(76.dp)
-                        .padding(vertical = 9.dp, horizontal = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Name\n(नाम)",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -667,13 +651,13 @@ private fun ConsonantsUnifiedCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(rowBg)
-                        .clickable { onSpeak(c.char) },
+                        .clickable { onSpeak(c.pronunciationSyllable) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Cell 1: Korean Letter + Clickable Audio Icon
+                    // Cell 1: Korean Letter + Clickable Audio Icon (pronounces phonetic pronunciation)
                     Box(
                         modifier = Modifier
-                            .width(74.dp)
+                            .width(86.dp)
                             .padding(vertical = 4.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -688,7 +672,7 @@ private fun ConsonantsUnifiedCard(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             IconButton(
-                                onClick = { onSpeak(c.char) },
+                                onClick = { onSpeak(c.pronunciationSyllable) },
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(
@@ -721,7 +705,7 @@ private fun ConsonantsUnifiedCard(
                     // Cell 3: Nepali Pronunciation
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.1f)
                             .padding(vertical = 8.dp, horizontal = 6.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -738,23 +722,6 @@ private fun ConsonantsUnifiedCard(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
-                    }
-                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
-
-                    // Cell 4: Name
-                    Box(
-                        modifier = Modifier
-                            .width(76.dp)
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = c.nameKorean,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextSecondary,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
 
@@ -1356,7 +1323,7 @@ private fun Hangul2DMatrixCard(
                                     .width(84.dp)
                                     .height(86.dp)
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                                    .clickable { onSpeak(c.char) }
+                                    .clickable { onSpeak(c.pronunciationSyllable) }
                                     .padding(vertical = 4.dp, horizontal = 2.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1555,13 +1522,13 @@ private fun ConsonantFullCombinationsBlock(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "${consonant.nameKorean} (${consonant.nameEnglish}) - नेपाली उच्चारण: ${consonant.soundNepali}",
+                            text = "${consonant.char} - नेपाली उच्चारण: ${consonant.soundNepali} (${consonant.soundEnglish})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "English sound: ${consonant.soundEnglish} | ${if (consonant.isDouble) "Double Consonant (मिश्रित व्यञ्जन)" else "Basic Consonant (आधारभूत व्यञ्जन)"}",
+                            text = if (consonant.isDouble) "Double Consonant (मिश्रित व्यञ्जन)" else "Basic Consonant (आधारभूत व्यञ्जन)",
                             fontSize = 11.5.sp,
                             color = MinimalTextSecondary
                         )
@@ -1569,7 +1536,7 @@ private fun ConsonantFullCombinationsBlock(
                 }
 
                 IconButton(
-                    onClick = { onSpeak(consonant.char) },
+                    onClick = { onSpeak(consonant.pronunciationSyllable) },
                     modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
@@ -1909,7 +1876,7 @@ private fun copyAllHangulGuideText(allCombinations: List<HangulSyllableCombinati
     val sb = StringBuilder()
     sb.append("=== KOREAN CONSONANTS (१९ व्यञ्जन वर्णहरू) ===\n")
     for (c in HangulAlphabetData.CONSONANTS) {
-        sb.append("${c.char} - ${c.soundEnglish} - ${c.soundNepali} (${c.nameKorean})\n")
+        sb.append("${c.char} - ${c.soundEnglish} - ${c.soundNepali}\n")
     }
 
     sb.append("\n=== KOREAN BASIC VOWELS (१० आधारभूत स्वरहरू) ===\n")

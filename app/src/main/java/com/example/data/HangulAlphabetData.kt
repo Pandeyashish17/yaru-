@@ -11,7 +11,31 @@ data class HangulConsonant(
     val engPrefix: String,
     val nepBase: String,
     val nepHalf: String
-)
+) {
+    val pronunciationSyllable: String
+        get() = when (char) {
+            "ㄱ" -> "그"
+            "ㄴ" -> "느"
+            "ㄷ" -> "드"
+            "ㄹ" -> "르"
+            "ㅁ" -> "므"
+            "ㅂ" -> "브"
+            "ㅅ" -> "스"
+            "ㅇ" -> "으"
+            "ㅈ" -> "즈"
+            "ㅊ" -> "츠"
+            "ㅋ" -> "크"
+            "ㅌ" -> "트"
+            "ㅍ" -> "프"
+            "ㅎ" -> "흐"
+            "ㄲ" -> "끄"
+            "ㄸ" -> "뜨"
+            "ㅃ" -> "쁘"
+            "ㅆ" -> "쓰"
+            "ㅉ" -> "쯔"
+            else -> char
+        }
+}
 
 data class HangulVowel(
     val char: String,

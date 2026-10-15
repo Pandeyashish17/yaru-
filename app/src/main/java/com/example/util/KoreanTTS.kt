@@ -18,6 +18,7 @@ class KoreanTTS(context: Context) : TextToSpeech.OnInitListener {
             } else {
                 isReady = true
             }
+            tts?.setSpeechRate(0.75f)
         } else {
             Log.e("KoreanTTS", "TTS Initialization failed")
         }
@@ -25,7 +26,30 @@ class KoreanTTS(context: Context) : TextToSpeech.OnInitListener {
 
     fun speak(text: String) {
         val cleanText = text.replace("/", " ").trim()
-        tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "korean_tts_id")
+        val textToSpeak = when (cleanText) {
+            "ㄱ" -> "그"
+            "ㄴ" -> "느"
+            "ㄷ" -> "드"
+            "ㄹ" -> "르"
+            "ㅁ" -> "므"
+            "ㅂ" -> "브"
+            "ㅅ" -> "스"
+            "ㅇ" -> "으"
+            "ㅈ" -> "즈"
+            "ㅊ" -> "츠"
+            "ㅋ" -> "크"
+            "ㅌ" -> "트"
+            "ㅍ" -> "프"
+            "ㅎ" -> "흐"
+            "ㄲ" -> "끄"
+            "ㄸ" -> "뜨"
+            "ㅃ" -> "쁘"
+            "ㅆ" -> "쓰"
+            "ㅉ" -> "쯔"
+            else -> cleanText
+        }
+        tts?.setSpeechRate(0.75f)
+        tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "korean_tts_id")
     }
 
     fun shutdown() {
