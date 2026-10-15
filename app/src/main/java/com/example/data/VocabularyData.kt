@@ -1127,7 +1127,22 @@ object VocabularyData {
         word("oc_35", "occupations", "점원", "Shop assistant / Store clerk", "पसल कर्मचारी"),
         word("oc_36", "occupations", "농부", "Farmer", "किसान"),
         word("oc_37", "occupations", "어부", "Fisherman", "माछा मार्ने व्यक्ति"),
-        word("oc_38", "occupations", "청소원", "Cleaner", "सफाइ कर्मचारी")
+        word("oc_38", "occupations", "청소원", "Cleaner", "सफाइ कर्मचारी"),
+        word("oc_39", "occupations", "안내원 / 가이드", "Guide / Information guide / Tour guide", "सूचना सहयोगी / गाइड / टुर गाइड"),
+        word("oc_40", "occupations", "통역사", "Interpreter", "दोभाषे / मौखिक अनुवादक"),
+        word("oc_41", "occupations", "근로자", "Worker / Laborer / Employee", "कामदार / श्रमिक"),
+        word("oc_42", "occupations", "번역가", "Translator", "अनुवादक"),
+        word("oc_43", "occupations", "노동자", "Laborer / Manual worker", "श्रमिक / मजदुर"),
+        word("oc_44", "occupations", "외국인 근로자", "Foreign worker / Migrant worker", "विदेशी कामदार"),
+        word("oc_45", "occupations", "직장인", "Office worker / Salaried worker", "जागिरे / कम्पनीमा काम गर्ने व्यक्ति"),
+        word("oc_46", "occupations", "관리자", "Manager / Supervisor", "व्यवस्थापक / सुपरभाइजर"),
+        word("oc_47", "occupations", "공장장", "Factory manager / Plant head", "कारखाना प्रमुख / म्यानेजर"),
+        word("oc_48", "occupations", "반장", "Team leader / Foreman", "टोली नेता (बानजाङ)"),
+        word("oc_49", "occupations", "조장", "Group leader", "समूह प्रमुख (जोजाङ)"),
+        word("oc_50", "occupations", "경비원", "Security guard", "सुरक्षा गार्ड / पाले"),
+        word("oc_51", "occupations", "배달원", "Delivery person / Courier", "डेलिभरी कर्मचारी"),
+        word("oc_52", "occupations", "주부", "Homemaker / Housewife", "गृहिणी"),
+        word("oc_53", "occupations", "아르바이트생 / 알바생", "Part-time worker", "आंशिक कामदार")
     )
 
     // 22. Time & Calendar (155 items)

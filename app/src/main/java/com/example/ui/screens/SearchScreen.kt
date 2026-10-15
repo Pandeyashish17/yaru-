@@ -807,7 +807,7 @@ fun SearchScreen(
                             }
                         }
 
-                        items(matchingIrregularVerbs, key = { "irreg_${it.first.id}_${it.second.baseVerb}" }) { (type, v) ->
+                        items(matchingIrregularVerbs, key = { "irreg_${it.first.id}_${it.second.base}" }) { (type, v) ->
                             SearchIrregularItem(
                                 type = type,
                                 verb = v,
@@ -1127,8 +1127,8 @@ private fun SearchPhraseItem(
 
 @Composable
 private fun SearchIrregularItem(
-    type: IrregularType,
-    verb: IrregularVerbItem,
+    type: IrregularVerbCategory,
+    verb: IrregularVerbConjugation,
     query: String,
     onSpeak: (String) -> Unit
 ) {
@@ -1136,7 +1136,7 @@ private fun SearchIrregularItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable { onSpeak(verb.baseVerb) }
+            .clickable { onSpeak(verb.base) }
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         Row(
@@ -1149,7 +1149,7 @@ private fun SearchIrregularItem(
                 color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
             ) {
                 Text(
-                    text = "⚡ 불규칙 동사 (${type.nameKo})",
+                    text = "⚡ 불규칙 동사 (${type.koreanTitle})",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1158,7 +1158,7 @@ private fun SearchIrregularItem(
             }
 
             IconButton(
-                onClick = { onSpeak(verb.baseVerb) },
+                onClick = { onSpeak(verb.base) },
                 modifier = Modifier.size(30.dp)
             ) {
                 Icon(
@@ -1173,7 +1173,7 @@ private fun SearchIrregularItem(
         Spacer(modifier = Modifier.height(4.dp))
 
         HighlightedText(
-            text = "${verb.baseVerb} ➔ ${verb.presentForm} / ${verb.pastForm}",
+            text = "${verb.base} ➔ 해요: ${verb.informal} / ㅂ니다: ${verb.formal}",
             query = query,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 17.sp,
@@ -1186,7 +1186,7 @@ private fun SearchIrregularItem(
         Spacer(modifier = Modifier.height(3.dp))
 
         HighlightedText(
-            text = "नेपाली: ${verb.meaningNepali} • English: ${verb.meaningEnglish}",
+            text = "अर्थ: ${verb.meaning} • भूतकाल: ${verb.past}",
             query = query,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -279,6 +281,16 @@ fun HangulAlphabetsScreen(
                             }
                         )
                     }
+                    item {
+                        QuickJumpChip(
+                            label = "📊 2D Matrix Table",
+                            isSelected = activeQuickJump == "matrix_grid",
+                            onClick = {
+                                activeQuickJump = "matrix_grid"
+                                coroutineScope.launch { listState.animateScrollToItem(4) }
+                            }
+                        )
+                    }
 
                     // Direct jump to any consonant's 21 combinations
                     consonants.forEachIndexed { idx, c ->
@@ -288,7 +300,7 @@ fun HangulAlphabetsScreen(
                                 isSelected = activeQuickJump == c.char,
                                 onClick = {
                                     activeQuickJump = c.char
-                                    coroutineScope.launch { listState.animateScrollToItem(5 + idx) }
+                                    coroutineScope.launch { listState.animateScrollToItem(6 + idx) }
                                 }
                             )
                         }
@@ -372,12 +384,21 @@ fun HangulAlphabetsScreen(
                     )
                 }
 
-                // Item 4: Combinations Section Intro Banner
+                // Item 4: Interactive 2D Master Alphabet Matrix (Consonants x Basic Vowels Grid)
+                item(key = "matrix_grid_section") {
+                    Hangul2DMatrixCard(
+                        consonants = consonants,
+                        basicVowels = basicVowels,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
+
+                // Item 5: Combinations Section Intro Banner
                 item(key = "combinations_intro") {
                     CombinationsIntroBanner()
                 }
 
-                // Items 5..23: Consonant + Vowel Combinations for each of the 19 consonants
+                // Items 6..24: Consonant + Vowel Combinations for each of the 19 consonants
                 // Covers all 399 combinations without skipping any!
                 consonants.forEachIndexed { index, c ->
                     item(key = "consonant_comb_${c.char}") {
@@ -431,19 +452,101 @@ private fun OverviewHeroCard() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = "TABULAR FORMAT",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                Text(
+                    text = "हङ्गुल (Hangul) - कोरियन वर्णमाला",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "हङ्गुल (Hangul) - कोरियन वर्णमाला",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "कोरियन भाषामा जम्मा १९ वटा व्यञ्जन (Consonants) र २१ वटा स्वर (Vowels) हुन्छन्। यी दुवै मिलेर ३९९ वटा अक्षर संयोजन (Syllables) बन्दछन्। तल सबै वर्ण र संयोजनहरू क्रमैसँग पढ्न सक्नुहुन्छ।",
+                text = "सबै कोरियन वर्णहरू (१९ व्यञ्जन र २१ स्वर) तथा ३९९ अक्षर संयोजनहरूलाई व्यवस्थित तालिका (Tabular format) मा अंग्रेजी उच्चारण (English) र नेपाली उच्चारण (Nepali) सहित प्रस्तुत गरिएको छ। कुनै पनि अक्षर वा पङ्क्तिमा थिचेर नेटिभ कोरियन अडियो सुन्न सक्नुहुन्छ।",
                 fontSize = 12.5.sp,
                 color = MinimalTextSecondary,
                 lineHeight = 18.sp
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MinimalBorderSubtle),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            text = "English Sound",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "ga, gya, go, gu...",
+                            fontSize = 10.5.sp,
+                            color = MinimalTextMuted
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MinimalBorderSubtle),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            text = "Nepali Sound",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1E3A8A)
+                        )
+                        Text(
+                            text = "गा, ग्या, गो, गु (नेपाली)",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF1E3A8A)
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MinimalBorderSubtle),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            text = "Audio Speech",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "ट्याप गरी सुन्नुहोस्",
+                            fontSize = 10.5.sp,
+                            color = MinimalTextMuted
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -460,7 +563,7 @@ private fun ConsonantsUnifiedCard(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.5.dp, MinimalBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -484,101 +587,179 @@ private fun ConsonantsUnifiedCard(
                 )
             }
 
-            HorizontalDivider(color = MinimalBorder)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
-            // Table Columns
+            // Table Columns Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Letter",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(60.dp)
-                )
-                Text(
-                    text = "English",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "Nepali",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "Name",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(76.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .width(74.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Korean\n(वर्ण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "English\n(अंग्रेजी उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "Nepali\n(नेपाली उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Name\n(नाम)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
-            HorizontalDivider(color = MinimalBorderSubtle)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
             // Consonants Rows
             consonants.forEachIndexed { index, c ->
+                val rowBg = if (index % 2 == 1) Color(0xFFF9FAFB) else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSpeak(c.char) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(rowBg)
+                        .clickable { onSpeak(c.char) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.width(60.dp)
+                    // Cell 1: Korean Letter + Clickable Audio Icon
+                    Box(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = c.char,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            IconButton(
+                                onClick = { onSpeak(c.char) },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "Speak ${c.char}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
+
+                    // Cell 2: English Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp, horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = c.char,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Speak",
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(13.dp)
+                            text = c.soundEnglish,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = c.soundEnglish,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
+                    // Cell 3: Nepali Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = c.soundNepali,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E3A8A),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = c.soundNepali,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Text(
-                        text = "${c.char} (${c.nameKorean})",
-                        fontSize = 11.5.sp,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.width(76.dp)
-                    )
+                    // Cell 4: Name
+                    Box(
+                        modifier = Modifier
+                            .width(76.dp)
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = c.nameKorean,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MinimalTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 if (index < consonants.size - 1) {
-                    HorizontalDivider(color = MinimalBorderSubtle)
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
             }
         }
@@ -597,7 +778,7 @@ private fun BasicVowelsUnifiedCard(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.5.dp, MinimalBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -621,68 +802,177 @@ private fun BasicVowelsUnifiedCard(
                 )
             }
 
-            HorizontalDivider(color = MinimalBorder)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
-            // Column Header
+            // Table Columns Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Vowel", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
-                Text("English", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("Nepali", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                Box(
+                    modifier = Modifier
+                        .width(74.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Korean\n(स्वर)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "English\n(अंग्रेजी उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "Nepali\n(नेपाली उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Formation\n(विवरण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
-            HorizontalDivider(color = MinimalBorderSubtle)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
             basicVowels.forEachIndexed { index, v ->
+                val rowBg = if (index % 2 == 1) Color(0xFFF9FAFB) else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSpeak(v.char) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(rowBg)
+                        .clickable { onSpeak(v.char) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.width(60.dp)
+                    // Cell 1: Korean Vowel + Clickable Audio Icon
+                    Box(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = v.char,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            IconButton(
+                                onClick = { onSpeak(v.char) },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "Speak ${v.char}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
+
+                    // Cell 2: English Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = v.char,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Speak",
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(13.dp)
+                            text = v.soundEnglish,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = v.soundEnglish,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
+                    // Cell 3: Nepali Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = v.soundNepali,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E3A8A),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = v.soundNepali,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1.2f)
-                    )
+                    // Cell 4: Formation / Description
+                    Box(
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = v.formation,
+                            fontSize = 11.5.sp,
+                            color = MinimalTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 if (index < basicVowels.size - 1) {
-                    HorizontalDivider(color = MinimalBorderSubtle)
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
             }
         }
@@ -701,7 +991,7 @@ private fun CombinedVowelsUnifiedCard(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.5.dp, MinimalBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -725,76 +1015,481 @@ private fun CombinedVowelsUnifiedCard(
                 )
             }
 
-            HorizontalDivider(color = MinimalBorder)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
-            // Column Header
+            // Table Columns Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Vowel", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(55.dp))
-                Text("English", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(65.dp))
-                Text("Nepali", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("Formation", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
+                Box(
+                    modifier = Modifier
+                        .width(74.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Korean\n(स्वर)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "English\n(अंग्रेजी उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "Nepali\n(नेपाली उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Formation\n(बनोट)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
-            HorizontalDivider(color = MinimalBorderSubtle)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
             combinedVowels.forEachIndexed { index, v ->
+                val rowBg = if (index % 2 == 1) Color(0xFFF9FAFB) else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSpeak(v.char) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(rowBg)
+                        .clickable { onSpeak(v.char) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.width(55.dp)
+                    // Cell 1: Korean Vowel + Clickable Audio Icon
+                    Box(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = v.char,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            IconButton(
+                                onClick = { onSpeak(v.char) },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "Speak ${v.char}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
+
+                    // Cell 2: English Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = v.char,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Speak",
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(13.dp)
+                            text = v.soundEnglish,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = v.soundEnglish,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.width(65.dp)
-                    )
+                    // Cell 3: Nepali Pronunciation
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = v.soundNepali,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E3A8A),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
-                    Text(
-                        text = v.soundNepali,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Text(
-                        text = v.formation,
-                        fontSize = 11.5.sp,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.weight(1.1f)
-                    )
+                    // Cell 4: Formation
+                    Box(
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = v.formation,
+                            fontSize = 11.5.sp,
+                            color = MinimalTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 if (index < combinedVowels.size - 1) {
-                    HorizontalDivider(color = MinimalBorderSubtle)
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                }
+            }
+        }
+    }
+}
+
+// ==========================================
+// 4. INTERACTIVE 2D MASTER ALPHABET MATRIX (Consonants x Basic Vowels)
+// ==========================================
+
+@Composable
+private fun Hangul2DMatrixCard(
+    consonants: List<HangulConsonant>,
+    basicVowels: List<HangulVowel>,
+    onSpeak: (String) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.5.dp, MinimalBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            // Header
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "३. Master Alphabet 2D Matrix (व्यञ्जन x स्वर २D तालिका)",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "१९ व्यञ्जन र १० आधारभूत स्वरहरूको संयुक्त २D ग्रिड। तेर्सो स्क्रोल गरी अक्षर, अंग्रेजी र नेपाली उच्चारण हेर्नुहोस् र सुन्नुहोस्।",
+                    fontSize = 11.5.sp,
+                    color = MinimalTextSecondary,
+                    lineHeight = 16.sp
+                )
+            }
+
+            // Visual Legend Bar (Highlights exactly where English & Nepali pronunciations are)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFEFF6FF))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "📌 प्रत्येक कोठामा ३ तह:  ① कोरियन अक्षर 🔊  |  ② English Sound  |  ③ नेपाली उच्चारण (नीलो बक्स)",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF1E3A8A)
+                )
+            }
+
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
+
+            // Horizontal Scrollable Grid Table
+            val horizontalScrollState = rememberScrollState()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(horizontalScrollState)
+            ) {
+                Column {
+                    // Header Row: Top-left corner + 10 Basic Vowels
+                    Row(
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Corner cell: Consonant / Vowel label
+                        Box(
+                            modifier = Modifier
+                                .width(84.dp)
+                                .height(78.dp)
+                                .padding(4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "व्यञ्जन \\ स्वर",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "Consonant \\ Vowel",
+                                    fontSize = 8.5.sp,
+                                    color = MinimalTextMuted
+                                )
+                            }
+                        }
+
+                        // 10 Vowel Column Headers
+                        basicVowels.forEach { v ->
+                            Box(modifier = Modifier.width(1.dp).height(78.dp).background(MinimalBorder))
+                            Box(
+                                modifier = Modifier
+                                    .width(86.dp)
+                                    .height(78.dp)
+                                    .clickable { onSpeak(v.char) }
+                                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = v.char,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.VolumeUp,
+                                            contentDescription = "Speak ${v.char}",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = v.soundEnglish,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = Color(0xFFEFF6FF),
+                                        border = BorderStroke(0.5.dp, Color(0xFFBFDBFE))
+                                    ) {
+                                        Text(
+                                            text = v.soundNepali,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1E3A8A),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
+
+                    // 19 Consonant Rows
+                    consonants.forEachIndexed { cIdx, c ->
+                        val rowBg = if (cIdx % 2 == 1) Color(0xFFF9FAFB) else MaterialTheme.colorScheme.surface
+                        Row(
+                            modifier = Modifier.background(rowBg),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Row Header: Consonant Info
+                            Box(
+                                modifier = Modifier
+                                    .width(84.dp)
+                                    .height(86.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                    .clickable { onSpeak(c.char) }
+                                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = c.char,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.VolumeUp,
+                                            contentDescription = "Speak ${c.char}",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = c.soundEnglish,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = Color(0xFFEFF6FF),
+                                        border = BorderStroke(0.5.dp, Color(0xFFBFDBFE))
+                                    ) {
+                                        Text(
+                                            text = c.soundNepali,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1E3A8A),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 10 Syllable Cells for this consonant
+                            val (basicList, _) = HangulAlphabetData.getCombinationsForConsonant(c.char)
+                            basicVowels.forEach { v ->
+                                val comb = basicList.firstOrNull { it.vowelChar == v.char }
+                                Box(modifier = Modifier.width(1.dp).height(86.dp).background(MinimalBorderSubtle))
+                                Box(
+                                    modifier = Modifier
+                                        .width(86.dp)
+                                        .height(86.dp)
+                                        .clickable {
+                                            if (comb != null) onSpeak(comb.syllable)
+                                        }
+                                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (comb != null) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            // 1. Syllable + Speaker Audio Icon
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    text = comb.syllable,
+                                                    fontSize = 17.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(2.dp))
+                                                Icon(
+                                                    imageVector = Icons.Default.VolumeUp,
+                                                    contentDescription = "Speak ${comb.syllable}",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                            // 2. English Pronunciation
+                                            Text(
+                                                text = comb.englishPronunciation,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            // 3. Exact Nepali Pronunciation (Prominent High-Contrast Blue Badge)
+                                            Surface(
+                                                shape = RoundedCornerShape(4.dp),
+                                                color = Color(0xFFEFF6FF),
+                                                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                                            ) {
+                                                Text(
+                                                    text = comb.nepaliPronunciation,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF1E3A8A),
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (cIdx < consonants.size - 1) {
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
+                    }
+                }
+            }
+
+            // Bottom scroll tip
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "💡 सुझाव: माथिको २D तालिकालाई दायाँ-बायाँ (तेर्सो) स्क्रोल गरी सबै १० स्वर (ㅏ देखि ㅣ सम्म) का संयोजनहरू, अंग्रेजी र नेपाली उच्चारण (नीलो बक्स) हेर्न र सुन्न सक्नुहुन्छ।",
+                        fontSize = 11.sp,
+                        color = MinimalTextSecondary,
+                        lineHeight = 15.sp
+                    )
                 }
             }
         }
@@ -809,16 +1504,16 @@ private fun CombinedVowelsUnifiedCard(
 private fun CombinationsIntroBanner() {
     Column(modifier = Modifier.padding(top = 8.dp)) {
         Text(
-            text = "३. All 399 Combinations (व्यञ्जन + स्वरको संयोजन)",
+            text = "४. All 399 Combinations (व्यञ्जन + स्वरको ३९९ संयोजन तालिका)",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "प्रत्येक १९ वटा व्यञ्जनलाई पहिले १० आधारभूत स्वरहरूसँग (Table A) र त्यसपछि ११ मिश्रित स्वरहरूसँग (Table B) मिलाएर बनाइएको पूर्ण तालिका।",
+            text = "प्रत्येक १९ वटा व्यञ्जनलाई पहिले १० आधारभूत स्वरहरूसँग (Table A) र त्यसपछि ११ मिश्रित स्वरहरूसँग (Table B) मिलाएर बनाइएको पूर्ण तालिका। प्रत्येक अक्षरको कोरियन रूप, अंग्रेजी उच्चारण र नेपाली उच्चारण सँगै राखिएको छ।",
             fontSize = 12.5.sp,
             color = MinimalTextSecondary,
-            lineHeight = 17.sp
+            lineHeight = 18.sp
         )
     }
 }
@@ -860,13 +1555,13 @@ private fun ConsonantFullCombinationsBlock(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "${consonant.nameKorean} (${consonant.nameEnglish}) - नेपाली: ${consonant.soundNepali}",
+                            text = "${consonant.nameKorean} (${consonant.nameEnglish}) - नेपाली उच्चारण: ${consonant.soundNepali}",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Sound: ${consonant.soundEnglish} | ${if (consonant.isDouble) "Double Consonant (मिश्रित व्यञ्जन)" else "Basic Consonant (आधारभूत व्यञ्जन)"}",
+                            text = "English sound: ${consonant.soundEnglish} | ${if (consonant.isDouble) "Double Consonant (मिश्रित व्यञ्जन)" else "Basic Consonant (आधारभूत व्यञ्जन)"}",
                             fontSize = 11.5.sp,
                             color = MinimalTextSecondary
                         )
@@ -906,7 +1601,7 @@ private fun ConsonantFullCombinationsBlock(
 }
 
 // ==========================================
-// 7. CLEAN FOUR-COLUMN COMBINATION TABLE
+// 7. CLEAN FOUR-COLUMN COMBINATION TABLE (TRUE GRID)
 // ==========================================
 
 @Composable
@@ -919,7 +1614,7 @@ private fun CombinationFourColumnTable(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.5.dp, MinimalBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -928,129 +1623,201 @@ private fun CombinationFourColumnTable(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = title,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     color = MinimalTextSecondary
                 )
             }
 
-            HorizontalDivider(color = MinimalBorder)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
-            // Columns Header
+            // Table Columns Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Korean",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(62.dp)
-                )
-                Text(
-                    text = "English",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "Nepali",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1.3f)
-                )
-                Text(
-                    text = "Formation",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(72.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .width(74.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Korean\n(अक्षर)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "English\n(अंग्रेजी उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .padding(vertical = 9.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "Nepali\n(नेपाली उच्चारण)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(modifier = Modifier.width(1.dp).height(38.dp).background(MinimalBorder))
+
+                Box(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Formation\n(बनोट)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
-            HorizontalDivider(color = MinimalBorderSubtle)
+            HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
-            // Rows
+            // Table Rows
             combinations.forEachIndexed { index, item ->
+                val rowBg = if (index % 2 == 1) Color(0xFFF9FAFB) else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSpeak(item.syllable) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .background(rowBg)
+                        .clickable { onSpeak(item.syllable) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 1. Korean syllable
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.width(62.dp)
+                    // 1. Korean syllable + Clickable Audio Icon
+                    Box(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = item.syllable,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Speak ${item.syllable}",
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(13.dp)
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = item.syllable,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            IconButton(
+                                onClick = { onSpeak(item.syllable) },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "Speak ${item.syllable}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                     }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
 
                     // 2. English pronunciation
-                    Text(
-                        text = item.englishPronunciation,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // 3. Nepali pronunciation
-                    Text(
-                        text = item.nepaliPronunciation,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1.3f)
-                    )
-
-                    // 4. Formation explanation
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.width(72.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp, horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = item.formation,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextSecondary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
+                            text = item.englishPronunciation,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
+
+                    // 3. Nepali pronunciation
+                    Box(
+                        modifier = Modifier
+                            .weight(1.3f)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = item.nepaliPronunciation,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E3A8A),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.width(1.dp).height(36.dp).background(MinimalBorderSubtle))
+
+                    // 4. Formation explanation
+                    Box(
+                        modifier = Modifier
+                            .width(76.dp)
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle)
+                        ) {
+                            Text(
+                                text = item.formation,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MinimalTextSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
 
                 if (index < combinations.size - 1) {
-                    HorizontalDivider(color = MinimalBorderSubtle)
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
             }
         }
@@ -1106,9 +1873,9 @@ private fun SearchSyllableRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = item.nepaliPronunciation,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1E3A8A)
                         )
                     }
                     Text(
