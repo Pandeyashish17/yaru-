@@ -9,6 +9,7 @@ sealed class Screen(val route: String) {
     object BasicMeaningDetail : Screen("basic_meaning_detail/{categoryId}") {
         fun createRoute(categoryId: String) = "basic_meaning_detail/$categoryId"
     }
+    object EverydayWords : Screen("everyday_words")
     object Antonyms : Screen("antonyms")
     object Synonyms : Screen("synonyms")
     object ExtendedVerbs : Screen("extended_verbs")

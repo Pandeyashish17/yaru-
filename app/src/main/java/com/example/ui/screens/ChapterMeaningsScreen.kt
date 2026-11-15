@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.BookWord
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -70,6 +71,7 @@ import com.example.ui.theme.MinimalTextSecondary
 fun ChapterMeaningsScreen(
     chapterNumber: Int,
     viewModel: GrammarViewModel,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -80,41 +82,9 @@ fun ChapterMeaningsScreen(
     }
 
     var allWords by remember { mutableStateOf<List<BookWord>>(emptyList()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var debouncedQuery by remember { mutableStateOf("") }
-    var isDebouncing by remember { mutableStateOf(false) }
-
-    // 3-Second Debounce for search query input
-    LaunchedEffect(searchQuery) {
-        val trimmed = searchQuery.trim()
-        if (trimmed.isEmpty()) {
-            debouncedQuery = ""
-            isDebouncing = false
-        } else if (trimmed == debouncedQuery) {
-            isDebouncing = false
-        } else {
-            isDebouncing = true
-            delay(5000L) // 5-second debounce
-            debouncedQuery = trimmed
-            isDebouncing = false
-        }
-    }
 
     LaunchedEffect(chapterNumber) {
         allWords = viewModel.getChapterWords(chapterNumber)
-    }
-
-    val filteredWords = remember(allWords, debouncedQuery) {
-        val q = debouncedQuery.lowercase()
-        if (q.isEmpty()) {
-            allWords
-        } else {
-            allWords.filter { w ->
-                w.korean.lowercase().contains(q) ||
-                w.nepali.lowercase().contains(q) ||
-                w.english.lowercase().contains(q)
-            }
-        }
     }
 
     Column(
@@ -189,67 +159,18 @@ fun ChapterMeaningsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Search Bar with Highlighting
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search in chapter (शब्द खोज्नुहोस्)...",
-                            fontSize = 14.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (isDebouncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .padding(end = 2.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        } else if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { 
-                                searchQuery = ""
-                                debouncedQuery = ""
-                                isDebouncing = false
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Unified Search Trigger -> navigates to global SearchScreen
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search everywhere in books & chapters...",
+                    testTag = "chapter_meanings_search_trigger"
                 )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        if (filteredWords.isEmpty()) {
+        if (allWords.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -257,7 +178,7 @@ fun ChapterMeaningsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (searchQuery.isEmpty()) "Loading words..." else "No matching words found",
+                    text = "Loading words...",
                     fontSize = 14.sp,
                     color = MinimalTextSecondary
                 )
@@ -284,10 +205,10 @@ fun ChapterMeaningsScreen(
                         }
 
                         // Data rows with row and column borders
-                        itemsIndexed(filteredWords, key = { _, item -> item.id }) { index, item ->
+                        itemsIndexed(allWords, key = { _, item -> item.id }) { index, item ->
                             TableDataRow(
                                 item = item,
-                                searchQuery = searchQuery,
+                                searchQuery = "",
                                 isEven = index % 2 == 0,
                                 onSpeak = { viewModel.speakKorean(it) }
                             )

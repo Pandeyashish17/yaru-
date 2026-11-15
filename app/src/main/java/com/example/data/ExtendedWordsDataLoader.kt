@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import com.example.model.AntonymPair
+import com.example.model.EverydayWord
 import com.example.model.ExtendedVerb
 import com.example.model.HomonymGroup
 import com.example.model.HomonymMeaning
@@ -165,6 +166,33 @@ object ExtendedWordsDataLoader {
                             english = en,
                             nepali = np,
                             initialConsonant = getInitialConsonant(kr)
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun loadEverydayWords(context: Context): List<EverydayWord> {
+        val list = mutableListOf<EverydayWord>()
+        try {
+            val jsonString = context.assets.open("words/everyday_words.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(jsonString)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val kr = obj.optString("korean", "").trim()
+                val en = obj.optString("english", "").trim()
+                val np = obj.optString("nepali", "").trim()
+                if (kr.isNotEmpty()) {
+                    list.add(
+                        EverydayWord(
+                            id = i + 1,
+                            korean = kr,
+                            english = en,
+                            nepali = np
                         )
                     )
                 }

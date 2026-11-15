@@ -27,25 +27,18 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,9 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AntonymPair
 import com.example.ui.GrammarViewModel
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -71,23 +63,6 @@ fun AntonymsScreen(
     BackHandler { onBackClick() }
 
     val allAntonyms by viewModel.antonymsList.collectAsStateWithLifecycle()
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredList = remember(allAntonyms, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            allAntonyms
-        } else {
-            allAntonyms.filter { pair ->
-                pair.firstWord.lowercase().contains(q) ||
-                pair.firstEnglish.lowercase().contains(q) ||
-                pair.firstNepali.lowercase().contains(q) ||
-                pair.secondWord.lowercase().contains(q) ||
-                pair.secondEnglish.lowercase().contains(q) ||
-                pair.secondNepali.lowercase().contains(q)
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -135,7 +110,7 @@ fun AntonymsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "विपरीतार्थक शब्दहरू • ${filteredList.size} pairs",
+                                text = "विपरीतार्थक शब्दहरू • ${allAntonyms.size} pairs",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary
                             )
@@ -150,12 +125,12 @@ fun AntonymsScreen(
                         val clipboardManager = LocalClipboardManager.current
                         IconButton(
                             onClick = {
-                                if (filteredList.isNotEmpty()) {
-                                    val text = filteredList.joinToString("\n\n") { item ->
+                                if (allAntonyms.isNotEmpty()) {
+                                    val text = allAntonyms.joinToString("\n\n") { item ->
                                         "${item.firstWord} (${item.firstEnglish} / ${item.firstNepali}) ↔ ${item.secondWord} (${item.secondEnglish} / ${item.secondNepali})"
                                     }
                                     clipboardManager.setText(AnnotatedString(text))
-                                    Toast.makeText(context, "Copied ${filteredList.size} antonym pairs!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Copied ${allAntonyms.size} antonym pairs!", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier.size(38.dp).testTag("antonyms_copy_btn")
@@ -184,55 +159,18 @@ fun AntonymsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // In-screen Filter Bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Filter antonyms (खोज्नुहोस्)...",
-                            fontSize = 13.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Single Search Trigger -> Navigate to Deep Search Page
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search antonyms & everything...",
+                    testTag = "antonyms_search_trigger"
                 )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        if (filteredList.isEmpty()) {
+        if (allAntonyms.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -240,7 +178,7 @@ fun AntonymsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (searchQuery.isEmpty()) "Loading antonyms..." else "No matching antonyms found",
+                    text = "Loading antonyms...",
                     fontSize = 14.sp,
                     color = MinimalTextSecondary
                 )
@@ -252,7 +190,7 @@ fun AntonymsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(filteredList, key = { it.id }) { pair ->
+                items(allAntonyms, key = { it.id }) { pair ->
                     AntonymCardItem(
                         pair = pair,
                         onSpeak = { viewModel.speakKorean(it) }

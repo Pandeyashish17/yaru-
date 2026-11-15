@@ -1,20 +1,32 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,19 +35,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AddAlert
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.AddToDrive
-import androidx.compose.ui.res.painterResource
-import com.example.R
-import com.example.util.PdfShareUtils
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,18 +64,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.data.BookMeaningsDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.ChapterAudioBottomSheet
+import com.example.ui.components.StickyAudioPlayerBar
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,12 +99,50 @@ fun PdfViewerScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBackClick() }
-
     val context = LocalContext.current
+    val view = LocalView.current
+
+    var isFullScreen by remember { mutableStateOf(false) }
+    var showAudioDrawer by remember { mutableStateOf(false) }
+    var drawerChapterNumber by remember(chapterNumber) { mutableIntStateOf(chapterNumber) }
+    var showMoreMenu by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (isFullScreen) {
+            isFullScreen = false
+        } else {
+            onBackClick()
+        }
+    }
+
+    // Hide system bars cleanly in full-screen reading mode and always restore on exit
+    DisposableEffect(isFullScreen, view) {
+        val window = context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (controller != null) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (isFullScreen) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     val chapter = remember(chapterNumber) {
         viewModel.bookChapters.firstOrNull { it.chapterNumber == chapterNumber }
     }
+    val chapterAudioTracks = remember(chapterNumber) {
+        viewModel.getAudioTracksForChapter(chapterNumber)
+    }
+
+    val downloadedAudioTracks by viewModel.downloadedAudioTracks.collectAsStateWithLifecycle()
+    val downloadingAudioTracks by viewModel.downloadingAudioTracks.collectAsStateWithLifecycle()
+    val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
 
     var pageCount by remember { mutableIntStateOf(0) }
     var bitmaps by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
@@ -120,7 +181,6 @@ fun PdfViewerScreen(
                 val renderedList = mutableListOf<Bitmap>()
                 for (i in 0 until count) {
                     val page = pdfRenderer.openPage(i)
-                    // Render high resolution bitmap (scale x2)
                     val width = page.width * 2
                     val height = page.height * 2
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -153,225 +213,370 @@ fun PdfViewerScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Top Bar with Zoom Controls
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 12.dp, end = 8.dp, top = 16.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier.testTag("pdf_viewer_back_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Chapter $chapterNumber ${chapter?.koreanTitle ?: ""}",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (isLoading) "Loading pages..." else "${chapter?.nepaliTitle ?: ""} • $pageCount Pages (${(scale * 100).toInt()}%)",
-                        fontSize = 11.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-
-                // Share PDF Icon
-                IconButton(
-                    onClick = {
-                        PdfShareUtils.sharePdf(
-                            context = context,
-                            chapterNumber = chapterNumber,
-                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
-                        )
-                    },
+        // Main PDF Reading Canvas (tap anywhere to toggle distraction-free full-screen)
+        when {
+            isLoading -> {
+                Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .testTag("pdf_viewer_share_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Share PDF",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-
-                // Open in Drive Icon
-                IconButton(
-                    onClick = {
-                        PdfShareUtils.openInGoogleDrive(
-                            context = context,
-                            chapterNumber = chapterNumber,
-                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
-                        )
-                    },
-                    modifier = Modifier
-                        .size(34.dp)
-                        .testTag("pdf_viewer_drive_btn")
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_cloud_drive),
-                        contentDescription = "Open in Drive",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Zoom Out Button
-                IconButton(
-                    onClick = {
-                        scale = (scale - 0.25f).coerceIn(1f, 4f)
-                        if (scale <= 1f) offset = Offset.Zero
-                    },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ZoomOut,
-                        contentDescription = "Zoom Out",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Zoom In Button
-                IconButton(
-                    onClick = {
-                        scale = (scale + 0.25f).coerceIn(1f, 4f)
-                    },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ZoomIn,
-                        contentDescription = "Zoom In",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Reset Zoom Button
-                if (scale > 1f || offset != Offset.Zero) {
-                    IconButton(
-                        onClick = {
-                            scale = 1f
-                            offset = Offset.Zero
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { isFullScreen = !isFullScreen })
                         },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RestartAlt,
-                            contentDescription = "Reset Zoom",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.padding(8.dp))
+                        Text(
+                            text = "Rendering PDF pages in high quality...",
+                            fontSize = 13.sp,
+                            color = MinimalTextSecondary
                         )
                     }
                 }
             }
-        }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        if (isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.padding(8.dp))
+            errorMessage != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { isFullScreen = !isFullScreen })
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "Rendering PDF pages in high quality...",
-                        fontSize = 13.sp,
-                        color = MinimalTextSecondary
+                        text = errorMessage ?: "Unknown error",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
-        } else if (errorMessage != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = errorMessage ?: "Unknown error",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        } else {
-            // Transformable Box supporting pinch-to-zoom and pan
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .transformable(state = transformableState)
-            ) {
-                LazyColumn(
+
+            else -> {
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { isFullScreen = !isFullScreen })
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .transformable(state = transformableState)
                 ) {
-                    items(bitmaps.size) { pageIndex ->
-                        val bitmap = bitmaps[pageIndex]
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            shadowElevation = 2.dp,
-                            color = androidx.compose.ui.graphics.Color.White
-                        ) {
-                            Column {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(androidx.compose.ui.graphics.Color.LightGray.copy(alpha = 0.25f))
-                                        .padding(vertical = 4.dp, horizontal = 10.dp)
-                                ) {
-                                    Text(
-                                        text = "Page ${pageIndex + 1} / $pageCount",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = androidx.compose.ui.graphics.Color.DarkGray
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            },
+                        contentPadding = if (isFullScreen) {
+                            PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                        } else {
+                            PaddingValues(
+                                start = 8.dp,
+                                end = 8.dp,
+                                top = 96.dp,
+                                bottom = if (audioPlayerState.currentTrack != null) 180.dp else 20.dp
+                            )
+                        },
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        items(bitmaps.size) { pageIndex ->
+                            val bitmap = bitmaps[pageIndex]
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                shadowElevation = 2.dp,
+                                color = Color.White
+                            ) {
+                                Column {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color.LightGray.copy(alpha = 0.25f))
+                                            .padding(vertical = 4.dp, horizontal = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = "Page ${pageIndex + 1} / $pageCount",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.DarkGray
+                                        )
+                                    }
+                                    Image(
+                                        bitmap = bitmap.asImageBitmap(),
+                                        contentDescription = "Page ${pageIndex + 1}",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentScale = ContentScale.FillWidth
                                     )
                                 }
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Page ${pageIndex + 1}",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentScale = ContentScale.FillWidth
-                                )
                             }
                         }
                     }
                 }
             }
         }
+
+        // Top Overlay Bar (hidden in Full-Screen mode)
+        AnimatedVisibility(
+            visible = !isFullScreen,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                shadowElevation = 4.dp
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("pdf_viewer_back_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Ch $chapterNumber ${chapter?.koreanTitle ?: ""}",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isLoading) {
+                                    "Loading pages..."
+                                } else {
+                                    "$pageCount Pages • ${(scale * 100).toInt()}%"
+                                },
+                                fontSize = 11.sp,
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Chapter Audio Button
+                        if (chapterAudioTracks.isNotEmpty()) {
+                            FilledTonalButton(
+                                onClick = {
+                                    drawerChapterNumber = chapterNumber
+                                    showAudioDrawer = true
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .testTag("pdf_audio_drawer_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Headphones,
+                                    contentDescription = "Open Chapter Audio",
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "Audio",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                scale = (scale - 0.25f).coerceIn(1f, 4f)
+                                if (scale <= 1f) offset = Offset.Zero
+                            },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ZoomOut,
+                                contentDescription = "Zoom Out",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                scale = (scale + 0.25f).coerceIn(1f, 4f)
+                            },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ZoomIn,
+                                contentDescription = "Zoom In",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Box {
+                            IconButton(
+                                onClick = { showMoreMenu = true },
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .testTag("pdf_viewer_more_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More PDF options",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showMoreMenu,
+                                onDismissRequest = { showMoreMenu = false }
+                            ) {
+                                if (scale > 1f || offset != Offset.Zero) {
+                                    DropdownMenuItem(
+                                        text = { Text("Reset Zoom") },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.RestartAlt, contentDescription = null)
+                                        },
+                                        onClick = {
+                                            scale = 1f
+                                            offset = Offset.Zero
+                                            showMoreMenu = false
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Share PDF") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Share, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        PdfShareUtils.sharePdf(
+                                            context = context,
+                                            chapterNumber = chapterNumber,
+                                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
+                                        )
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Open in Google Drive") },
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_cloud_drive),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        PdfShareUtils.openInGoogleDrive(
+                                            context = context,
+                                            chapterNumber = chapterNumber,
+                                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                }
+            }
+        }
+
+        // Sticky Bottom Audio Player (hidden in Full-Screen mode)
+        AnimatedVisibility(
+            visible = !isFullScreen && audioPlayerState.currentTrack != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            StickyAudioPlayerBar(
+                playerState = audioPlayerState,
+                onTogglePlayPause = { viewModel.toggleAudioPlayPause() },
+                onPrevious = { viewModel.playPreviousAudioTrack() },
+                onNext = { viewModel.playNextAudioTrack() },
+                onSeekTo = { viewModel.seekAudioTo(it) },
+                onSkipBy = { viewModel.skipAudioBy(it) },
+                onCycleSpeed = { viewModel.cycleAudioSpeed() },
+                onOpenTrackList = {
+                    drawerChapterNumber = audioPlayerState.currentTrack?.chapterNumber ?: chapterNumber
+                    showAudioDrawer = true
+                },
+                onDismiss = { viewModel.dismissAudioPlayer() }
+            )
+        }
     }
+
+    // Chapter Audio Links Drawer (ModalBottomSheet)
+    if (showAudioDrawer) {
+        val drawerChapter = viewModel.bookChapters.firstOrNull { it.chapterNumber == drawerChapterNumber }
+        val drawerTracks = viewModel.getAudioTracksForChapter(drawerChapterNumber)
+        ChapterAudioBottomSheet(
+            chapterNumber = drawerChapterNumber,
+            chapterTitle = drawerChapter?.koreanTitle ?: "",
+            tracks = drawerTracks,
+            downloadedTrackNumbers = downloadedAudioTracks,
+            downloadingTrackNumbers = downloadingAudioTracks,
+            playerState = audioPlayerState,
+            onPlayTrack = { track ->
+                viewModel.playBookAudioTrack(track)
+                showAudioDrawer = false
+            },
+            onDownloadTrack = { track ->
+                viewModel.downloadSingleAudioTrack(track) { ok ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "${track.title} downloaded offline!" else "Failed to download ${track.title}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDeleteTrack = { track -> viewModel.deleteAudioTrack(track) },
+            onDownloadAllChapter = {
+                viewModel.downloadChapterAudio(drawerChapterNumber) { saved, total ->
+                    Toast.makeText(
+                        context,
+                        "Saved $saved / $total tracks for Chapter $drawerChapterNumber",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { showAudioDrawer = false }
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

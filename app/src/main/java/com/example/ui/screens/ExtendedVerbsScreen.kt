@@ -28,18 +28,14 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,9 +53,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.ExtendedVerb
 import com.example.ui.GrammarViewModel
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -73,7 +68,6 @@ fun ExtendedVerbsScreen(
 
     val allVerbs by viewModel.verbsList.collectAsStateWithLifecycle()
     var selectedConsonant by remember { mutableStateOf("ALL") }
-    var searchQuery by remember { mutableStateOf("") }
 
     // Distinct initial consonants sorted in Korean alphabetical order (ㄱ, ㄴ, ㄷ ...)
     val chosungOrder = listOf("ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ")
@@ -82,19 +76,12 @@ fun ExtendedVerbsScreen(
         listOf("ALL") + chosungOrder.filter { present.contains(it) }
     }
 
-    // Filter verbs efficiently with memoization
-    val filteredVerbs = remember(allVerbs, selectedConsonant, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        allVerbs.filter { v ->
-            val matchesConsonant = (selectedConsonant == "ALL" || v.initialConsonant == selectedConsonant)
-            val matchesQuery = if (q.isEmpty()) {
-                true
-            } else {
-                v.korean.lowercase().contains(q) ||
-                v.english.lowercase().contains(q) ||
-                v.nepali.lowercase().contains(q)
-            }
-            matchesConsonant && matchesQuery
+    // Filter verbs by selected consonant with memoization
+    val filteredVerbs = remember(allVerbs, selectedConsonant) {
+        if (selectedConsonant == "ALL") {
+            allVerbs
+        } else {
+            allVerbs.filter { it.initialConsonant == selectedConsonant }
         }
     }
 
@@ -193,48 +180,11 @@ fun ExtendedVerbsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // In-screen Filter Bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search verbs (क्रिया खोज्नुहोस्)...",
-                            fontSize = 13.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Single Search Trigger -> Navigate to Deep Search Page
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search verbs, grammar & vocabulary...",
+                    testTag = "verbs_search_trigger"
                 )
             }
         }
@@ -292,7 +242,7 @@ fun ExtendedVerbsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (searchQuery.isEmpty()) "Loading verbs..." else "No matching verbs found",
+                    text = "Loading verbs...",
                     fontSize = 14.sp,
                     color = MinimalTextSecondary
                 )

@@ -51,6 +51,7 @@ fun WordCategoriesScreen(
     onSelectCategory: (String) -> Unit,
     onNavigateToBasicMeanings: () -> Unit,
     onNavigateToCounters: () -> Unit,
+    onNavigateToEverydayWords: () -> Unit,
     onNavigateToAntonyms: () -> Unit,
     onNavigateToSynonyms: () -> Unit,
     onNavigateToVerbs: () -> Unit,
@@ -178,6 +179,16 @@ fun WordCategoriesScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+
+            // 0. Everyday Words (दैनिक शब्दहरू)
+            item(key = "category_everyday_words") {
+                CategoryLargeCard(
+                    emoji = "💬",
+                    title = "दैनिक शब्दहरू (Everyday Words)",
+                    onClick = onNavigateToEverydayWords,
+                    testTag = "category_card_everyday_words"
+                )
             }
 
             // 1. Antonyms (반대말)

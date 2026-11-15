@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,28 +22,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,15 +45,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +59,7 @@ import com.example.data.HangulConsonant
 import com.example.data.HangulSyllableCombination
 import com.example.data.HangulVowel
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -81,6 +69,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HangulAlphabetsScreen(
     viewModel: GrammarViewModel,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,12 +77,9 @@ fun HangulAlphabetsScreen(
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    var searchQuery by remember { mutableStateOf("") }
-    var isSearchActive by remember { mutableStateOf(false) }
     var activeQuickJump by remember { mutableStateOf("consonants") }
 
     val consonants = HangulAlphabetData.CONSONANTS
@@ -161,14 +147,13 @@ fun HangulAlphabetsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Search Button
                         IconButton(
-                            onClick = {
-                                isSearchActive = !isSearchActive
-                                if (!isSearchActive) searchQuery = ""
-                            },
-                            modifier = Modifier.size(38.dp)
+                            onClick = onNavigateToSearch,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .testTag("hangul_top_search_btn")
                         ) {
                             Icon(
-                                imageVector = if (isSearchActive) Icons.Default.Clear else Icons.Default.Search,
+                                imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
@@ -196,50 +181,17 @@ fun HangulAlphabetsScreen(
                     }
                 }
 
-                // Search field
-                AnimatedVisibility(visible = isSearchActive) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search (e.g. ga, गा, geu, गु, 가...)", fontSize = 13.sp) },
-                            singleLine = true,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Clear,
-                                            contentDescription = "Clear",
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MinimalBorder,
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                        )
-                    }
+                // Single Search Trigger -> Navigate to Deep Search Page
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                ) {
+                    GlobalSearchBarTrigger(
+                        onClick = onNavigateToSearch,
+                        placeholder = "Search Hangul sounds, syllables & words...",
+                        testTag = "hangul_search_trigger"
+                    )
                 }
 
                 // 2. Seamless Quick-Jump Anchor Bar
@@ -309,104 +261,66 @@ fun HangulAlphabetsScreen(
             }
         }
 
-        // Search Results Mode
-        if (searchQuery.trim().isNotEmpty()) {
-            val query = searchQuery.trim().lowercase()
-            val filteredCombinations = remember(query) {
-                allCombinations.filter {
-                    it.syllable.contains(query, ignoreCase = true) ||
-                    it.englishPronunciation.lowercase().contains(query) ||
-                    it.nepaliPronunciation.contains(query) ||
-                    it.formation.contains(query)
-                }
+        // UNIFIED CONTINUOUS FLOW (No separate tabs to click back and forth!)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Item 0: Overview Header
+            item(key = "overview_header") {
+                OverviewHeroCard()
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "${filteredCombinations.size} results for \"$searchQuery\"",
-                    fontSize = 13.sp,
-                    color = MinimalTextSecondary,
-                    modifier = Modifier.padding(bottom = 8.dp)
+            // Item 1: 19 Korean Consonants Table (All 19 in one table)
+            item(key = "consonants_section") {
+                ConsonantsUnifiedCard(
+                    consonants = consonants,
+                    onSpeak = { viewModel.speakKorean(it) }
                 )
-
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 32.dp)
-                ) {
-                    items(filteredCombinations) { item ->
-                        SearchSyllableRow(
-                            item = item,
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
-                    }
-                }
             }
-        } else {
-            // UNIFIED CONTINUOUS FLOW (No separate tabs to click back and forth!)
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 14.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Item 0: Overview Header
-                item(key = "overview_header") {
-                    OverviewHeroCard()
-                }
 
-                // Item 1: 19 Korean Consonants Table (All 19 in one table)
-                item(key = "consonants_section") {
-                    ConsonantsUnifiedCard(
-                        consonants = consonants,
+            // Item 2: 10 Basic Vowels Table
+            item(key = "basic_vowels_section") {
+                BasicVowelsUnifiedCard(
+                    basicVowels = basicVowels,
+                    onSpeak = { viewModel.speakKorean(it) }
+                )
+            }
+
+            // Item 3: 11 Combined Vowels Table
+            item(key = "combined_vowels_section") {
+                CombinedVowelsUnifiedCard(
+                    combinedVowels = combinedVowels,
+                    onSpeak = { viewModel.speakKorean(it) }
+                )
+            }
+
+            // Item 4: Interactive 2D Master Alphabet Matrix (Consonants x Basic Vowels Grid)
+            item(key = "matrix_grid_section") {
+                Hangul2DMatrixCard(
+                    consonants = consonants,
+                    basicVowels = basicVowels,
+                    onSpeak = { viewModel.speakKorean(it) }
+                )
+            }
+
+            // Item 5: Combinations Section Intro Banner
+            item(key = "combinations_intro") {
+                CombinationsIntroBanner()
+            }
+
+            // Items 6..24: Consonant + Vowel Combinations for each of the 19 consonants
+            // Covers all 399 combinations without skipping any!
+            consonants.forEachIndexed { index, c ->
+                item(key = "consonant_comb_${c.char}") {
+                    ConsonantFullCombinationsBlock(
+                        consonant = c,
                         onSpeak = { viewModel.speakKorean(it) }
                     )
-                }
-
-                // Item 2: 10 Basic Vowels Table
-                item(key = "basic_vowels_section") {
-                    BasicVowelsUnifiedCard(
-                        basicVowels = basicVowels,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
-                }
-
-                // Item 3: 11 Combined Vowels Table
-                item(key = "combined_vowels_section") {
-                    CombinedVowelsUnifiedCard(
-                        combinedVowels = combinedVowels,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
-                }
-
-                // Item 4: Interactive 2D Master Alphabet Matrix (Consonants x Basic Vowels Grid)
-                item(key = "matrix_grid_section") {
-                    Hangul2DMatrixCard(
-                        consonants = consonants,
-                        basicVowels = basicVowels,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
-                }
-
-                // Item 5: Combinations Section Intro Banner
-                item(key = "combinations_intro") {
-                    CombinationsIntroBanner()
-                }
-
-                // Items 6..24: Consonant + Vowel Combinations for each of the 19 consonants
-                // Covers all 399 combinations without skipping any!
-                consonants.forEachIndexed { index, c ->
-                    item(key = "consonant_comb_${c.char}") {
-                        ConsonantFullCombinationsBlock(
-                            consonant = c,
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
-                    }
                 }
             }
         }
@@ -1792,84 +1706,7 @@ private fun CombinationFourColumnTable(
 }
 
 // ==========================================
-// 8. SEARCH SYLLABLE ROW
-// ==========================================
-
-@Composable
-private fun SearchSyllableRow(
-    item: HangulSyllableCombination,
-    onSpeak: (String) -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onSpeak(item.syllable) }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.syllable,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(14.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = item.englishPronunciation,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "•",
-                            fontSize = 12.sp,
-                            color = MinimalTextMuted
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = item.nepaliPronunciation,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1E3A8A)
-                        )
-                    }
-                    Text(
-                        text = "Formation: ${item.formation} (${if (item.isCombinedVowel) "मिश्रित स्वर" else "आधारभूत स्वर"})",
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = { onSpeak(item.syllable) },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.VolumeUp,
-                    contentDescription = "Speak",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-// ==========================================
-// 9. COPY TO CLIPBOARD HELPER
+// 8. COPY TO CLIPBOARD HELPER
 // ==========================================
 
 private fun copyAllHangulGuideText(allCombinations: List<HangulSyllableCombination>): String {

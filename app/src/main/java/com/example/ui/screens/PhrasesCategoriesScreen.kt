@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -72,6 +73,7 @@ fun PhrasesCategoriesScreen(
     viewModel: GrammarViewModel,
     onSelectCategory: (String) -> Unit,
     onStartAllFlashcards: () -> Unit,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -80,22 +82,10 @@ fun PhrasesCategoriesScreen(
     val context = LocalContext.current
     val categories = remember { viewModel.getPhraseCategories() }
 
-    var searchQuery by remember { mutableStateOf("") }
     var passwordDialogCategory by remember { mutableStateOf<PhraseCategory?>(null) }
     var passwordInput by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    val filteredCategories = remember(categories, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            categories
-        } else {
-            categories.filter {
-                it.title.lowercase().contains(q) || it.filename.lowercase().contains(q)
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -155,48 +145,11 @@ fun PhrasesCategoriesScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Search Bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search categories (कुनै पनि विषय खोज्नुहोस्)...",
-                            fontSize = 14.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Unified Search Trigger -> navigates to global SearchScreen
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search all phrases & categories...",
+                    testTag = "phrases_categories_search_trigger"
                 )
             }
         }
@@ -264,7 +217,7 @@ fun PhrasesCategoriesScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(filteredCategories, key = { it.filename }) { cat ->
+            items(categories, key = { it.filename }) { cat ->
                 PhraseCategoryCard(
                     category = cat,
                     onClick = {

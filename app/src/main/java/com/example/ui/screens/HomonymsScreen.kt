@@ -26,25 +26,18 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,9 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.HomonymGroup
 import com.example.ui.GrammarViewModel
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -70,23 +62,6 @@ fun HomonymsScreen(
     BackHandler { onBackClick() }
 
     val allHomonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredList = remember(allHomonyms, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            allHomonyms
-        } else {
-            allHomonyms.filter { group ->
-                group.word.lowercase().contains(q) ||
-                group.meanings.any {
-                    it.korean.lowercase().contains(q) ||
-                    it.english.lowercase().contains(q) ||
-                    it.nepali.lowercase().contains(q)
-                }
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -134,7 +109,7 @@ fun HomonymsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "एउटै शब्द तर फरक अर्थ • ${filteredList.size} words",
+                                text = "एउटै शब्द तर फरक अर्थ • ${allHomonyms.size} words",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary
                             )
@@ -149,14 +124,14 @@ fun HomonymsScreen(
                         val clipboardManager = LocalClipboardManager.current
                         IconButton(
                             onClick = {
-                                if (filteredList.isNotEmpty()) {
-                                    val text = filteredList.joinToString("\n\n") { item ->
+                                if (allHomonyms.isNotEmpty()) {
+                                    val text = allHomonyms.joinToString("\n\n") { item ->
                                         "${item.word}:\n" + item.meanings.mapIndexed { idx, m ->
                                             "${idx + 1}. English: ${m.english}, Nepali: ${m.nepali}"
                                         }.joinToString("\n")
                                     }
                                     clipboardManager.setText(AnnotatedString(text))
-                                    Toast.makeText(context, "Copied ${filteredList.size} homonyms!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Copied ${allHomonyms.size} homonyms!", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier.size(38.dp).testTag("homonyms_copy_btn")
@@ -185,55 +160,18 @@ fun HomonymsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // In-screen Filter Bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Filter homonyms (खोज्नुहोस्)...",
-                            fontSize = 13.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Single Search Trigger -> Navigate to Deep Search Page
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search homonyms & everything...",
+                    testTag = "homonyms_search_trigger"
                 )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        if (filteredList.isEmpty()) {
+        if (allHomonyms.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -241,7 +179,7 @@ fun HomonymsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (searchQuery.isEmpty()) "Loading homonyms..." else "No matching homonyms found",
+                    text = "Loading homonyms...",
                     fontSize = 14.sp,
                     color = MinimalTextSecondary
                 )
@@ -285,7 +223,7 @@ fun HomonymsScreen(
                     }
                 }
 
-                items(filteredList, key = { it.word }) { group ->
+                items(allHomonyms, key = { it.word }) { group ->
                     HomonymCardItem(
                         group = group,
                         onSpeak = { viewModel.speakKorean(it) }

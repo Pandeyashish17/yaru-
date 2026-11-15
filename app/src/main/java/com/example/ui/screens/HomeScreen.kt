@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.AppFooter
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -196,37 +197,12 @@ fun HomeScreen(
                 )
             }
 
-            // 2. Dedicated Search Bar Button
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onNavigateToSearch)
-                    .testTag("home_search_bar_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MinimalTextSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Search all words & grammar (सबै खोज्नुहोस्)...",
-                        fontSize = 13.sp,
-                        color = MinimalTextMuted
-                    )
-                }
-            }
+            // 2. Dedicated Single Search Bar Trigger
+            GlobalSearchBarTrigger(
+                onClick = onNavigateToSearch,
+                placeholder = "Search all words & grammar (सबै खोज्नुहोस्)...",
+                testTag = "home_search_bar_btn"
+            )
 
             // 1. Korean Alphabets / Hangul (한글)
             HomeStudyCard(

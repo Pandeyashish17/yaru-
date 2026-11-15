@@ -8,6 +8,7 @@ import com.example.data.GrammarRepository
 import com.example.data.VocabularyData
 import com.example.data.local.GrammarDatabase
 import com.example.model.AntonymPair
+import com.example.model.EverydayWord
 import com.example.model.ExtendedVerb
 import com.example.model.FilterStatus
 import com.example.model.GrammarItem
@@ -39,9 +40,11 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     val homonymsList = MutableStateFlow<List<HomonymGroup>>(emptyList())
     val multiMeaningsList = MutableStateFlow<List<MultiMeaningWord>>(emptyList())
     val verbsList = MutableStateFlow<List<ExtendedVerb>>(emptyList())
+    val everydayWordsList = MutableStateFlow<List<EverydayWord>>(emptyList())
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            everydayWordsList.value = ExtendedWordsDataLoader.loadEverydayWords(application)
             antonymsList.value = ExtendedWordsDataLoader.loadAntonyms(application)
             synonymsList.value = ExtendedWordsDataLoader.loadSynonyms(application)
             homonymsList.value = ExtendedWordsDataLoader.loadHomonyms(application)
@@ -368,8 +371,28 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     val downloadAllProgress = MutableStateFlow<Float>(0f) // 0f to 1f
     val downloadStatusMessage = MutableStateFlow<String>("")
 
+    // ==========================================
+    // BOOK AUDIO TRACKS (299 tracks across 60 chapters)
+    // ==========================================
+    private val audioPlayerController = com.example.util.BookAudioPlayerController(
+        context = application,
+        scope = viewModelScope
+    )
+    val audioPlayerState: StateFlow<com.example.model.AudioPlayerUiState> = audioPlayerController.uiState
+
+    val allAudioTracks: List<com.example.model.BookAudioTrack> by lazy {
+        com.example.data.BookAudioRepository.getAllTracks(getApplication())
+    }
+
+    val downloadedAudioTracks = MutableStateFlow<Set<Int>>(emptySet())
+    val downloadingAudioTracks = MutableStateFlow<Set<Int>>(emptySet())
+    val isDownloadingAllAudio = MutableStateFlow(false)
+    val audioDownloadProgress = MutableStateFlow(0f)
+    val audioDownloadStatus = MutableStateFlow("")
+
     init {
         refreshDownloadedPdfs()
+        refreshDownloadedAudio()
     }
 
     fun refreshDownloadedPdfs() {
@@ -382,6 +405,130 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             }
             downloadedPdfs.value = set
         }
+    }
+
+    fun refreshDownloadedAudio() {
+        viewModelScope.launch(Dispatchers.IO) {
+            downloadedAudioTracks.value = com.example.data.BookAudioRepository.getDownloadedTrackNumbers(getApplication())
+        }
+    }
+
+    fun getAudioTracksForChapter(chapterNumber: Int): List<com.example.model.BookAudioTrack> {
+        return com.example.data.BookAudioRepository.getTracksForChapter(getApplication(), chapterNumber)
+    }
+
+    fun downloadSingleAudioTrack(
+        track: com.example.model.BookAudioTrack,
+        onComplete: (Boolean) -> Unit = {}
+    ) {
+        if (downloadingAudioTracks.value.contains(track.trackNumber)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            downloadingAudioTracks.value = downloadingAudioTracks.value + track.trackNumber
+            val success = com.example.data.BookAudioRepository.downloadTrack(getApplication(), track)
+            if (success) {
+                downloadedAudioTracks.value = downloadedAudioTracks.value + track.trackNumber
+            }
+            downloadingAudioTracks.value = downloadingAudioTracks.value - track.trackNumber
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onComplete(success)
+            }
+        }
+    }
+
+    fun downloadChapterAudio(
+        chapterNumber: Int,
+        onComplete: (Int, Int) -> Unit = { _, _ -> }
+    ) {
+        val tracks = getAudioTracksForChapter(chapterNumber)
+        if (tracks.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            var successCount = 0
+            for (track in tracks) {
+                if (downloadedAudioTracks.value.contains(track.trackNumber)) {
+                    successCount++
+                    continue
+                }
+                downloadingAudioTracks.value = downloadingAudioTracks.value + track.trackNumber
+                val ok = com.example.data.BookAudioRepository.downloadTrack(getApplication(), track)
+                if (ok) {
+                    downloadedAudioTracks.value = downloadedAudioTracks.value + track.trackNumber
+                    successCount++
+                }
+                downloadingAudioTracks.value = downloadingAudioTracks.value - track.trackNumber
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onComplete(successCount, tracks.size)
+            }
+        }
+    }
+
+    fun downloadAllBookAudio() {
+        if (isDownloadingAllAudio.value) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val tracks = allAudioTracks
+            if (tracks.isEmpty()) return@launch
+            isDownloadingAllAudio.value = true
+            audioDownloadProgress.value = 0f
+            audioDownloadStatus.value = "Preparing ${tracks.size} audio tracks..."
+            var processed = 0
+            for (track in tracks) {
+                if (!downloadedAudioTracks.value.contains(track.trackNumber)) {
+                    audioDownloadStatus.value = "Downloading Ch ${track.chapterNumber} • ${track.title}..."
+                    downloadingAudioTracks.value = downloadingAudioTracks.value + track.trackNumber
+                    val ok = com.example.data.BookAudioRepository.downloadTrack(getApplication(), track)
+                    if (ok) {
+                        downloadedAudioTracks.value = downloadedAudioTracks.value + track.trackNumber
+                    }
+                    downloadingAudioTracks.value = downloadingAudioTracks.value - track.trackNumber
+                }
+                processed++
+                audioDownloadProgress.value = processed.toFloat() / tracks.size.toFloat()
+            }
+            refreshDownloadedAudio()
+            isDownloadingAllAudio.value = false
+            audioDownloadStatus.value = "Saved ${downloadedAudioTracks.value.size} / ${tracks.size} tracks offline."
+        }
+    }
+
+    fun deleteAudioTrack(track: com.example.model.BookAudioTrack) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (com.example.data.BookAudioRepository.deleteTrack(getApplication(), track)) {
+                downloadedAudioTracks.value = downloadedAudioTracks.value - track.trackNumber
+            }
+        }
+    }
+
+    fun playBookAudioTrack(track: com.example.model.BookAudioTrack) {
+        val playlist = getAudioTracksForChapter(track.chapterNumber)
+        audioPlayerController.playTrack(track, playlist)
+    }
+
+    fun toggleAudioPlayPause() {
+        audioPlayerController.togglePlayPause()
+    }
+
+    fun playNextAudioTrack() {
+        audioPlayerController.playNext()
+    }
+
+    fun playPreviousAudioTrack() {
+        audioPlayerController.playPrevious()
+    }
+
+    fun seekAudioTo(positionMs: Long) {
+        audioPlayerController.seekTo(positionMs)
+    }
+
+    fun skipAudioBy(deltaMs: Long) {
+        audioPlayerController.skipBy(deltaMs)
+    }
+
+    fun cycleAudioSpeed() {
+        audioPlayerController.cyclePlaybackSpeed()
+    }
+
+    fun dismissAudioPlayer() {
+        audioPlayerController.stopAndDismiss()
     }
 
     fun getChapterWords(chapterNumber: Int): List<com.example.model.BookWord> {
@@ -405,6 +552,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     fun downloadSinglePdf(chapterNumber: Int, onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             val ch = bookChapters.firstOrNull { it.chapterNumber == chapterNumber } ?: return@launch
+            var ok = false
             try {
                 val destFile = com.example.data.BookMeaningsDataLoader.getLocalPdfFile(getApplication(), chapterNumber)
                 val url = java.net.URL(ch.pdfRawUrl)
@@ -419,13 +567,13 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
                     downloadedPdfs.value = downloadedPdfs.value + chapterNumber
-                    onComplete(true)
-                } else {
-                    onComplete(false)
+                    ok = true
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                onComplete(false)
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onComplete(ok)
             }
         }
     }
@@ -486,5 +634,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     override fun onCleared() {
         super.onCleared()
         tts.shutdown()
+        audioPlayerController.release()
     }
 }

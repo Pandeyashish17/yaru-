@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
@@ -42,7 +41,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -69,6 +67,7 @@ import com.example.data.IrregularVerbsData
 import com.example.model.IrregularVerbCategory
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -182,7 +181,8 @@ fun IrregularVerbsAndPhrasesScreen(
                 PhrasesTabContent(
                     viewModel = viewModel,
                     onSelectCategory = onSelectPhraseCategory,
-                    onStartAllFlashcards = onStartAllPhrasesFlashcards
+                    onStartAllFlashcards = onStartAllPhrasesFlashcards,
+                    onNavigateToSearch = onNavigateToSearch
                 )
             }
         }
@@ -384,27 +384,16 @@ private fun IrregularCategoryItemCard(
 private fun PhrasesTabContent(
     viewModel: GrammarViewModel,
     onSelectCategory: (String) -> Unit,
-    onStartAllFlashcards: () -> Unit
+    onStartAllFlashcards: () -> Unit,
+    onNavigateToSearch: () -> Unit
 ) {
     val context = LocalContext.current
     val categories = remember { viewModel.getPhraseCategories() }
 
-    var searchQuery by remember { mutableStateOf("") }
     var passwordDialogCategory by remember { mutableStateOf<PhraseCategory?>(null) }
     var passwordInput by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    val filteredCategories = remember(categories, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            categories
-        } else {
-            categories.filter {
-                it.title.lowercase().contains(q) || it.filename.lowercase().contains(q)
-            }
-        }
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -439,54 +428,17 @@ private fun PhrasesTabContent(
             }
         }
 
-        // Search Input
+        // Single Search Trigger -> Navigate to Deep Search Page
         item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("phrases_search_input"),
-                placeholder = {
-                    Text(
-                        text = "Search categories (विषय खोज्नुहोस्)...",
-                        fontSize = 13.sp,
-                        color = MinimalTextMuted
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MinimalTextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Clear",
-                                tint = MinimalTextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                )
+            GlobalSearchBarTrigger(
+                onClick = onNavigateToSearch,
+                placeholder = "Search phrases & irregular verbs...",
+                testTag = "phrases_search_input"
             )
         }
 
         // Categories List
-        items(filteredCategories, key = { it.filename }) { cat ->
+        items(categories, key = { it.filename }) { cat ->
             PhraseCategoryCard(
                 category = cat,
                 onClick = {

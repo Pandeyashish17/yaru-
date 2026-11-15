@@ -28,25 +28,18 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,9 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.SynonymGroup
 import com.example.ui.GrammarViewModel
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -73,20 +65,6 @@ fun SynonymsScreen(
     BackHandler { onBackClick() }
 
     val allSynonyms by viewModel.synonymsList.collectAsStateWithLifecycle()
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredList = remember(allSynonyms, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            allSynonyms
-        } else {
-            allSynonyms.filter { group ->
-                group.synonyms.any { it.lowercase().contains(q) } ||
-                group.english.lowercase().contains(q) ||
-                group.nepali.lowercase().contains(q)
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -134,7 +112,7 @@ fun SynonymsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "समानार्थक शब्दहरू • ${filteredList.size} groups",
+                                text = "समानार्थक शब्दहरू • ${allSynonyms.size} groups",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary
                             )
@@ -149,12 +127,12 @@ fun SynonymsScreen(
                         val clipboardManager = LocalClipboardManager.current
                         IconButton(
                             onClick = {
-                                if (filteredList.isNotEmpty()) {
-                                    val text = filteredList.joinToString("\n\n") { item ->
+                                if (allSynonyms.isNotEmpty()) {
+                                    val text = allSynonyms.joinToString("\n\n") { item ->
                                         "${item.nepali} (${item.english}):\n" + item.synonyms.joinToString(", ")
                                     }
                                     clipboardManager.setText(AnnotatedString(text))
-                                    Toast.makeText(context, "Copied ${filteredList.size} synonym groups!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Copied ${allSynonyms.size} synonym groups!", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier.size(38.dp).testTag("synonyms_copy_btn")
@@ -183,55 +161,18 @@ fun SynonymsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // In-screen Filter Bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Filter synonyms (खोज्नुहोस्)...",
-                            fontSize = 13.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Single Search Trigger -> Navigate to Deep Search Page
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search synonyms & everything...",
+                    testTag = "synonyms_search_trigger"
                 )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        if (filteredList.isEmpty()) {
+        if (allSynonyms.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -239,7 +180,7 @@ fun SynonymsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (searchQuery.isEmpty()) "Loading synonyms..." else "No matching synonyms found",
+                    text = "Loading synonyms...",
                     fontSize = 14.sp,
                     color = MinimalTextSecondary
                 )
@@ -251,7 +192,7 @@ fun SynonymsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(filteredList, key = { it.id }) { group ->
+                items(allSynonyms, key = { it.id }) { group ->
                     SynonymCardItem(
                         group = group,
                         onSpeak = { viewModel.speakKorean(it) }

@@ -2,12 +2,18 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.ui.res.painterResource
-import com.example.R
-import com.example.util.PdfShareUtils
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,18 +60,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.ChapterAudioBottomSheet
+import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.StickyAudioPlayerBar
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfShareUtils
 
 @Composable
 fun BooksPdfListScreen(
     viewModel: GrammarViewModel,
     onOpenPdf: (Int) -> Unit,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -81,207 +91,440 @@ fun BooksPdfListScreen(
     val downloadProgress by viewModel.downloadAllProgress.collectAsStateWithLifecycle()
     val statusMsg by viewModel.downloadStatusMessage.collectAsStateWithLifecycle()
 
+    val totalAudioCount = remember { viewModel.allAudioTracks.size }
+    val downloadedAudioTracks by viewModel.downloadedAudioTracks.collectAsStateWithLifecycle()
+    val downloadingAudioTracks by viewModel.downloadingAudioTracks.collectAsStateWithLifecycle()
+    val isDownloadingAllAudio by viewModel.isDownloadingAllAudio.collectAsStateWithLifecycle()
+    val audioDownloadProgress by viewModel.audioDownloadProgress.collectAsStateWithLifecycle()
+    val audioDownloadStatus by viewModel.audioDownloadStatus.collectAsStateWithLifecycle()
+    val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
+
     var showPromptDialog by remember { mutableStateOf(downloadedPdfs.isEmpty()) }
     var downloadingChapterId by remember { mutableStateOf<Int?>(null) }
+    var selectedAudioChapterNumber by remember { mutableStateOf<Int?>(null) }
+    var chapterOptionsTarget by remember { mutableStateOf<BookChapter?>(null) }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Top Bar (Clean, instant, no laggy search overhead)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier.testTag("books_back_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Books (교재 PDF)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${downloadedPdfs.size} / 60 downloaded • In-App PDF Reader",
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-
-                IconButton(
-                    onClick = { viewModel.refreshDownloadedPdfs() },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        // Action Header Card: Download All / Progress (shown if not all downloaded or downloading)
-        if (downloadedPdfs.size < 60 || isDownloadingAll) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top Bar
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                color = MaterialTheme.colorScheme.surface
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.testTag("books_back_btn")
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "PDF Download",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = if (isDownloadingAll) statusMsg else "डाउनलोड गरी अफलाइन पढ्नुहोस्",
-                                fontSize = 12.sp,
-                                color = MinimalTextSecondary
-                            )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Books (교재 PDF)",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${downloadedPdfs.size}/60 PDFs • ${downloadedAudioTracks.size}/$totalAudioCount Audio offline",
+                            fontSize = 12.sp,
+                            color = MinimalTextSecondary
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            viewModel.refreshDownloadedPdfs()
+                            viewModel.refreshDownloadedAudio()
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Deep search inside downloaded PDFs & chapters...",
+                    testTag = "books_pdf_search_trigger"
+                )
+            }
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+            val showPdfBulkRow = downloadedPdfs.size < 60 || isDownloadingAll
+            val showAudioBulkRow = downloadedAudioTracks.size < totalAudioCount || isDownloadingAllAudio
+
+            // Action Header Panel: Download All PDFs & Save All Audio
+            if (showPdfBulkRow || showAudioBulkRow) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (showPdfBulkRow) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "PDF Download",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = if (isDownloadingAll) statusMsg else "डाउनलोड गरी अफलाइन पढ्नुहोस्",
+                                            fontSize = 12.sp,
+                                            color = MinimalTextSecondary
+                                        )
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            if (!isDownloadingAll) {
+                                                viewModel.downloadAllPdfs()
+                                            }
+                                        },
+                                        enabled = !isDownloadingAll,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.testTag("download_all_pdfs_btn")
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = if (isDownloadingAll) Icons.Default.Refresh else Icons.Default.FileDownload,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = if (isDownloadingAll) "Downloading..." else "Download All PDFs",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (isDownloadingAll) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LinearProgressIndicator(
+                                        progress = { downloadProgress },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "${(downloadProgress * 100).toInt()}% • $statusMsg",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
 
-                        Button(
-                            onClick = {
-                                if (!isDownloadingAll) {
-                                    viewModel.downloadAllPdfs()
+                        if (showPdfBulkRow && showAudioBulkRow) {
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
+
+                        if (showAudioBulkRow) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Book Audio Tracks",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = if (isDownloadingAllAudio) {
+                                                audioDownloadStatus
+                                            } else {
+                                                "${downloadedAudioTracks.size} / $totalAudioCount tracks saved offline"
+                                            },
+                                            fontSize = 12.sp,
+                                            color = MinimalTextSecondary
+                                        )
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            if (!isDownloadingAllAudio) {
+                                                viewModel.downloadAllBookAudio()
+                                            }
+                                        },
+                                        enabled = !isDownloadingAllAudio,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.secondary
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.testTag("download_all_audio_btn")
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = if (isDownloadingAllAudio) Icons.Default.Refresh else Icons.Default.LibraryMusic,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = if (isDownloadingAllAudio) "Saving Audio..." else "Save All Audio",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
                                 }
-                            },
-                            enabled = !isDownloadingAll,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("download_all_pdfs_btn")
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = if (isDownloadingAll) Icons.Default.Refresh else Icons.Default.FileDownload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (isDownloadingAll) "Downloading..." else "Download All PDFs",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+
+                                if (isDownloadingAllAudio) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LinearProgressIndicator(
+                                        progress = { audioDownloadProgress },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "${(audioDownloadProgress * 100).toInt()}% • $audioDownloadStatus",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
                             }
                         }
                     }
-
-                    if (isDownloadingAll) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = { downloadProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${(downloadProgress * 100).toInt()}% • $statusMsg",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
+                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
             }
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        }
 
-        // Fast & Direct: All 60 Chapter PDFs
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(chapters, key = { it.chapterNumber }) { ch ->
-                val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
-                val isDownloadingThis = downloadingChapterId == ch.chapterNumber
+            // All 60 Chapter PDFs & Audio Drawer Triggers
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(
+                    top = 10.dp,
+                    bottom = if (audioPlayerState.currentTrack != null) 172.dp else 18.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(chapters, key = { it.chapterNumber }) { ch ->
+                    val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
+                    val isDownloadingThis = downloadingChapterId == ch.chapterNumber
 
-                PdfChapterCard(
-                    chapter = ch,
-                    isDownloaded = isDownloaded,
-                    isDownloading = isDownloadingThis,
-                    onOpen = {
-                        if (isDownloaded) {
-                            onOpenPdf(ch.chapterNumber)
-                        } else {
+                    PdfChapterCard(
+                        chapter = ch,
+                        isDownloaded = isDownloaded,
+                        isDownloading = isDownloadingThis,
+                        onOpen = {
+                            if (!isDownloadingThis) {
+                                chapterOptionsTarget = ch
+                            }
+                        },
+                        onDownload = {
                             downloadingChapterId = ch.chapterNumber
-                            Toast.makeText(context, "Downloading Chapter ${ch.chapterNumber} PDF...", Toast.LENGTH_SHORT).show()
                             viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
                                 downloadingChapterId = null
                                 if (success) {
-                                    Toast.makeText(context, "Downloaded! Opening PDF...", Toast.LENGTH_SHORT).show()
-                                    onOpenPdf(ch.chapterNumber)
+                                    Toast.makeText(
+                                        context,
+                                        "Chapter ${ch.chapterNumber} downloaded!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 } else {
-                                    Toast.makeText(context, "Failed to download PDF. Please check connection.", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        // Sticky Bottom Audio Player
+        AnimatedVisibility(
+            visible = audioPlayerState.currentTrack != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            StickyAudioPlayerBar(
+                playerState = audioPlayerState,
+                onTogglePlayPause = { viewModel.toggleAudioPlayPause() },
+                onPrevious = { viewModel.playPreviousAudioTrack() },
+                onNext = { viewModel.playNextAudioTrack() },
+                onSeekTo = { viewModel.seekAudioTo(it) },
+                onSkipBy = { viewModel.skipAudioBy(it) },
+                onCycleSpeed = { viewModel.cycleAudioSpeed() },
+                onOpenTrackList = {
+                    selectedAudioChapterNumber = audioPlayerState.currentTrack?.chapterNumber ?: 1
+                },
+                onDismiss = { viewModel.dismissAudioPlayer() }
+            )
+        }
+    }
+
+    // Chapter Audio Links Bottom Sheet Drawer
+    selectedAudioChapterNumber?.let { chNum ->
+        val chapterObj = chapters.firstOrNull { it.chapterNumber == chNum }
+        val tracks = viewModel.getAudioTracksForChapter(chNum)
+        ChapterAudioBottomSheet(
+            chapterNumber = chNum,
+            chapterTitle = chapterObj?.koreanTitle ?: "",
+            tracks = tracks,
+            downloadedTrackNumbers = downloadedAudioTracks,
+            downloadingTrackNumbers = downloadingAudioTracks,
+            playerState = audioPlayerState,
+            onPlayTrack = { track ->
+                viewModel.playBookAudioTrack(track)
+                selectedAudioChapterNumber = null
+            },
+            onDownloadTrack = { track ->
+                viewModel.downloadSingleAudioTrack(track) { ok ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "${track.title} downloaded offline!" else "Failed to download ${track.title}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDeleteTrack = { track -> viewModel.deleteAudioTrack(track) },
+            onDownloadAllChapter = {
+                viewModel.downloadChapterAudio(chNum) { saved, total ->
+                    Toast.makeText(
+                        context,
+                        "Saved $saved / $total tracks for Chapter $chNum",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { selectedAudioChapterNumber = null }
+        )
+    }
+
+    // Two-Option Chapter Open Dialog: Open in App or Open in Google Drive
+    chapterOptionsTarget?.let { targetChapter ->
+        val isDownloaded = downloadedPdfs.contains(targetChapter.chapterNumber)
+        AlertDialog(
+            onDismissRequest = { chapterOptionsTarget = null },
+            title = {
+                Text(
+                    text = "Chapter ${targetChapter.chapterNumber} ${targetChapter.koreanTitle}",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (isDownloaded) {
+                        "Choose how to open this chapter:"
+                    } else {
+                        "Open in app (downloads PDF first to view PDF & chapter audio) or open online in Google Drive."
+                    },
+                    fontSize = 13.sp,
+                    color = MinimalTextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        chapterOptionsTarget = null
+                        if (isDownloaded) {
+                            onOpenPdf(targetChapter.chapterNumber)
+                        } else {
+                            downloadingChapterId = targetChapter.chapterNumber
+                            Toast.makeText(
+                                context,
+                                "Downloading Chapter ${targetChapter.chapterNumber} PDF...",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            viewModel.downloadSinglePdf(targetChapter.chapterNumber) { success ->
+                                downloadingChapterId = null
+                                if (success) {
+                                    onOpenPdf(targetChapter.chapterNumber)
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "Failed to download PDF. Please check connection.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             }
                         }
                     },
-                    onDownload = {
-                        downloadingChapterId = ch.chapterNumber
-                        viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
-                            downloadingChapterId = null
-                            if (success) {
-                                Toast.makeText(context, "Chapter ${ch.chapterNumber} downloaded!", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    },
-                    onShare = {
-                        PdfShareUtils.sharePdf(
-                            context = context,
-                            chapterNumber = ch.chapterNumber,
-                            chapterTitle = ch.koreanTitle
-                        )
-                    },
-                    onOpenInDrive = {
+                    modifier = Modifier.testTag("open_chapter_in_app_btn")
+                ) {
+                    Text("Open in App")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        chapterOptionsTarget = null
                         PdfShareUtils.openInGoogleDrive(
                             context = context,
-                            chapterNumber = ch.chapterNumber,
-                            chapterTitle = ch.koreanTitle
+                            chapterNumber = targetChapter.chapterNumber,
+                            chapterTitle = targetChapter.koreanTitle
                         )
-                    }
-                )
+                    },
+                    modifier = Modifier.testTag("open_chapter_in_drive_btn")
+                ) {
+                    Text("Open in Google Drive")
+                }
             }
-        }
+        )
     }
 
     // Prompt Dialog on First Enter if no PDFs downloaded
@@ -329,9 +572,7 @@ private fun PdfChapterCard(
     isDownloaded: Boolean,
     isDownloading: Boolean,
     onOpen: () -> Unit,
-    onDownload: () -> Unit,
-    onShare: () -> Unit,
-    onOpenInDrive: () -> Unit
+    onDownload: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -341,13 +582,16 @@ private fun PdfChapterCard(
             .testTag("pdf_chapter_card_${chapter.chapterNumber}"),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, if (isDownloaded) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else MinimalBorderSubtle),
+        border = BorderStroke(
+            1.dp,
+            if (isDownloaded) Color(0xFF2E7D32).copy(alpha = 0.35f) else MinimalBorderSubtle
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -357,7 +601,7 @@ private fun PdfChapterCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(
                             if (isDownloaded) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant
@@ -365,104 +609,77 @@ private fun PdfChapterCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isDownloaded) Icons.Default.CheckCircle else Icons.Default.PictureAsPdf,
+                        imageVector = Icons.Default.PictureAsPdf,
                         contentDescription = null,
                         tint = if (isDownloaded) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Chapter ${chapter.chapterNumber} ${chapter.koreanTitle}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = chapter.nepaliTitle,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = if (isDownloaded) "✅ Downloaded • Read Now" else "Not downloaded yet",
-                        fontSize = 11.sp,
-                        color = if (isDownloaded) Color(0xFF2E7D32) else MinimalTextSecondary
+                        color = MinimalTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (isDownloading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.5.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else if (isDownloaded) {
-                    // Share Icon button
-                    IconButton(
-                        onClick = onShare,
-                        modifier = Modifier.size(34.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+
+            when {
+                isDownloading -> {
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share Chapter PDF",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.5.dp,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-
-                    // Open in Drive Icon button
+                }
+                isDownloaded -> {
                     IconButton(
-                        onClick = onOpenInDrive,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_cloud_drive),
-                            contentDescription = "Open in Drive",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-
-                    Button(
                         onClick = onOpen,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(text = "Read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                } else {
-                    // Open in Drive (Online fallback)
-                    IconButton(
-                        onClick = onOpenInDrive,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("downloaded_chapter_icon_${chapter.chapterNumber}")
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_cloud_drive),
-                            contentDescription = "Open online in Drive",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Downloaded",
+                            tint = Color(0xFF2E7D32),
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-
+                }
+                else -> {
                     IconButton(
                         onClick = onDownload,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("download_chapter_btn_${chapter.chapterNumber}")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Download,
-                            contentDescription = "Download",
+                            contentDescription = "Download Chapter ${chapter.chapterNumber}",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }

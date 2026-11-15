@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
@@ -33,15 +31,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,9 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -64,6 +56,7 @@ fun PhrasesDetailScreen(
     filename: String,
     viewModel: GrammarViewModel,
     onNavigateToFlashcard: (String) -> Unit,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -78,19 +71,6 @@ fun PhrasesDetailScreen(
     }
 
     val title = category?.title ?: filename.removeSuffix(".json").replace("_", " ").titlecaseWords()
-
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredPhrases = remember(allPhrases, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
-            allPhrases
-        } else {
-            allPhrases.filter {
-                it.korean.lowercase().contains(q) || it.english.lowercase().contains(q)
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -156,48 +136,11 @@ fun PhrasesDetailScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Search Bar inside this category
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search in $title...",
-                            fontSize = 14.sp,
-                            color = MinimalTextMuted
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MinimalTextSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder
-                    ),
-                    singleLine = true
+                // Single Search Trigger -> Navigate to Deep Search Page
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search everywhere in phrases & app...",
+                    testTag = "phrases_detail_search_trigger"
                 )
             }
         }
@@ -248,39 +191,24 @@ fun PhrasesDetailScreen(
             }
         }
 
-        if (filteredPhrases.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No phrases found for \"$searchQuery\"",
-                    fontSize = 14.sp,
-                    color = MinimalTextSecondary
+        // Sentence-by-sentence list instead of table
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(allPhrases, key = { _, item -> item.id }) { index, item ->
+                PhraseSentenceCard(
+                    item = item,
+                    searchQuery = "",
+                    itemNumber = index + 1,
+                    onSpeak = { viewModel.speakKorean(it) }
                 )
             }
-        } else {
-            // Sentence-by-sentence list instead of table
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                itemsIndexed(filteredPhrases, key = { _, item -> item.id }) { index, item ->
-                    PhraseSentenceCard(
-                        item = item,
-                        searchQuery = searchQuery,
-                        itemNumber = index + 1,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
-                }
 
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }

@@ -45,3 +45,10 @@ data class ExtendedVerb(
     val nepali: String,
     val initialConsonant: String
 )
+
+data class EverydayWord(
+    val id: Int,
+    val korean: String,
+    val english: String,
+    val nepali: String
+)

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -143,37 +144,12 @@ fun GrammarHubScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Full-width, clean Search Button Card -> goes to SearchScreen
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onNavigateToSearch)
-                    .testTag("grammar_hub_search_trigger")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MinimalTextSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Search all patterns (은/는, 이/가, 기 때문에)...",
-                        fontSize = 13.sp,
-                        color = MinimalTextMuted
-                    )
-                }
-            }
+            // Full-width, clean Search Trigger -> goes to SearchScreen
+            GlobalSearchBarTrigger(
+                onClick = onNavigateToSearch,
+                placeholder = "Search all patterns (은/는, 이/가, 기 때문에)...",
+                testTag = "grammar_hub_search_trigger"
+            )
 
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }

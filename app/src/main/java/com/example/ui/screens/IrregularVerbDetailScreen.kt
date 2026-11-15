@@ -24,12 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -38,8 +36,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,10 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,7 +58,7 @@ import com.example.data.IrregularVerbsData
 import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.model.IrregularVerbConjugation
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
@@ -74,6 +67,7 @@ import com.example.util.KoreanTTS
 @Composable
 fun IrregularVerbDetailScreen(
     typeId: String,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit
 ) {
     BackHandler { onBackClick() }
@@ -89,20 +83,6 @@ fun IrregularVerbDetailScreen(
     }
 
     val clipboardManager = LocalClipboardManager.current
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredVerbs = remember(searchQuery, category.verbs) {
-        if (searchQuery.isBlank()) {
-            category.verbs
-        } else {
-            val q = searchQuery.trim().lowercase()
-            category.verbs.filter {
-                it.base.lowercase().contains(q) ||
-                it.meaning.lowercase().contains(q) ||
-                it.informal.lowercase().contains(q)
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -320,69 +300,19 @@ fun IrregularVerbDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("irregular_verbs_search_input"),
-                        placeholder = {
-                            Text(
-                                text = "Search verbs (उदा: ${category.verbs.firstOrNull()?.base ?: ""})...",
-                                fontSize = 13.sp,
-                                color = MinimalTextMuted
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MinimalTextSecondary
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Clear",
-                                        tint = MinimalTextSecondary
-                                    )
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface
-                        )
+                    GlobalSearchBarTrigger(
+                        onClick = onNavigateToSearch,
+                        placeholder = "Search all irregular verbs & grammar...",
+                        testTag = "irregular_verbs_search_input"
                     )
                 }
             }
 
-            if (filteredVerbs.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "कुनै क्रिया भेटिएन",
-                            fontSize = 14.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
-            } else {
-                items(filteredVerbs) { verb ->
-                    IrregularVerbConjugationCard(
-                        verb = verb,
-                        onSpeak = { tts.speak(it) }
-                    )
-                }
+            items(category.verbs) { verb ->
+                IrregularVerbConjugationCard(
+                    verb = verb,
+                    onSpeak = { tts.speak(it) }
+                )
             }
 
             // SECTION 3: EXCEPTIONS

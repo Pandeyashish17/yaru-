@@ -51,6 +51,7 @@ fun BasicMeaningsCategoriesScreen(
     onSelectBasicMeaningCategory: (String) -> Unit,
     onSelectWordCategory: (String) -> Unit,
     onNavigateToCounters: () -> Unit,
+    onNavigateToEverydayWords: () -> Unit,
     onNavigateToAntonyms: () -> Unit,
     onNavigateToSynonyms: () -> Unit,
     onNavigateToVerbs: () -> Unit,
@@ -196,6 +197,16 @@ fun BasicMeaningsCategoriesScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
+            }
+
+            // 0. Everyday Words (दैनिक शब्दहरू)
+            item(key = "category_everyday_words") {
+                CategoryRowCard(
+                    emoji = "💬",
+                    title = "दैनिक शब्दहरू (Everyday Words)",
+                    onClick = onNavigateToEverydayWords,
+                    testTag = "category_card_everyday_words"
                 )
             }
 

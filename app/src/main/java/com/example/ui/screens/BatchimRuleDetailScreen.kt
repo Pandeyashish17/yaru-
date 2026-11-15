@@ -27,10 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,8 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,9 +59,9 @@ import com.example.data.BatchimData
 import com.example.model.BatchimConsonantGroup
 import com.example.model.BatchimRule
 import com.example.model.BatchimWord
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
 
@@ -73,6 +69,7 @@ import com.example.util.KoreanTTS
 @Composable
 fun BatchimRuleDetailScreen(
     ruleId: String,
+    onNavigateToSearch: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -94,26 +91,9 @@ fun BatchimRuleDetailScreen(
     val prevRule = remember(ruleIndex) { if (ruleIndex > 0) BatchimData.rules[ruleIndex - 1] else null }
     val nextRule = remember(ruleIndex) { if (ruleIndex >= 0 && ruleIndex < BatchimData.rules.size - 1) BatchimData.rules[ruleIndex + 1] else null }
 
-    var searchQuery by remember { mutableStateOf("") }
-
     // All consonant groups shown continuously in one unified list (NO TABS!)
-    val activeGroups: List<BatchimConsonantGroup> = remember(rule, searchQuery) {
-        if (searchQuery.isBlank()) {
-            rule.consonantGroups
-        } else {
-            val q = searchQuery.trim().lowercase()
-            rule.consonantGroups.mapNotNull { grp ->
-                val matchingWords = grp.words.filter { word ->
-                    word.korean.contains(q, ignoreCase = true) ||
-                    word.english.contains(q, ignoreCase = true) ||
-                    word.nepali.contains(q, ignoreCase = true)
-                }
-                if (matchingWords.isNotEmpty()) grp.copy(words = matchingWords) else null
-            }
-        }
-    }
-
-    val totalMatchingWords = remember(activeGroups) {
+    val activeGroups: List<BatchimConsonantGroup> = rule.consonantGroups
+    val totalWordsCount = remember(activeGroups) {
         activeGroups.sumOf { it.words.size }
     }
 
@@ -299,50 +279,13 @@ fun BatchimRuleDetailScreen(
                 }
             }
 
-            // 3. Search Bar (Optional filter, not a tab)
+            // 3. Single Search Trigger -> Navigate to Deep Search Page
             item(key = "search_field_${rule.id}") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("batchim_search_input"),
-                        placeholder = {
-                            Text(
-                                text = "Search words (e.g. 가구, furniture, फर्निचर)...",
-                                fontSize = 13.sp,
-                                color = MinimalTextMuted
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MinimalTextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear",
-                                        tint = MinimalTextSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MinimalBorder,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                    GlobalSearchBarTrigger(
+                        onClick = onNavigateToSearch,
+                        placeholder = "Search all batchim rules & words...",
+                        testTag = "batchim_search_input"
                     )
 
                     Row(
@@ -353,7 +296,7 @@ fun BatchimRuleDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "सबै उदाहरण शब्दहरू ($totalMatchingWords)",
+                            text = "सबै उदाहरण शब्दहरू ($totalWordsCount)",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -448,7 +391,6 @@ fun BatchimRuleDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     currentRuleId = prevRule.id
-                                    searchQuery = ""
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 border = BorderStroke(1.dp, MinimalBorder),
@@ -472,7 +414,6 @@ fun BatchimRuleDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     currentRuleId = nextRule.id
-                                    searchQuery = ""
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 border = BorderStroke(1.dp, MinimalBorder),
