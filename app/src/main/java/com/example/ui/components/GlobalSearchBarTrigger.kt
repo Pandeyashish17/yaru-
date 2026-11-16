@@ -24,25 +24,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalTextMuted
-import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
 fun GlobalSearchBarTrigger(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Deep search everywhere (सबै खोज्नुहोस्)...",
+    placeholder: String = "Search every word (सबै खोज्नुहोस्)...",
     testTag: String = "global_search_bar_trigger"
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
@@ -55,8 +53,8 @@ fun GlobalSearchBarTrigger(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Search",
-                tint = MinimalTextSecondary,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(

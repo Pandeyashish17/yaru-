@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,12 +45,12 @@ fun ExampleSentenceCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
-                color = Color(0xFFE5E5E5),
-                shape = RoundedCornerShape(12.dp)
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(14.dp)
             )
             .padding(14.dp)
     ) {
@@ -64,13 +63,13 @@ fun ExampleSentenceCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFF0F0F0))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "उदाहरण $index",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF111111),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -78,9 +77,9 @@ fun ExampleSentenceCard(
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
                     contentDescription = "Copy Example",
-                    tint = Color(0xFF555555),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .size(18.dp)
+                        .size(20.dp)
                         .clickable {
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -106,7 +105,7 @@ fun ExampleSentenceCard(
                     fontSize = 17.sp,
                     lineHeight = 24.sp
                 ),
-                color = Color(0xFF111111)
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -116,7 +115,7 @@ fun ExampleSentenceCard(
                 Icon(
                     imageVector = Icons.Outlined.Translate,
                     contentDescription = null,
-                    tint = Color(0xFF666666),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(16.dp)
                         .padding(top = 2.dp)
@@ -128,7 +127,7 @@ fun ExampleSentenceCard(
                         fontSize = 15.sp,
                         lineHeight = 22.sp
                     ),
-                    color = Color(0xFF222222)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

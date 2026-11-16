@@ -143,7 +143,11 @@ fun BooksPdfListScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${downloadedPdfs.size}/60 PDFs • ${downloadedAudioTracks.size}/$totalAudioCount Audio offline",
+                            text = if (downloadedPdfs.isNotEmpty() || downloadedAudioTracks.isNotEmpty()) {
+                                "${downloadedPdfs.size} PDFs · ${downloadedAudioTracks.size} Audio offline"
+                            } else {
+                                "60 chapters · PDF & Audio"
+                            },
                             fontSize = 12.sp,
                             color = MinimalTextSecondary
                         )
@@ -285,10 +289,10 @@ fun BooksPdfListScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = if (isDownloadingAllAudio) {
-                                                audioDownloadStatus
-                                            } else {
-                                                "${downloadedAudioTracks.size} / $totalAudioCount tracks saved offline"
+                                            text = when {
+                                                isDownloadingAllAudio -> audioDownloadStatus
+                                                downloadedAudioTracks.isNotEmpty() -> "${downloadedAudioTracks.size} tracks saved offline"
+                                                else -> "Save audio for offline listening"
                                             },
                                             fontSize = 12.sp,
                                             color = MinimalTextSecondary
@@ -532,11 +536,7 @@ fun BooksPdfListScreen(
         AlertDialog(
             onDismissRequest = { showPromptDialog = false },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "📥", fontSize = 20.sp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Download Book PDFs?")
-                }
+                Text(text = "Download Book PDFs?")
             },
             text = {
                 Text(
@@ -574,47 +574,48 @@ private fun PdfChapterCard(
     onOpen: () -> Unit,
     onDownload: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onOpen)
-            .testTag("pdf_chapter_card_${chapter.chapterNumber}"),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (isDownloaded) Color(0xFF2E7D32).copy(alpha = 0.35f) else MinimalBorderSubtle
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
+        val extColors = com.example.ui.theme.LocalExtendedColors.current
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onOpen)
+                .testTag("pdf_chapter_card_${chapter.chapterNumber}"),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(
+                1.dp,
+                if (isDownloaded) extColors.downloadedGreen.copy(alpha = 0.45f) else MinimalBorderSubtle
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (isDownloaded) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
-                        contentDescription = null,
-                        tint = if (isDownloaded) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (isDownloaded) extColors.downloadedGreenBg else MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PictureAsPdf,
+                            contentDescription = null,
+                            tint = if (isDownloaded) extColors.downloadedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -663,7 +664,7 @@ private fun PdfChapterCard(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "Downloaded",
-                            tint = Color(0xFF2E7D32),
+                            tint = extColors.downloadedGreen,
                             modifier = Modifier.size(24.dp)
                         )
                     }

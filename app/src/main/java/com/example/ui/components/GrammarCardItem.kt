@@ -58,7 +58,8 @@ fun GrammarCardItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -134,7 +135,7 @@ fun GrammarCardItem(
                         Icon(
                             imageVector = if (item.isBookmarked) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = "Bookmark",
-                            tint = if (item.isBookmarked) Color(0xFFFFB300) else Color.Gray,
+                            tint = if (item.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -244,7 +245,7 @@ fun GrammarCardItem(
                         Icon(
                             imageVector = if (item.isKnown) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
                             contentDescription = "Mark Known",
-                            tint = if (item.isKnown) MasteredGreen else Color.Gray,
+                            tint = if (item.isKnown) MasteredGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }

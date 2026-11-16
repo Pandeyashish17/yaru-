@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,56 +17,78 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.example.R
 import kotlinx.coroutines.delay
+
+private val SplashYellowBg = Color(0xFFFDF2D6)
+private val SplashInkPrimary = Color(0xFF231A10)
+private val SplashInkSecondary = Color(0xFF5D4626)
+private val SplashPillBg = Color(0xFFF6E7BD)
+private val SplashPillBorder = Color(0xFFE8D399)
+private val SplashAccentAmber = Color(0xFFB45309)
 
 @Composable
 fun SplashScreen(
     onFinishSplash: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scaleAnim = remember { Animatable(0.82f) }
+    val scaleAnim = remember { Animatable(0.84f) }
     val alphaAnim = remember { Animatable(0f) }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        DisposableEffect(view) {
+            val window = (view.context as? Activity)?.window
+            val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+            val prevLightStatus = controller?.isAppearanceLightStatusBars
+            val prevLightNav = controller?.isAppearanceLightNavigationBars
+            controller?.isAppearanceLightStatusBars = true
+            controller?.isAppearanceLightNavigationBars = true
+            onDispose {
+                if (prevLightStatus != null) controller.isAppearanceLightStatusBars = prevLightStatus
+                if (prevLightNav != null) controller.isAppearanceLightNavigationBars = prevLightNav
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         alphaAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
         )
         scaleAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
         )
-        // Keep splash visible briefly for an enjoyable brand experience
-        delay(900)
+        delay(800)
         onFinishSplash()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFFDF4D7))
+            .background(SplashYellowBg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .testTag("splash_screen_root"),
@@ -78,44 +102,40 @@ fun SplashScreen(
                 .scale(scaleAnim.value)
                 .alpha(alphaAnim.value)
         ) {
-            // Mascot Artwork - Display unclipped as requested
             Image(
                 painter = painterResource(id = R.drawable.img_mascot_logo),
-                contentDescription = "야르! Korean Mascot",
-                modifier = Modifier.size(260.dp),
+                contentDescription = "Yaru Korean Mascot",
+                modifier = Modifier.size(230.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Main Korean Heading
             Text(
                 text = "야르! 한국어",
                 fontSize = 28.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF212121),
+                fontWeight = FontWeight.Bold,
+                color = SplashInkPrimary,
                 letterSpacing = 0.5.sp
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Subtitle Tag Badge
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFE65100).copy(alpha = 0.12f),
-                modifier = Modifier.padding(top = 2.dp)
+                shape = RoundedCornerShape(20.dp),
+                color = SplashPillBg,
+                border = BorderStroke(1.dp, SplashPillBorder)
             ) {
                 Text(
-                    text = "EPS-TOPIK • कोरियाली भाषा तयारी",
-                    fontSize = 13.sp,
+                    text = "EPS-TOPIK  ·  कोरियाली भाषा तयारी",
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFBF360C),
+                    color = SplashInkSecondary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
             }
         }
 
-        // Bottom Loading Indicator
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -124,16 +144,16 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircularProgressIndicator(
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(24.dp),
                 strokeWidth = 2.5.dp,
-                color = Color(0xFFE65100)
+                color = SplashAccentAmber
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "तयारी सुरु गर्दैछ...",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF757575)
+                color = SplashInkSecondary
             )
         }
     }

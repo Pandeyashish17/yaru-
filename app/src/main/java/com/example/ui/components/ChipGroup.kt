@@ -34,8 +34,8 @@ fun InteractiveChipGroup(
     title: String,
     chips: List<String>,
     onChipClick: (String) -> Unit,
-    chipColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    chipColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     isLinked: (String) -> Boolean = { true },
     modifier: Modifier = Modifier
 ) {
@@ -52,10 +52,10 @@ fun InteractiveChipGroup(
                 modifier = Modifier
                     .testTag("chip_$chipText")
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (linked) chipColor else Color(0xFFF8F8F8))
+                    .background(if (linked) chipColor else MaterialTheme.colorScheme.surface)
                     .border(
                         width = 1.dp,
-                        color = if (linked) Color(0xFFDCDCDC) else Color(0xFFEEEEEE),
+                        color = if (linked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
                         shape = RoundedCornerShape(12.dp)
                     )
                     .clickable { onChipClick(chipText) }
@@ -68,7 +68,7 @@ fun InteractiveChipGroup(
                             fontWeight = if (linked) FontWeight.SemiBold else FontWeight.Normal,
                             fontSize = 13.sp
                         ),
-                        color = if (linked) contentColor else Color(0xFF666666)
+                        color = if (linked) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (linked) {
                         Spacer(modifier = Modifier.width(6.dp))

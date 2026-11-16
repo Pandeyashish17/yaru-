@@ -53,12 +53,13 @@ fun AppFooter(
                         Toast.makeText(context, "Opening Instagram...", Toast.LENGTH_SHORT).show()
                     }
                 }
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Text(
                 text = "Ashish Pandey",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textDecoration = TextDecoration.Underline
             )
         }

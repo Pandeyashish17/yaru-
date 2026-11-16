@@ -323,10 +323,11 @@ private fun PhraseHighlightedText(
                 if (matchIndex > startIndex) {
                     append(text.substring(startIndex, matchIndex))
                 }
+                val extColors = com.example.ui.theme.LocalExtendedColors.current
                 withStyle(
                     SpanStyle(
-                        background = Color(0xFFFFE082),
-                        color = Color(0xFF000000),
+                        background = extColors.highlightBg,
+                        color = extColors.highlightText,
                         fontWeight = FontWeight.Bold
                     )
                 ) {

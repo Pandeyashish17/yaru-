@@ -66,7 +66,10 @@ import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
-val SearchYellowHighlight = Color(0xFFFFEB3B)
+val SearchYellowHighlight: Color
+    @androidx.compose.runtime.Composable
+    @androidx.compose.runtime.ReadOnlyComposable
+    get() = com.example.ui.theme.LocalExtendedColors.current.highlightBg
 
 @Composable
 fun SearchSectionHeader(
@@ -466,14 +469,14 @@ fun SearchBookPdfCard(
             }
             MetaBadge(
                 label = badgeText,
-                containerColor = if (hit.isDownloaded) Color(0xFFE0F2FE) else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (hit.isDownloaded) Color(0xFF0369A1) else MinimalTextSecondary
+                containerColor = if (hit.isDownloaded) com.example.ui.theme.LocalExtendedColors.current.downloadedGreenBg else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (hit.isDownloaded) com.example.ui.theme.LocalExtendedColors.current.downloadedGreen else MinimalTextSecondary
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.PictureAsPdf,
                     contentDescription = "Open PDF",
-                    tint = if (hit.isDownloaded) Color(0xFF0369A1) else MinimalTextMuted,
+                    tint = if (hit.isDownloaded) com.example.ui.theme.LocalExtendedColors.current.downloadedGreen else MinimalTextMuted,
                     modifier = Modifier.size(18.dp)
                 )
             }

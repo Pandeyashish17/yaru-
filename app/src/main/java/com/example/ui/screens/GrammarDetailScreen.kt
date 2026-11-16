@@ -7,13 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,23 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ExampleSentenceCard
 import com.example.ui.components.InteractiveChipGroup
-
-private val TextPrimary = Color(0xFF111111)
-private val TextSecondary = Color(0xFF555555)
-private val CardBorderColor = Color(0xFFE5E5E5)
-private val PillBackground = Color(0xFFF5F5F5)
-private val PillBorderColor = Color(0xFFE0E0E0)
-private val ChipBackground = Color(0xFFF3F3F3)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +70,7 @@ fun GrammarDetailScreen(
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -91,7 +80,7 @@ fun GrammarDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 navigationIcon = {
@@ -99,7 +88,7 @@ fun GrammarDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = TextPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -108,12 +97,16 @@ fun GrammarDetailScreen(
                         Icon(
                             imageVector = if (item.isBookmarked) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = "Bookmark",
-                            tint = if (item.isBookmarked) TextPrimary else Color(0xFF888888)
+                            tint = if (item.isBookmarked) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         }
@@ -122,7 +115,7 @@ fun GrammarDetailScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(scrollState)
                 .padding(16.dp)
         ) {
@@ -130,9 +123,9 @@ fun GrammarDetailScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, CardBorderColor),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
                 Column(
@@ -149,14 +142,14 @@ fun GrammarDetailScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(PillBackground)
-                            .border(1.dp, PillBorderColor, RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = badgeLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         )
@@ -170,7 +163,7 @@ fun GrammarDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -182,7 +175,7 @@ fun GrammarDetailScreen(
                             fontSize = 20.sp,
                             lineHeight = 28.sp
                         ),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     if (item.primaryEnglishMeaning.isNotEmpty()) {
@@ -190,7 +183,7 @@ fun GrammarDetailScreen(
                         Text(
                             text = "English: ${item.primaryEnglishMeaning}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp
                         )
                     }
@@ -204,15 +197,15 @@ fun GrammarDetailScreen(
                 Text(
                     text = "नेपाली अर्थ र नियम",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, CardBorderColor),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
                         text = item.primaryNepaliDefinition,
@@ -220,7 +213,7 @@ fun GrammarDetailScreen(
                             fontSize = 15.sp,
                             lineHeight = 24.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -232,15 +225,15 @@ fun GrammarDetailScreen(
                 Text(
                     text = "विस्तृत विवरण (Explanation)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, CardBorderColor),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
                         text = item.explanation,
@@ -248,7 +241,7 @@ fun GrammarDetailScreen(
                             fontSize = 15.sp,
                             lineHeight = 24.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -260,7 +253,7 @@ fun GrammarDetailScreen(
                 Text(
                     text = "सम्बन्धित र पर्यायवाची शब्दहरू",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -268,8 +261,8 @@ fun GrammarDetailScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, CardBorderColor),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         if (item.synonyms.isNotEmpty()) {
@@ -277,7 +270,7 @@ fun GrammarDetailScreen(
                                 text = "पर्यायवाची (Synonyms):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
@@ -285,8 +278,8 @@ fun GrammarDetailScreen(
                                 chips = item.synonyms,
                                 onChipClick = onChipClicked,
                                 isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = ChipBackground,
-                                contentColor = TextPrimary
+                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                         }
@@ -296,7 +289,7 @@ fun GrammarDetailScreen(
                                 text = "विपरीतार्थी (Antonyms):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
@@ -304,8 +297,8 @@ fun GrammarDetailScreen(
                                 chips = item.antonyms,
                                 onChipClick = onChipClicked,
                                 isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = ChipBackground,
-                                contentColor = TextPrimary
+                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                         }
@@ -315,7 +308,7 @@ fun GrammarDetailScreen(
                                 text = "सम्बन्धित शब्दहरू (Related Words):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             InteractiveChipGroup(
@@ -323,8 +316,8 @@ fun GrammarDetailScreen(
                                 chips = item.allRelatedWords,
                                 onChipClick = onChipClicked,
                                 isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = ChipBackground,
-                                contentColor = TextPrimary
+                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -337,7 +330,7 @@ fun GrammarDetailScreen(
                 Text(
                     text = "उदाहरणात्मक वाक्यहरू (Example Sentences)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(10.dp))

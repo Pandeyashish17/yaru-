@@ -54,13 +54,13 @@ import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
-private enum class BasicTab(val label: String, val icon: String) {
-    DAYS("दिन / बार (Days)", "📅"),
-    NUMBERS_TABLE("१-१०० तालिका (Numbers 1-100)", "🔢"),
-    MONTHS("महिना (Months)", "🗓️"),
-    DAYS_OF_MONTH("मिति / २५ गते (Dates)", "📆"),
-    LARGE_NUMBERS("१ लाख - १० करोड (Large Numbers)", "💰"),
-    TIME("समय (How to Tell Time)", "⏰")
+private enum class BasicTab(val label: String) {
+    DAYS("दिन / बार (Days)"),
+    NUMBERS_TABLE("१-१०० (Numbers 1-100)"),
+    MONTHS("महिना (Months)"),
+    DAYS_OF_MONTH("मिति (Dates)"),
+    LARGE_NUMBERS("१ लाख - १० करोड (Large Numbers)"),
+    TIME("समय (Time)")
 }
 
 @Composable
@@ -162,8 +162,6 @@ fun BasicMeaningsScreen(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = tab.icon, fontSize = 12.sp)
-                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = tab.label,
                             fontSize = 12.sp,

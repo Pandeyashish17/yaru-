@@ -31,6 +31,90 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     private val db = GrammarDatabase.getDatabase(application)
     val repository = GrammarRepository(application, db.grammarDao())
     private val tts = KoreanTTS(application)
+    private val themePrefs = application.getSharedPreferences("yaru_ui_prefs", android.content.Context.MODE_PRIVATE)
+    private val searchPrefs = application.getSharedPreferences("yaru_search_prefs", android.content.Context.MODE_PRIVATE)
+
+    val isDarkTheme = MutableStateFlow(themePrefs.getBoolean("is_dark_theme", true))
+
+    fun toggleTheme() {
+        val next = !isDarkTheme.value
+        isDarkTheme.value = next
+        themePrefs.edit().putBoolean("is_dark_theme", next).apply()
+    }
+
+    // ==========================================
+    // SEARCH HISTORY & INTELLIGENCE
+    // ==========================================
+    val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(loadSearchHistory())
+
+    private fun loadSearchHistory(): List<com.example.data.SearchHistoryEntry> {
+        val raw = searchPrefs.getString("search_history_json", null) ?: return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val q = obj.optString("query", "").trim()
+                    if (q.isNotEmpty()) {
+                        add(
+                            com.example.data.SearchHistoryEntry(
+                                query = q,
+                                searchCount = obj.optInt("count", 1).coerceAtLeast(1),
+                                lastSearchedAt = obj.optLong("ts", System.currentTimeMillis())
+                            )
+                        )
+                    }
+                }
+            }.sortedByDescending { it.lastSearchedAt }.take(12)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun persistSearchHistory(entries: List<com.example.data.SearchHistoryEntry>) {
+        val arr = org.json.JSONArray()
+        for (entry in entries.take(12)) {
+            val obj = org.json.JSONObject()
+            obj.put("query", entry.query)
+            obj.put("count", entry.searchCount)
+            obj.put("ts", entry.lastSearchedAt)
+            arr.put(obj)
+        }
+        searchPrefs.edit().putString("search_history_json", arr.toString()).apply()
+    }
+
+    fun recordSearchQuery(rawQuery: String) {
+        val q = rawQuery.trim()
+        if (q.length < 1) return
+        val existing = recentSearches.value.toMutableList()
+        val matchIdx = existing.indexOfFirst { it.query.equals(q, ignoreCase = true) }
+        val now = System.currentTimeMillis()
+        val updatedEntry = if (matchIdx >= 0) {
+            val prev = existing.removeAt(matchIdx)
+            prev.copy(
+                query = q,
+                searchCount = prev.searchCount + 1,
+                lastSearchedAt = now
+            )
+        } else {
+            com.example.data.SearchHistoryEntry(query = q, searchCount = 1, lastSearchedAt = now)
+        }
+        existing.add(0, updatedEntry)
+        val trimmedList = existing.take(12)
+        recentSearches.value = trimmedList
+        persistSearchHistory(trimmedList)
+    }
+
+    fun removeRecentSearch(query: String) {
+        val updated = recentSearches.value.filterNot { it.query.equals(query.trim(), ignoreCase = true) }
+        recentSearches.value = updated
+        persistSearchHistory(updated)
+    }
+
+    fun clearRecentSearches() {
+        recentSearches.value = emptyList()
+        searchPrefs.edit().remove("search_history_json").apply()
+    }
 
     // ==========================================
     // EXTENDED OFFLINE WORDS (Antonyms, Synonyms, Homonyms, Multi-meanings, Verbs)

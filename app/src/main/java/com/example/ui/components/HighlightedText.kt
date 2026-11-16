@@ -19,8 +19,8 @@ fun HighlightedText(
     query: String,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    highlightColor: Color = Color(0xFFFFEB3B), // Bright Yellow highlight
-    highlightTextColor: Color = Color.Black,
+    highlightColor: Color = com.example.ui.theme.LocalExtendedColors.current.highlightBg,
+    highlightTextColor: Color = com.example.ui.theme.LocalExtendedColors.current.highlightText,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     modifier: Modifier = Modifier

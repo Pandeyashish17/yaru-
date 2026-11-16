@@ -5,64 +5,81 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.AppFooter
-import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
-import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.components.GlobalSearchBarTrigger
+
+private enum class HomeSectionTab(val label: String) {
+    ALL("All"),
+    BASICS("Basics"),
+    BOOKS("Books"),
+    GRAMMAR("Grammar")
+}
+
+private data class StudyModuleItem(
+    val number: Int,
+    val title: String,
+    val subtitle: String,
+    val testTag: String,
+    val section: HomeSectionTab,
+    val onClick: () -> Unit
+)
 
 @Composable
 fun HomeScreen(
@@ -84,212 +101,553 @@ fun HomeScreen(
 ) {
     val words by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val grammarItems by viewModel.allItems.collectAsStateWithLifecycle()
+    val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
 
-    val savedWordsCount = words.count { it.isBookmarked }
-    val savedGrammarCount = grammarItems.count { it.isBookmarked }
-    val totalSaved = savedWordsCount + savedGrammarCount
-
+    val totalSaved = words.count { it.isBookmarked } + grammarItems.count { it.isBookmarked }
+    var selectedTab by rememberSaveable { mutableStateOf(HomeSectionTab.ALL) }
     val scrollState = rememberScrollState()
 
-    Column(
+    val foundationsModules = listOf(
+        StudyModuleItem(
+            number = 1,
+            title = "Batchim Rules (받침 발음)",
+            subtitle = "7 final consonant rules · examples · audio",
+            testTag = "home_card_batchim",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToBatchim
+        ),
+        StudyModuleItem(
+            number = 2,
+            title = "Basic Meaning (기초 표현)",
+            subtitle = "days · numbers · vocabulary · verbs",
+            testTag = "home_card_basic_meanings",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToBasicMeanings
+        )
+    )
+
+    val booksModules = listOf(
+        StudyModuleItem(
+            number = 3,
+            title = "Book (교재 PDF & Audio)",
+            subtitle = "60 chapters · PDFs & audio",
+            testTag = "home_card_books",
+            section = HomeSectionTab.BOOKS,
+            onClick = onNavigateToBooks
+        ),
+        StudyModuleItem(
+            number = 4,
+            title = "Book Meaning (교재 단어)",
+            subtitle = "60 chapters · word tables",
+            testTag = "home_card_book_meanings",
+            section = HomeSectionTab.BOOKS,
+            onClick = onNavigateToBookMeanings
+        )
+    )
+
+    val grammarModules = listOf(
+        StudyModuleItem(
+            number = 5,
+            title = "Grammar (문법)",
+            subtitle = "noun particles · verb endings",
+            testTag = "home_card_grammar",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToGrammar
+        ),
+        StudyModuleItem(
+            number = 6,
+            title = "Counters (단위 명사)",
+            subtitle = "korean counting units",
+            testTag = "home_card_counters",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToCounters
+        ),
+        StudyModuleItem(
+            number = 7,
+            title = "Irregular Verbs (불규칙 동사)",
+            subtitle = "7 irregular verb patterns",
+            testTag = "home_card_irregular_verbs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToIrregularVerbs
+        ),
+        StudyModuleItem(
+            number = 8,
+            title = "Phrases (वाक्यांशहरू)",
+            subtitle = "everyday conversation phrases",
+            testTag = "home_card_phrases",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToPhrases
+        )
+    )
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)
     ) {
+        val useNavigationRail = maxWidth >= 600.dp
+
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            // 1. Top Header Area
-            Column {
+            // Minimalist Monochrome Top Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "안녕하세요 👋",
-                        fontSize = 13.sp,
-                        color = MinimalTextSecondary,
-                        fontWeight = FontWeight.Medium
+                        text = "Yaru",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        letterSpacing = (-0.3).sp
                     )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        // Search Shortcut
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable(onClick = onNavigateToSearch)
-                                .testTag("home_search_shortcut_btn")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = "Search",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Search",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        // Saved Bookmark Shortcut with count
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable(onClick = onNavigateToSaved)
-                                .testTag("home_saved_button")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (totalSaved > 0) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                    contentDescription = "Saved Items",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                if (totalSaved > 0) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "$totalSaved",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = "한국어",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    IconButton(
+                        onClick = onNavigateToSearch,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("home_search_shortcut_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search all content",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
 
-                Text(
-                    text = "무엇을 배울까요?",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                    IconButton(
+                        onClick = onNavigateToSaved,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("home_saved_button")
+                    ) {
+                        if (totalSaved > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ) {
+                                        Text(
+                                            text = if (totalSaved > 99) "99+" else "$totalSaved",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Bookmark,
+                                    contentDescription = "Saved items",
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.BookmarkBorder,
+                                contentDescription = "Saved items",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { viewModel.toggleTheme() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("home_theme_toggle_btn")
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
             }
 
-            // 2. Dedicated Single Search Bar Trigger
-            GlobalSearchBarTrigger(
-                onClick = onNavigateToSearch,
-                placeholder = "Search all words & grammar (सबै खोज्नुहोस्)...",
-                testTag = "home_search_bar_btn"
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-            // 1. Korean Alphabets / Hangul (한글)
-            HomeStudyCard(
-                title = "Korean Alphabets (한글 / Hangul)",
-                icon = Icons.Default.Translate,
-                onClick = onNavigateToHangul,
-                testTag = "home_card_hangul"
-            )
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (useNavigationRail) {
+                    MonochromeNavigationRail(
+                        selectedTab = selectedTab,
+                        onSelectTab = { selectedTab = it },
+                        onOpenHangul = onNavigateToHangul,
+                        onOpenSaved = onNavigateToSaved
+                    )
+                }
 
-            // 2. Basic Meaning (기초 표현)
-            HomeStudyCard(
-                title = "Basic Meaning (기초 표현)",
-                icon = Icons.Default.DateRange,
-                onClick = onNavigateToBasicMeanings,
-                testTag = "home_card_basic_meanings"
-            )
+                // Main Study Canvas (centered max width on large tablets)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 760.dp)
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        // Segmented Pill Tab Selector
+                        SegmentedPillBar(
+                            selectedTab = selectedTab,
+                            onSelectTab = { selectedTab = it }
+                        )
 
-            // 3. Book (교재)
-            HomeStudyCard(
-                title = "Book (교재)",
-                icon = Icons.Default.PictureAsPdf,
-                onClick = onNavigateToBooks,
-                testTag = "home_card_books"
-            )
+                        // Single Deep-Search Trigger
+                        GlobalSearchBarTrigger(
+                            onClick = onNavigateToSearch,
+                            placeholder = "Search every word, grammar & PDF...",
+                            testTag = "home_search_bar_btn"
+                        )
 
-            // 4. Book Meaning (교재 단어)
-            HomeStudyCard(
-                title = "Book Meaning (교재 단어)",
-                icon = Icons.Default.AutoStories,
-                onClick = onNavigateToBookMeanings,
-                testTag = "home_card_book_meanings"
-            )
+                        // Featured High-Contrast Monochrome Hero Card
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
+                            FeaturedBannerCard(
+                                title = "First Day? Hangul & Sounds",
+                                subtitle = "19 consonants · 10 basic · 11 combined vowels",
+                                onClick = onNavigateToHangul,
+                                testTag = "home_card_hangul"
+                            )
+                        }
 
-            // 5. Grammar (문법)
-            HomeStudyCard(
-                title = "Grammar (문법)",
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                onClick = onNavigateToGrammar,
-                testTag = "home_card_grammar"
-            )
+                        // Section 1: Foundations
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
+                            SectionHeaderTitle("Foundations")
+                            foundationsModules.forEach { item ->
+                                NumberedStudyCard(item = item)
+                            }
+                        }
 
-            // 6. Counters (단위 명사)
-            HomeStudyCard(
-                title = "Counters (단위 명사)",
-                icon = Icons.Default.Calculate,
-                onClick = onNavigateToCounters,
-                testTag = "home_card_counters"
-            )
+                        // Section 2: Books & Audio
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BOOKS) {
+                            SectionHeaderTitle("Books & Audio")
+                            booksModules.forEach { item ->
+                                NumberedStudyCard(item = item)
+                            }
+                        }
 
-            // 7. Irregular verbs (불규칙 동사)
-            HomeStudyCard(
-                title = "Irregular verbs (불규칙 동사)",
-                icon = Icons.Default.Spellcheck,
-                onClick = onNavigateToIrregularVerbs,
-                testTag = "home_card_irregular_verbs"
-            )
+                        // Section 3: Grammar & Expression
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.GRAMMAR) {
+                            SectionHeaderTitle("Grammar & Expression")
+                            grammarModules.forEach { item ->
+                                NumberedStudyCard(item = item)
+                            }
+                        }
 
-            // 8. Phrases (वाक्यांशहरू)
-            HomeStudyCard(
-                title = "Phrases (वाक्यांशहरू)",
-                icon = Icons.Default.Forum,
-                onClick = onNavigateToPhrases,
-                testTag = "home_card_phrases"
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
+                        AppFooter()
+                    }
+                }
+            }
         }
-
-        // Clean Footer pinned to bottom
-        AppFooter()
     }
 }
 
 @Composable
-private fun HomeStudyCard(
-    title: String,
+private fun MonochromeNavigationRail(
+    selectedTab: HomeSectionTab,
+    onSelectTab: (HomeSectionTab) -> Unit,
+    onOpenHangul: () -> Unit,
+    onOpenSaved: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .width(76.dp)
+            .fillMaxHeight(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 14.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                RailDestination(
+                    label = "Learn",
+                    icon = Icons.Outlined.School,
+                    selected = selectedTab == HomeSectionTab.ALL,
+                    onClick = { onSelectTab(HomeSectionTab.ALL) }
+                )
+                RailDestination(
+                    label = "Hangul",
+                    icon = Icons.Default.Translate,
+                    selected = selectedTab == HomeSectionTab.BASICS,
+                    onClick = {
+                        onSelectTab(HomeSectionTab.BASICS)
+                    }
+                )
+                RailDestination(
+                    label = "Books",
+                    icon = Icons.Outlined.AutoStories,
+                    selected = selectedTab == HomeSectionTab.BOOKS,
+                    onClick = { onSelectTab(HomeSectionTab.BOOKS) }
+                )
+                RailDestination(
+                    label = "Grammar",
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    selected = selectedTab == HomeSectionTab.GRAMMAR,
+                    onClick = { onSelectTab(HomeSectionTab.GRAMMAR) }
+                )
+                RailDestination(
+                    label = "Saved",
+                    icon = Icons.Outlined.BookmarkBorder,
+                    selected = false,
+                    onClick = onOpenSaved
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RailDestination(
+    label: String,
     icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+            modifier = Modifier
+                .width(52.dp)
+                .height(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onBackground
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SegmentedPillBar(
+    selectedTab: HomeSectionTab,
+    onSelectTab: (HomeSectionTab) -> Unit
+) {
+    val tabs = HomeSectionTab.entries
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                val isSelected = tab == selectedTab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface
+                        )
+                        .clickable { onSelectTab(tab) }
+                        .testTag("home_tab_${tab.name.lowercase()}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = tab.label,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (index < tabs.lastIndex) {
+                    val nextSelected = tabs[index + 1] == selectedTab
+                    if (!isSelected && !nextSelected) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(20.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturedBannerCard(
+    title: String,
+    subtitle: String,
     onClick: () -> Unit,
     testTag: String
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primary
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+
+                Column {
+                    Text(
+                        text = title,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "Open Hangul Guide",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeaderTitle(title: String) {
+    Text(
+        text = title,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun NumberedStudyCard(
+    item: StudyModuleItem
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        shape = RoundedCornerShape(14.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = item.onClick)
+            .testTag(item.testTag),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -309,32 +667,47 @@ private fun HomeStudyCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(42.dp)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "${item.number}",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = item.subtitle,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.width(10.dp))
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MinimalTextMuted,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }

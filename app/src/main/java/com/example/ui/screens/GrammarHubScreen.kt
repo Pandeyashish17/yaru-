@@ -157,7 +157,7 @@ fun GrammarHubScreen(
                 title = "Noun (नाम)",
                 subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
                 countText = "${nounItems.size} patterns",
-                savedHint = "$nounSaved / ${nounItems.size} saved",
+                savedHint = if (nounSaved > 0) "$nounSaved saved" else "",
                 onClick = onNavigateToNounList,
                 testTag = "grammar_card_noun"
             )
@@ -168,7 +168,7 @@ fun GrammarHubScreen(
                 title = "Verb (क्रिया)",
                 subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
                 countText = "${verbItems.size} patterns",
-                savedHint = "$verbSaved / ${verbItems.size} saved",
+                savedHint = if (verbSaved > 0) "$verbSaved saved" else "",
                 onClick = onNavigateToVerbList,
                 testTag = "grammar_card_verb"
             )
@@ -217,16 +217,18 @@ private fun GrammarCategoryCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = savedHint,
-                        fontSize = 11.sp,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                if (savedHint.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = savedHint,
+                            fontSize = 11.sp,
+                            color = MinimalTextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
 

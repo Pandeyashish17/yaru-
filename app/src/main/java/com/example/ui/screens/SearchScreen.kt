@@ -7,18 +7,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,14 +66,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
+import com.example.data.InstantSearchSnapshot
+import com.example.data.SearchIntelligence
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LiveInstantSearchContent
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchBasicMeaningCard
 import com.example.ui.components.SearchBatchimCard
 import com.example.ui.components.SearchBookPdfCard
 import com.example.ui.components.SearchBookWordCard
 import com.example.ui.components.SearchCounterCard
+import com.example.ui.components.SearchDiscoveryContent
 import com.example.ui.components.SearchEverydayWordCard
 import com.example.ui.components.SearchExtendedVerbCard
 import com.example.ui.components.SearchFilterPill
@@ -85,7 +94,9 @@ import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
@@ -107,6 +118,7 @@ private enum class DeepFilterTab(val label: String) {
     HANGUL("Hangul")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     viewModel: GrammarViewModel,
@@ -133,7 +145,31 @@ fun SearchScreen(
     val homonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
     val multiMeanings by viewModel.multiMeaningsList.collectAsStateWithLifecycle()
     val extendedVerbs by viewModel.verbsList.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val categories = viewModel.vocabularyCategories
+
+    val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
+    val savedGrammar = remember(allGrammar) { allGrammar.filter { it.isBookmarked } }
+
+    var suggestionSeed by remember { mutableIntStateOf((System.currentTimeMillis() / 60000L).toInt()) }
+    val dynamicSuggestions = remember(
+        allWords,
+        allGrammar,
+        everydayWords,
+        extendedVerbs,
+        recentSearches,
+        suggestionSeed
+    ) {
+        SearchIntelligence.buildDynamicSuggestions(
+            allVocabulary = allWords,
+            allGrammar = allGrammar,
+            everydayWords = everydayWords,
+            extendedVerbs = extendedVerbs,
+            recentSearches = recentSearches,
+            seed = suggestionSeed,
+            limit = 12
+        )
+    }
 
     var query by remember { mutableStateOf("") }
     var committedQuery by remember { mutableStateOf("") }
@@ -141,6 +177,7 @@ fun SearchScreen(
     var isSearching by remember { mutableStateOf(false) }
     var progressMessage by remember { mutableStateOf("Preparing deep research...") }
     var results by remember { mutableStateOf(DeepSearchResults()) }
+    var instantSnapshot by remember { mutableStateOf(InstantSearchSnapshot()) }
     var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
 
     val focusRequester = remember { FocusRequester() }
@@ -152,7 +189,37 @@ fun SearchScreen(
         }
     }
 
-    // 3-Second Debounce whenever the user types
+    // Immediate algorithmic live matching while user types (no waiting 3 seconds!)
+    LaunchedEffect(
+        query,
+        allWords,
+        allGrammar,
+        everydayWords,
+        antonyms,
+        synonyms,
+        extendedVerbs,
+        recentSearches
+    ) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            instantSnapshot = InstantSearchSnapshot()
+        } else {
+            instantSnapshot = withContext(Dispatchers.Default) {
+                SearchIntelligence.computeInstantMatches(
+                    rawQuery = trimmed,
+                    allVocabulary = allWords,
+                    allGrammar = allGrammar,
+                    everydayWords = everydayWords,
+                    antonyms = antonyms,
+                    synonyms = synonyms,
+                    extendedVerbs = extendedVerbs,
+                    recentSearches = recentSearches
+                )
+            }
+        }
+    }
+
+    // 3-Second Debounce for full multi-file JSON & PDF Deep Research
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -178,6 +245,7 @@ fun SearchScreen(
             results = DeepSearchResults()
             return@LaunchedEffect
         }
+        viewModel.recordSearchQuery(committedQuery)
         isSearching = true
         progressMessage = "Starting deep research across every JSON & PDF..."
         val searchOutput = DeepSearchEngine.search(
@@ -195,6 +263,16 @@ fun SearchScreen(
         )
         results = searchOutput
         isSearching = false
+    }
+
+    fun commitQueryImmediately(target: String, hideIme: Boolean = true) {
+        val trimmed = target.trim()
+        if (trimmed.isNotEmpty()) {
+            query = trimmed
+            isWaitingDebounce = false
+            committedQuery = trimmed
+            if (hideIme) keyboardController?.hide()
+        }
     }
 
     val categoryNameMap = remember(categories) {
@@ -231,12 +309,15 @@ fun SearchScreen(
 
     val effectiveQuery = results.query
     val isLoading = isWaitingDebounce || isSearching
+    val trimmedQuery = query.trim()
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
     ) {
         // Top Header + Single Global Search Input
         Column(
@@ -269,8 +350,8 @@ fun SearchScreen(
                     onValueChange = { query = it },
                     placeholder = {
                         Text(
-                            text = "Search every word...",
-                            fontSize = 14.sp,
+                            text = "Search Korean, 초성 (ㄱㅅ), Nepali, English...",
+                            fontSize = 13.5.sp,
                             color = MinimalTextMuted,
                             maxLines = 1
                         )
@@ -303,8 +384,11 @@ fun SearchScreen(
                                         isWaitingDebounce = false
                                         isSearching = false
                                         results = DeepSearchResults()
+                                        instantSnapshot = InstantSearchSnapshot()
                                     },
-                                    modifier = Modifier.testTag("search_clear_button")
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("search_clear_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
@@ -320,12 +404,7 @@ fun SearchScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
                         onSearch = {
-                            val trimmed = query.trim()
-                            if (trimmed.isNotEmpty()) {
-                                isWaitingDebounce = false
-                                committedQuery = trimmed
-                            }
-                            keyboardController?.hide()
+                            commitQueryImmediately(query, hideIme = true)
                         }
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -341,32 +420,52 @@ fun SearchScreen(
                 )
             }
 
-            if (isSearching || isWaitingDebounce || effectiveQuery.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(6.dp))
+            // Live Search Intelligence Status Strip (visible whenever user has typed text)
+            if (trimmedQuery.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (instantSnapshot.detectedScript.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    text = instantSnapshot.detectedScript,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                         Text(
                             text = when {
                                 isSearching -> progressMessage
-                                isWaitingDebounce -> "Searching in 3s…"
-                                else -> "${results.totalCount} matches found"
+                                isWaitingDebounce -> {
+                                    val instantCount = instantSnapshot.topMatches.size
+                                    val savedCount = instantSnapshot.savedMatches.size
+                                    "$instantCount instant ($savedCount saved) • full scan in 3s"
+                                }
+                                effectiveQuery.equals(trimmedQuery, ignoreCase = true) -> {
+                                    "${results.totalCount} deep matches across ${results.scannedSourcesCount} sources"
+                                }
+                                else -> "${instantSnapshot.topMatches.size} instant hits"
                             },
                             fontSize = 11.5.sp,
                             fontWeight = if (isLoading) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isLoading) MaterialTheme.colorScheme.primary else MinimalTextSecondary
+                            color = if (isLoading) MaterialTheme.colorScheme.onSurface else MinimalTextSecondary,
+                            maxLines = 1
                         )
                     }
                 }
@@ -375,54 +474,84 @@ fun SearchScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle)
 
-        // Prominent Loader Banner while debouncing (3s) or deep-searching files & PDFs
-        if (isLoading) {
+        // Loader Banner while waiting 3s debounce OR deep-searching PDFs & JSONs
+        if (isLoading && trimmedQuery.isNotEmpty()) {
             Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
                 ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                border = BorderStroke(1.dp, MinimalBorder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
                     .testTag("deep_search_loader_card")
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.5.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isSearching) "Deep Research in Progress…" else "Waiting 3 seconds before searching…",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
                             )
-                            Text(
-                                text = if (isSearching) {
-                                    progressMessage
-                                } else {
-                                    "Press keyboard Search to scan immediately, or wait 3s"
-                                },
-                                fontSize = 11.5.sp,
-                                color = MinimalTextSecondary
-                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = if (isSearching) "Deep Research in Progress…" else "Instant preview ready • Full scan in 3s",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isSearching) progressMessage else "Scanning PDFs, 60 books & 56 phrase JSONs soon",
+                                    fontSize = 11.sp,
+                                    color = MinimalTextSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        if (isWaitingDebounce && !isSearching) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { commitQueryImmediately(query, hideIme = false) }
+                                    .testTag("scan_now_button")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "Scan Now",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(4.dp)
+                            .height(3.dp)
                             .clip(RoundedCornerShape(2.dp)),
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -430,17 +559,23 @@ fun SearchScreen(
             }
         }
 
-        // Scrollable Result Filter Pills (shown when results exist)
-        if (effectiveQuery.isNotEmpty() && !isSearching && results.totalCount > 0) {
-            LazyRow(
+        // Wrapped Result Filter Pills (zero horizontal clipping!) shown once Deep Search results arrive
+        val deepResultsReadyForCurrentQuery =
+            effectiveQuery.isNotEmpty() &&
+                effectiveQuery.equals(trimmedQuery, ignoreCase = true) &&
+                !isSearching &&
+                results.totalCount > 0
+
+        if (deepResultsReadyForCurrentQuery) {
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(vertical = 8.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(availableTabs, key = { it.first.name }) { (tab, count) ->
+                availableTabs.forEach { (tab, count) ->
                     SearchFilterPill(
                         label = "${tab.label} ($count)",
                         isSelected = selectedTab == tab,
@@ -453,36 +588,45 @@ fun SearchScreen(
 
         // Main Content Body
         when {
-            query.trim().isEmpty() -> {
-                SearchEmptyPromptState(
+            trimmedQuery.isEmpty() -> {
+                SearchDiscoveryContent(
+                    recentSearches = recentSearches,
+                    savedGrammar = savedGrammar,
+                    savedWords = savedWords,
+                    dynamicSuggestions = dynamicSuggestions,
+                    totalVocabularyCount = allWords.size,
+                    totalGrammarCount = allGrammar.size,
                     onQuickSelect = { suggestion ->
-                        query = suggestion
-                        isWaitingDebounce = false
-                        committedQuery = suggestion
-                        keyboardController?.hide()
-                    }
+                        commitQueryImmediately(suggestion, hideIme = true)
+                    },
+                    onRemoveRecent = { viewModel.removeRecentSearch(it) },
+                    onClearRecent = { viewModel.clearRecentSearches() },
+                    onShuffleSuggestions = { suggestionSeed += 1 },
+                    onSpeak = { viewModel.speakKorean(it) },
+                    onOpenGrammarDetail = { item ->
+                        viewModel.recordSearchQuery(item.koreanWord)
+                        viewModel.selectItemForDetail(item)
+                        onNavigateToGrammarDetail(item)
+                    },
+                    onToggleGrammarBookmark = { viewModel.toggleBookmark(it) },
+                    onToggleWordBookmark = { viewModel.toggleWordBookmark(it) }
                 )
             }
 
-            isSearching && results.totalCount == 0 -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(modifier = Modifier.size(36.dp))
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "Scanning every JSON file, grammar rule, book chapter & PDF…",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+            // Show live instant algorithmic matches immediately while typing / waiting 3s / scanning
+            !deepResultsReadyForCurrentQuery && (isLoading || !effectiveQuery.equals(trimmedQuery, ignoreCase = true)) -> {
+                LiveInstantSearchContent(
+                    snapshot = instantSnapshot,
+                    onSelectQuery = { selected ->
+                        commitQueryImmediately(selected, hideIme = true)
+                    },
+                    onSpeak = { viewModel.speakKorean(it) },
+                    onOpenGrammarDetail = { item ->
+                        viewModel.recordSearchQuery(trimmedQuery)
+                        viewModel.selectItemForDetail(item)
+                        onNavigateToGrammarDetail(item)
                     }
-                }
+                )
             }
 
             effectiveQuery.isNotEmpty() && !isLoading && results.totalCount == 0 -> {
@@ -493,7 +637,12 @@ fun SearchScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "🔍", fontSize = 44.sp)
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MinimalTextMuted,
+                            modifier = Modifier.size(44.dp)
+                        )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "No matches for \"$effectiveQuery\"",
@@ -781,80 +930,6 @@ fun SearchScreen(
                             HorizontalDivider(color = MinimalBorderSubtle)
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchEmptyPromptState(
-    onQuickSelect: (String) -> Unit
-) {
-    val suggestions = listOf(
-        "은/는", "감사", "사과", "먹다", "기 때문에", "안전", "개", "일요일", "빠르다", "가"
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
-    ) {
-        Spacer(modifier = Modifier.height(20.dp))
-        Icon(
-            imageVector = Icons.Default.Search,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(44.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Search every word",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Type anything in Korean, Nepali, or English.",
-            fontSize = 13.sp,
-            color = MinimalTextSecondary,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "Quick Try (छिटो खोज्नुहोस्):",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MinimalTextSecondary
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp)
-        ) {
-            items(suggestions) { item ->
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MinimalBorder),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable { onQuickSelect(item) }
-                        .testTag("search_suggestion_$item")
-                ) {
-                    Text(
-                        text = item,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
                 }
             }
         }

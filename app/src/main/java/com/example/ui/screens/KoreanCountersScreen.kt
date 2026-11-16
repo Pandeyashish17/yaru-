@@ -513,17 +513,18 @@ private fun CounterCard(
             // Special Note (like age 20세 vs 20살, or hours vs minutes)
             if (item.specialNote.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
+                val extColors = com.example.ui.theme.LocalExtendedColors.current
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFFFF9C4).copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, Color(0xFFFFD54F)),
+                    color = extColors.noteBannerBg,
+                    border = BorderStroke(1.dp, extColors.noteBannerBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = item.specialNote,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
-                        color = Color(0xFF5D4037),
+                        color = extColors.noteBannerText,
                         modifier = Modifier.padding(8.dp)
                     )
                 }
@@ -673,10 +674,11 @@ private fun HighlightedText(
                 if (matchIndex > startIndex) {
                     append(text.substring(startIndex, matchIndex))
                 }
+                val extColors = com.example.ui.theme.LocalExtendedColors.current
                 withStyle(
                     SpanStyle(
-                        background = Color(0xFFFFE082),
-                        color = Color(0xFF000000),
+                        background = extColors.highlightBg,
+                        color = extColors.highlightText,
                         fontWeight = FontWeight.Bold
                     )
                 ) {
