@@ -235,6 +235,12 @@ class VoiceLibraryRepository(context: Context) {
         return dir
     }
 
+    fun previewAudioDir(): File {
+        val dir = File(rootDir(), "preview_audio")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
     fun getVoiceStyleFile(voiceId: String): File = File(stylesDir(), "$voiceId.json")
 
     fun getPreviewStyleFile(voiceId: String): File = File(previewCacheDir(), "$voiceId.json")
@@ -296,7 +302,9 @@ class VoiceLibraryRepository(context: Context) {
     fun computeStorageInfo(): EngineStorageInfo {
         val engBytes = directorySizeBytes(engineDir())
         val styleFiles = stylesDir().listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".part") }
-        val voicesBytes = styleFiles.sumOf { it.length() } + directorySizeBytes(previewCacheDir())
+        val voicesBytes = styleFiles.sumOf { it.length() } +
+            directorySizeBytes(previewCacheDir()) +
+            directorySizeBytes(previewAudioDir())
         return EngineStorageInfo(
             isEngineDownloaded = isEngineDownloaded(),
             engineBytes = engBytes,
@@ -544,12 +552,14 @@ class VoiceLibraryRepository(context: Context) {
 
     fun clearPreviewCache() {
         previewCacheDir().listFiles().orEmpty().forEach { it.delete() }
+        previewAudioDir().listFiles().orEmpty().forEach { it.delete() }
     }
 
     fun deleteAllOfflineAssets() {
         cancelActiveDownload()
         stylesDir().listFiles().orEmpty().forEach { it.delete() }
         previewCacheDir().listFiles().orEmpty().forEach { it.delete() }
+        previewAudioDir().listFiles().orEmpty().forEach { it.delete() }
         engineDir().listFiles().orEmpty().forEach { it.delete() }
         setActiveVoiceId(null)
     }

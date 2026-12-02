@@ -1051,7 +1051,7 @@ private fun VoiceStorageManagementCard(
                 text = if (storage.isEngineDownloaded) {
                     "${storage.downloadedVoiceCount} offline voice(s) saved inside the app · ${KoreanTextNormalizer.formatBytesReadable(storage.totalBytes)} used (Engine ${KoreanTextNormalizer.formatBytesReadable(storage.engineBytes)} + Styles ${KoreanTextNormalizer.formatBytesReadable(storage.voicesBytes)})"
                 } else {
-                    "Neural voice engine not yet downloaded. First voice download installs the shared offline Korean engine (~185 MB); additional voices take only ~35 KB each."
+                    "Preview any voice anytime without downloading. Downloading a voice saves the shared offline Korean engine (~185 MB once, ~35 KB per additional voice) inside the app."
                 },
                 fontSize = 12.sp,
                 lineHeight = 17.sp,

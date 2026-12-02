@@ -73,4 +73,51 @@ class KoreanTextNormalizerTest {
         assertEquals("512 KB", KoreanTextNormalizer.formatBytesReadable(512L * 1024L))
         assertEquals("1.5 MB", KoreanTextNormalizer.formatBytesReadable((1.5 * 1024 * 1024).toLong()))
     }
+
+    @Test
+    fun onlineVoicePreviewClient_buildsGradioPayloadAndExtractsSseAudioUrl() {
+        val sampleInfo = """
+            {
+              "named_endpoints": {
+                "/synthesize": {
+                  "parameters": [
+                    {"parameter_name": "text", "label": "Text", "python_type": {"type": "str"}, "parameter_default": "Hello"},
+                    {"parameter_name": "voice", "label": "Voice", "python_type": {"type": "str"}, "parameter_default": "M3"},
+                    {"parameter_name": "language", "label": "Language", "python_type": {"type": "str"}, "parameter_default": "en"},
+                    {"parameter_name": "total_steps", "label": "Steps", "python_type": {"type": "int"}, "parameter_default": 8},
+                    {"parameter_name": "speed", "label": "Speed", "python_type": {"type": "float"}, "parameter_default": 1.0},
+                    {"parameter_name": "custom_style_file", "label": "Style", "python_type": {"type": "filepath | None"}, "parameter_default": null}
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+
+        val call = com.example.util.OnlineVoicePreviewClient.selectEndpointAndBuildPayload(
+            infoJson = sampleInfo,
+            text = "안녕하세요!",
+            voiceCode = "F1",
+            language = "ko",
+            speed = 0.95f,
+            steps = 6
+        )
+        assertEquals("synthesize", call?.endpointName)
+        assertTrue(call?.payloadJson?.contains("\"F1\"") == true)
+        assertTrue(call?.payloadJson?.contains("\"ko\"") == true)
+        assertTrue(call?.payloadJson?.contains("안녕하세요!") == true)
+
+        assertEquals(
+            "abc123",
+            com.example.util.OnlineVoicePreviewClient.parseEventId("""{"event_id":"abc123"}""")
+        )
+
+        val audioUrl = com.example.util.OnlineVoicePreviewClient.extractAudioUrlFromCompleteData(
+            dataJson = """[{"path":"/tmp/out.wav","url":"/gradio_api/file=/tmp/out.wav"}]""",
+            spaceBase = "https://supertone-supertonic-3.hf.space"
+        )
+        assertEquals(
+            "https://supertone-supertonic-3.hf.space/gradio_api/file=/tmp/out.wav",
+            audioUrl
+        )
+    }
 }

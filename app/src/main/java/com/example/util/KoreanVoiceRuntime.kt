@@ -29,6 +29,7 @@ object KoreanVoiceRuntime {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val onnxEngine = SupertonicOnnxEngine()
+    private val onlinePreviewClient = OnlineVoicePreviewClient()
 
     @Volatile
     private var repository: VoiceLibraryRepository? = null
@@ -161,19 +162,14 @@ object KoreanVoiceRuntime {
         val repo = repository ?: return
 
         // Tapping Stop while previewing the same voice stops it cleanly
-        if (_uiState.value.activePreviewVoiceId == voice.id && _uiState.value.isSpeaking) {
+        if (_uiState.value.activePreviewVoiceId == voice.id &&
+            (_uiState.value.isSpeaking || _uiState.value.isPreparingPreview)
+        ) {
             stopAudio()
             return
         }
 
         stopAudio()
-
-        if (!repo.isEngineDownloaded()) {
-            // Engine hasn't been installed yet: download shared neural engine + voice style cleanly,
-            // then automatically play this voice's preview offline!
-            downloadVoice(context, voice, autoPreviewAfterDownload = true)
-            return
-        }
 
         speakJob?.cancel()
         _uiState.update {
@@ -184,19 +180,77 @@ object KoreanVoiceRuntime {
             )
         }
 
+        // Case 1 & 2: Offline engine already downloaded -> synthesize directly locally (zero big download)
+        if (repo.isEngineDownloaded()) {
+            speakJob = scope.launch {
+                val styleResult = repo.fetchStyleForPreview(voice)
+                styleResult.fold(
+                    onSuccess = { styleFile ->
+                        val speed = repo.getSpeakingSpeed()
+                        val steps = repo.getQualityMode().steps
+                        val played = onnxEngine.speak(
+                            text = voice.samplePhraseKorean,
+                            engineDir = repo.engineDir(),
+                            styleFile = styleFile,
+                            speed = speed,
+                            steps = steps,
+                            onPlaybackStarted = {
+                                _uiState.update {
+                                    it.copy(
+                                        isPreparingPreview = false,
+                                        isSpeaking = true,
+                                        activePreviewVoiceId = voice.id
+                                    )
+                                }
+                            },
+                            onPlaybackFinished = {
+                                _uiState.update {
+                                    it.copy(
+                                        isPreparingPreview = false,
+                                        isSpeaking = false,
+                                        activePreviewVoiceId = null
+                                    )
+                                }
+                            }
+                        )
+                        if (!played) {
+                            _uiState.update {
+                                it.copy(
+                                    isPreparingPreview = false,
+                                    isSpeaking = false,
+                                    activePreviewVoiceId = null
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { err ->
+                        _uiState.update {
+                            it.copy(
+                                isPreparingPreview = false,
+                                isSpeaking = false,
+                                activePreviewVoiceId = null,
+                                errorMessage = "Could not load ${voice.displayName} preview: ${err.localizedMessage ?: "check internet"}"
+                            )
+                        }
+                    }
+                )
+            }
+            return
+        }
+
+        // Case 3: Offline engine NOT downloaded yet -> fetch lightweight ~100 KB sample audio clip only!
         speakJob = scope.launch {
-            val styleResult = repo.fetchStyleForPreview(voice)
-            styleResult.fold(
-                onSuccess = { styleFile ->
-                    val speed = repo.getSpeakingSpeed()
-                    val steps = repo.getQualityMode().steps
-                    val played = onnxEngine.speak(
-                        text = voice.samplePhraseKorean,
-                        engineDir = repo.engineDir(),
-                        styleFile = styleFile,
-                        speed = speed,
-                        steps = steps,
-                        onPlaybackStarted = {
+            val clipResult = onlinePreviewClient.fetchPreviewAudioFile(
+                voice = voice,
+                previewAudioDir = repo.previewAudioDir()
+            )
+            clipResult.fold(
+                onSuccess = { audioFile ->
+                    refreshState()
+                    val played = onlinePreviewClient.playAudioFile(
+                        context = context,
+                        audioFile = audioFile,
+                        onStarted = {
                             _uiState.update {
                                 it.copy(
                                     isPreparingPreview = false,
@@ -205,7 +259,7 @@ object KoreanVoiceRuntime {
                                 )
                             }
                         },
-                        onPlaybackFinished = {
+                        onFinished = {
                             _uiState.update {
                                 it.copy(
                                     isPreparingPreview = false,
@@ -231,7 +285,7 @@ object KoreanVoiceRuntime {
                             isPreparingPreview = false,
                             isSpeaking = false,
                             activePreviewVoiceId = null,
-                            errorMessage = "Could not load ${voice.displayName} preview: ${err.localizedMessage ?: "check internet"}"
+                            errorMessage = "Preview unavailable: ${err.localizedMessage ?: "check internet connection"}"
                         )
                     }
                 }
@@ -403,6 +457,7 @@ object KoreanVoiceRuntime {
     fun stopAudio() {
         speakJob?.cancel()
         onnxEngine.stopPlayback()
+        onlinePreviewClient.stop()
         try {
             fallbackSystemTts?.stop()
         } catch (_: Exception) {
