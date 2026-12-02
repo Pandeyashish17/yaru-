@@ -96,52 +96,6 @@ fun SearchDiscoveryContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Compact Overview Banner
-        item(key = "discovery_overview") {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MinimalBorder)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Smart Search & Saved Library",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Type Korean, Hangul initials (초성), Nepali, or English • $totalSaved saved • $totalGrammarCount grammar • $totalVocabularyCount words",
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
-            }
-        }
 
         // 2. Recent Searches (Wrapped list — no horizontal scrolling!)
         if (recentSearches.isNotEmpty()) {
@@ -317,19 +271,13 @@ fun SearchDiscoveryContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Dynamic Suggestions (सुझावहरू)",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Generated from your study status, searches & vocabulary",
-                        fontSize = 11.5.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
+                Text(
+                    text = "Suggestions",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -380,7 +328,6 @@ fun SearchDiscoveryContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LiveInstantSearchContent(
     snapshot: InstantSearchSnapshot,
@@ -394,60 +341,10 @@ fun LiveInstantSearchContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Live Autocomplete Completions (FlowRow, zero horizontal clipping)
-        if (snapshot.completions.isNotEmpty()) {
-            item(key = "live_completions_header") {
-                Text(
-                    text = "Smart Completions",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MinimalTextSecondary
-                )
-            }
-            item(key = "live_completions_flow") {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    snapshot.completions.forEach { comp ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MinimalBorder),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onSelectQuery(comp.query) }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = comp.query,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = comp.badge,
-                                    fontSize = 10.sp,
-                                    color = MinimalTextMuted
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Saved Matches First (If any saved items match the active query)
         if (snapshot.savedMatches.isNotEmpty()) {
             item(key = "live_saved_header") {
                 SectionTitleRow(
-                    title = "Matching Your Saved Items",
+                    title = "Saved",
                     count = snapshot.savedMatches.size
                 )
             }
@@ -467,11 +364,10 @@ fun LiveInstantSearchContent(
             }
         }
 
-        // 3. Top Instant Algorithmic Matches
         if (snapshot.topMatches.isNotEmpty()) {
             item(key = "live_top_header") {
                 SectionTitleRow(
-                    title = "Instant Ranked Matches",
+                    title = "Loaded",
                     count = snapshot.topMatches.size
                 )
             }
@@ -488,33 +384,6 @@ fun LiveInstantSearchContent(
                         }
                     }
                 )
-            }
-        } else {
-            item(key = "live_no_instant_hits") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MinimalBorderSubtle)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Text(
-                            text = "No quick match for \"${snapshot.query}\"",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Deep research will still check all 60 books, downloaded PDFs, 56 phrase files, counters, batchim rules & Hangul charts.",
-                            fontSize = 12.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
             }
         }
 
@@ -794,34 +663,17 @@ private fun InstantSearchHitRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = hit.type.label,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = hit.matchReason,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextSecondary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                    Text(
+                        text = hit.type.label,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.height(5.dp))
                 HighlightedText(

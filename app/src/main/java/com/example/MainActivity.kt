@@ -53,6 +53,7 @@ import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
+import com.example.ui.screens.VoiceLibraryScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
 import com.example.ui.theme.KoreanGrammarTheme
@@ -119,7 +120,8 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToIrregularVerbs = { navController.navigate(Screen.IrregularVerbs.route) },
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToVoiceLibrary = { navController.navigate(Screen.VoiceLibrary.route) }
             )
         }
 
@@ -555,6 +557,14 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             BatchimRuleDetailScreen(
                 ruleId = ruleId,
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Offline Korean Neural Voice Library
+        composable(Screen.VoiceLibrary.route) {
+            VoiceLibraryScreen(
+                viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,17 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,18 +45,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.InstantSearchSnapshot
@@ -175,7 +168,6 @@ fun SearchScreen(
     var committedQuery by remember { mutableStateOf("") }
     var isWaitingDebounce by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
-    var progressMessage by remember { mutableStateOf("Preparing deep research...") }
     var results by remember { mutableStateOf(DeepSearchResults()) }
     var instantSnapshot by remember { mutableStateOf(InstantSearchSnapshot()) }
     var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
@@ -247,7 +239,6 @@ fun SearchScreen(
         }
         viewModel.recordSearchQuery(committedQuery)
         isSearching = true
-        progressMessage = "Starting deep research across every JSON & PDF..."
         val searchOutput = DeepSearchEngine.search(
             context = context,
             rawQuery = committedQuery,
@@ -258,8 +249,7 @@ fun SearchScreen(
             synonymsInput = synonyms,
             homonymsInput = homonyms,
             multiMeaningsInput = multiMeanings,
-            extendedVerbsInput = extendedVerbs,
-            onProgress = { stage -> progressMessage = stage }
+            extendedVerbsInput = extendedVerbs
         )
         results = searchOutput
         isSearching = false
@@ -419,144 +409,35 @@ fun SearchScreen(
                         .testTag("global_search_input")
                 )
             }
-
-            // Live Search Intelligence Status Strip (visible whenever user has typed text)
-            if (trimmedQuery.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (instantSnapshot.detectedScript.isNotEmpty()) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = instantSnapshot.detectedScript,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = when {
-                                isSearching -> progressMessage
-                                isWaitingDebounce -> {
-                                    val instantCount = instantSnapshot.topMatches.size
-                                    val savedCount = instantSnapshot.savedMatches.size
-                                    "$instantCount instant ($savedCount saved) • full scan in 3s"
-                                }
-                                effectiveQuery.equals(trimmedQuery, ignoreCase = true) -> {
-                                    "${results.totalCount} deep matches across ${results.scannedSourcesCount} sources"
-                                }
-                                else -> "${instantSnapshot.topMatches.size} instant hits"
-                            },
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isLoading) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isLoading) MaterialTheme.colorScheme.onSurface else MinimalTextSecondary,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle)
 
-        // Loader Banner while waiting 3s debounce OR deep-searching PDFs & JSONs
+        // Minimal Loader while waiting or running deep search
         if (isLoading && trimmedQuery.isNotEmpty()) {
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                ),
-                border = BorderStroke(1.dp, MinimalBorder),
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("deep_search_loader_card")
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .testTag("deep_search_loader_card"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = if (isSearching) "Deep Research in Progress…" else "Instant preview ready • Full scan in 3s",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (isSearching) progressMessage else "Scanning PDFs, 60 books & 56 phrase JSONs soon",
-                                    fontSize = 11.sp,
-                                    color = MinimalTextSecondary,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                        if (isWaitingDebounce && !isSearching) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 36.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { commitQueryImmediately(query, hideIme = false) }
-                                    .testTag("scan_now_button")
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "Scan Now",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.search_loading),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MinimalTextSecondary
+                )
             }
+            HorizontalDivider(color = MinimalBorderSubtle)
         }
 
         // Wrapped Result Filter Pills (zero horizontal clipping!) shown once Deep Search results arrive
@@ -641,21 +522,14 @@ fun SearchScreen(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
                             tint = MinimalTextMuted,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No matches for \"$effectiveQuery\"",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = stringResource(R.string.search_no_results),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Searched ${results.scannedSourcesCount} datasets (all words, 60 books, downloaded PDFs, grammar, 56 phrase JSONs, irregular verbs, counters, batchim, basic meanings & Hangul).",
-                            fontSize = 12.5.sp,
-                            textAlign = TextAlign.Center,
-                            color = MinimalTextSecondary
                         )
                     }
                 }

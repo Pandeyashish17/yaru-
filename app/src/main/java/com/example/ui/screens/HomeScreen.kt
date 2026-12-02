@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.AutoStories
@@ -56,11 +57,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppFooter
 import com.example.ui.components.GlobalSearchBarTrigger
@@ -97,6 +100,7 @@ fun HomeScreen(
     onNavigateToIrregularVerbsAndPhrases: () -> Unit = onNavigateToIrregularVerbs,
     onNavigateToSaved: () -> Unit,
     onNavigateToSearch: () -> Unit,
+    onNavigateToVoiceLibrary: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val words by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
@@ -240,6 +244,20 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search all content",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onNavigateToVoiceLibrary,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("home_voice_library_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RecordVoiceOver,
+                            contentDescription = stringResource(R.string.voice_library_open_cd),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(21.dp)
                         )
