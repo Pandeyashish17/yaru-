@@ -338,24 +338,52 @@ fun WordListScreen(
     }
 }
 
-private fun formatWordsForClipboard(words: List<VocabularyWord>): String {
-    val sb = StringBuilder()
-    for (word in words) {
-        val kWords = word.koreanWords.ifEmpty { listOf(word.koreanRaw) }
-        val eWords = word.englishMeanings.ifEmpty { listOf(word.englishMeaning) }
-        val nWords = word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) }
-        val maxCount = maxOf(kWords.size, eWords.size, nWords.size)
+internal fun formatWordsForClipboard(words: List<VocabularyWord>): String {
+    data class MergedEntry(
+        val korean: String,
+        val englishMeanings: MutableList<String> = mutableListOf(),
+        val nepaliMeanings: MutableList<String> = mutableListOf()
+    )
 
-        if (maxCount > 1) {
-            for (i in 0 until maxCount) {
-                val kw = if (i < kWords.size) kWords[i] else kWords.last()
-                val ew = if (i < eWords.size) eWords[i] else eWords.last()
-                val nw = if (i < nWords.size) nWords[i] else nWords.last()
-                sb.append("$kw\nEnglish: $ew\nNepali: $nw\n\n")
+    val mergedByKorean = linkedMapOf<String, MergedEntry>()
+
+    for (word in words) {
+        val koreanLabel = word.koreanWords
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(" / ")
+            .ifBlank { word.koreanRaw.trim() }
+
+        if (koreanLabel.isBlank()) continue
+
+        val entry = mergedByKorean.getOrPut(koreanLabel) { MergedEntry(korean = koreanLabel) }
+
+        val englishParts = (word.englishMeanings.ifEmpty { listOf(word.englishMeaning) })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        for (eng in englishParts) {
+            if (entry.englishMeanings.none { it.equals(eng, ignoreCase = true) }) {
+                entry.englishMeanings.add(eng)
             }
-        } else {
-            sb.append("${word.koreanRaw}\nEnglish: ${word.englishMeaning}\nNepali: ${word.nepaliMeaning}\n\n")
+        }
+
+        val nepaliParts = (word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        for (nep in nepaliParts) {
+            if (entry.nepaliMeanings.none { it == nep }) {
+                entry.nepaliMeanings.add(nep)
+            }
         }
     }
-    return sb.toString().trimEnd()
+
+    return mergedByKorean.values.joinToString("\n") { entry ->
+        val englishText = entry.englishMeanings.joinToString(" / ")
+        val nepaliText = entry.nepaliMeanings.joinToString(" / ")
+        listOf(entry.korean, englishText, nepaliText)
+            .filter { it.isNotEmpty() }
+            .joinToString(" - ")
+    }
 }
+
