@@ -3,12 +3,10 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.VoiceLibraryRepository
-import com.example.model.VoiceGender
-import com.example.model.VoiceQualityMode
+import com.example.model.VoiceSourceMode
+import com.example.util.MeloOnnxEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,65 +19,38 @@ import java.io.File
 class VoiceLibraryTest {
 
     @Test
-    fun repository_catalogPreferencesAndOfflineStorageManagementWorkInsideFilesDir() {
+    fun repository_managesSingleOfflineFemaleModelSpeedAndFallbackPreferences() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repo = VoiceLibraryRepository(context)
-        repo.deleteAllOfflineAssets()
+        repo.deleteOfflineModel()
 
-        val females = repo.voiceCatalog.filter { it.gender == VoiceGender.FEMALE }
-        val males = repo.voiceCatalog.filter { it.gender == VoiceGender.MALE }
-        assertTrue(females.size >= 5)
-        assertTrue(males.size >= 5)
-        assertTrue(repo.voiceCatalog.map { it.id }.distinct().size == repo.voiceCatalog.size)
+        assertFalse(repo.isModelDownloaded())
+        assertEquals(VoiceSourceMode.OFFLINE_FEMALE, repo.getSourceMode())
 
-        // Speed & quality preferences persist cleanly
-        repo.setSpeakingSpeed(1.1f)
-        repo.setQualityMode(VoiceQualityMode.STUDIO)
-        assertEquals(1.1f, repo.getSpeakingSpeed(), 0.001f)
-        assertEquals(VoiceQualityMode.STUDIO, repo.getQualityMode())
+        // Continuous speed clamps cleanly between 0.50x and 1.50x
+        repo.setSpeakingSpeed(1.27f)
+        assertEquals(1.27f, repo.getSpeakingSpeed(), 0.001f)
+        repo.setSpeakingSpeed(2.5f)
+        assertEquals(1.50f, repo.getSpeakingSpeed(), 0.001f)
+        repo.setSpeakingSpeed(0.1f)
+        assertEquals(0.50f, repo.getSpeakingSpeed(), 0.001f)
 
-        // Simulate engine + 2 downloaded voices inside filesDir
-        val engDir = repo.engineDir()
-        val requiredFiles = listOf(
-            "tts.json" to 150,
-            "unicode_indexer.json" to 12000,
-            "duration_predictor.onnx" to 250000,
-            "text_encoder.onnx" to 1200000,
-            "vector_estimator.onnx" to 5200000,
-            "vocoder.onnx" to 10500000
-        )
-        requiredFiles.forEach { (name, minSize) ->
-            File(engDir, name).writeBytes(ByteArray(minSize) { 1 })
-        }
-        assertTrue(repo.isEngineDownloaded())
+        // Switching to Phone Default Voice persists cleanly
+        repo.setSourceMode(VoiceSourceMode.PHONE_DEFAULT)
+        assertEquals(VoiceSourceMode.PHONE_DEFAULT, repo.getSourceMode())
 
-        val firstVoice = females.first()
-        val secondVoice = males.first()
-        val validJson = """{"style_ttl":{"dims":[1,1,2],"data":[[[1,2]]]},"style_dp":{"dims":[1,1,2],"data":[[[3,4]]]}}""" + " ".repeat(1100)
-        repo.getVoiceStyleFile(firstVoice.id).writeText(validJson)
-        repo.getVoiceStyleFile(secondVoice.id).writeText(validJson)
+        // Simulate downloaded MeloTTS-Korean INT8 model inside filesDir/korean_voices/melo_kr
+        val dir = repo.modelDir()
+        File(dir, MeloOnnxEngine.CONFIG_FILE_NAME).writeText("""{"data":{"sampling_rate":44100,"add_blank":true}}""")
+        File(dir, MeloOnnxEngine.SYMBOLS_FILE_NAME).writeText("""{"symbol_to_id":{"_":0},"language_id_map":{"KR":4}}""")
+        File(dir, MeloOnnxEngine.MODEL_FILE_NAME).writeBytes(ByteArray(21_000_000) { 1 })
 
-        assertTrue(repo.isVoiceDownloaded(firstVoice.id))
-        assertTrue(repo.isVoiceDownloaded(secondVoice.id))
+        assertTrue(repo.isModelDownloaded())
+        assertTrue(repo.computeModelBytesOnDisk() >= 21_000_000L)
 
-        repo.setActiveVoiceId(secondVoice.id)
-        assertEquals(secondVoice.id, repo.getActiveVoiceId())
-
-        val info = repo.computeStorageInfo()
-        assertTrue(info.isEngineDownloaded)
-        assertEquals(2, info.downloadedVoiceCount)
-        assertTrue(info.totalBytes > 17_000_000L)
-
-        // Deleting active voice switches cleanly to remaining downloaded voice
-        assertTrue(repo.deleteVoice(secondVoice.id))
-        assertFalse(repo.isVoiceDownloaded(secondVoice.id))
-        assertEquals(firstVoice.id, repo.getActiveVoiceId())
-
-        // Delete all clears engine & styles
-        repo.deleteAllOfflineAssets()
-        assertFalse(repo.isEngineDownloaded())
-        assertTrue(repo.getDownloadedVoiceIds().isEmpty())
-        assertNull(repo.getActiveVoiceId())
-        assertNotNull(repo.voiceCatalog.firstOrNull())
+        // Deleting model clears disk files cleanly
+        repo.deleteOfflineModel()
+        assertFalse(repo.isModelDownloaded())
+        assertEquals(0L, repo.computeModelBytesOnDisk())
     }
 }

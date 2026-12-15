@@ -203,53 +203,49 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ==========================================
-    // OFFLINE KOREAN VOICE LIBRARY
+    // KOREAN VOICE SETTINGS & BACKGROUND DOWNLOAD
     // ==========================================
-    val voiceLibraryState: StateFlow<com.example.model.VoiceLibraryUiState> =
+    val voiceSettingsState: StateFlow<com.example.model.VoiceSettingsUiState> =
         com.example.util.KoreanVoiceRuntime.uiState
 
-    fun refreshVoiceLibrary() {
+    fun refreshVoiceSettings() {
         com.example.util.KoreanVoiceRuntime.init(getApplication())
     }
 
-    fun previewVoice(voice: com.example.model.KoreanVoiceProfile) {
-        com.example.util.KoreanVoiceRuntime.previewVoice(getApplication(), voice)
-    }
-
-    fun downloadVoice(voice: com.example.model.KoreanVoiceProfile) {
-        com.example.util.KoreanVoiceRuntime.downloadVoice(getApplication(), voice)
+    fun startVoiceDownload() {
+        com.example.util.KoreanVoiceRuntime.startBackgroundDownload(getApplication())
     }
 
     fun cancelVoiceDownload() {
-        com.example.util.KoreanVoiceRuntime.cancelDownload()
+        com.example.util.KoreanVoiceRuntime.cancelDownload(getApplication())
     }
 
-    fun selectVoice(voiceId: String) {
-        com.example.util.KoreanVoiceRuntime.selectVoice(getApplication(), voiceId)
+    fun selectVoiceSource(mode: com.example.model.VoiceSourceMode) {
+        com.example.util.KoreanVoiceRuntime.selectSourceMode(getApplication(), mode)
     }
 
     fun setVoiceSpeed(speed: Float) {
         com.example.util.KoreanVoiceRuntime.setSpeakingSpeed(getApplication(), speed)
     }
 
-    fun setVoiceQualityMode(mode: com.example.model.VoiceQualityMode) {
-        com.example.util.KoreanVoiceRuntime.setQualityMode(getApplication(), mode)
+    fun deleteOfflineVoiceModel() {
+        com.example.util.KoreanVoiceRuntime.deleteOfflineModel(getApplication())
     }
 
-    fun deleteVoice(voiceId: String) {
-        com.example.util.KoreanVoiceRuntime.deleteVoice(getApplication(), voiceId)
-    }
-
-    fun clearVoicePreviewCache() {
-        com.example.util.KoreanVoiceRuntime.clearPreviewCache(getApplication())
-    }
-
-    fun deleteAllOfflineVoices() {
-        com.example.util.KoreanVoiceRuntime.deleteAllOfflineVoices(getApplication())
+    fun testVoicePlayback() {
+        com.example.util.KoreanVoiceRuntime.testVoice(getApplication())
     }
 
     fun stopVoicePlayback() {
         com.example.util.KoreanVoiceRuntime.stopAudio()
+    }
+
+    fun dismissStartupVoicePrompt() {
+        com.example.util.KoreanVoiceRuntime.dismissStartupPrompt(getApplication())
+    }
+
+    fun dismissSpeakerVoicePrompt(speakWithPhone: Boolean = true) {
+        com.example.util.KoreanVoiceRuntime.dismissSpeakerPrompt(getApplication(), speakWithPhone)
     }
 
     fun clearVoiceMessages() {

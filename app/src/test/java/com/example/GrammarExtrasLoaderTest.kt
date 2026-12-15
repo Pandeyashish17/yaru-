@@ -1,0 +1,98 @@
+package com.example
+
+import com.example.data.ConfusingGrammarLoader
+import com.example.data.WordStudyLoader
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class GrammarExtrasLoaderTest {
+
+    private fun assetFile(relativePath: String): File {
+        return listOf(
+            File("app/src/main/assets/$relativePath"),
+            File("src/main/assets/$relativePath")
+        ).first { it.exists() }
+    }
+
+    @Test
+    fun parseConfusingGrammar_loadsAllNounVerbAndFutureComparisons() {
+        val raw = assetFile("grammar/confusing_grammar.json").readText(Charsets.UTF_8)
+        val comparisons = ConfusingGrammarLoader.parseJson(raw)
+
+        assertEquals(28, comparisons.size)
+        val ids = comparisons.map { it.id }.toSet()
+        assertTrue(ids.contains("cg_eun_neun_vs_i_ga"))
+        assertTrue(ids.contains("cg_e_vs_eseo"))
+        assertTrue(ids.contains("cg_myeonseo_vs_daga_vs_atdaga"))
+        assertTrue(ids.contains("cg_go_itda_vs_ao_itda_vs_neun_jung"))
+        assertTrue(ids.contains("cg_all_future_forms"))
+        assertTrue(ids.contains("cg_aseo_vs_eunikka_vs_gi_ttaemune"))
+        assertTrue(ids.contains("cg_noun_modifiers_deon"))
+
+        comparisons.forEach { item ->
+            assertTrue("Missing subtitle for ${item.id}", item.nepaliSubtitle.isNotBlank())
+            assertTrue("Missing summaryRule for ${item.id}", item.summaryRule.isNotBlank())
+            assertTrue("Missing items for ${item.id}", item.items.size >= 2)
+            assertTrue("Missing keyDifferences for ${item.id}", item.keyDifferences.isNotEmpty())
+            item.items.forEach { pattern ->
+                assertTrue("Missing examples for ${item.id}/${pattern.pattern}", pattern.examples.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun parseAdverbs_loadsRichCleanExamples() {
+        val raw = assetFile("grammar/adverbs.json").readText(Charsets.UTF_8)
+        val adverbs = WordStudyLoader.parseJson(raw)
+
+        assertTrue("Expected at least 40 adverbs", adverbs.size >= 40)
+        val words = adverbs.map { it.korean }.toSet()
+        listOf("아주", "너무", "정말", "많이", "조금", "빨리", "잘", "못", "항상", "아직", "벌써", "이미")
+            .forEach { expected ->
+                assertTrue("Expected '$expected' in adverbs", words.contains(expected))
+            }
+
+        adverbs.forEach { entry ->
+            assertTrue("Missing Nepali meaning for ${entry.korean}", entry.nepaliMeaning.isNotBlank())
+            assertTrue("Missing Nepali explanation for ${entry.korean}", entry.explanationNepali.isNotBlank())
+            assertTrue("Expected at least 5 examples for ${entry.korean}", entry.examples.size >= 5)
+            entry.examples.forEach { ex ->
+                assertTrue("Missing Korean example for ${entry.korean}", ex.korean.isNotBlank())
+                assertTrue("Missing Nepali example for ${entry.korean}", ex.nepali.isNotBlank())
+                assertFalse("Korean TTS example should not contain '/': ${ex.korean}", ex.korean.contains("/"))
+            }
+        }
+    }
+
+    @Test
+    fun parseConnectors_loadsComprehensiveSentenceConnectorsWithRichExamples() {
+        val raw = assetFile("grammar/connectors.json").readText(Charsets.UTF_8)
+        val connectors = WordStudyLoader.parseJson(raw)
+
+        assertTrue("Expected at least 35 sentence connectors", connectors.size >= 35)
+        val words = connectors.map { it.korean }.toSet()
+        listOf(
+            "그리고", "그래서", "그런데", "근데", "하지만", "그러나", "그렇지만",
+            "그래도", "그러니까", "그러므로", "따라서", "왜냐하면", "덕분에",
+            "그 바람에", "게다가", "먼저", "그 다음에", "그러고 나서", "마지막으로",
+            "그러면", "그럼", "그렇지 않으면", "아니면", "반면에", "오히려",
+            "예를 들면", "즉", "결국", "어쨌든", "아무튼", "사실은"
+        ).forEach { expected ->
+            assertTrue("Expected '$expected' in connectors", words.contains(expected))
+        }
+
+        connectors.forEach { entry ->
+            assertTrue("Missing Nepali meaning for ${entry.korean}", entry.nepaliMeaning.isNotBlank())
+            assertTrue("Missing Nepali explanation for ${entry.korean}", entry.explanationNepali.isNotBlank())
+            assertTrue("Expected at least 5 examples for ${entry.korean}", entry.examples.size >= 5)
+            entry.examples.forEach { ex ->
+                assertTrue("Missing Korean example for ${entry.korean}", ex.korean.isNotBlank())
+                assertTrue("Missing Nepali example for ${entry.korean}", ex.nepali.isNotBlank())
+                assertFalse("Korean TTS example should not contain '/': ${ex.korean}", ex.korean.contains("/"))
+            }
+        }
+    }
+}

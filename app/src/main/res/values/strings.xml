@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Yaru</string>
-    <string name="voice_library_title">Voice Library</string>
-    <string name="voice_library_subtitle">Offline Korean neural voices</string>
-    <string name="voice_library_open_cd">Open offline voice library</string>
+    <string name="voice_library_title">Voice Settings</string>
+    <string name="voice_library_open_cd">Open voice settings</string>
+    <string name="voice_download_notification_channel">Voice Model Downloads</string>
     <string name="search_loading">Searching…</string>
     <string name="search_no_results">No results found</string>
 </resources>

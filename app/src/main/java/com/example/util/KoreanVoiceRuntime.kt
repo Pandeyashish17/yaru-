@@ -2,13 +2,11 @@ package com.example.util
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.example.data.VoiceLibraryRepository
-import com.example.model.KoreanVoiceProfile
-import com.example.model.VoiceDownloadState
 import com.example.model.VoiceDownloadStatus
-import com.example.model.VoiceLibraryUiState
-import com.example.model.VoiceQualityMode
-import kotlinx.coroutines.CancellationException
+import com.example.model.VoiceSettingsUiState
+import com.example.model.VoiceSourceMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,98 +16,128 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 /**
- * Process-wide offline Korean neural voice runtime shared across all screens and ViewModels.
- * When any offline voice is downloaded and selected, ALL pronunciation buttons across the app
- * synthesize and play speech 100% offline inside the app via ONNX Runtime + AudioTrack.
+ * Shared Korean voice runtime across the entire app:
+ * - Uses the downloaded ~53 MB offline Korean female voice model (MeloTTS-Korean INT8) by default once downloaded.
+ * - Falls back automatically to the mobile phone's built-in TTS whenever the offline voice fails or isn't downloaded.
+ * - Prompts the user to download the offline voice on first speaker tap or via Voice Settings / Home prompt.
  */
 object KoreanVoiceRuntime {
 
+    private const val SAMPLE_TEST_PHRASE = "안녕하세요! 오늘도 한국어를 같이 공부해 볼까요?"
+    private const val UTTERANCE_ID = "yaru_phone_tts"
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val onnxEngine = SupertonicOnnxEngine()
-    private val onlinePreviewClient = OnlineVoicePreviewClient()
+    private val meloEngine = MeloOnnxEngine()
 
     @Volatile
     private var repository: VoiceLibraryRepository? = null
 
     @Volatile
-    private var fallbackSystemTts: TextToSpeech? = null
+    private var phoneTts: TextToSpeech? = null
 
     @Volatile
-    private var fallbackTtsReady = false
+    private var phoneTtsReady = false
 
-    private var downloadJob: Job? = null
+    @Volatile
+    private var phoneKoreanAvailable = false
+
+    @Volatile
+    private var pendingPhoneTtsText: String? = null
+
     private var speakJob: Job? = null
 
-    private val _uiState = MutableStateFlow(VoiceLibraryUiState())
-    val uiState: StateFlow<VoiceLibraryUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(VoiceSettingsUiState())
+    val uiState: StateFlow<VoiceSettingsUiState> = _uiState.asStateFlow()
 
     fun init(context: Context) {
         val appContext = context.applicationContext
         if (repository == null) {
             synchronized(this) {
                 if (repository == null) {
-                    repository = VoiceLibraryRepository(appContext)
+                    repository = VoiceLibraryRepository(appContext).also {
+                        it.cleanupLegacyMultiVoiceAssets()
+                    }
                 }
             }
         }
         refreshState()
-        ensureFallbackTtsInitialized(appContext)
+        ensurePhoneTtsInitialized(appContext)
     }
 
-    private fun ensureFallbackTtsInitialized(appContext: Context) {
-        if (fallbackSystemTts != null) return
+    private fun ensurePhoneTtsInitialized(appContext: Context) {
+        if (phoneTts != null) return
         try {
-            fallbackSystemTts = TextToSpeech(appContext) { status ->
+            phoneTts = TextToSpeech(appContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
-                    val res = fallbackSystemTts?.setLanguage(Locale.KOREAN)
-                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        fallbackSystemTts?.setLanguage(Locale.US)
+                    val tts = phoneTts ?: return@TextToSpeech
+                    val res = tts.setLanguage(Locale.KOREAN)
+                    phoneKoreanAvailable = res != TextToSpeech.LANG_MISSING_DATA &&
+                        res != TextToSpeech.LANG_NOT_SUPPORTED
+                    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {
+                            _uiState.update { it.copy(isSpeaking = true) }
+                        }
+
+                        override fun onDone(utteranceId: String?) {
+                            _uiState.update { it.copy(isSpeaking = false) }
+                        }
+
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            _uiState.update { it.copy(isSpeaking = false) }
+                        }
+
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            _uiState.update { it.copy(isSpeaking = false) }
+                        }
+                    })
+                    phoneTtsReady = true
+                    val queued = pendingPhoneTtsText
+                    pendingPhoneTtsText = null
+                    if (!queued.isNullOrBlank()) {
+                        val speed = repository?.getSpeakingSpeed() ?: 1.0f
+                        speakWithPhoneVoice(queued, speed)
                     }
-                    fallbackTtsReady = true
                 }
             }
         } catch (_: Throwable) {
-            fallbackTtsReady = false
+            phoneTtsReady = false
         }
     }
 
     fun refreshState() {
         val repo = repository ?: return
-        val downloaded = repo.getDownloadedVoiceIds()
-        val activeId = repo.getActiveVoiceId()
-        val storage = repo.computeStorageInfo()
-        val existingStates = _uiState.value.downloadStates
-        val mergedStates = repo.voiceCatalog.associate { voice ->
-            val current = existingStates[voice.id]
-            val state = when {
-                current?.status == VoiceDownloadStatus.DOWNLOADING -> current
-                downloaded.contains(voice.id) -> VoiceDownloadState(
-                    voiceId = voice.id,
-                    status = VoiceDownloadStatus.DOWNLOADED,
-                    progress = 1f,
-                    currentStage = "Ready offline"
-                )
-                current?.status == VoiceDownloadStatus.ERROR -> current
-                else -> VoiceDownloadState(
-                    voiceId = voice.id,
-                    status = VoiceDownloadStatus.NOT_DOWNLOADED
-                )
-            }
-            voice.id to state
+        val isDownloaded = repo.isModelDownloaded()
+        val sourceMode = repo.getSourceMode()
+        val speed = repo.getSpeakingSpeed()
+        val bytesOnDisk = repo.computeModelBytesOnDisk()
+        val currentStatus = _uiState.value.downloadStatus
+
+        val resolvedStatus = when {
+            currentStatus == VoiceDownloadStatus.DOWNLOADING -> VoiceDownloadStatus.DOWNLOADING
+            isDownloaded -> VoiceDownloadStatus.DOWNLOADED
+            currentStatus == VoiceDownloadStatus.ERROR -> VoiceDownloadStatus.ERROR
+            else -> VoiceDownloadStatus.NOT_DOWNLOADED
         }
+
+        val shouldShowStartupPrompt = !isDownloaded &&
+            resolvedStatus != VoiceDownloadStatus.DOWNLOADING &&
+            sourceMode != VoiceSourceMode.PHONE_DEFAULT &&
+            !repo.isStartupPromptDismissed()
 
         _uiState.update {
             it.copy(
-                voices = repo.voiceCatalog,
-                downloadedVoiceIds = downloaded,
-                activeVoiceId = activeId,
-                downloadStates = mergedStates,
-                speakingSpeed = repo.getSpeakingSpeed(),
-                qualityMode = repo.getQualityMode(),
-                storageInfo = storage
+                sourceMode = sourceMode,
+                isModelDownloaded = isDownloaded,
+                downloadStatus = resolvedStatus,
+                downloadProgress = if (isDownloaded) 1f else if (resolvedStatus == VoiceDownloadStatus.DOWNLOADING) it.downloadProgress else 0f,
+                modelBytesOnDisk = bytesOnDisk,
+                speakingSpeed = speed,
+                showStartupPrompt = shouldShowStartupPrompt
             )
         }
     }
@@ -120,285 +148,236 @@ object KoreanVoiceRuntime {
         val cleanText = KoreanTextNormalizer.normalizeKoreanForSpeech(text)
         if (cleanText.isEmpty()) return
 
-        val activeId = repo.getActiveVoiceId()
-        if (activeId != null && repo.isVoiceDownloaded(activeId)) {
-            val styleFile = repo.getVoiceStyleFile(activeId)
-            val speed = repo.getSpeakingSpeed()
-            val steps = repo.getQualityMode().steps
-            speakJob?.cancel()
-            onnxEngine.stopPlayback()
-            try {
-                fallbackSystemTts?.stop()
-            } catch (_: Exception) {
-            }
-            speakJob = scope.launch {
-                onnxEngine.speak(
-                    text = cleanText,
-                    engineDir = repo.engineDir(),
-                    styleFile = styleFile,
-                    speed = speed,
-                    steps = steps,
-                    onPlaybackStarted = {
-                        _uiState.update { it.copy(isSpeaking = true) }
-                    },
-                    onPlaybackFinished = {
-                        _uiState.update { it.copy(isSpeaking = false, activePreviewVoiceId = null) }
-                    }
-                )
-            }
+        val isDownloaded = repo.isModelDownloaded()
+        val mode = repo.getSourceMode()
+        val speed = repo.getSpeakingSpeed()
+
+        if (isDownloaded && mode == VoiceSourceMode.OFFLINE_FEMALE) {
+            speakOfflineOrFallback(cleanText, repo.modelDir(), speed)
             return
         }
 
-        // Fallback when no offline voice has been downloaded yet
-        if (fallbackTtsReady) {
-            val speed = repo.getSpeakingSpeed()
-            fallbackSystemTts?.setSpeechRate(speed)
-            fallbackSystemTts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "yaru_tts_fallback")
+        if (mode == VoiceSourceMode.PHONE_DEFAULT || _uiState.value.isDownloading) {
+            speakWithPhoneVoice(cleanText, speed)
+            return
         }
+
+        // Model is NOT downloaded and user hasn't responded to prompt yet -> prompt user!
+        if (!repo.isSpeakerPromptHandled()) {
+            _uiState.update { it.copy(pendingSpeakerPromptText = cleanText) }
+            return
+        }
+
+        // User already dismissed earlier without downloading -> use phone default voice
+        speakWithPhoneVoice(cleanText, speed)
     }
 
-    fun previewVoice(context: Context, voice: KoreanVoiceProfile) {
+    fun testVoice(context: Context) {
         init(context)
         val repo = repository ?: return
-
-        // Tapping Stop while previewing the same voice stops it cleanly
-        if (_uiState.value.activePreviewVoiceId == voice.id &&
-            (_uiState.value.isSpeaking || _uiState.value.isPreparingPreview)
-        ) {
+        if (_uiState.value.isSpeaking) {
             stopAudio()
             return
         }
+        val speed = repo.getSpeakingSpeed()
+        if (repo.isModelDownloaded() && repo.getSourceMode() == VoiceSourceMode.OFFLINE_FEMALE) {
+            speakOfflineOrFallback(SAMPLE_TEST_PHRASE, repo.modelDir(), speed)
+        } else {
+            speakWithPhoneVoice(SAMPLE_TEST_PHRASE, speed)
+        }
+    }
 
-        stopAudio()
-
+    private fun speakOfflineOrFallback(cleanText: String, modelDir: File, speed: Float) {
         speakJob?.cancel()
+        meloEngine.stopPlayback()
+        try {
+            phoneTts?.stop()
+        } catch (_: Exception) {
+        }
+        speakJob = scope.launch {
+            val played = meloEngine.speak(
+                text = cleanText,
+                modelDir = modelDir,
+                speed = speed,
+                onPlaybackStarted = {
+                    _uiState.update { it.copy(isSpeaking = true) }
+                },
+                onPlaybackFinished = {
+                    _uiState.update { it.copy(isSpeaking = false) }
+                }
+            )
+            if (!played) {
+                // Automatic mobile phone voice fallback if offline synthesis ever fails
+                speakWithPhoneVoice(cleanText, speed)
+            }
+        }
+    }
+
+    private fun speakWithPhoneVoice(cleanText: String, speed: Float) {
+        val tts = phoneTts
+        if (!phoneTtsReady || tts == null) {
+            pendingPhoneTtsText = cleanText
+            return
+        }
+        try {
+            meloEngine.stopPlayback()
+            tts.setPitch(1.0f)
+            tts.setSpeechRate(speed.coerceIn(0.5f, 1.5f))
+            val result = tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+            if (result != TextToSpeech.SUCCESS || !phoneKoreanAvailable) {
+                if (!phoneKoreanAvailable) {
+                    _uiState.update {
+                        it.copy(
+                            isSpeaking = false,
+                            statusMessage = "Phone Korean TTS unavailable — download the offline voice model."
+                        )
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            _uiState.update { it.copy(isSpeaking = false) }
+        }
+    }
+
+    fun startBackgroundDownload(context: Context) {
+        init(context)
+        val repo = repository ?: return
+        repo.setStartupPromptDismissed(true)
+        repo.setSpeakerPromptHandled(true)
+        val pendingText = _uiState.value.pendingSpeakerPromptText
         _uiState.update {
             it.copy(
-                activePreviewVoiceId = voice.id,
-                isPreparingPreview = true,
+                showStartupPrompt = false,
+                pendingSpeakerPromptText = null,
+                errorMessage = null,
+                statusMessage = "Downloading Korean voice in background…"
+            )
+        }
+        if (!pendingText.isNullOrBlank()) {
+            speakWithPhoneVoice(pendingText, repo.getSpeakingSpeed())
+        }
+        VoiceDownloadService.start(context.applicationContext)
+    }
+
+    fun cancelDownload(context: Context) {
+        init(context)
+        VoiceDownloadService.cancel(context.applicationContext)
+    }
+
+    internal fun cancelDownloadInternal() {
+        repository?.cancelActiveDownload()
+        onBackgroundDownloadCancelled()
+    }
+
+    internal fun onBackgroundDownloadStarted() {
+        _uiState.update {
+            it.copy(
+                downloadStatus = VoiceDownloadStatus.DOWNLOADING,
+                downloadProgress = 0.01f,
+                downloadedBytes = 0L,
+                totalBytes = VoiceLibraryRepository.ESTIMATED_MODEL_BYTES,
+                showStartupPrompt = false,
                 errorMessage = null
             )
         }
+    }
 
-        // Case 1 & 2: Offline engine already downloaded -> synthesize directly locally (zero big download)
-        if (repo.isEngineDownloaded()) {
-            speakJob = scope.launch {
-                val styleResult = repo.fetchStyleForPreview(voice)
-                styleResult.fold(
-                    onSuccess = { styleFile ->
-                        val speed = repo.getSpeakingSpeed()
-                        val steps = repo.getQualityMode().steps
-                        val played = onnxEngine.speak(
-                            text = voice.samplePhraseKorean,
-                            engineDir = repo.engineDir(),
-                            styleFile = styleFile,
-                            speed = speed,
-                            steps = steps,
-                            onPlaybackStarted = {
-                                _uiState.update {
-                                    it.copy(
-                                        isPreparingPreview = false,
-                                        isSpeaking = true,
-                                        activePreviewVoiceId = voice.id
-                                    )
-                                }
-                            },
-                            onPlaybackFinished = {
-                                _uiState.update {
-                                    it.copy(
-                                        isPreparingPreview = false,
-                                        isSpeaking = false,
-                                        activePreviewVoiceId = null
-                                    )
-                                }
-                            }
-                        )
-                        if (!played) {
-                            _uiState.update {
-                                it.copy(
-                                    isPreparingPreview = false,
-                                    isSpeaking = false,
-                                    activePreviewVoiceId = null
-                                )
-                            }
-                        }
-                    },
-                    onFailure = { err ->
-                        _uiState.update {
-                            it.copy(
-                                isPreparingPreview = false,
-                                isSpeaking = false,
-                                activePreviewVoiceId = null,
-                                errorMessage = "Could not load ${voice.displayName} preview: ${err.localizedMessage ?: "check internet"}"
-                            )
-                        }
-                    }
+    internal fun executeModelDownload(
+        onProgress: (progress: Float, downloadedBytes: Long, totalBytes: Long) -> Unit
+    ): Result<File> {
+        val repo = repository ?: return Result.failure(IllegalStateException("Repository not initialized"))
+        return repo.downloadOfflineFemaleModel { progress, read, total ->
+            _uiState.update {
+                it.copy(
+                    downloadStatus = VoiceDownloadStatus.DOWNLOADING,
+                    downloadProgress = progress,
+                    downloadedBytes = read,
+                    totalBytes = total
                 )
             }
-            return
+            onProgress(progress, read, total)
         }
+    }
 
-        // Case 3: Offline engine NOT downloaded yet -> fetch lightweight ~100 KB sample audio clip only!
-        speakJob = scope.launch {
-            val clipResult = onlinePreviewClient.fetchPreviewAudioFile(
-                voice = voice,
-                previewAudioDir = repo.previewAudioDir()
-            )
-            clipResult.fold(
-                onSuccess = { audioFile ->
-                    refreshState()
-                    val played = onlinePreviewClient.playAudioFile(
-                        context = context,
-                        audioFile = audioFile,
-                        onStarted = {
-                            _uiState.update {
-                                it.copy(
-                                    isPreparingPreview = false,
-                                    isSpeaking = true,
-                                    activePreviewVoiceId = voice.id
-                                )
-                            }
-                        },
-                        onFinished = {
-                            _uiState.update {
-                                it.copy(
-                                    isPreparingPreview = false,
-                                    isSpeaking = false,
-                                    activePreviewVoiceId = null
-                                )
-                            }
-                        }
-                    )
-                    if (!played) {
-                        _uiState.update {
-                            it.copy(
-                                isPreparingPreview = false,
-                                isSpeaking = false,
-                                activePreviewVoiceId = null
-                            )
-                        }
-                    }
-                },
-                onFailure = { err ->
-                    _uiState.update {
-                        it.copy(
-                            isPreparingPreview = false,
-                            isSpeaking = false,
-                            activePreviewVoiceId = null,
-                            errorMessage = "Preview unavailable: ${err.localizedMessage ?: "check internet connection"}"
-                        )
-                    }
-                }
+    internal fun onBackgroundDownloadSucceeded() {
+        refreshState()
+        _uiState.update {
+            it.copy(
+                downloadStatus = VoiceDownloadStatus.DOWNLOADED,
+                downloadProgress = 1f,
+                sourceMode = VoiceSourceMode.OFFLINE_FEMALE,
+                statusMessage = "Korean voice downloaded and active",
+                errorMessage = null
             )
         }
     }
 
-    fun downloadVoice(
-        context: Context,
-        voice: KoreanVoiceProfile,
-        autoPreviewAfterDownload: Boolean = false
-    ) {
-        init(context)
-        val repo = repository ?: return
-        if (downloadJob?.isActive == true && _uiState.value.activeDownloadVoiceId == voice.id) {
-            return
-        }
-        downloadJob?.cancel()
-        repo.cancelActiveDownload()
-
-        _uiState.update { state ->
-            val updatedMap = state.downloadStates.toMutableMap()
-            updatedMap[voice.id] = VoiceDownloadState(
-                voiceId = voice.id,
-                status = VoiceDownloadStatus.DOWNLOADING,
-                progress = 0.02f,
-                currentStage = "Preparing download…"
-            )
-            state.copy(
-                downloadStates = updatedMap,
-                activeDownloadVoiceId = voice.id,
-                errorMessage = null,
+    internal fun onBackgroundDownloadFailed(err: Throwable) {
+        refreshState()
+        _uiState.update {
+            it.copy(
+                downloadStatus = VoiceDownloadStatus.ERROR,
+                errorMessage = "Download failed: ${err.localizedMessage ?: "check internet connection"}",
                 statusMessage = null
             )
         }
-
-        downloadJob = scope.launch {
-            try {
-                val res = repo.downloadVoiceAndEngineIfNeeded(voice) { progressState ->
-                    _uiState.update { state ->
-                        val updatedMap = state.downloadStates.toMutableMap()
-                        updatedMap[voice.id] = progressState
-                        state.copy(downloadStates = updatedMap)
-                    }
-                }
-
-                res.fold(
-                    onSuccess = {
-                        refreshState()
-                        _uiState.update {
-                            it.copy(
-                                activeDownloadVoiceId = null,
-                                statusMessage = "${voice.displayName} (${voice.koreanName}) saved offline"
-                            )
-                        }
-                        if (autoPreviewAfterDownload) {
-                            previewVoice(context, voice)
-                        }
-                    },
-                    onFailure = { err ->
-                        _uiState.update { state ->
-                            val updatedMap = state.downloadStates.toMutableMap()
-                            updatedMap[voice.id] = VoiceDownloadState(
-                                voiceId = voice.id,
-                                status = VoiceDownloadStatus.ERROR,
-                                errorMessage = err.localizedMessage ?: "Download failed"
-                            )
-                            state.copy(
-                                downloadStates = updatedMap,
-                                activeDownloadVoiceId = null,
-                                errorMessage = "Download failed for ${voice.displayName}: ${err.localizedMessage ?: "check connection"}"
-                            )
-                        }
-                    }
-                )
-            } catch (ce: CancellationException) {
-                refreshState()
-                _uiState.update { it.copy(activeDownloadVoiceId = null) }
-            }
-        }
     }
 
-    fun cancelDownload() {
-        val repo = repository ?: return
-        downloadJob?.cancel()
-        repo.cancelActiveDownload()
-        val cancellingId = _uiState.value.activeDownloadVoiceId
-        _uiState.update { state ->
-            val updated = state.downloadStates.toMutableMap()
-            if (cancellingId != null) {
-                updated[cancellingId] = VoiceDownloadState(
-                    voiceId = cancellingId,
-                    status = if (repo.isVoiceDownloaded(cancellingId)) VoiceDownloadStatus.DOWNLOADED else VoiceDownloadStatus.NOT_DOWNLOADED
-                )
-            }
-            state.copy(
-                downloadStates = updated,
-                activeDownloadVoiceId = null,
+    internal fun onBackgroundDownloadCancelled() {
+        refreshState()
+        _uiState.update {
+            it.copy(
+                downloadStatus = if (repository?.isModelDownloaded() == true) {
+                    VoiceDownloadStatus.DOWNLOADED
+                } else {
+                    VoiceDownloadStatus.NOT_DOWNLOADED
+                },
+                downloadProgress = 0f,
                 statusMessage = "Download cancelled"
             )
         }
-        refreshState()
     }
 
-    fun selectVoice(context: Context, voiceId: String) {
+    fun selectSourceMode(context: Context, mode: VoiceSourceMode) {
         init(context)
         val repo = repository ?: return
-        if (!repo.isVoiceDownloaded(voiceId)) return
-        repo.setActiveVoiceId(voiceId)
-        val voice = repo.voiceCatalog.firstOrNull { it.id == voiceId }
-        refreshState()
+        repo.setSourceMode(mode)
+        if (mode == VoiceSourceMode.PHONE_DEFAULT) {
+            repo.setStartupPromptDismissed(true)
+            repo.setSpeakerPromptHandled(true)
+        }
+        val pendingText = _uiState.value.pendingSpeakerPromptText
         _uiState.update {
-            it.copy(statusMessage = voice?.let { v -> "Switched voice to ${v.displayName} (${v.koreanName})" })
+            it.copy(
+                showStartupPrompt = false,
+                pendingSpeakerPromptText = null,
+                statusMessage = if (mode == VoiceSourceMode.PHONE_DEFAULT) {
+                    "Switched to phone default voice"
+                } else {
+                    "Switched to offline Korean female voice"
+                }
+            )
+        }
+        refreshState()
+        if (!pendingText.isNullOrBlank()) {
+            speakWithPhoneVoice(pendingText, repo.getSpeakingSpeed())
+        }
+    }
+
+    fun dismissStartupPrompt(context: Context) {
+        init(context)
+        repository?.setStartupPromptDismissed(true)
+        _uiState.update { it.copy(showStartupPrompt = false) }
+    }
+
+    fun dismissSpeakerPrompt(context: Context, speakWithPhone: Boolean = true) {
+        init(context)
+        val repo = repository ?: return
+        repo.setSpeakerPromptHandled(true)
+        val pending = _uiState.value.pendingSpeakerPromptText
+        _uiState.update { it.copy(pendingSpeakerPromptText = null) }
+        if (speakWithPhone && !pending.isNullOrBlank()) {
+            speakWithPhoneVoice(pending, repo.getSpeakingSpeed())
         }
     }
 
@@ -406,49 +385,22 @@ object KoreanVoiceRuntime {
         init(context)
         val repo = repository ?: return
         repo.setSpeakingSpeed(speed)
-        refreshState()
+        _uiState.update { it.copy(speakingSpeed = repo.getSpeakingSpeed()) }
     }
 
-    fun setQualityMode(context: Context, mode: VoiceQualityMode) {
-        init(context)
-        val repo = repository ?: return
-        repo.setQualityMode(mode)
-        refreshState()
-    }
-
-    fun deleteVoice(context: Context, voiceId: String) {
+    fun deleteOfflineModel(context: Context) {
         init(context)
         val repo = repository ?: return
         stopAudio()
-        repo.deleteVoice(voiceId)
-        val voice = repo.voiceCatalog.firstOrNull { it.id == voiceId }
-        refreshState()
-        _uiState.update {
-            it.copy(statusMessage = voice?.let { v -> "Removed ${v.displayName} from offline storage" })
-        }
-    }
-
-    fun clearPreviewCache(context: Context) {
-        init(context)
-        val repo = repository ?: return
-        repo.clearPreviewCache()
-        refreshState()
-        _uiState.update { it.copy(statusMessage = "Cleared temporary voice preview cache") }
-    }
-
-    fun deleteAllOfflineVoices(context: Context) {
-        init(context)
-        val repo = repository ?: return
-        stopAudio()
-        downloadJob?.cancel()
         scope.launch {
-            onnxEngine.unload()
-            repo.deleteAllOfflineAssets()
+            meloEngine.unload()
+            repo.deleteOfflineModel()
             refreshState()
             _uiState.update {
                 it.copy(
-                    activeDownloadVoiceId = null,
-                    statusMessage = "Removed all offline voices & voice engine"
+                    downloadStatus = VoiceDownloadStatus.NOT_DOWNLOADED,
+                    downloadProgress = 0f,
+                    statusMessage = "Offline Korean voice removed"
                 )
             }
         }
@@ -456,19 +408,12 @@ object KoreanVoiceRuntime {
 
     fun stopAudio() {
         speakJob?.cancel()
-        onnxEngine.stopPlayback()
-        onlinePreviewClient.stop()
+        meloEngine.stopPlayback()
         try {
-            fallbackSystemTts?.stop()
+            phoneTts?.stop()
         } catch (_: Exception) {
         }
-        _uiState.update {
-            it.copy(
-                isSpeaking = false,
-                isPreparingPreview = false,
-                activePreviewVoiceId = null
-            )
-        }
+        _uiState.update { it.copy(isSpeaking = false) }
     }
 
     fun clearMessages() {

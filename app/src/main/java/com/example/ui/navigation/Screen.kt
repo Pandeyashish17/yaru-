@@ -54,4 +54,20 @@ sealed class Screen(val route: String) {
         fun createRoute(ruleId: String) = "batchim_rule_detail/$ruleId"
     }
     object VoiceLibrary : Screen("voice_library")
+    object Tense : Screen("tense")
+    object TenseDetail : Screen("tense_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "tense_detail/$chapterIndex"
+    }
+    object ConfusingGrammar : Screen("confusing_grammar")
+    object ConfusingGrammarDetail : Screen("confusing_grammar_detail/{comparisonId}") {
+        fun createRoute(comparisonId: String) = "confusing_grammar_detail/$comparisonId"
+    }
+    object Adverbs : Screen("adverbs")
+    object AdverbDetail : Screen("adverb_detail/{itemId}") {
+        fun createRoute(itemId: String) = "adverb_detail/$itemId"
+    }
+    object Connectors : Screen("connectors")
+    object ConnectorDetail : Screen("connector_detail/{itemId}") {
+        fun createRoute(itemId: String) = "connector_detail/$itemId"
+    }
 }

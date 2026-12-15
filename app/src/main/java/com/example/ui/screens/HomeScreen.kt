@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +35,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
@@ -39,15 +47,21 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,14 +70,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.model.VoiceSourceMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppFooter
 import com.example.ui.components.GlobalSearchBarTrigger
@@ -101,11 +118,41 @@ fun HomeScreen(
     onNavigateToSaved: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToVoiceLibrary: () -> Unit = {},
+    onNavigateToVerbs: () -> Unit = {},
+    onNavigateToTense: () -> Unit = {},
+    onNavigateToConfusingGrammar: () -> Unit = {},
+    onNavigateToAdverbs: () -> Unit = {},
+    onNavigateToConnectors: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val words by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val grammarItems by viewModel.allItems.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
+    val voiceState by viewModel.voiceSettingsState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshVoiceSettings()
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        viewModel.startVoiceDownload()
+    }
+
+    val startVoiceDownloadWithPermission: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.startVoiceDownload()
+        }
+    }
 
     val totalSaved = words.count { it.isBookmarked } + grammarItems.count { it.isBookmarked }
     var selectedTab by rememberSaveable { mutableStateOf(HomeSectionTab.ALL) }
@@ -152,6 +199,22 @@ fun HomeScreen(
     val grammarModules = listOf(
         StudyModuleItem(
             number = 5,
+            title = "Verbs (동사)",
+            subtitle = "alphabetical verb collection",
+            testTag = "home_card_verbs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToVerbs
+        ),
+        StudyModuleItem(
+            number = 6,
+            title = "Tense (시제)",
+            subtitle = "present · past · future · 20 chapters",
+            testTag = "home_card_tense",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToTense
+        ),
+        StudyModuleItem(
+            number = 7,
             title = "Grammar (문법)",
             subtitle = "noun particles · verb endings",
             testTag = "home_card_grammar",
@@ -159,7 +222,31 @@ fun HomeScreen(
             onClick = onNavigateToGrammar
         ),
         StudyModuleItem(
-            number = 6,
+            number = 8,
+            title = "Confusing Grammar (헷갈리는 문법)",
+            subtitle = "noun · verb · future · 면서 vs 다가",
+            testTag = "home_card_confusing_grammar",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToConfusingGrammar
+        ),
+        StudyModuleItem(
+            number = 9,
+            title = "Adverbs (부사)",
+            subtitle = "아주, 빨리, 잘, 아직, 벌써",
+            testTag = "home_card_adverbs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToAdverbs
+        ),
+        StudyModuleItem(
+            number = 10,
+            title = "Connectors (접속사)",
+            subtitle = "그리고, 그래서, 그런데, 근데, 하지만",
+            testTag = "home_card_connectors",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToConnectors
+        ),
+        StudyModuleItem(
+            number = 11,
             title = "Counters (단위 명사)",
             subtitle = "korean counting units",
             testTag = "home_card_counters",
@@ -167,7 +254,7 @@ fun HomeScreen(
             onClick = onNavigateToCounters
         ),
         StudyModuleItem(
-            number = 7,
+            number = 12,
             title = "Irregular Verbs (불규칙 동사)",
             subtitle = "7 irregular verb patterns",
             testTag = "home_card_irregular_verbs",
@@ -175,7 +262,7 @@ fun HomeScreen(
             onClick = onNavigateToIrregularVerbs
         ),
         StudyModuleItem(
-            number = 8,
+            number = 13,
             title = "Phrases (वाक्यांशहरू)",
             subtitle = "everyday conversation phrases",
             testTag = "home_card_phrases",
@@ -356,6 +443,140 @@ fun HomeScreen(
                             placeholder = "Search every word, grammar & PDF...",
                             testTag = "home_search_bar_btn"
                         )
+
+                        // Startup Voice Download Prompt or Background Progress
+                        if (voiceState.isDownloading) {
+                            val pct = (voiceState.downloadProgress * 100f).toInt().coerceIn(0, 100)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home_voice_downloading_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Downloading Korean voice · $pct%",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        TextButton(
+                                            onClick = { viewModel.cancelVoiceDownload() },
+                                            modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                                        ) {
+                                            Text("Cancel", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { voiceState.downloadProgress.coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .clip(RoundedCornerShape(2.dp)),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        } else if (voiceState.showStartupPrompt) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home_voice_prompt_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Download Korean Voice (~53 MB)",
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Natural offline female voice, or use phone voice",
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.dismissStartupVoicePrompt() },
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .testTag("home_voice_prompt_dismiss")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Dismiss",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Button(
+                                            onClick = startVoiceDownloadWithPermission,
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp)
+                                                .testTag("home_voice_prompt_download")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Download,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Download", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                        }
+
+                                        OutlinedButton(
+                                            onClick = { viewModel.selectVoiceSource(VoiceSourceMode.PHONE_DEFAULT) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp)
+                                                .testTag("home_voice_prompt_phone")
+                                        ) {
+                                            Text("Phone Voice", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         // Featured High-Contrast Monochrome Hero Card
                         if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {

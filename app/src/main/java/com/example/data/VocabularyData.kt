@@ -720,7 +720,7 @@ object VocabularyData {
         word("co_16", "colors", "은색", "Silver", "चाँदी")
     )
 
-    // 14. Kitchen & Food (56 items)
+    // 14. Kitchen & Food (85 items)
     val kitchen = listOf(
         word("kt_1", "kitchen", "주방", "kitchen", "भान्सा"),
         word("kt_2", "kitchen", "부엌", "kitchen", "भान्सा"),
@@ -766,7 +766,7 @@ object VocabularyData {
         word("kt_42", "kitchen", "국수", "Noodles", "चाउमिन"),
         word("kt_43", "kitchen", "만두", "Dumplings", "मोमो"),
         word("kt_44", "kitchen", "김치", "Kimchi", "किम्ची"),
-        word("kt_45", "kitchen", "밥", "Rice", "भात"),
+        word("kt_45", "kitchen", "밥", "Cooked rice", "भात"),
         word("kt_46", "kitchen", "계란", "Egg", "अण्डा"),
         word("kt_47", "kitchen", "빵", "Bread", "पाउरोटी"),
         word("kt_48", "kitchen", "피자", "Pizza", "पिज्जा"),
@@ -777,7 +777,36 @@ object VocabularyData {
         word("kt_53", "kitchen", "케이크", "Cake", "केक"),
         word("kt_54", "kitchen", "사탕", "Candy", "क्यान्डी"),
         word("kt_55", "kitchen", "우유", "Milk", "दूध"),
-        word("kt_56", "kitchen", "주스", "Juice", "जुस")
+        word("kt_56", "kitchen", "주스", "Juice", "जुस"),
+        word("kt_57", "kitchen", "쌀", "Uncooked rice", "चामल"),
+        word("kt_58", "kitchen", "벼", "Rice plant / paddy", "धान"),
+        word("kt_59", "kitchen", "쌀가루", "Rice flour", "चामलको पिठो"),
+        word("kt_60", "kitchen", "콩", "Bean", "गेडागुडी"),
+        word("kt_61", "kitchen", "대두", "Soybean", "भटमास"),
+        word("kt_62", "kitchen", "팥", "Red bean", "रातो मस्याङ"),
+        word("kt_63", "kitchen", "강낭콩", "Kidney bean", "राजमा"),
+        word("kt_64", "kitchen", "완두콩", "Green pea", "केराउ"),
+        word("kt_65", "kitchen", "땅콩", "Peanut", "बदाम"),
+        word("kt_66", "kitchen", "콩나물", "Soybean sprouts", "भटमासको टुसा"),
+        word("kt_67", "kitchen", "곡물", "Grain / cereal", "अन्न"),
+        word("kt_68", "kitchen", "보리", "Barley", "जौ"),
+        word("kt_69", "kitchen", "밀", "Wheat", "गहुँ"),
+        word("kt_70", "kitchen", "옥수수", "Corn / maize", "मकै"),
+        word("kt_71", "kitchen", "밀가루", "Wheat flour", "गहुँको पिठो"),
+        word("kt_72", "kitchen", "팝콘", "Popcorn", "पपकर्न"),
+        word("kt_73", "kitchen", "씨앗", "Seed", "बीउ"),
+        word("kt_74", "kitchen", "농작물", "Agricultural crops", "कृषि बाली"),
+        word("kt_75", "kitchen", "농산물", "Agricultural products", "कृषि उत्पादन"),
+        word("kt_76", "kitchen", "작물", "Crop", "बाली"),
+        word("kt_77", "kitchen", "곡식", "Grain / cereal crops", "अन्नबाली"),
+        word("kt_78", "kitchen", "곡식류", "Grains and cereals", "अन्नका प्रकार"),
+        word("kt_79", "kitchen", "가루", "Powder / flour", "धुलो / पिठो"),
+        word("kt_80", "kitchen", "수확", "Harvest", "बाली भित्र्याउनु"),
+        word("kt_81", "kitchen", "재배", "Cultivation", "खेती"),
+        word("kt_82", "kitchen", "심다", "To plant", "रोप्नु"),
+        word("kt_83", "kitchen", "농부", "Farmer", "किसान"),
+        word("kt_84", "kitchen", "논", "Rice paddy field", "धान खेत"),
+        word("kt_85", "kitchen", "밭", "Dry field / farmland", "बारी")
     )
 
     // 15. Directions (39 items)

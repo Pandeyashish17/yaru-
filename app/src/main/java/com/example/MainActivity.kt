@@ -1,27 +1,40 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.model.VoiceSourceMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
+import com.example.ui.screens.AdverbsScreen
 import com.example.ui.screens.AntonymsScreen
 import com.example.ui.screens.BasicMeaningDetailScreen
 import com.example.ui.screens.BasicMeaningsCategoriesScreen
@@ -32,6 +45,9 @@ import com.example.ui.screens.BookMeaningsScreen
 import com.example.ui.screens.BooksPdfListScreen
 import com.example.ui.screens.CategoryFlashcardScreen
 import com.example.ui.screens.ChapterMeaningsScreen
+import com.example.ui.screens.ConfusingGrammarDetailScreen
+import com.example.ui.screens.ConfusingGrammarScreen
+import com.example.ui.screens.ConnectorsScreen
 import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
@@ -53,9 +69,12 @@ import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
+import com.example.ui.screens.TenseChaptersScreen
+import com.example.ui.screens.TenseDetailScreen
 import com.example.ui.screens.VoiceLibraryScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
+import com.example.ui.screens.WordStudyDetailScreen
 import com.example.ui.theme.KoreanGrammarTheme
 
 class MainActivity : ComponentActivity() {
@@ -83,6 +102,27 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KoreanGrammarApp(viewModel: GrammarViewModel) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val voiceState by viewModel.voiceSettingsState.collectAsStateWithLifecycle()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        viewModel.startVoiceDownload()
+    }
+
+    val startVoiceDownloadWithPermission: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.startVoiceDownload()
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -121,7 +161,12 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
-                onNavigateToVoiceLibrary = { navController.navigate(Screen.VoiceLibrary.route) }
+                onNavigateToVoiceLibrary = { navController.navigate(Screen.VoiceLibrary.route) },
+                onNavigateToVerbs = { navController.navigate(Screen.ExtendedVerbs.route) },
+                onNavigateToTense = { navController.navigate(Screen.Tense.route) },
+                onNavigateToConfusingGrammar = { navController.navigate(Screen.ConfusingGrammar.route) },
+                onNavigateToAdverbs = { navController.navigate(Screen.Adverbs.route) },
+                onNavigateToConnectors = { navController.navigate(Screen.Connectors.route) }
             )
         }
 
@@ -561,12 +606,137 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // Offline Korean Neural Voice Library
+        // Voice Settings Screen
         composable(Screen.VoiceLibrary.route) {
             VoiceLibraryScreen(
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }
+
+        // Tense Section: Chapters Overview & Reader
+        composable(Screen.Tense.route) {
+            TenseChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.TenseDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.TenseDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            TenseDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Confusing Grammar Comparisons
+        composable(Screen.ConfusingGrammar.route) {
+            ConfusingGrammarScreen(
+                onOpenComparison = { comparisonId ->
+                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(comparisonId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.ConfusingGrammarDetail.route,
+            arguments = listOf(navArgument("comparisonId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val comparisonId = backStackEntry.arguments?.getString("comparisonId") ?: ""
+            ConfusingGrammarDetailScreen(
+                comparisonId = comparisonId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Adverbs (separate)
+        composable(Screen.Adverbs.route) {
+            AdverbsScreen(
+                viewModel = viewModel,
+                onOpenDetail = { itemId ->
+                    navController.navigate(Screen.AdverbDetail.createRoute(itemId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.AdverbDetail.route,
+            arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
+            WordStudyDetailScreen(
+                studyType = "adverbs",
+                itemId = itemId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Sentence Connectors (separate)
+        composable(Screen.Connectors.route) {
+            ConnectorsScreen(
+                viewModel = viewModel,
+                onOpenDetail = { itemId ->
+                    navController.navigate(Screen.ConnectorDetail.createRoute(itemId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.ConnectorDetail.route,
+            arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
+            WordStudyDetailScreen(
+                studyType = "connectors",
+                itemId = itemId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
+
+    // Global prompt when user taps any speaker button before downloading the ~53 MB Korean voice
+    if (voiceState.pendingSpeakerPromptText != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissSpeakerVoicePrompt(speakWithPhone = true) },
+            title = {
+                Text(
+                    text = "Download Korean Voice?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "Download the offline Korean female voice (~53 MB) in the background, or use your phone's default voice."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = startVoiceDownloadWithPermission) {
+                    Text("Download (~53 MB)", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.selectVoiceSource(VoiceSourceMode.PHONE_DEFAULT) }
+                ) {
+                    Text("Use Phone Voice", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
     }
 }
