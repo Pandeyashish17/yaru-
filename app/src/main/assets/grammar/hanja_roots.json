@@ -1,0 +1,184 @@
+{
+  "roots": [
+    {"id": "hr_hak", "syllable": "학", "hanja": "學", "meaningNepali": "पढाइ / सिक्नु", "meaningEnglish": "study / learn", "words": [
+      {"korean": "학교", "nepali": "विद्यालय (school)"}, {"korean": "학생", "nepali": "विद्यार्थी (student)"}, {"korean": "학원", "nepali": "कोचिङ / इन्स्टिच्युट"}, {"korean": "대학", "nepali": "विश्वविद्यालय"}, {"korean": "입학", "nepali": "भर्ना (admission)"}, {"korean": "방학", "nepali": "स्कुल बिदा (vacation)"}, {"korean": "과학", "nepali": "विज्ञान (science)"}, {"korean": "수학", "nepali": "गणित (math)"}
+    ]},
+    {"id": "hr_gyo", "syllable": "교", "hanja": "校 / 敎", "meaningNepali": "विद्यालय / सिकाउनु", "meaningEnglish": "school / teach", "words": [
+      {"korean": "교실", "nepali": "कक्षाकोठा (classroom)"}, {"korean": "교사", "nepali": "शिक्षक (teacher)"}, {"korean": "교복", "nepali": "स्कुल युनिफर्म"}, {"korean": "교과서", "nepali": "पाठ्यपुस्तक"}, {"korean": "교장", "nepali": "प्रधानाध्यापक"}, {"korean": "교육", "nepali": "शिक्षा (education)"}
+    ]},
+    {"id": "hr_sil", "syllable": "실", "hanja": "室", "meaningNepali": "कोठा", "meaningEnglish": "room", "words": [
+      {"korean": "화장실", "nepali": "शौचालय (restroom)"}, {"korean": "교실", "nepali": "कक्षाकोठा"}, {"korean": "사무실", "nepali": "कार्यालय (office)"}, {"korean": "병실", "nepali": "अस्पताल कोठा"}, {"korean": "대기실", "nepali": "प्रतीक्षालय"}, {"korean": "회의실", "nepali": "बैठक कोठा"}, {"korean": "미용실", "nepali": "ब्युटी पार्लर / सैलुन"}
+    ]},
+    {"id": "hr_jang", "syllable": "장", "hanja": "場", "meaningNepali": "ठाउँ / मैदान", "meaningEnglish": "place / ground", "words": [
+      {"korean": "시장", "nepali": "बजार (market)"}, {"korean": "운동장", "nepali": "खेलमैदान"}, {"korean": "주차장", "nepali": "पार्किङ स्थल"}, {"korean": "수영장", "nepali": "पौडी पोखरी"}, {"korean": "극장", "nepali": "सिनेमा हल"}, {"korean": "공장", "nepali": "कारखाना (factory)"}, {"korean": "농장", "nepali": "फार्म (farm)"}
+    ]},
+    {"id": "hr_won", "syllable": "원", "hanja": "院 / 園", "meaningNepali": "संस्था / बगैँचा", "meaningEnglish": "institution / garden", "words": [
+      {"korean": "병원", "nepali": "अस्पताल (hospital)"}, {"korean": "학원", "nepali": "तालिम केन्द्र"}, {"korean": "공원", "nepali": "पार्क (park)"}, {"korean": "동물원", "nepali": "चिडियाखाना"}, {"korean": "유치원", "nepali": "मन्टेश्वरी / किन्डरगार्टन"}, {"korean": "직원", "nepali": "कर्मचारी (staff)"}, {"korean": "회원", "nepali": "सदस्य (member)"}
+    ]},
+    {"id": "hr_gwan", "syllable": "관", "hanja": "館", "meaningNepali": "भवन / हल", "meaningEnglish": "hall / building", "words": [
+      {"korean": "도서관", "nepali": "पुस्तकालय (library)"}, {"korean": "박물관", "nepali": "संग्रहालय (museum)"}, {"korean": "미술관", "nepali": "कला संग्रहालय"}, {"korean": "영화관", "nepali": "सिनेमा हल"}, {"korean": "체육관", "nepali": "जिम / खेलकुद हल"}, {"korean": "대사관", "nepali": "दूतावास (embassy)"}
+    ]},
+    {"id": "hr_jeom", "syllable": "점", "hanja": "店", "meaningNepali": "पसल", "meaningEnglish": "shop / store", "words": [
+      {"korean": "편의점", "nepali": "सुविधा स्टोर (convenience store)"}, {"korean": "서점", "nepali": "किताब पसल"}, {"korean": "백화점", "nepali": "डिपार्टमेन्ट स्टोर"}, {"korean": "음식점", "nepali": "रेस्टुरेन्ट"}, {"korean": "지점", "nepali": "शाखा पसल (branch)"}
+    ]},
+    {"id": "hr_guk", "syllable": "국", "hanja": "國", "meaningNepali": "देश / राष्ट्र", "meaningEnglish": "country / nation", "words": [
+      {"korean": "한국", "nepali": "कोरिया"}, {"korean": "외국", "nepali": "विदेश"}, {"korean": "외국인", "nepali": "विदेशी नागरिक"}, {"korean": "국적", "nepali": "नागरिकता / राष्ट्रियता"}, {"korean": "국제", "nepali": "अन्तर्राष्ट्रिय"}, {"korean": "국민", "nepali": "जनता / नागरिक"}, {"korean": "국내", "nepali": "स्वदेशभित्र"}
+    ]},
+    {"id": "hr_eo", "syllable": "어", "hanja": "語", "meaningNepali": "भाषा / शब्द", "meaningEnglish": "language / word", "words": [
+      {"korean": "한국어", "nepali": "कोरियन भाषा"}, {"korean": "영어", "nepali": "अङ्ग्रेजी भाषा"}, {"korean": "외국어", "nepali": "विदेशी भाषा"}, {"korean": "모국어", "nepali": "मातृभाषा"}, {"korean": "단어", "nepali": "शब्द (vocabulary)"}, {"korean": "언어", "nepali": "भाषा (language)"}
+    ]},
+    {"id": "hr_mun", "syllable": "문", "hanja": "文 / 門", "meaningNepali": "लेखाइ / संस्कृति / ढोका", "meaningEnglish": "writing / gate", "words": [
+      {"korean": "문화", "nepali": "संस्कृति (culture)"}, {"korean": "문법", "nepali": "व्याकरण (grammar)"}, {"korean": "문자", "nepali": "अक्षर / म्यासेज"}, {"korean": "질문", "nepali": "प्रश्न (question)"}, {"korean": "주문", "nepali": "अर्डर (order)"}, {"korean": "정문", "nepali": "मूल ढोका"}, {"korean": "후문", "nepali": "पछाडिको ढोका"}
+    ]},
+    {"id": "hr_in", "syllable": "인", "hanja": "人", "meaningNepali": "मान्छे / व्यक्ति", "meaningEnglish": "person", "words": [
+      {"korean": "한국인", "nepali": "कोरियन व्यक्ति"}, {"korean": "외국인", "nepali": "विदेशी व्यक्ति"}, {"korean": "주인", "nepali": "मालिक (owner)"}, {"korean": "개인", "nepali": "व्यक्तिगत"}, {"korean": "성인", "nepali": "वयस्क (adult)"}, {"korean": "노인", "nepali": "वृद्ध व्यक्ति"}, {"korean": "인기", "nepali": "लोकप्रियता"}
+    ]},
+    {"id": "hr_sa", "syllable": "사", "hanja": "師 / 士 / 社", "meaningNepali": "पेशागत व्यक्ति / कम्पनी", "meaningEnglish": "specialist / company", "words": [
+      {"korean": "의사", "nepali": "डाक्टर"}, {"korean": "간호사", "nepali": "नर्स"}, {"korean": "요리사", "nepali": "कुक / भान्से"}, {"korean": "약사", "nepali": "फार्मासिस्ट"}, {"korean": "변호사", "nepali": "वकिल"}, {"korean": "미용사", "nepali": "हेयर ड्रेसर"}, {"korean": "회사", "nepali": "कम्पनी"}
+    ]},
+    {"id": "hr_ja", "syllable": "자", "hanja": "者 / 字", "meaningNepali": "गर्ने व्यक्ति / अक्षर", "meaningEnglish": "doer / character", "words": [
+      {"korean": "기자", "nepali": "पत्रकार (reporter)"}, {"korean": "환자", "nepali": "बिरामी (patient)"}, {"korean": "운전자", "nepali": "चालक (driver)"}, {"korean": "소비자", "nepali": "उपभोक्ता"}, {"korean": "근로자", "nepali": "श्रमिक (worker)"}, {"korean": "한자", "nepali": "चिनियाँ अक्षर"}
+    ]},
+    {"id": "hr_ga", "syllable": "가", "hanja": "家", "meaningNepali": "घर / परिवार / विशेषज्ञ", "meaningEnglish": "family / expert", "words": [
+      {"korean": "가족", "nepali": "परिवार (family)"}, {"korean": "가구", "nepali": "फर्निचर / घरधुरी"}, {"korean": "가정", "nepali": "घरपरिवार"}, {"korean": "작가", "nepali": "लेखक (author)"}, {"korean": "화가", "nepali": "चित्रकार (painter)"}, {"korean": "음악가", "nepali": "संगीतकार"}, {"korean": "전문가", "nepali": "विज्ञ (expert)"}
+    ]},
+    {"id": "hr_sik", "syllable": "식", "hanja": "食", "meaningNepali": "खाना / भोजन", "meaningEnglish": "food / meal", "words": [
+      {"korean": "음식", "nepali": "खाना (food)"}, {"korean": "식사", "nepali": "भोजन (meal)"}, {"korean": "식당", "nepali": "होटल / मेस"}, {"korean": "한식", "nepali": "कोरियन खाना"}, {"korean": "양식", "nepali": "पश्चिमी खाना"}, {"korean": "간식", "nepali": "खाजा (snack)"}, {"korean": "외식", "nepali": "बाहिर खाना खानु"}
+    ]},
+    {"id": "hr_eum", "syllable": "음", "hanja": "飮 / 音", "meaningNepali": "पिउनु / आवाज", "meaningEnglish": "drink / sound", "words": [
+      {"korean": "음료수", "nepali": "पेय पदार्थ (beverage)"}, {"korean": "음식", "nepali": "खाना"}, {"korean": "음주", "nepali": "मद्यपान (drinking)"}, {"korean": "음악", "nepali": "संगीत (music)"}, {"korean": "발음", "nepali": "उच्चारण (pronunciation)"}
+    ]},
+    {"id": "hr_cha", "syllable": "차", "hanja": "車", "meaningNepali": "गाडी / सवारी", "meaningEnglish": "vehicle / car", "words": [
+      {"korean": "자동차", "nepali": "कार (automobile)"}, {"korean": "기차", "nepali": "रेल (train)"}, {"korean": "주차", "nepali": "पार्किङ"}, {"korean": "세차", "nepali": "गाडी धुनु"}, {"korean": "승차", "nepali": "गाडी चढ्नु"}, {"korean": "하차", "nepali": "गाडीबाट ओर्लनु"}
+    ]},
+    {"id": "hr_jeon", "syllable": "전", "hanja": "電 / 前", "meaningNepali": "बिजुली / पहिले", "meaningEnglish": "electric / before", "words": [
+      {"korean": "전화", "nepali": "फोन (telephone)"}, {"korean": "전기", "nepali": "बिजुली (electricity)"}, {"korean": "전자", "nepali": "इलेक्ट्रोनिक"}, {"korean": "전철", "nepali": "मेट्रो रेल"}, {"korean": "오전", "nepali": "बिहान (AM)"}, {"korean": "이전", "nepali": "पहिले"}
+    ]},
+    {"id": "hr_gi", "syllable": "기", "hanja": "機 / 氣", "meaningNepali": "मेसिन / हावा·ऊर्जा", "meaningEnglish": "machine / energy", "words": [
+      {"korean": "비행기", "nepali": "हवाईजहाज"}, {"korean": "세탁기", "nepali": "लुगा धुने मेसिन"}, {"korean": "기계", "nepali": "मेसिन"}, {"korean": "공기", "nepali": "हावा (air)"}, {"korean": "기온", "nepali": "तापक्रम"}, {"korean": "기분", "nepali": "मनस्थिति (mood)"}, {"korean": "감기", "nepali": "रुघाखोकी"}
+    ]},
+    {"id": "hr_tong", "syllable": "통", "hanja": "通", "meaningNepali": "सञ्चार / पास हुनु", "meaningEnglish": "pass / communicate", "words": [
+      {"korean": "교통", "nepali": "यातायात (traffic)"}, {"korean": "통화", "nepali": "फोनमा कुरा"}, {"korean": "보통", "nepali": "साधारणतया"}, {"korean": "통역", "nepali": "दोभाषे (interpret)"}, {"korean": "통과", "nepali": "पास हुनु (pass)"}
+    ]},
+    {"id": "hr_haeng", "syllable": "행", "hanja": "行", "meaningNepali": "हिँड्नु / यात्रा / काम", "meaningEnglish": "go / act", "words": [
+      {"korean": "여행", "nepali": "यात्रा (travel)"}, {"korean": "은행", "nepali": "बैंक (bank)"}, {"korean": "행동", "nepali": "व्यवहार / कार्य"}, {"korean": "행사", "nepali": "कार्यक्रम (event)"}, {"korean": "진행", "nepali": "सञ्चालन / प्रगति"}, {"korean": "행복", "nepali": "खुसी (happiness)"}
+    ]},
+    {"id": "hr_geum", "syllable": "금", "hanja": "金", "meaningNepali": "पैसा / सुन / शुक्र", "meaningEnglish": "money / gold", "words": [
+      {"korean": "현금", "nepali": "नगद पैसा (cash)"}, {"korean": "요금", "nepali": "शुल्क / भाडा"}, {"korean": "세금", "nepali": "कर (tax)"}, {"korean": "입금", "nepali": "पैसा जम्मा"}, {"korean": "출금", "nepali": "पैसा झिक्नु"}, {"korean": "송금", "nepali": "पैसा पठाउनु"}, {"korean": "금요일", "nepali": "शुक्रबार"}
+    ]},
+    {"id": "hr_bi", "syllable": "비", "hanja": "費", "meaningNepali": "खर्च / शुल्क", "meaningEnglish": "cost / expense", "words": [
+      {"korean": "생활비", "nepali": "दैनिक खर्च"}, {"korean": "교통비", "nepali": "यातायात भाडा"}, {"korean": "학비", "nepali": "पढाइ शुल्क"}, {"korean": "소비", "nepali": "उपभोग / खर्च"}, {"korean": "입장비", "nepali": "प्रवेश शुल्क"}, {"korean": "보험비", "nepali": "बीमा शुल्क"}
+    ]},
+    {"id": "hr_pum", "syllable": "품", "hanja": "品", "meaningNepali": "सामान / वस्तु", "meaningEnglish": "goods / product", "words": [
+      {"korean": "물품", "nepali": "सामानहरू"}, {"korean": "상품", "nepali": "बिक्रीको सामान"}, {"korean": "제품", "nepali": "उत्पादन (product)"}, {"korean": "식품", "nepali": "खाद्य पदार्थ"}, {"korean": "화장품", "nepali": "शृङ्गार सामान"}, {"korean": "기념품", "nepali": "चिनो / सम्झनाको सामान"}
+    ]},
+    {"id": "hr_il", "syllable": "일", "hanja": "日", "meaningNepali": "दिन / घाम", "meaningEnglish": "day / sun", "words": [
+      {"korean": "일요일", "nepali": "आइतबार"}, {"korean": "매일", "nepali": "हरेक दिन"}, {"korean": "내일", "nepali": "भोलि"}, {"korean": "평일", "nepali": "सामान्य कार्यदिन"}, {"korean": "휴일", "nepali": "बिदाको दिन"}, {"korean": "생일", "nepali": "जन्मदिन"}, {"korean": "일기", "nepali": "दैनिकी / मौसम"}
+    ]},
+    {"id": "hr_si", "syllable": "시", "hanja": "時 / 市", "meaningNepali": "समय / सहर", "meaningEnglish": "time / city", "words": [
+      {"korean": "시간", "nepali": "समय (time)"}, {"korean": "시계", "nepali": "घडी (watch)"}, {"korean": "동시", "nepali": "एकै समय"}, {"korean": "임시", "nepali": "अस्थायी"}, {"korean": "시내", "nepali": "सहरको भित्री भाग"}, {"korean": "시장", "nepali": "बजार / मेयर"}
+    ]},
+    {"id": "hr_hu", "syllable": "후", "hanja": "後", "meaningNepali": "पछि", "meaningEnglish": "after / behind", "words": [
+      {"korean": "오후", "nepali": "दिउँसो / बेलुका (PM)"}, {"korean": "이후", "nepali": "त्यसपछि"}, {"korean": "후배", "nepali": "जुनियर (junior)"}, {"korean": "후문", "nepali": "पछाडिको ढोका"}, {"korean": "최후", "nepali": "अन्तिम"}
+    ]},
+    {"id": "hr_jung", "syllable": "중", "hanja": "中", "meaningNepali": "बीच / भित्र / भइरहेको", "meaningEnglish": "middle / during", "words": [
+      {"korean": "중학교", "nepali": "निम्न माध्यमिक विद्यालय"}, {"korean": "중심", "nepali": "केन्द्र (center)"}, {"korean": "중간", "nepali": "बीचभाग"}, {"korean": "수업 중", "nepali": "कक्षा चलिरहेको बेला"}, {"korean": "사용 중", "nepali": "प्रयोगमा रहेको"}, {"korean": "중국", "nepali": "चीन"}
+    ]},
+    {"id": "hr_nae_oe", "syllable": "내 · 외", "hanja": "內 / 外", "meaningNepali": "भित्र / बाहिर", "meaningEnglish": "inside / outside", "words": [
+      {"korean": "실내", "nepali": "कोठाभित्र (indoor)"}, {"korean": "국내", "nepali": "देशभित्र"}, {"korean": "안내", "nepali": "जानकारी / मार्गदर्शन"}, {"korean": "내용", "nepali": "विषयवस्तु (content)"}, {"korean": "외출", "nepali": "बाहिर निस्कनु"}, {"korean": "외식", "nepali": "बाहिर खाना खानु"}, {"korean": "외국", "nepali": "विदेश"}
+    ]},
+    {"id": "hr_dae_so", "syllable": "대 · 소", "hanja": "大 / 小", "meaningNepali": "ठूलो / सानो", "meaningEnglish": "big / small", "words": [
+      {"korean": "대학교", "nepali": "विश्वविद्यालय"}, {"korean": "대부분", "nepali": "अधिकांश"}, {"korean": "대형", "nepali": "ठूलो आकार"}, {"korean": "최대", "nepali": "अधिकतम"}, {"korean": "소형", "nepali": "सानो आकार"}, {"korean": "최소", "nepali": "न्यूनतम"}
+    ]},
+    {"id": "hr_sang_ha", "syllable": "상 · 하", "hanja": "上 / 下", "meaningNepali": "माथि / तल", "meaningEnglish": "up / down", "words": [
+      {"korean": "지하", "nepali": "जमिनमुनि"}, {"korean": "지하철", "nepali": "मेट्रो रेल"}, {"korean": "이상", "nepali": "...वा सोभन्दा बढी"}, {"korean": "이하", "nepali": "...वा सोभन्दा कम"}, {"korean": "상사", "nepali": "माथिल्लो हाकिम"}, {"korean": "상하", "nepali": "तलमाथि"}
+    ]},
+    {"id": "hr_dong", "syllable": "동", "hanja": "動 / 同", "meaningNepali": "चल्नु / उही", "meaningEnglish": "move / same", "words": [
+      {"korean": "운동", "nepali": "व्यायाम (exercise)"}, {"korean": "동물", "nepali": "जनावर (animal)"}, {"korean": "활동", "nepali": "गतिविधि (activity)"}, {"korean": "동사", "nepali": "क्रिया (verb)"}, {"korean": "동료", "nepali": "सहकर्मी (coworker)"}, {"korean": "동시", "nepali": "एकै समय"}
+    ]},
+    {"id": "hr_saeng", "syllable": "생", "hanja": "生", "meaningNepali": "जीवन / जन्म / विद्यार्थी", "meaningEnglish": "life / birth", "words": [
+      {"korean": "생활", "nepali": "जीवनयापन (daily life)"}, {"korean": "학생", "nepali": "विद्यार्थी"}, {"korean": "선생님", "nepali": "शिक्षक"}, {"korean": "생일", "nepali": "जन्मदिन"}, {"korean": "생선", "nepali": "माछा (fish)"}, {"korean": "출생", "nepali": "जन्म (birth)"}
+    ]},
+    {"id": "hr_yak", "syllable": "약", "hanja": "藥 / 約", "meaningNepali": "औषधि / बाचा", "meaningEnglish": "medicine / promise", "words": [
+      {"korean": "약국", "nepali": "औषधि पसल (pharmacy)"}, {"korean": "감기약", "nepali": "रुघाको औषधि"}, {"korean": "알약", "nepali": "चक्की औषधि"}, {"korean": "약속", "nepali": "बाचा / अपोइन्टमेन्ट"}, {"korean": "예약", "nepali": "बुकिङ (reservation)"}
+    ]},
+    {"id": "hr_byeong", "syllable": "병", "hanja": "病", "meaningNepali": "रोग / बिमारी", "meaningEnglish": "illness", "words": [
+      {"korean": "병원", "nepali": "अस्पताल"}, {"korean": "병실", "nepali": "अस्पतालको कोठा"}, {"korean": "질병", "nepali": "रोग (disease)"}, {"korean": "병문안", "nepali": "बिरामी भेट्न जानु"}, {"korean": "병환", "nepali": "बिमारी (आदरार्थी)"}
+    ]},
+    {"id": "hr_beop", "syllable": "법", "hanja": "法", "meaningNepali": "नियम / तरिका / कानुन", "meaningEnglish": "law / method", "words": [
+      {"korean": "문법", "nepali": "व्याकरण (grammar)"}, {"korean": "방법", "nepali": "तरिका (method)"}, {"korean": "법률", "nepali": "कानुन (law)"}, {"korean": "불법", "nepali": "गैरकानुनी (illegal)"}, {"korean": "합법", "nepali": "कानुनी (legal)"}
+    ]},
+    {"id": "hr_an", "syllable": "안", "hanja": "安", "meaningNepali": "सुरक्षा / शान्ति", "meaningEnglish": "safe / peace", "words": [
+      {"korean": "안전", "nepali": "सुरक्षा (safety)"}, {"korean": "안녕", "nepali": "नमस्ते / कुशल"}, {"korean": "안심", "nepali": "ढुक्क (relief)"}, {"korean": "불안", "nepali": "चिन्ता / असुरक्षा"}, {"korean": "편안하다", "nepali": "आरामदायी हुनु"}
+    ]},
+    {"id": "hr_gong", "syllable": "공", "hanja": "公 / 工 / 空", "meaningNepali": "सार्वजनिक / काम / खाली", "meaningEnglish": "public / work / sky", "words": [
+      {"korean": "공원", "nepali": "पार्क"}, {"korean": "공휴일", "nepali": "सार्वजनिक बिदा"}, {"korean": "공장", "nepali": "कारखाना"}, {"korean": "공사", "nepali": "निर्माण कार्य"}, {"korean": "공항", "nepali": "विमानस्थल (airport)"}, {"korean": "공기", "nepali": "हावा"}, {"korean": "공부", "nepali": "अध्ययन"}
+    ]},
+    {"id": "hr_jeong", "syllable": "정", "hanja": "定 / 正", "meaningNepali": "निश्चित / सही", "meaningEnglish": "fixed / right", "words": [
+      {"korean": "결정", "nepali": "निर्णय (decision)"}, {"korean": "예정", "nepali": "योजना / तालिका"}, {"korean": "일정", "nepali": "दैनिक तालिका (schedule)"}, {"korean": "정답", "nepali": "सही उत्तर"}, {"korean": "정확하다", "nepali": "सटीक हुनु"}, {"korean": "정문", "nepali": "मूल गेट"}
+    ]},
+    {"id": "hr_yeok", "syllable": "역", "hanja": "驛", "meaningNepali": "स्टेशन", "meaningEnglish": "station", "words": [
+      {"korean": "지하철역", "nepali": "मेट्रो स्टेशन"}, {"korean": "기차역", "nepali": "रेल स्टेशन"}, {"korean": "서울역", "nepali": "सियोल स्टेशन"}, {"korean": "역전", "nepali": "स्टेशन अगाडि"}
+    ]},
+    {"id": "hr_su", "syllable": "수", "hanja": "水", "meaningNepali": "पानी", "meaningEnglish": "water", "words": [
+      {"korean": "수영", "nepali": "पौडी (swimming)"}, {"korean": "수영장", "nepali": "पौडी पोखरी"}, {"korean": "수도", "nepali": "खानेपानी / राजधानी"}, {"korean": "음료수", "nepali": "पेय पदार्थ"}, {"korean": "생수", "nepali": "मिनरल वाटर"}, {"korean": "홍수", "nepali": "बाढी (flood)"}
+    ]},
+    {"id": "hr_hwa", "syllable": "화", "hanja": "火 / 話", "meaningNepali": "आगो / कुराकानी", "meaningEnglish": "fire / talk", "words": [
+      {"korean": "화재", "nepali": "आगलागी (fire disaster)"}, {"korean": "화산", "nepali": "ज्वालामुखी"}, {"korean": "화요일", "nepali": "मंगलबार"}, {"korean": "전화", "nepali": "फोन (telephone)"}, {"korean": "대화", "nepali": "संवाद (dialogue)"}, {"korean": "동화", "nepali": "बालकथा (fairy tale)"}
+    ]},
+    {"id": "hr_san", "syllable": "산", "hanja": "山 / 産", "meaningNepali": "पहाड / उत्पादन", "meaningEnglish": "mountain / produce", "words": [
+      {"korean": "등산", "nepali": "पहाड चढ्नु (hiking)"}, {"korean": "화산", "nepali": "ज्वालामुखी"}, {"korean": "산책", "nepali": "टहलिनु (walk)"}, {"korean": "생산", "nepali": "उत्पादन (production)"}, {"korean": "부동산", "nepali": "घरजग्गा व्यवसाय"}
+    ]},
+    {"id": "hr_hae", "syllable": "해", "hanja": "海 / 解", "meaningNepali": "समुद्र / सुल्झाउनु", "meaningEnglish": "sea / solve", "words": [
+      {"korean": "해변", "nepali": "समुद्री किनार (beach)"}, {"korean": "해산물", "nepali": "समुद्री खाना"}, {"korean": "해외", "nepali": "विदेश / समुद्रपार"}, {"korean": "이해", "nepali": "बुझाइ (understanding)"}, {"korean": "해결", "nepali": "समाधान (solution)"}, {"korean": "오해", "nepali": "गलत बुझाइ"}
+    ]},
+    {"id": "hr_cheon", "syllable": "천", "hanja": "天 / 千", "meaningNepali": "आकाश / हजार", "meaningEnglish": "sky / thousand", "words": [
+      {"korean": "천국", "nepali": "स्वर्ग (heaven)"}, {"korean": "천사", "nepali": "देवदूत (angel)"}, {"korean": "천재", "nepali": "प्रतिभाशाली (genius)"}, {"korean": "천장", "nepali": "कोठाको छत (ceiling)"}, {"korean": "천 원", "nepali": "हजार वन"}, {"korean": "일기예보", "nepali": "मौसम पूर्वानुमान"}
+    ]},
+    {"id": "hr_wol_nyeon", "syllable": "월 · 년", "hanja": "月 / 年", "meaningNepali": "महिना / वर्ष", "meaningEnglish": "month / year", "words": [
+      {"korean": "월요일", "nepali": "सोमबार"}, {"korean": "월급", "nepali": "मासिक तलब"}, {"korean": "월세", "nepali": "मासिक भाडा"}, {"korean": "올해", "nepali": "यो वर्ष"}, {"korean": "작년", "nepali": "गत वर्ष"}, {"korean": "내년", "nepali": "अर्को वर्ष"}
+    ]},
+    {"id": "hr_sim", "syllable": "심", "hanja": "心", "meaningNepali": "मन / हृदय", "meaningEnglish": "heart / mind", "words": [
+      {"korean": "관심", "nepali": "चासो (interest)"}, {"korean": "안심", "nepali": "ढुक्क / शान्ति"}, {"korean": "조심", "nepali": "सावधानी (careful)"}, {"korean": "결심", "nepali": "अठोट (resolve)"}, {"korean": "진심", "nepali": "साँचो मन"}, {"korean": "중심", "nepali": "केन्द्रबिन्दु"}
+    ]},
+    {"id": "hr_sin", "syllable": "신", "hanja": "新 / 信 / 身", "meaningNepali": "नयाँ / विश्वास / शरीर", "meaningEnglish": "new / trust / body", "words": [
+      {"korean": "신문", "nepali": "समाचार पत्र"}, {"korean": "신입생", "nepali": "नयाँ विद्यार्थी"}, {"korean": "신선하다", "nepali": "ताजा हुनु"}, {"korean": "신뢰", "nepali": "भरोसा (trust)"}, {"korean": "신분증", "nepali": "परिचयपत्र"}, {"korean": "자신", "nepali": "आफैँ / आत्मविश्वास"}
+    ]},
+    {"id": "hr_yong", "syllable": "용", "hanja": "用", "meaningNepali": "प्रयोग", "meaningEnglish": "use", "words": [
+      {"korean": "사용", "nepali": "प्रयोग (use)"}, {"korean": "이용", "nepali": "उपयोग (utilize)"}, {"korean": "용돈", "nepali": "पकेट खर्च"}, {"korean": "내용", "nepali": "विषयवस्तु"}, {"korean": "유용하다", "nepali": "उपयोगी हुनु"}
+    ]},
+    {"id": "hr_jak", "syllable": "작", "hanja": "作", "meaningNepali": "बनाउनु / रच्नु", "meaningEnglish": "make / write", "words": [
+      {"korean": "작가", "nepali": "लेखक (author)"}, {"korean": "작품", "nepali": "कलाकृति / रचना"}, {"korean": "작문", "nepali": "निबन्ध लेखन"}, {"korean": "동작", "nepali": "चाल / गतिविधि"}, {"korean": "시작", "nepali": "सुरुवात (start)"}
+    ]},
+    {"id": "hr_bal", "syllable": "발", "hanja": "發", "meaningNepali": "सुरु / विकास / निस्कनु", "meaningEnglish": "emit / start / develop", "words": [
+      {"korean": "출발", "nepali": "प्रस्थान (departure)"}, {"korean": "발음", "nepali": "उच्चारण (pronunciation)"}, {"korean": "발전", "nepali": "विकास (development)"}, {"korean": "발표", "nepali": "प्रस्तुति / घोषणा"}, {"korean": "발견", "nepali": "खोज / पत्ता लगाउनु"}
+    ]},
+    {"id": "hr_chul_ip", "syllable": "출 · 입", "hanja": "出 / 入", "meaningNepali": "निस्कनु / भित्र पस्नु", "meaningEnglish": "exit / enter", "words": [
+      {"korean": "출구", "nepali": "बाहिर जाने ढोका (exit)"}, {"korean": "입구", "nepali": "भित्र पस्ने ढोका (entrance)"}, {"korean": "출근", "nepali": "काममा जानु"}, {"korean": "입금", "nepali": "पैसा जम्मा गर्नु"}, {"korean": "수출", "nepali": "निर्यात (export)"}, {"korean": "수입", "nepali": "आयात / आम्दानी"}
+    ]},
+    {"id": "hr_ryeok", "syllable": "력", "hanja": "力", "meaningNepali": "शक्ति / क्षमता", "meaningEnglish": "power / ability", "words": [
+      {"korean": "노력", "nepali": "मेहेनत / प्रयास"}, {"korean": "실력", "nepali": "क्षमता / दक्षता"}, {"korean": "체력", "nepali": "शारीरिक बल"}, {"korean": "매력", "nepali": "आकर्षण (charm)"}, {"korean": "능력", "nepali": "योग्यता (ability)"}
+    ]},
+    {"id": "hr_do", "syllable": "도", "hanja": "道 / 都 / 圖", "meaningNepali": "बाटो / सहर / नक्सा", "meaningEnglish": "way / city / map", "words": [
+      {"korean": "도로", "nepali": "सडक (road)"}, {"korean": "도시", "nepali": "सहर (city)"}, {"korean": "수도", "nepali": "राजधानी (capital)"}, {"korean": "지도", "nepali": "नक्सा (map)"}, {"korean": "도착", "nepali": "आगमन (arrival)"}, {"korean": "도서관", "nepali": "पुस्तकालय"}
+    ]},
+    {"id": "hr_gwa", "syllable": "과", "hanja": "科 / 果", "meaningNepali": "विषय / फलफूल / नतिजा", "meaningEnglish": "subject / fruit / result", "words": [
+      {"korean": "과학", "nepali": "विज्ञान (science)"}, {"korean": "교과서", "nepali": "पाठ्यपुस्तक"}, {"korean": "과목", "nepali": "विषय (subject)"}, {"korean": "과일", "nepali": "फलफूल (fruit)"}, {"korean": "결과", "nepali": "नतिजा (result)"}, {"korean": "사과", "nepali": "स्याउ / माफी"}
+    ]},
+    {"id": "hr_myeong", "syllable": "명", "hanja": "名 / 明", "meaningNepali": "नाम / उज्यालो", "meaningEnglish": "name / bright", "words": [
+      {"korean": "이름", "nepali": "नाम (native)"}, {"korean": "명함", "nepali": "भिजिटिङ कार्ड"}, {"korean": "유명하다", "nepali": "प्रसिद्ध हुनु"}, {"korean": "설명", "nepali": "व्याख्या (explanation)"}, {"korean": "명절", "nepali": "चाडपर्व (holiday)"}, {"korean": "별명", "nepali": "उपनाम (nickname)"}
+    ]},
+    {"id": "hr_bok", "syllable": "복", "hanja": "服 / 福", "meaningNepali": "लुगा / भाग्य", "meaningEnglish": "clothes / fortune", "words": [
+      {"korean": "교복", "nepali": "स्कुल युनिफर्म"}, {"korean": "한복", "nepali": "परम्परागत कोरियन लुगा"}, {"korean": "수영복", "nepali": "पौडी लुगा"}, {"korean": "행복", "nepali": "खुसी / सुख"}, {"korean": "복습", "nepali": "पुनरावलोकन (review)"}
+    ]},
+    {"id": "hr_gwan_rel", "syllable": "관", "hanja": "關 / 觀", "meaningNepali": "सम्बन्ध / हेर्नु", "meaningEnglish": "relation / watch", "words": [
+      {"korean": "관계", "nepali": "सम्बन्ध (relation)"}, {"korean": "관심", "nepali": "चासो (interest)"}, {"korean": "관광", "nepali": "पर्यटन (tourism)"}, {"korean": "관광객", "nepali": "पर्यटक (tourist)"}, {"korean": "습관", "nepali": "बानी (habit)"}
+    ]},
+    {"id": "hr_gyeong", "syllable": "경", "hanja": "經 / 景", "meaningNepali": "अनुभव / दृश्य", "meaningEnglish": "experience / view", "words": [
+      {"korean": "경험", "nepali": "अनुभव (experience)"}, {"korean": "경제", "nepali": "अर्थतन्त्र (economy)"}, {"korean": "경치", "nepali": "दृश्य (scenery)"}, {"korean": "구경", "nepali": "घुमफिर / अवलोकन"}, {"korean": "경찰", "nepali": "प्रहरी (police)"}
+    ]},
+    {"id": "hr_jeon_msg", "syllable": "전", "hanja": "專 / 傳", "meaningNepali": "विशेषज्ञ / सन्देश पठाउनु", "meaningEnglish": "specialty / transmit", "words": [
+      {"korean": "전공", "nepali": "मुख्य विषय (major)"}, {"korean": "전문", "nepali": "विशेषज्ञता"}, {"korean": "전통", "nepali": "परम्परा (tradition)"}, {"korean": "전달", "nepali": "सन्देश पुर्‍याउनु"}, {"korean": "전설", "nepali": "दन्तकथा (legend)"}
+    ]}
+  ]
+}

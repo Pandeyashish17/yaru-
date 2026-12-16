@@ -133,6 +133,10 @@ fun HomeScreen(
     onNavigateToSentenceBuilding: () -> Unit = {},
     onNavigateToDialoguesPassages: () -> Unit = {},
     onNavigateToGrammarQuiz: () -> Unit = {},
+    onNavigateToSpeechLevels: () -> Unit = {},
+    onNavigateToShortenedWords: () -> Unit = {},
+    onNavigateToHanjaRoots: () -> Unit = {},
+    onNavigateToCollocations: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -277,7 +281,7 @@ fun HomeScreen(
         StudyModuleItem(
             number = 13,
             title = "Counters (단위 명사)",
-            subtitle = "korean counting units",
+            subtitle = "",
             testTag = "home_card_counters",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToCounters
@@ -285,71 +289,103 @@ fun HomeScreen(
         StudyModuleItem(
             number = 14,
             title = "Spacing Rules (띄어쓰기)",
-            subtitle = "집에 vs 할 수 있어요 vs 안 가요",
+            subtitle = "",
             testTag = "home_card_spacing_rules",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToSpacingRules
         ),
         StudyModuleItem(
             number = 15,
+            title = "Speech Levels (높임말 · 말투)",
+            subtitle = "",
+            testTag = "home_card_speech_levels",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSpeechLevels
+        ),
+        StudyModuleItem(
+            number = 16,
+            title = "Shortened Words (줄임말)",
+            subtitle = "",
+            testTag = "home_card_shortened_words",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToShortenedWords
+        ),
+        StudyModuleItem(
+            number = 17,
+            title = "Hanja Word Roots (한자어)",
+            subtitle = "",
+            testTag = "home_card_hanja_roots",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToHanjaRoots
+        ),
+        StudyModuleItem(
+            number = 18,
+            title = "Verb-Noun Pairs (표현 짝)",
+            subtitle = "",
+            testTag = "home_card_collocations",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToCollocations
+        ),
+        StudyModuleItem(
+            number = 19,
             title = "Noun-Modifying Forms (관형형)",
-            subtitle = "-(으)ㄴ / -는 / -(으)ㄹ / -던 + noun",
+            subtitle = "",
             testTag = "home_card_noun_modifying",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToNounModifying
         ),
         StudyModuleItem(
-            number = 16,
+            number = 20,
             title = "Demonstratives & Questions (지시사)",
-            subtitle = "이/그/저 · 여기/거기 · 누구/뭐/어디",
+            subtitle = "",
             testTag = "home_card_demonstratives",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToDemonstrativesQuestions
         ),
         StudyModuleItem(
-            number = 17,
+            number = 21,
             title = "Loanwords & Konglish (외래어)",
-            subtitle = "아르바이트 · 원룸 · 핸드폰 · 노트북",
+            subtitle = "",
             testTag = "home_card_loanwords",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToLoanwords
         ),
         StudyModuleItem(
-            number = 18,
+            number = 22,
             title = "Practice Time (시간 연습)",
-            subtitle = "random clock · write & check",
+            subtitle = "",
             testTag = "home_card_practice_time",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToPracticeTime
         ),
         StudyModuleItem(
-            number = 19,
+            number = 23,
             title = "Practice Price (가격 연습)",
-            subtitle = "random price · write & match",
+            subtitle = "",
             testTag = "home_card_practice_price",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToPracticePrice
         ),
         StudyModuleItem(
-            number = 20,
+            number = 24,
             title = "Sentence Building (문장 만들기)",
-            subtitle = "54 graded SOV word-order exercises",
+            subtitle = "",
             testTag = "home_card_sentence_building",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToSentenceBuilding
         ),
         StudyModuleItem(
-            number = 21,
+            number = 25,
             title = "Dialogues & Passages (대화 · 읽기)",
-            subtitle = "24 short dialogues & reading passages",
+            subtitle = "",
             testTag = "home_card_dialogues_passages",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToDialoguesPassages
         ),
         StudyModuleItem(
-            number = 22,
+            number = 26,
             title = "Grammar Quiz (문법 퀴즈)",
-            subtitle = "4,500 fill-in-the-blank & word quiz",
+            subtitle = "",
             testTag = "home_card_grammar_quiz",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToGrammarQuiz
@@ -357,9 +393,9 @@ fun HomeScreen(
     )
 
     val libraryBooksModule = StudyModuleItem(
-        number = 23,
+        number = 27,
         title = "Books Library (도서 · PDF)",
-        subtitle = "49 books · covers · offline PDFs",
+        subtitle = "",
         testTag = "home_card_library_books",
         section = HomeSectionTab.BOOKS,
         onClick = onNavigateToLibraryBooks
@@ -943,22 +979,12 @@ private fun FeaturedBannerCard(
                     modifier = Modifier.size(22.dp)
                 )
 
-                Column {
                     Text(
                         text = title,
                         fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.5.sp,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -1029,24 +1055,15 @@ private fun NumberedStudyCard(
                     }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = item.subtitle,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = item.title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Spacer(modifier = Modifier.width(10.dp))

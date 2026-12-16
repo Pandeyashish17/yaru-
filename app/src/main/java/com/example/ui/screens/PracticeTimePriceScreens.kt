@@ -107,8 +107,7 @@ fun PracticeTimeScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Practice Time (시간 연습)",
-            subtitle = "Score: $correctCount / $attemptCount",
+            title = "Practice Time",
             onBackClick = onBackClick,
             backTestTag = "practice_time_back_btn"
         ) {
@@ -155,11 +154,6 @@ fun PracticeTimeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = "अहिले कति बज्यो? (Write in Korean)",
-                            fontSize = 13.sp,
-                            color = MinimalTextSecondary
-                        )
                         Text(
                             text = KoreanTimeHelper.formatDigital(prompt),
                             fontSize = 44.sp,
@@ -303,12 +297,6 @@ fun PracticeTimeScreen(
                 }
 
                 // Quick-Tap Hangul Builder Chips
-                Text(
-                    text = "Quick Tap Chips",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MinimalTextSecondary
-                )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -411,8 +399,7 @@ fun PracticePriceScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Practice Price (가격 연습)",
-            subtitle = "Score: $correctCount / $attemptCount",
+            title = "Practice Price",
             onBackClick = onBackClick,
             backTestTag = "practice_price_back_btn"
         )
@@ -477,11 +464,6 @@ fun PracticePriceScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = "얼마예요? (Write price in Korean)",
-                            fontSize = 13.sp,
-                            color = MinimalTextSecondary
-                        )
                         Text(
                             text = KoreanPriceHelper.formatWon(currentPrice),
                             fontSize = 40.sp,
@@ -618,12 +600,6 @@ fun PracticePriceScreen(
                 }
 
                 // Quick-Tap Chips
-                Text(
-                    text = "Quick Tap Chips",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MinimalTextSecondary
-                )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -1,0 +1,168 @@
+{
+  "groups": [
+    {
+      "id": "col_boda",
+      "verb": "보다",
+      "nepaliTitle": "보다 (हेर्नु) सँग बन्ने विशेष जोडीहरू",
+      "items": [
+        {"phrase": "시험을 보다", "nepali": "परीक्षा दिनु", "english": "to take an exam", "exampleKorean": "내일 한국어 시험을 봐요.", "exampleNepali": "भोलि कोरियन भाषाको परीक्षा दिन्छु।"},
+        {"phrase": "장을 보다", "nepali": "तरकारी र किराना किन्नु", "english": "to do grocery shopping", "exampleKorean": "엄마가 마트에서 장을 봐요.", "exampleNepali": "आमा मार्टमा किराना सामान किन्दै हुनुहुन्छ।"},
+        {"phrase": "맛을 보다", "nepali": "चाख्नु र स्वाद हेर्नु", "english": "to taste food", "exampleKorean": "찌개 맛을 한번 보세요.", "exampleNepali": "झोलको स्वाद एक पटक चाख्नुहोस्।"},
+        {"phrase": "손해를 보다", "nepali": "घाटा बेहोर्नु", "english": "to suffer a loss", "exampleKorean": "이번 장사에서 손해를 봤어요.", "exampleNepali": "यो व्यापारमा घाटा बेहोरेँ।"},
+        {"phrase": "이익을 보다", "nepali": "नाफा कमाउनु", "english": "to make a profit", "exampleKorean": "장사로 큰 이익을 봤어요.", "exampleNepali": "व्यापारबाट ठूलो नाफा कमाएँ।"},
+        {"phrase": "아기를 보다", "nepali": "बच्चा हेरचाह गर्नु", "english": "to babysit", "exampleKorean": "주말에 동생 아기를 봐 줘요.", "exampleNepali": "सप्ताहन्तमा भाइको बच्चा हेरिदिन्छु।"},
+        {"phrase": "면접을 보다", "nepali": "अन्तर्वार्ता दिनु", "english": "to have a job interview", "exampleKorean": "오후에 회사 면접을 봐요.", "exampleNepali": "दिउँसो कम्पनीको अन्तर्वार्ता दिन्छु।"},
+        {"phrase": "눈치를 보다", "nepali": "अरूको भाव बुझ्न खोज्नु", "english": "to read the room", "exampleKorean": "사장님 눈치를 너무 보지 마세요.", "exampleNepali": "साहुजीको मुख ताकेर नडराउनुहोस्।"},
+        {"phrase": "신문을 보다", "nepali": "पत्रिका पढ्नु", "english": "to read the newspaper", "exampleKorean": "할아버지는 아침마다 신문을 보세요.", "exampleNepali": "हजुरबा बिहानैपिच्छे पत्रिका पढ्नुहुन्छ।"},
+        {"phrase": "집을 보다", "nepali": "घर कुर्नु र हेर्नु", "english": "to watch the house", "exampleKorean": "제가 잠깐 집을 볼게요.", "exampleNepali": "म एकछिन घर कुर्छु।"},
+        {"phrase": "일을 보다", "nepali": "आफ्नो काम सिध्याउनु", "english": "to run errands", "exampleKorean": "은행에서 볼 일이 있어요.", "exampleNepali": "बैंकमा एउटा काम छ।"}
+      ]
+    },
+    {
+      "id": "col_geolda",
+      "verb": "걸리다 · 걸다",
+      "nepaliTitle": "लाग्नु र झुन्ड्याउनु र फोन लगाउनु",
+      "items": [
+        {"phrase": "감기에 걸리다", "nepali": "रुघाखोकी लाग्नु", "english": "to catch a cold", "exampleKorean": "날씨가 추워서 감기에 걸렸어요.", "exampleNepali": "मौसम चिसो भएर रुघा लाग्यो।"},
+        {"phrase": "시간이 걸리다", "nepali": "समय लाग्नु", "english": "to take time", "exampleKorean": "집에서 회사까지 삼십 분 걸려요.", "exampleNepali": "घरबाट अफिससम्म ३० मिनेट लाग्छ।"},
+        {"phrase": "병에 걸리다", "nepali": "रोग लाग्नु", "english": "to catch a disease", "exampleKorean": "손을 안 씻으면 병에 걸려요.", "exampleNepali": "हात नधोए रोग लाग्छ।"},
+        {"phrase": "전화를 걸다", "nepali": "फोन गर्नु र लगाउनु", "english": "to make a phone call", "exampleKorean": "친구에게 전화를 걸었어요.", "exampleNepali": "साथीलाई फोन गरेँ।"},
+        {"phrase": "말을 걸다", "nepali": "कुरा सुरु गर्नु", "english": "to start a conversation", "exampleKorean": "옆 사람에게 먼저 말을 걸었어요.", "exampleNepali": "छेउको मान्छेसँग पहिले कुरा सुरु गरेँ।"},
+        {"phrase": "벽에 걸다", "nepali": "भित्तामा झुन्ड्याउनु", "english": "to hang on the wall", "exampleKorean": "벽에 시계를 걸었어요.", "exampleNepali": "भित्तामा घडी झुन्ड्याएँ।"},
+        {"phrase": "기대를 걸다", "nepali": "आशा राख्नु", "english": "to place hopes on", "exampleKorean": "부모님이 저에게 큰 기대를 걸어요.", "exampleNepali": "आमाबुबाले ममाथि ठूलो आशा राख्नुहुन्छ।"}
+      ]
+    },
+    {
+      "id": "col_nada",
+      "verb": "나다 · 내다",
+      "nepaliTitle": "हुनु र निकाल्नु र तिर्नु",
+      "items": [
+        {"phrase": "화가 나다", "nepali": "रिस उठ्नु", "english": "to get angry", "exampleKorean": "친구가 늦어서 화가 났어요.", "exampleNepali": "साथी ढिला आएर रिस उठ्यो।"},
+        {"phrase": "화를 내다", "nepali": "रिस देखाउनु", "english": "to lose one's temper", "exampleKorean": "작은 일에 화를 내지 마세요.", "exampleNepali": "सानो कुरामा नरिसाउनुहोस्।"},
+        {"phrase": "사고가 나다", "nepali": "दुर्घटना हुनु", "english": "to have an accident", "exampleKorean": "길에서 교통사고가 났어요.", "exampleNepali": "बाटोमा सडक दुर्घटना भयो।"},
+        {"phrase": "땀이 나다", "nepali": "पसिना आउनु", "english": "to sweat", "exampleKorean": "조금만 뛰어도 땀이 나요.", "exampleNepali": "अलि दौड्दा पनि पसिना आउँछ।"},
+        {"phrase": "냄새가 나다", "nepali": "गन्ध आउनु", "english": "to smell", "exampleKorean": "부엌에서 맛있는 냄새가 나요.", "exampleNepali": "भान्साबाट मिठो बास्ना आउँदैछ।"},
+        {"phrase": "생각이 나다", "nepali": "याद आउनु", "english": "to recall / remember", "exampleKorean": "고향 음식이 자꾸 생각나요.", "exampleNepali": "गाउँको खानाको बारम्बार याद आउँछ।"},
+        {"phrase": "돈을 내다", "nepali": "पैसा तिर्नु", "english": "to pay money", "exampleKorean": "카드로 돈을 냈어요.", "exampleNepali": "कार्डबाट पैसा तिरेँ।"},
+        {"phrase": "시간을 내다", "nepali": "समय निकाल्नु", "english": "to make time", "exampleKorean": "바쁘지만 시간을 낼게요.", "exampleNepali": "व्यस्त भए पनि समय निकाल्छु।"},
+        {"phrase": "숙제를 내다", "nepali": "गृहकार्य बुझाउनु", "english": "to turn in homework", "exampleKorean": "아침에 숙제를 냈어요.", "exampleNepali": "बिहान गृहकार्य बुझाएँ।"},
+        {"phrase": "용기를 내다", "nepali": "हिम्मत जुटाउनु", "english": "to gather courage", "exampleKorean": "용기를 내서 먼저 말했어요.", "exampleNepali": "हिम्मत जुटाएर पहिले बोलेँ।"}
+      ]
+    },
+    {
+      "id": "col_meokda_deulda",
+      "verb": "먹다 · 들다",
+      "nepaliTitle": "खानु (먹다) र लाग्नु (들다)",
+      "items": [
+        {"phrase": "약을 먹다", "nepali": "औषधि खानु", "english": "to take medicine", "exampleKorean": "식사 후에 약을 먹으세요.", "exampleNepali": "खाना खाएपछि औषधि खानुहोस्।"},
+        {"phrase": "나이를 먹다", "nepali": "उमेर बढ्नु", "english": "to get older", "exampleKorean": "나이를 먹으면 잠이 줄어요.", "exampleNepali": "उमेर बढ्दै जाँदा निद्रा कम हुन्छ।"},
+        {"phrase": "마음을 먹다", "nepali": "अठोट गर्नु", "english": "to make up one's mind", "exampleKorean": "한국어를 열심히 하기로 마음먹었어요.", "exampleNepali": "कोरियन मेहेनतले पढ्ने अठोट गरेँ।"},
+        {"phrase": "겁을 먹다", "nepali": "डराउनु र तर्सनु", "english": "to be scared", "exampleKorean": "개 소리에 겁을 먹었어요.", "exampleNepali": "कुकुरको आवाजले तर्सिएँ।"},
+        {"phrase": "욕을 먹다", "nepali": "गाली खानु", "english": "to be scolded", "exampleKorean": "실수해서 사장님께 욕을 먹었어요.", "exampleNepali": "गल्ती गरेर साहुजीबाट गाली खाएँ।"},
+        {"phrase": "마음에 들다", "nepali": "मन पर्नु", "english": "to like", "exampleKorean": "이 신발이 마음에 들어요.", "exampleNepali": "यो जुत्ता मन पर्‍यो।"},
+        {"phrase": "잠이 들다", "nepali": "निदाउनु", "english": "to fall asleep", "exampleKorean": "피곤해서 금방 잠이 들었어요.", "exampleNepali": "थाकेर तुरुन्तै निदाएँ।"},
+        {"phrase": "힘이 들다", "nepali": "गाह्रो र कष्ट हुनु", "english": "to be tiring", "exampleKorean": "혼자 일하면 힘이 들어요.", "exampleNepali": "एक्लै काम गर्दा गाह्रो हुन्छ।"},
+        {"phrase": "비용이 들다", "nepali": "खर्च लाग्नु", "english": "to cost money", "exampleKorean": "수리 비용이 많이 들었어요.", "exampleNepali": "मर्मत खर्च धेरै लाग्यो।"},
+        {"phrase": "손이 들다 · 짐을 들다", "nepali": "सामान उठाउनु", "english": "to carry / lift", "exampleKorean": "무거운 가방을 같이 들어 줄게요.", "exampleNepali": "गरुङ्गो झोला सँगै बोकिदिन्छु।"}
+      ]
+    },
+    {
+      "id": "col_sseuda_wear",
+      "verb": "쓰다 · 입다 · 신다 · 끼다",
+      "nepaliTitle": "लगाउनु · ओढ्नु · प्रयोग गर्नु",
+      "items": [
+        {"phrase": "모자를 쓰다", "nepali": "टोपी लगाउनु", "english": "to wear a hat", "exampleKorean": "햇빛이 강해서 모자를 썼어요.", "exampleNepali": "घाम चर्को भएर टोपी लगाएँ।"},
+        {"phrase": "안경을 쓰다", "nepali": "चस्मा लगाउनु", "english": "to wear glasses", "exampleKorean": "책을 읽을 때 안경을 써요.", "exampleNepali": "किताब पढ्दा चस्मा लगाउँछु।"},
+        {"phrase": "우산을 쓰다", "nepali": "छाता ओढ्नु", "english": "to use an umbrella", "exampleKorean": "비가 와서 우산을 썼어요.", "exampleNepali": "पानी परेर छाता ओढेँ।"},
+        {"phrase": "신경을 쓰다", "nepali": "ध्यान दिनु र चिन्ता लिनु", "english": "to care / pay attention", "exampleKorean": "너무 신경 쓰지 마세요.", "exampleNepali": "धेरै चिन्ता नलिनुहोस्।"},
+        {"phrase": "마음을 쓰다", "nepali": "मन लगाउनु र ख्याल गर्नु", "english": "to show concern", "exampleKorean": "항상 신경 써 주셔서 감사합니다.", "exampleNepali": "सधैँ ख्याल गरिदिनुभएकोमा धन्यवाद।"},
+        {"phrase": "옷을 입다", "nepali": "लुगा लगाउनु", "english": "to wear clothes", "exampleKorean": "따뜻한 옷을 입으세요.", "exampleNepali": "न्यानो लुगा लगाउनुहोस्।"},
+        {"phrase": "신발을 신다", "nepali": "जुत्ता लगाउनु", "english": "to wear shoes", "exampleKorean": "새 신발을 신었어요.", "exampleNepali": "नयाँ जुत्ता लगाएँ।"},
+        {"phrase": "장갑을 끼다", "nepali": "पन्जा लगाउनु", "english": "to wear gloves", "exampleKorean": "작업할 때 장갑을 끼세요.", "exampleNepali": "काम गर्दा पन्जा लगाउनुहोस्।"},
+        {"phrase": "반지를 끼다", "nepali": "औँठी लगाउनु", "english": "to wear a ring", "exampleKorean": "손가락에 예쁜 반지를 꼈어요.", "exampleNepali": "औँलामा सुन्दर औँठी लगाएँ।"},
+        {"phrase": "시계를 차다", "nepali": "घडी बाँध्नु", "english": "to wear a watch", "exampleKorean": "왼손에 시계를 찼어요.", "exampleNepali": "बायाँ हातमा घडी बाँधेँ।"},
+        {"phrase": "넥타이를 매다", "nepali": "टाई र पेटी बाँध्नु", "english": "to tie a necktie", "exampleKorean": "출근할 때 넥타이를 매요.", "exampleNepali": "काममा जाँदा टाई बाँध्छु।"}
+      ]
+    },
+    {
+      "id": "col_tada_chida",
+      "verb": "타다 · 치다 · 꾸다",
+      "nepaliTitle": "चढ्नु · बजाउनु · देख्नु (सपना)",
+      "items": [
+        {"phrase": "버스를 타다", "nepali": "बस चढ्नु", "english": "to ride a bus", "exampleKorean": "아침에 버스를 타고 가요.", "exampleNepali": "बिहान बस चढेर जान्छु।"},
+        {"phrase": "더위를 타다", "nepali": "धेरै गर्मी महसुस गर्नु", "english": "to be heat-sensitive", "exampleKorean": "저는 여름에 더위를 많이 타요.", "exampleNepali": "मलाई गर्मीमा धेरै गर्मी लाग्छ।"},
+        {"phrase": "추위를 타다", "nepali": "धेरै जाडो लाग्नु", "english": "to feel cold easily", "exampleKorean": "동생은 겨울에 추위를 잘 타요.", "exampleNepali": "भाइलाई हिउँदमा छिट्टै जाडो लाग्छ।"},
+        {"phrase": "피아노를 치다", "nepali": "पियानो बजाउनु", "english": "to play the piano", "exampleKorean": "동생이 피아노를 잘 쳐요.", "exampleNepali": "बहिनी पियानो राम्रो बजाउँछिन्।"},
+        {"phrase": "박수를 치다", "nepali": "ताली बजाउनु", "english": "to clap hands", "exampleKorean": "모두 함께 박수를 쳤어요.", "exampleNepali": "सबैले सँगै ताली बजाए।"},
+        {"phrase": "거짓말을 치다", "nepali": "झूट बोल्नु", "english": "to tell a lie", "exampleKorean": "친구에게 거짓말을 치면 안 돼요.", "exampleNepali": "साथीसँग झूट बोल्न हुँदैन।"},
+        {"phrase": "축구를 치다 · 테니스를 치다", "nepali": "टेनिस र गल्फ खेल्नु", "english": "to play racket/stick sports", "exampleKorean": "주말마다 친구와 배드민턴을 쳐요.", "exampleNepali": "सप्ताहन्तपिच्छे साथीसँग ब्याडमिन्टन खेल्छु।"},
+        {"phrase": "꿈을 꾸다", "nepali": "सपना देख्नु", "english": "to have a dream", "exampleKorean": "어젯밤에 좋은 꿈을 꿨어요.", "exampleNepali": "हिजो राति राम्रो सपना देखेँ।"}
+      ]
+    },
+    {
+      "id": "col_action_pairs",
+      "verb": "받다 · 지키다 · 끊다 · 풀다",
+      "nepaliTitle": "पाउनु · पालना गर्नु · काट्नु · सुल्झाउनु",
+      "items": [
+        {"phrase": "전화를 받다", "nepali": "फोन उठाउनु", "english": "to answer the phone", "exampleKorean": "지금 바빠서 전화를 못 받아요.", "exampleNepali": "अहिले व्यस्त भएर फोन उठाउन सक्दिनँ।"},
+        {"phrase": "스트레스를 받다", "nepali": "तनाव हुनु", "english": "to feel stressed", "exampleKorean": "일 때문에 스트레스를 많이 받아요.", "exampleNepali": "कामको कारणले धेरै तनाव हुन्छ।"},
+        {"phrase": "스트레스를 풀다", "nepali": "तनाव कम गर्नु", "english": "to relieve stress", "exampleKorean": "노래를 부르면서 스트레스를 풀어요.", "exampleNepali": "गीत गाउँदै तनाव कम गर्छु।"},
+        {"phrase": "오해를 풀다", "nepali": "गलत बुझाइ हटाउनु", "english": "to clear a misunderstanding", "exampleKorean": "대화로 오해를 풀었어요.", "exampleNepali": "कुराकानीबाट गलत बुझाइ हटायौँ।"},
+        {"phrase": "약속을 지키다", "nepali": "बाचा पूरा गर्नु", "english": "to keep a promise", "exampleKorean": "시간 약속을 꼭 지키세요.", "exampleNepali": "समयको बाचा अवश्य पूरा गर्नुहोस्।"},
+        {"phrase": "약속을 어기다", "nepali": "बाचा तोड्नु", "english": "to break a promise", "exampleKorean": "약속을 어겨서 미안해요.", "exampleNepali": "बाचा तोडेकोमा माफ गर्नुहोस्।"},
+        {"phrase": "표를 끊다", "nepali": "टिकट काट्नु", "english": "to buy a ticket", "exampleKorean": "기차표를 미리 끊었어요.", "exampleNepali": "रेलको टिकट पहिल्यै काटेँ।"},
+        {"phrase": "담배를 끊다", "nepali": "चुरोट छोड्नु", "english": "to quit smoking", "exampleKorean": "건강을 위해 담배를 끊었어요.", "exampleNepali": "स्वास्थ्यका लागि चुरोट छोडेँ।"},
+        {"phrase": "담배를 피우다", "nepali": "चुरोट पिउनु", "english": "to smoke", "exampleKorean": "여기서는 담배를 피우면 안 돼요.", "exampleNepali": "यहाँ चुरोट पिउन हुँदैन।"},
+        {"phrase": "주사를 맞다", "nepali": "सुई लगाउनु", "english": "to get an injection", "exampleKorean": "병원에서 주사를 맞았어요.", "exampleNepali": "अस्पतालमा सुई लगाएँ।"}
+      ]
+    },
+    {
+      "id": "col_japda_nota",
+      "verb": "잡다 · 놓다",
+      "nepaliTitle": "समात्नु · तय गर्नु · छोड्नु",
+      "items": [
+        {"phrase": "약속을 잡다", "nepali": "भेट्ने समय मिलाउनु", "english": "to schedule a meetup", "exampleKorean": "금요일 저녁에 약속을 잡았어요.", "exampleNepali": "शुक्रबार बेलुका भेट्ने समय मिलाएँ।"},
+        {"phrase": "자리를 잡다", "nepali": "स्थापित हुनु र सिट लिनु", "english": "to settle down / take a seat", "exampleKorean": "식당 창가 쪽에 자리를 잡았어요.", "exampleNepali": "रेस्टुरेन्टको झ्यालतिर सिट लिएँ।"},
+        {"phrase": "택시를 잡다", "nepali": "ट्याक्सी रोक्नु", "english": "to catch a taxi", "exampleKorean": "비가 와서 택시 잡기가 힘들어요.", "exampleNepali": "पानी परेर ट्याक्सी पाउन गाह्रो छ।"},
+        {"phrase": "정신을 놓다", "nepali": "होस गुमाउनु र ध्यान भंग हुनु", "english": "to zone out / lose focus", "exampleKorean": "잠깐 정신을 놓고 멍했어요.", "exampleNepali": "एकछिन ध्यान नै अन्तै गयो।"},
+        {"phrase": "마음을 놓다", "nepali": "ढुक्क हुनु र चिन्ता छोड्नु", "english": "to feel relieved", "exampleKorean": "합격 소식을 듣고 마음을 놓았어요.", "exampleNepali": "पास भएको खबर सुनेर ढुक्क भएँ।"}
+      ]
+    },
+    {
+      "id": "col_naerida_ollida",
+      "verb": "내리다 · 올리다",
+      "nepaliTitle": "झर्नु · निर्णय लिनु · बढाउनु",
+      "items": [
+        {"phrase": "결정을 내리다", "nepali": "निर्णय लिनु", "english": "to make a decision", "exampleKorean": "신중하게 결정을 내렸어요.", "exampleNepali": "राम्ररी सोचेर निर्णय लिएँ।"},
+        {"phrase": "비가 내리다", "nepali": "पानी पर्नु", "english": "to rain", "exampleKorean": "아침부터 비가 계속 내려요.", "exampleNepali": "बिहानदेखि पानी परिरहेको छ।"},
+        {"phrase": "버스에서 내리다", "nepali": "बसबाट ओर्लनु", "english": "to get off a bus", "exampleKorean": "다음 정류장에서 내릴게요.", "exampleNepali": "अर्को स्टपमा ओर्लन्छु।"},
+        {"phrase": "월급을 올리다", "nepali": "तलब बढाउनु", "english": "to raise salary", "exampleKorean": "회사가 직원 월급을 올렸어요.", "exampleNepali": "कम्पनीले कर्मचारीको तलब बढायो।"},
+        {"phrase": "속도를 올리다", "nepali": "गति बढाउनु", "english": "to speed up", "exampleKorean": "작업 속도를 조금 올립시다.", "exampleNepali": "कामको गति अलि बढाऔँ।"}
+      ]
+    },
+    {
+      "id": "col_juda_kkulda",
+      "verb": "주다 · 갖다 · 끌다",
+      "nepaliTitle": "दिनु · राख्नु · आकर्षण गर्नु",
+      "items": [
+        {"phrase": "도움을 주다", "nepali": "मद्दत गर्नु", "english": "to give help", "exampleKorean": "어려울 때 큰 도움을 주셨어요.", "exampleNepali": "गाह्रो बेलामा ठूलो मद्दत गर्नुभयो।"},
+        {"phrase": "영향을 주다", "nepali": "प्रभाव पार्नु", "english": "to influence", "exampleKorean": "수면이 건강에 큰 영향을 줘요.", "exampleNepali": "निद्राले स्वास्थ्यमा ठूलो प्रभाव पार्छ।"},
+        {"phrase": "관심을 갖다", "nepali": "चासो राख्नु", "english": "to take an interest", "exampleKorean": "한국 문화에 관심을 갖게 됐어요.", "exampleNepali": "कोरियन संस्कृतिमा चासो लाग्न थाल्यो।"},
+        {"phrase": "인기를 끌다", "nepali": "लोकप्रिय बन्नु", "english": "to attract popularity", "exampleKorean": "이 드라마가 세계적으로 인기를 끌어요.", "exampleNepali": "यो नाटक विश्वभरि लोकप्रिय भइरहेको छ।"},
+        {"phrase": "시간을 끌다", "nepali": "समय लम्ब्याउनु", "english": "to stall for time", "exampleKorean": "더 이상 시간을 끌지 말고 출발합시다.", "exampleNepali": "अब समय नलम्ब्याई हिँडौँ।"}
+      ]
+    },
+    {
+      "id": "col_ppajida",
+      "verb": "빠지다 · 부리다",
+      "nepaliTitle": "फस्नु · डुब्नु · नखरा देखाउनु",
+      "items": [
+        {"phrase": "사랑에 빠지다", "nepali": "मायामा पर्नु", "english": "to fall in love", "exampleKorean": "두 사람이 첫눈에 사랑에 빠졌어요.", "exampleNepali": "ती दुई पहिलो नजरमै मायामा परे।"},
+        {"phrase": "수업에 빠지다", "nepali": "कक्षा छुटाउनु", "english": "to skip/miss class", "exampleKorean": "몸이 아파서 수업에 빠졌어요.", "exampleNepali": "शरीर अस्वस्थ भएर कक्षा छुटेँ।"},
+        {"phrase": "살이 빠지다", "nepali": "तौल घट्नु", "english": "to lose weight", "exampleKorean": "매일 운동해서 살이 많이 빠졌어요.", "exampleNepali": "दैनिक व्यायामले तौल धेरै घट्यो।"},
+        {"phrase": "고집을 부리다", "nepali": "जिद्दी गर्नु", "english": "to be stubborn", "exampleKorean": "아이가 장난감을 사 달라고 고집을 부려요.", "exampleNepali": "बच्चाले खेलौना किनिदेऊ भनेर जिद्दी गर्छ।"},
+        {"phrase": "멋을 부리다", "nepali": "फ्यासन र सजावट गर्नु", "exampleKorean": "오늘 아주 멋을 부렸네요.", "exampleNepali": "आज त धेरै राम्रो सजिनुभएछ नि।"}
+      ]
+    }
+  ]
+}

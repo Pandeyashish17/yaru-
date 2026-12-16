@@ -69,7 +69,7 @@ class OthersContentAndPracticeTest {
         )
         assertEquals(5, categories.size)
         val totalItems = categories.sumOf { it.items.size }
-        assertTrue("Expected at least 50 loanwords, got $totalItems", totalItems >= 50)
+        assertTrue("Expected at least 100 loanwords, got $totalItems", totalItems >= 100)
         categories.forEach { cat ->
             cat.items.forEach { item ->
                 assertFalse("Slash in loanword example: ${item.exampleKorean}", item.exampleKorean.contains("/"))
@@ -78,15 +78,15 @@ class OthersContentAndPracticeTest {
     }
 
     @Test
-    fun sentenceBuilding_all54ExercisesMatchTokensExactly() {
+    fun sentenceBuilding_all162ExercisesMatchTokensExactly() {
         val exercises = OthersContentLoader.parseSentenceBuilding(
             assetFile("grammar/sentence_building.json").readText(Charsets.UTF_8)
         )
-        assertEquals(54, exercises.size)
+        assertEquals(162, exercises.size)
         val levels = exercises.groupBy { it.level }
-        assertTrue((levels["Beginner"]?.size ?: 0) >= 18)
-        assertTrue((levels["Elementary"]?.size ?: 0) >= 18)
-        assertTrue((levels["Intermediate"]?.size ?: 0) >= 18)
+        assertTrue((levels["Beginner"]?.size ?: 0) >= 54)
+        assertTrue((levels["Elementary"]?.size ?: 0) >= 54)
+        assertTrue((levels["Intermediate"]?.size ?: 0) >= 54)
 
         exercises.forEach { ex ->
             assertTrue("Missing Nepali prompt for ${ex.id}", ex.nepaliPrompt.isNotBlank())
@@ -191,6 +191,70 @@ class OthersContentAndPracticeTest {
             assertEquals("Expected 4 distinct options in ${q.id}", 4, q.options.toSet().size)
             assertTrue("Invalid correctIndex in ${q.id}", q.correctIndex in 0..3)
             assertFalse("Slash in questionKorean ${q.id}", q.questionKorean.contains("/"))
+        }
+    }
+
+    @Test
+    fun newOthersTopics_loadCleanCompleteData() {
+        val speechSections = OthersContentLoader.parseSpeechLevels(
+            assetFile("grammar/speech_levels.json").readText(Charsets.UTF_8)
+        )
+        assertEquals(6, speechSections.size)
+        speechSections.forEach { sec ->
+            assertTrue("Missing items in ${sec.id}", sec.items.isNotEmpty())
+            sec.items.forEach { item ->
+                assertTrue(item.label.isNotBlank())
+                assertTrue(item.nepali.isNotBlank())
+                assertFalse("Slash in exampleKorean ${item.label}", item.exampleKorean.contains("/"))
+                item.examples.forEach { ex ->
+                    assertFalse("Slash in extra exampleKorean ${item.label}", ex.korean.contains("/"))
+                }
+            }
+        }
+
+        val shortenedCats = OthersContentLoader.parseShortenedWords(
+            assetFile("grammar/shortened_words.json").readText(Charsets.UTF_8)
+        )
+        assertEquals(4, shortenedCats.size)
+        val totalShortened = shortenedCats.sumOf { it.items.size }
+        assertTrue("Expected >= 65 shortened words, got $totalShortened", totalShortened >= 65)
+        shortenedCats.forEach { cat ->
+            cat.items.forEach { item ->
+                assertTrue(item.fullForm.isNotBlank() && item.shortForm.isNotBlank())
+                assertFalse("Slash in shortened example ${item.shortForm}", item.exampleKorean.contains("/"))
+                item.examples.forEach { ex ->
+                    assertFalse("Slash in extra shortened example ${item.shortForm}", ex.korean.contains("/"))
+                }
+            }
+        }
+
+        val hanjaRoots = OthersContentLoader.parseHanjaRoots(
+            assetFile("grammar/hanja_roots.json").readText(Charsets.UTF_8)
+        )
+        assertTrue("Expected >= 55 hanja roots, got ${hanjaRoots.size}", hanjaRoots.size >= 55)
+        hanjaRoots.forEach { root ->
+            assertTrue(root.hanja.isNotBlank() && root.meaningNepali.isNotBlank())
+            assertTrue("Missing derived words for ${root.id}", root.words.size >= 4)
+            root.words.forEach { w ->
+                assertFalse("Slash in hanja word ${w.korean}", w.korean.contains("/"))
+            }
+        }
+
+        val collocations = OthersContentLoader.parseCollocations(
+            assetFile("grammar/collocations.json").readText(Charsets.UTF_8)
+        )
+        assertTrue("Expected >= 11 collocation groups, got ${collocations.size}", collocations.size >= 11)
+        val totalCollocations = collocations.sumOf { it.items.size }
+        assertTrue("Expected >= 80 collocation pairs, got $totalCollocations", totalCollocations >= 80)
+        assertTrue(collocations.any { grp -> grp.items.any { it.phrase == "시험을 보다" } })
+        collocations.forEach { grp ->
+            grp.items.forEach { item ->
+                assertTrue(item.phrase.isNotBlank() && item.nepali.isNotBlank())
+                assertFalse("Slash in collocation example ${item.phrase}", item.exampleKorean.contains("/"))
+                item.examples.forEach { ex ->
+                    assertFalse("Slash in extra collocation example ${item.phrase}", ex.korean.contains("/"))
+                }
+            }
         }
     }
 }

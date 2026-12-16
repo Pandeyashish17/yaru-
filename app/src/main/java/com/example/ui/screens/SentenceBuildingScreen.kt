@@ -85,13 +85,15 @@ fun SentenceBuildingScreen(
     var currentIndex by rememberSaveable { mutableIntStateOf(0) }
     var correctCount by rememberSaveable { mutableIntStateOf(0) }
     var attemptedCount by rememberSaveable { mutableIntStateOf(0) }
+    var streak by rememberSaveable { mutableIntStateOf(0) }
 
     val filteredExercises = remember(allExercises, selectedLevel) {
         val list = allExercises ?: return@remember emptyList()
         if (selectedLevel == "All") list else list.filter { it.level.equals(selectedLevel, ignoreCase = true) }
     }
 
-    val currentExercise = filteredExercises.getOrNull(currentIndex.coerceIn(0, (filteredExercises.size - 1).coerceAtLeast(0)))
+    val safeIndex = currentIndex.coerceIn(0, (filteredExercises.size - 1).coerceAtLeast(0))
+    val currentExercise = filteredExercises.getOrNull(safeIndex)
 
     val selectedIndices = remember(currentExercise?.id) { mutableStateListOf<Int>() }
     var showHint by remember(currentExercise?.id) { mutableStateOf(false) }
@@ -117,11 +119,20 @@ fun SentenceBuildingScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Sentence Building (문장 만들기)",
-            subtitle = "Score: $correctCount / $attemptedCount",
+            title = "Sentence Building",
             onBackClick = onBackClick,
             backTestTag = "sentence_building_back_btn"
-        )
+        ) {
+            if (streak > 0) {
+                Text(
+                    text = "🔥 $streak",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+            }
+        }
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (allExercises == null) {
@@ -129,8 +140,14 @@ fun SentenceBuildingScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
+            CleanProgressHeader(
+                currentIndex = safeIndex,
+                total = filteredExercises.size,
+                label = if (attemptedCount > 0) "$correctCount / $attemptedCount correct" else currentExercise?.level
+            )
+
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
@@ -138,7 +155,7 @@ fun SentenceBuildingScreen(
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Level Selector
@@ -181,7 +198,7 @@ fun SentenceBuildingScreen(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -194,7 +211,7 @@ fun SentenceBuildingScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${currentExercise.level} · ${currentIndex + 1} / ${filteredExercises.size}",
+                                        text = currentExercise.level,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MinimalTextMuted
@@ -343,7 +360,12 @@ fun SentenceBuildingScreen(
                                     val ok = built == expected
                                     if (checkedCorrect == null && !revealed) {
                                         attemptedCount += 1
-                                        if (ok) correctCount += 1
+                                        if (ok) {
+                                            correctCount += 1
+                                            streak += 1
+                                        } else {
+                                            streak = 0
+                                        }
                                     }
                                     checkedCorrect = ok
                                     if (ok) {

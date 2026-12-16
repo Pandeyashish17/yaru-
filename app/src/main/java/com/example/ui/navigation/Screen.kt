@@ -86,4 +86,20 @@ sealed class Screen(val route: String) {
         fun createRoute(itemId: String) = "dialogue_detail/$itemId"
     }
     object GrammarQuiz : Screen("grammar_quiz")
+    object SpeechLevels : Screen("speech_levels")
+    object SpeechLevelDetail : Screen("speech_level_detail/{sectionId}") {
+        fun createRoute(sectionId: String) = "speech_level_detail/$sectionId"
+    }
+    object ShortenedWords : Screen("shortened_words")
+    object ShortenedWordsDetail : Screen("shortened_words_detail/{categoryId}") {
+        fun createRoute(categoryId: String) = "shortened_words_detail/$categoryId"
+    }
+    object HanjaRoots : Screen("hanja_roots")
+    object HanjaRootDetail : Screen("hanja_root_detail/{rootId}") {
+        fun createRoute(rootId: String) = "hanja_root_detail/$rootId"
+    }
+    object Collocations : Screen("collocations")
+    object CollocationDetail : Screen("collocation_detail/{groupId}") {
+        fun createRoute(groupId: String) = "collocation_detail/$groupId"
+    }
 }

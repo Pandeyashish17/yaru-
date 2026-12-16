@@ -45,6 +45,8 @@ import com.example.ui.screens.BookMeaningsScreen
 import com.example.ui.screens.BooksPdfListScreen
 import com.example.ui.screens.CategoryFlashcardScreen
 import com.example.ui.screens.ChapterMeaningsScreen
+import com.example.ui.screens.CollocationDetailScreen
+import com.example.ui.screens.CollocationsScreen
 import com.example.ui.screens.ConfusingGrammarDetailScreen
 import com.example.ui.screens.ConfusingGrammarScreen
 import com.example.ui.screens.ConnectorsScreen
@@ -58,6 +60,8 @@ import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.GrammarQuizScreen
 import com.example.ui.screens.HangulAlphabetsScreen
+import com.example.ui.screens.HanjaRootDetailScreen
+import com.example.ui.screens.HanjaRootsScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IrregularVerbDetailScreen
@@ -78,7 +82,11 @@ import com.example.ui.screens.PracticeTimeScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SentenceBuildingScreen
+import com.example.ui.screens.ShortenedWordsDetailScreen
+import com.example.ui.screens.ShortenedWordsScreen
 import com.example.ui.screens.SpacingRulesScreen
+import com.example.ui.screens.SpeechLevelDetailScreen
+import com.example.ui.screens.SpeechLevelsScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
@@ -188,7 +196,11 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToPracticePrice = { navController.navigate(Screen.PracticePrice.route) },
                 onNavigateToSentenceBuilding = { navController.navigate(Screen.SentenceBuilding.route) },
                 onNavigateToDialoguesPassages = { navController.navigate(Screen.DialoguesPassages.route) },
-                onNavigateToGrammarQuiz = { navController.navigate(Screen.GrammarQuiz.route) }
+                onNavigateToGrammarQuiz = { navController.navigate(Screen.GrammarQuiz.route) },
+                onNavigateToSpeechLevels = { navController.navigate(Screen.SpeechLevels.route) },
+                onNavigateToShortenedWords = { navController.navigate(Screen.ShortenedWords.route) },
+                onNavigateToHanjaRoots = { navController.navigate(Screen.HanjaRoots.route) },
+                onNavigateToCollocations = { navController.navigate(Screen.Collocations.route) }
             )
         }
 
@@ -825,6 +837,90 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
         composable(Screen.GrammarQuiz.route) {
             GrammarQuizScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.SpeechLevels.route) {
+            SpeechLevelsScreen(
+                onOpenSection = { sectionId ->
+                    navController.navigate(Screen.SpeechLevelDetail.createRoute(sectionId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.SpeechLevelDetail.route,
+            arguments = listOf(navArgument("sectionId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val sectionId = backStackEntry.arguments?.getString("sectionId") ?: ""
+            SpeechLevelDetailScreen(
+                sectionId = sectionId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.ShortenedWords.route) {
+            ShortenedWordsScreen(
+                onOpenCategory = { categoryId ->
+                    navController.navigate(Screen.ShortenedWordsDetail.createRoute(categoryId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.ShortenedWordsDetail.route,
+            arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
+            ShortenedWordsDetailScreen(
+                categoryId = categoryId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.HanjaRoots.route) {
+            HanjaRootsScreen(
+                onOpenRoot = { rootId ->
+                    navController.navigate(Screen.HanjaRootDetail.createRoute(rootId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.HanjaRootDetail.route,
+            arguments = listOf(navArgument("rootId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val rootId = backStackEntry.arguments?.getString("rootId") ?: ""
+            HanjaRootDetailScreen(
+                rootId = rootId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Collocations.route) {
+            CollocationsScreen(
+                onOpenGroup = { groupId ->
+                    navController.navigate(Screen.CollocationDetail.createRoute(groupId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.CollocationDetail.route,
+            arguments = listOf(navArgument("groupId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+            CollocationDetailScreen(
+                groupId = groupId,
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )

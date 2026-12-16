@@ -122,8 +122,7 @@ fun GrammarQuizScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Grammar Quiz (문법 퀴즈)",
-            subtitle = "Score: $correctCount / $attemptedCount",
+            title = "Grammar Quiz",
             onBackClick = onBackClick,
             backTestTag = "quiz_back_btn"
         ) {
@@ -136,7 +135,7 @@ fun GrammarQuizScreen(
                 ) {
                     Text(
                         text = "#${currentIndex + 1}",
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -176,13 +175,27 @@ fun GrammarQuizScreen(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Question ${currentIndex + 1} / ${questions.size}",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MinimalTextSecondary,
-                                modifier = Modifier.testTag("quiz_counter_label")
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${currentIndex + 1} / ${questions.size}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MinimalTextMuted,
+                                    modifier = Modifier.testTag("quiz_counter_label")
+                                )
+                                if (attemptedCount > 0) {
+                                    Text(
+                                        text = "$correctCount / $attemptedCount",
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MinimalTextMuted
+                                    )
+                                }
+                            }
 
                             if (currentQuestion.mode == "meaning") {
                                 Text(
@@ -200,11 +213,6 @@ fun GrammarQuizScreen(
                                     modifier = Modifier.testTag("quiz_question_korean")
                                 )
                             } else {
-                                Text(
-                                    text = "खाली ठाउँमा मिल्ने सही उत्तर छान्नुहोस्",
-                                    fontSize = 12.5.sp,
-                                    color = MinimalTextMuted
-                                )
                                 Text(
                                     text = currentQuestion.questionKorean,
                                     fontSize = 20.sp,

@@ -1,59 +1,53 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.DemonstrativeQuestionGroup
-import com.example.data.LoanwordCategory
 import com.example.data.NounModifyingPattern
 import com.example.data.OthersContentLoader
 import com.example.data.SpacingRuleEntry
@@ -66,74 +60,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun MinimalOthersTopBar(
-    title: String,
-    subtitle: String? = null,
-    onBackClick: () -> Unit,
-    backTestTag: String,
-    trailingContent: @Composable RowScope.() -> Unit = {}
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBackClick,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag(backTestTag)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(
-                    text = title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            trailingContent()
-        }
-    }
-}
-
-private fun cleanSpeakableKorean(raw: String): String {
-    return raw.substringBefore("/").substringBefore("(").trim()
-}
-
-@Composable
 fun SpacingRulesScreen(
     viewModel: GrammarViewModel,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBackClick() }
     val context = LocalContext.current
     val rules by produceState<List<SpacingRuleEntry>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadSpacingRules(context) }
+    }
+    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
+    var activeTab by rememberSaveable { mutableIntStateOf(0) } // 0: Wrong vs Right, 1: Examples
+
+    BackHandler {
+        if (selectedIdx != null) selectedIdx = null else onBackClick()
     }
 
     Column(
@@ -142,79 +82,112 @@ fun SpacingRulesScreen(
             .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
+        val currentRule = selectedIdx?.let { idx -> rules?.getOrNull(idx) }
         MinimalOthersTopBar(
-            title = "Spacing Rules (띄어쓰기)",
-            subtitle = "कहाँ जोड्ने, कहाँ स्पेस राख्ने",
-            onBackClick = onBackClick,
+            title = currentRule?.title ?: "Spacing Rules (띄어쓰기)",
+            onBackClick = {
+                if (selectedIdx != null) selectedIdx = null else onBackClick()
+            },
             backTestTag = "spacing_back_btn"
         )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (rules == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            CenteredLoader(Modifier.weight(1f))
+        } else if (currentRule == null) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    itemsIndexed(rules!!, key = { _, r -> r.id }) { idx, rule ->
+                        val preview = rule.pairs.firstOrNull()?.right ?: ""
+                        MinimalListNavigationRow(
+                            title = rule.title,
+                            secondary = preview,
+                            testTag = "spacing_rule_row_${rule.id}",
+                            onClick = {
+                                activeTab = 0
+                                selectedIdx = idx
+                            }
+                        )
+                    }
+                }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                items(rules!!, key = { it.id }) { rule ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = rule.title,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = rule.ruleNepali,
-                                fontSize = 13.5.sp,
-                                lineHeight = 19.sp,
-                                color = MinimalTextSecondary
-                            )
+            val idx = selectedIdx!!
+            CleanProgressHeader(currentIndex = idx, total = rules!!.size)
 
-                            if (rule.pairs.isNotEmpty()) {
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                rule.pairs.forEach { pair ->
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 700.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = currentRule.ruleNepali,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(18.dp)
+                        )
+                    }
+
+                    CleanSegmentSwitch(
+                        leftLabel = "Wrong vs Right (${currentRule.pairs.size})",
+                        rightLabel = "Examples (${currentRule.examples.size})",
+                        selectedTab = activeTab,
+                        onSelectTab = { activeTab = it }
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
+                            if (activeTab == 0) {
+                                currentRule.pairs.forEachIndexed { pIdx, pair ->
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { viewModel.speakKorean(pair.right) }
+                                            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
                                                     text = "✕ ${pair.wrong}",
-                                                    fontSize = 13.5.sp,
+                                                    fontSize = 14.5.sp,
                                                     color = MaterialTheme.colorScheme.error,
                                                     textDecoration = TextDecoration.LineThrough
                                                 )
                                                 Text(
                                                     text = "✓ ${pair.right}",
-                                                    fontSize = 14.5.sp,
+                                                    fontSize = 16.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MasteredGreen
                                                 )
                                             }
                                             Text(
                                                 text = pair.nepali,
-                                                fontSize = 12.5.sp,
-                                                color = MinimalTextMuted
+                                                fontSize = 13.sp,
+                                                color = MinimalTextSecondary
                                             )
                                         }
                                         IconButton(
@@ -224,45 +197,24 @@ fun SpacingRulesScreen(
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                                 contentDescription = "Speak",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
+                                    if (pIdx < currentRule.pairs.lastIndex) {
+                                        HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
+                                    }
                                 }
-                            }
-
-                            if (rule.examples.isNotEmpty()) {
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                rule.examples.forEach { ex ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = ex.korean,
-                                                fontSize = 14.5.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = ex.nepali,
-                                                fontSize = 12.5.sp,
-                                                color = MinimalTextSecondary
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { viewModel.speakKorean(ex.korean) },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                                contentDescription = "Speak",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
+                            } else {
+                                currentRule.examples.forEachIndexed { eIdx, ex ->
+                                    CleanExampleRow(
+                                        korean = ex.korean,
+                                        nepali = ex.nepali,
+                                        onSpeak = { viewModel.speakKorean(ex.korean) }
+                                    )
+                                    if (eIdx < currentRule.examples.lastIndex) {
+                                        HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                     }
                                 }
                             }
@@ -270,6 +222,15 @@ fun SpacingRulesScreen(
                     }
                 }
             }
+
+            FocusedPagerFooter(
+                currentIndex = idx,
+                total = rules!!.size,
+                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
+                onNext = { if (idx < rules!!.lastIndex) selectedIdx = idx + 1 },
+                prevTag = "spacing_prev_btn",
+                nextTag = "spacing_next_btn"
+            )
         }
     }
 }
@@ -280,10 +241,15 @@ fun NounModifyingScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBackClick() }
     val context = LocalContext.current
     val patterns by produceState<List<NounModifyingPattern>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadNounModifying(context) }
+    }
+    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
+    var activeTab by rememberSaveable { mutableIntStateOf(0) } // 0: Transforms, 1: Examples
+
+    BackHandler {
+        if (selectedIdx != null) selectedIdx = null else onBackClick()
     }
 
     Column(
@@ -292,122 +258,106 @@ fun NounModifyingScreen(
             .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
+        val current = selectedIdx?.let { patterns?.getOrNull(it) }
         MinimalOthersTopBar(
-            title = "Noun-Modifying Forms (관형형)",
-            subtitle = "-(으)ㄴ / -는 / -(으)ㄹ / -던 + नाम",
-            onBackClick = onBackClick,
+            title = current?.title ?: "Noun-Modifying (관형형)",
+            onBackClick = {
+                if (selectedIdx != null) selectedIdx = null else onBackClick()
+            },
             backTestTag = "noun_modifying_back_btn"
         )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (patterns == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            CenteredLoader(Modifier.weight(1f))
+        } else if (current == null) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    itemsIndexed(patterns!!, key = { _, p -> p.id }) { idx, pattern ->
+                        MinimalListNavigationRow(
+                            title = pattern.title,
+                            secondary = pattern.subtitle,
+                            testTag = "nm_row_${pattern.id}",
+                            onClick = {
+                                activeTab = 0
+                                selectedIdx = idx
+                            }
+                        )
+                    }
+                }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                items(patterns!!, key = { it.id }) { pattern ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Column {
-                                Text(
-                                    text = pattern.title,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = pattern.subtitle,
-                                    fontSize = 12.5.sp,
-                                    color = MinimalTextMuted
-                                )
-                            }
-                            Text(
-                                text = pattern.ruleNepali,
-                                fontSize = 13.5.sp,
-                                lineHeight = 19.sp,
-                                color = MinimalTextSecondary
-                            )
+            val idx = selectedIdx!!
+            CleanProgressHeader(currentIndex = idx, total = patterns!!.size)
 
-                            if (pattern.transforms.isNotEmpty()) {
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                pattern.transforms.forEach { tr ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "${tr.base}  →  ${tr.modified}",
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = tr.nepali,
-                                                fontSize = 12.5.sp,
-                                                color = MinimalTextSecondary
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { viewModel.speakKorean(tr.modified) },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                                contentDescription = "Speak",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 700.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = current.title,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = current.ruleNepali,
+                                fontSize = 14.5.sp,
+                                lineHeight = 21.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    CleanSegmentSwitch(
+                        leftLabel = "Transforms (${current.transforms.size})",
+                        rightLabel = "Sentences (${current.examples.size})",
+                        selectedTab = activeTab,
+                        onSelectTab = { activeTab = it }
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
+                            if (activeTab == 0) {
+                                current.transforms.forEachIndexed { tIdx, tr ->
+                                    CleanExampleRow(
+                                        korean = "${tr.base}  →  ${tr.modified}",
+                                        nepali = tr.nepali,
+                                        onSpeak = { viewModel.speakKorean(tr.modified) }
+                                    )
+                                    if (tIdx < current.transforms.lastIndex) {
+                                        HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                     }
                                 }
-                            }
-
-                            if (pattern.examples.isNotEmpty()) {
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                pattern.examples.forEach { ex ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = ex.korean,
-                                                fontSize = 14.5.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = ex.nepali,
-                                                fontSize = 12.5.sp,
-                                                color = MinimalTextSecondary
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { viewModel.speakKorean(ex.korean) },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                                contentDescription = "Speak",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
+                            } else {
+                                current.examples.forEachIndexed { eIdx, ex ->
+                                    CleanExampleRow(
+                                        korean = ex.korean,
+                                        nepali = ex.nepali,
+                                        onSpeak = { viewModel.speakKorean(ex.korean) }
+                                    )
+                                    if (eIdx < current.examples.lastIndex) {
+                                        HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                     }
                                 }
                             }
@@ -415,6 +365,15 @@ fun NounModifyingScreen(
                     }
                 }
             }
+
+            FocusedPagerFooter(
+                currentIndex = idx,
+                total = patterns!!.size,
+                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
+                onNext = { if (idx < patterns!!.lastIndex) selectedIdx = idx + 1 },
+                prevTag = "nm_prev_btn",
+                nextTag = "nm_next_btn"
+            )
         }
     }
 }
@@ -425,10 +384,14 @@ fun DemonstrativesQuestionsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBackClick() }
     val context = LocalContext.current
     val groups by produceState<List<DemonstrativeQuestionGroup>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadDemonstrativesQuestions(context) }
+    }
+    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    BackHandler {
+        if (selectedIdx != null) selectedIdx = null else onBackClick()
     }
 
     Column(
@@ -437,251 +400,168 @@ fun DemonstrativesQuestionsScreen(
             .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
+        val current = selectedIdx?.let { groups?.getOrNull(it) }
         MinimalOthersTopBar(
-            title = "Demonstratives & Questions",
-            subtitle = "이/그/저 · 여기/거기/저기 · 누구/뭐/어디",
-            onBackClick = onBackClick,
+            title = current?.title ?: "Demonstratives & Questions",
+            onBackClick = {
+                if (selectedIdx != null) selectedIdx = null else onBackClick()
+            },
             backTestTag = "demonstratives_back_btn"
         )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (groups == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            CenteredLoader(Modifier.weight(1f))
+        } else if (current == null) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    itemsIndexed(groups!!, key = { _, g -> g.id }) { idx, group ->
+                        val preview = group.items.take(3).joinToString(" · ") { it.korean }
+                        MinimalListNavigationRow(
+                            title = group.title,
+                            secondary = preview,
+                            testTag = "dq_row_${group.id}",
+                            onClick = { selectedIdx = idx }
+                        )
+                    }
+                }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                items(groups!!, key = { it.id }) { group ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = group.title,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = group.ruleNepali,
-                                fontSize = 13.5.sp,
-                                lineHeight = 19.sp,
-                                color = MinimalTextSecondary
-                            )
+            val idx = selectedIdx!!
+            CleanProgressHeader(currentIndex = idx, total = groups!!.size)
 
-                            group.items.forEach { item ->
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 700.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = current.ruleNepali,
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(18.dp)
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
+                            current.items.forEachIndexed { itemIdx, item ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.speakKorean(item.exampleKorean) }
+                                        .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${item.korean} — ${item.nepali}",
-                                            fontSize = 14.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = item.exampleKorean,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = item.exampleNepali,
-                                            fontSize = 12.5.sp,
-                                            color = MinimalTextSecondary
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { viewModel.speakKorean(item.exampleKorean) },
-                                        modifier = Modifier.size(48.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Speak example",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "${item.korean} — ${item.nepali}",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = item.exampleKorean,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = item.exampleNepali,
+                                                fontSize = 13.sp,
+                                                color = MinimalTextSecondary
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.speakKorean(item.exampleKorean) },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                contentDescription = "Speak example",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
+                                }
+                                if (itemIdx < current.items.lastIndex) {
+                                    HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                 }
                             }
                         }
                     }
                 }
             }
+
+            FocusedPagerFooter(
+                currentIndex = idx,
+                total = groups!!.size,
+                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
+                onNext = { if (idx < groups!!.lastIndex) selectedIdx = idx + 1 },
+                prevTag = "dq_prev_btn",
+                nextTag = "dq_next_btn"
+            )
         }
     }
 }
 
 @Composable
-fun LoanwordsScreen(
-    viewModel: GrammarViewModel,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun CleanSegmentSwitch(
+    leftLabel: String,
+    rightLabel: String,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit
 ) {
-    BackHandler { onBackClick() }
-    val context = LocalContext.current
-    val categories by produceState<List<LoanwordCategory>?>(initialValue = null, context) {
-        value = withContext(Dispatchers.IO) { OthersContentLoader.loadLoanwords(context) }
-    }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-
-    val filteredCategories = remember(categories, searchQuery) {
-        val list = categories ?: return@remember emptyList()
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) list
-        else list.mapNotNull { cat ->
-            val matched = cat.items.filter {
-                it.korean.lowercase().contains(q) ||
-                    it.origin.lowercase().contains(q) ||
-                    it.nepali.lowercase().contains(q)
-            }
-            if (matched.isEmpty()) null else cat.copy(items = matched)
-        }
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        MinimalOthersTopBar(
-            title = "Loanwords & Konglish (외래어)",
-            subtitle = "अंग्रेजीबाट आएका र झुक्काउने शब्द",
-            onBackClick = onBackClick,
-            backTestTag = "loanwords_back_btn"
-        ) {
-            IconButton(
-                onClick = {
-                    if (searchOpen) searchQuery = ""
-                    searchOpen = !searchOpen
-                },
+        listOf(leftLabel, rightLabel).forEachIndexed { idx, label ->
+            val selected = selectedTab == idx
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                 modifier = Modifier
-                    .size(48.dp)
-                    .testTag("loanwords_search_toggle")
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onSelectTab(idx) }
             ) {
-                Icon(
-                    imageVector = if (searchOpen) Icons.Default.Close else Icons.Default.Search,
-                    contentDescription = "Search loanwords",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        AnimatedVisibility(visible = searchOpen) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search e.g. 커피, 노트북, 원룸") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("loanwords_search_input")
-            )
-        }
-
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        if (categories == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                items(filteredCategories, key = { it.id }) { cat ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = cat.title,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            cat.items.forEach { item ->
-                                HorizontalDivider(color = MinimalBorderSubtle)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Text(
-                                                text = item.korean,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "(${item.origin})",
-                                                fontSize = 12.sp,
-                                                color = MinimalTextMuted
-                                            )
-                                        }
-                                        Text(
-                                            text = item.nepali,
-                                            fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = item.exampleKorean,
-                                            fontSize = 13.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = item.exampleNepali,
-                                            fontSize = 12.sp,
-                                            color = MinimalTextSecondary
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { viewModel.speakKorean(cleanSpeakableKorean(item.korean)) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Speak word",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+                    Text(
+                        text = label,
+                        fontSize = 13.5.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
