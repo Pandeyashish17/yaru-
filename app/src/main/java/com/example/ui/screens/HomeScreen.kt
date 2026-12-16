@@ -123,6 +123,16 @@ fun HomeScreen(
     onNavigateToConfusingGrammar: () -> Unit = {},
     onNavigateToAdverbs: () -> Unit = {},
     onNavigateToConnectors: () -> Unit = {},
+    onNavigateToLibraryBooks: () -> Unit = {},
+    onNavigateToSpacingRules: () -> Unit = {},
+    onNavigateToNounModifying: () -> Unit = {},
+    onNavigateToDemonstrativesQuestions: () -> Unit = {},
+    onNavigateToLoanwords: () -> Unit = {},
+    onNavigateToPracticeTime: () -> Unit = {},
+    onNavigateToPracticePrice: () -> Unit = {},
+    onNavigateToSentenceBuilding: () -> Unit = {},
+    onNavigateToDialoguesPassages: () -> Unit = {},
+    onNavigateToGrammarQuiz: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -199,8 +209,8 @@ fun HomeScreen(
     val grammarModules = listOf(
         StudyModuleItem(
             number = 5,
-            title = "Verbs (동사)",
-            subtitle = "alphabetical verb collection",
+            title = "Verbs & Adjectives (동사 · 형용사)",
+            subtitle = "alphabetical verbs & adjectives",
             testTag = "home_card_verbs",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToVerbs
@@ -247,14 +257,6 @@ fun HomeScreen(
         ),
         StudyModuleItem(
             number = 11,
-            title = "Counters (단위 명사)",
-            subtitle = "korean counting units",
-            testTag = "home_card_counters",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToCounters
-        ),
-        StudyModuleItem(
-            number = 12,
             title = "Irregular Verbs (불규칙 동사)",
             subtitle = "7 irregular verb patterns",
             testTag = "home_card_irregular_verbs",
@@ -262,13 +264,105 @@ fun HomeScreen(
             onClick = onNavigateToIrregularVerbs
         ),
         StudyModuleItem(
-            number = 13,
+            number = 12,
             title = "Phrases (वाक्यांशहरू)",
             subtitle = "everyday conversation phrases",
             testTag = "home_card_phrases",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToPhrases
         )
+    )
+
+    val othersModules = listOf(
+        StudyModuleItem(
+            number = 13,
+            title = "Counters (단위 명사)",
+            subtitle = "korean counting units",
+            testTag = "home_card_counters",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToCounters
+        ),
+        StudyModuleItem(
+            number = 14,
+            title = "Spacing Rules (띄어쓰기)",
+            subtitle = "집에 vs 할 수 있어요 vs 안 가요",
+            testTag = "home_card_spacing_rules",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSpacingRules
+        ),
+        StudyModuleItem(
+            number = 15,
+            title = "Noun-Modifying Forms (관형형)",
+            subtitle = "-(으)ㄴ / -는 / -(으)ㄹ / -던 + noun",
+            testTag = "home_card_noun_modifying",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToNounModifying
+        ),
+        StudyModuleItem(
+            number = 16,
+            title = "Demonstratives & Questions (지시사)",
+            subtitle = "이/그/저 · 여기/거기 · 누구/뭐/어디",
+            testTag = "home_card_demonstratives",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToDemonstrativesQuestions
+        ),
+        StudyModuleItem(
+            number = 17,
+            title = "Loanwords & Konglish (외래어)",
+            subtitle = "아르바이트 · 원룸 · 핸드폰 · 노트북",
+            testTag = "home_card_loanwords",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToLoanwords
+        ),
+        StudyModuleItem(
+            number = 18,
+            title = "Practice Time (시간 연습)",
+            subtitle = "random clock · write & check",
+            testTag = "home_card_practice_time",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToPracticeTime
+        ),
+        StudyModuleItem(
+            number = 19,
+            title = "Practice Price (가격 연습)",
+            subtitle = "random price · write & match",
+            testTag = "home_card_practice_price",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToPracticePrice
+        ),
+        StudyModuleItem(
+            number = 20,
+            title = "Sentence Building (문장 만들기)",
+            subtitle = "54 graded SOV word-order exercises",
+            testTag = "home_card_sentence_building",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSentenceBuilding
+        ),
+        StudyModuleItem(
+            number = 21,
+            title = "Dialogues & Passages (대화 · 읽기)",
+            subtitle = "24 short dialogues & reading passages",
+            testTag = "home_card_dialogues_passages",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToDialoguesPassages
+        ),
+        StudyModuleItem(
+            number = 22,
+            title = "Grammar Quiz (문법 퀴즈)",
+            subtitle = "4,500 fill-in-the-blank & word quiz",
+            testTag = "home_card_grammar_quiz",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToGrammarQuiz
+        )
+    )
+
+    val libraryBooksModule = StudyModuleItem(
+        number = 23,
+        title = "Books Library (도서 · PDF)",
+        subtitle = "49 books · covers · offline PDFs",
+        testTag = "home_card_library_books",
+        section = HomeSectionTab.BOOKS,
+        onClick = onNavigateToLibraryBooks
     )
 
     BoxWithConstraints(
@@ -610,6 +704,20 @@ fun HomeScreen(
                             grammarModules.forEach { item ->
                                 NumberedStudyCard(item = item)
                             }
+                        }
+
+                        // Section 4: Others (right above Books Library)
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.GRAMMAR) {
+                            SectionHeaderTitle("Others")
+                            othersModules.forEach { item ->
+                                NumberedStudyCard(item = item)
+                            }
+                        }
+
+                        // Section 5: Books Library
+                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BOOKS) {
+                            SectionHeaderTitle("Books Library")
+                            NumberedStudyCard(item = libraryBooksModule)
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))

@@ -190,9 +190,10 @@ fun LibraryScreen(
                     val isExpanded = expandedItemId == item.id
                     MinimalGrammarItem(
                         item = item,
-                        isExpanded = isExpanded,
+                        isExpanded = false,
                         onToggleExpand = {
-                            expandedItemId = if (isExpanded) null else item.id
+                            viewModel.selectItemForDetail(item)
+                            onNavigateToDetail(item)
                         },
                         onNavigateToDetail = {
                             viewModel.selectItemForDetail(item)
@@ -222,8 +223,8 @@ fun MinimalGrammarItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onToggleExpand)
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .clickable(onClick = onNavigateToDetail)
+            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)
             .testTag("grammar_item_${item.id}")
     ) {
         Row(
@@ -238,20 +239,19 @@ fun MinimalGrammarItem(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (!isExpanded) {
-                    Text(
-                        text = item.primaryNepaliMeaning,
-                        fontSize = 13.sp,
-                        color = MinimalTextSecondary,
-                        maxLines = 1
-                    )
-                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = item.primaryNepaliMeaning,
+                    fontSize = 13.5.sp,
+                    color = MinimalTextSecondary,
+                    maxLines = 1
+                )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = onToggleBookmark,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (item.isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -262,10 +262,10 @@ fun MinimalGrammarItem(
                 }
 
                 Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
                     tint = MinimalTextMuted,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

@@ -1,7 +1,10 @@
 package com.example
 
 import com.example.data.ConfusingGrammarLoader
+import com.example.data.LibraryBooksRepository
 import com.example.data.WordStudyLoader
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,6 +95,65 @@ class GrammarExtrasLoaderTest {
                 assertTrue("Missing Korean example for ${entry.korean}", ex.korean.isNotBlank())
                 assertTrue("Missing Nepali example for ${entry.korean}", ex.nepali.isNotBlank())
                 assertFalse("Korean TTS example should not contain '/': ${ex.korean}", ex.korean.contains("/"))
+            }
+        }
+    }
+
+    @Test
+    fun parseLibraryBooks_loadsAll49BooksWithExistingCoverAssets() {
+        val raw = assetFile("books/library_books.json").readText(Charsets.UTF_8)
+        val books = LibraryBooksRepository.parseJson(raw)
+
+        assertEquals(49, books.size)
+        books.forEach { book ->
+            assertTrue("Blank title for ${book.id}", book.title.isNotBlank())
+            assertTrue("Blank url for ${book.id}", book.url.startsWith("https://"))
+            assertTrue("Blank coverAsset for ${book.id}", book.coverAsset.isNotBlank())
+            val coverFile = assetFile(book.coverAsset)
+            assertTrue("Missing cover image ${book.coverAsset}", coverFile.exists() && coverFile.length() > 500L)
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun parseGrammarVocabulary(relativePath: String): List<Map<String, Any?>> {
+        val raw = assetFile(relativePath).readText(Charsets.UTF_8)
+        val moshi = Moshi.Builder().build()
+        val mapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
+        val adapter = moshi.adapter<Map<String, Any?>>(mapType)
+        val root = adapter.fromJson(raw)!!
+        return root["vocabulary"] as List<Map<String, Any?>>
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @Test
+    fun nounAndVerbGrammar_haveExpandedCleanExamples() {
+        val nouns = parseGrammarVocabulary("grammar/noun_grammar.json")
+        assertEquals(115, nouns.size)
+        nouns.forEach { item ->
+            val word = item["korean_word"] as String
+            val examples = item["examples"] as List<Map<String, Any?>>
+            assertTrue("Noun '$word' has only ${examples.size} examples", examples.size >= 22)
+            examples.forEach { ex ->
+                val ko = (ex["korean"] as String).trim()
+                val ne = (ex["nepali"] as String).trim()
+                assertTrue("Blank Korean example in noun '$word'", ko.isNotBlank())
+                assertTrue("Blank Nepali example in noun '$word'", ne.isNotBlank())
+                assertFalse("Slash found in noun '$word' example: $ko", ko.contains("/"))
+            }
+        }
+
+        val verbs = parseGrammarVocabulary("grammar/verb_grammar.json")
+        assertEquals(156, verbs.size)
+        verbs.forEach { item ->
+            val word = item["korean_word"] as String
+            val examples = item["examples"] as List<Map<String, Any?>>
+            assertTrue("Verb '$word' has only ${examples.size} examples", examples.size >= 28)
+            examples.forEach { ex ->
+                val ko = (ex["korean"] as String).trim()
+                val ne = (ex["nepali"] as String).trim()
+                assertTrue("Blank Korean example in verb '$word'", ko.isNotBlank())
+                assertTrue("Blank Nepali example in verb '$word'", ne.isNotBlank())
+                assertFalse("Slash found in verb '$word' example: $ko", ko.contains("/"))
             }
         }
     }

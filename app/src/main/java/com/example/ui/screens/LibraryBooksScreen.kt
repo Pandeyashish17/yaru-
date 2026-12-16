@@ -1,0 +1,558 @@
+package com.example.ui.screens
+
+import android.graphics.Bitmap
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.LibraryBook
+import com.example.data.LibraryBooksRepository
+import com.example.ui.theme.LocalExtendedColors
+import com.example.ui.theme.MinimalBorder
+import com.example.ui.theme.MinimalBorderSubtle
+import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun LibraryBooksScreen(
+    onOpenBookPdf: (String) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler { onBackClick() }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val books by produceState<List<LibraryBook>?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) {
+            LibraryBooksRepository.loadBooks(context)
+        }
+    }
+
+    var downloadedIds by remember { mutableStateOf(emptySet<String>()) }
+    val downloadProgressMap = remember { mutableStateMapOf<String, Float>() }
+    var promptDownloadBook by remember { mutableStateOf<LibraryBook?>(null) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        downloadedIds = withContext(Dispatchers.IO) {
+            LibraryBooksRepository.getDownloadedBookIds(context)
+        }
+    }
+
+    val startDownload: (LibraryBook) -> Unit = { book ->
+        if (!downloadProgressMap.containsKey(book.id)) {
+            downloadProgressMap[book.id] = 0f
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    LibraryBooksRepository.downloadBookPdf(context, book) { progress ->
+                        scope.launch(Dispatchers.Main) {
+                            if (downloadProgressMap.containsKey(book.id)) {
+                                downloadProgressMap[book.id] = progress
+                            }
+                        }
+                    }
+                }
+                downloadProgressMap.remove(book.id)
+                if (ok) {
+                    downloadedIds = withContext(Dispatchers.IO) {
+                        LibraryBooksRepository.getDownloadedBookIds(context)
+                    }
+                    Toast.makeText(context, "${book.title} ready offline", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "Download failed. Check internet and retry.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    val allBooks = books.orEmpty()
+    val groupedBooks = remember(allBooks, searchQuery) {
+        val q = searchQuery.trim()
+        val filtered = if (q.isEmpty()) {
+            allBooks
+        } else {
+            allBooks.filter {
+                it.title.contains(q, ignoreCase = true) ||
+                    it.category.contains(q, ignoreCase = true)
+            }
+        }
+        filtered.groupBy { it.category }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("library_books_back_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Books Library",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            showSearch = !showSearch
+                            if (!showSearch) searchQuery = ""
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("library_books_search_toggle_btn")
+                    ) {
+                        Icon(
+                            imageVector = if (showSearch) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = if (showSearch) "Close search" else "Search books",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                AnimatedVisibility(visible = showSearch) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Search book title...", fontSize = 14.sp) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                            .testTag("library_books_search_input")
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+        if (books == null) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        } else {
+            BoxWithConstraints(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                val columnCount = when {
+                    maxWidth >= 840.dp -> 4
+                    maxWidth >= 600.dp -> 3
+                    else -> 2
+                }
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columnCount),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 960.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (groupedBooks.isEmpty()) {
+                        item(
+                            key = "books_empty",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Text(
+                                text = "No matching books found.",
+                                fontSize = 15.sp,
+                                color = MinimalTextSecondary,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    } else {
+                        groupedBooks.forEach { (category, categoryBooks) ->
+                            item(
+                                key = "cat_$category",
+                                span = { GridItemSpan(maxLineSpan) }
+                            ) {
+                                Text(
+                                    text = category,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
+                                )
+                            }
+
+                            items(categoryBooks, key = { it.id }) { book ->
+                                val isDownloaded = downloadedIds.contains(book.id)
+                                val progress = downloadProgressMap[book.id]
+                                LibraryBookGridCard(
+                                    book = book,
+                                    isDownloaded = isDownloaded,
+                                    downloadProgress = progress,
+                                    onCardClick = {
+                                        when {
+                                            progress != null -> Unit
+                                            isDownloaded -> onOpenBookPdf(book.id)
+                                            else -> promptDownloadBook = book
+                                        }
+                                    },
+                                    onDownloadClick = { startDownload(book) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    promptDownloadBook?.let { target ->
+        AlertDialog(
+            onDismissRequest = { promptDownloadBook = null },
+            title = {
+                Text(
+                    text = target.title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Download this book (${target.sizeLabel}) to read offline?",
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        promptDownloadBook = null
+                        startDownload(target)
+                    },
+                    modifier = Modifier.testTag("confirm_download_book_btn")
+                ) {
+                    Text("Download (${target.sizeLabel})")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { promptDownloadBook = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LibraryBookGridCard(
+    book: LibraryBook,
+    isDownloaded: Boolean,
+    downloadProgress: Float?,
+    onCardClick: () -> Unit,
+    onDownloadClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val extColors = LocalExtendedColors.current
+
+    val coverBitmap by produceState<Bitmap?>(initialValue = null, book.coverAsset) {
+        value = withContext(Dispatchers.IO) {
+            LibraryBooksRepository.loadCoverBitmap(context, book.coverAsset)
+        }
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onCardClick)
+            .testTag("library_book_card_${book.id}"),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MinimalBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Big Cover Page Preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.72f)
+                    .background(Color.White)
+            ) {
+                val bmp = coverBitmap
+                if (bmp != null && !bmp.isRecycled) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = book.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MenuBook,
+                            contentDescription = book.title,
+                            tint = MinimalTextSecondary,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                }
+
+                if (isDownloaded) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                        border = BorderStroke(1.dp, extColors.downloadedGreen),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Offline ready",
+                            tint = extColors.downloadedGreen,
+                            modifier = Modifier
+                                .padding(4.dp)
+                                .size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+            // Title + Size / Progress + Action
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 6.dp)
+            ) {
+                Text(
+                    text = book.title,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                if (downloadProgress != null) {
+                    val pctText = if (downloadProgress >= 0f) {
+                        "${(downloadProgress * 100).toInt().coerceIn(0, 100)}% · ${book.sizeLabel}"
+                    } else {
+                        "Downloading · ${book.sizeLabel}"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 6.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = pctText,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (downloadProgress >= 0f) {
+                        LinearProgressIndicator(
+                            progress = { downloadProgress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 6.dp, bottom = 6.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 6.dp, bottom = 6.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (isDownloaded) "${book.sizeLabel} · Offline" else book.sizeLabel,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isDownloaded) FontWeight.Medium else FontWeight.Normal,
+                            color = if (isDownloaded) extColors.downloadedGreen else MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        if (isDownloaded) {
+                            IconButton(
+                                onClick = onCardClick,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("read_book_btn_${book.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MenuBook,
+                                    contentDescription = "Read ${book.title}",
+                                    tint = extColors.downloadedGreen,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onDownloadClick,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("download_book_btn_${book.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Download ${book.title}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

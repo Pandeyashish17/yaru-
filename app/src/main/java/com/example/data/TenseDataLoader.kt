@@ -139,12 +139,14 @@ object TenseDataLoader {
             val trimmed = lines[i].trim()
             val chMatch = CHAPTER_HEADER_REGEX.matchEntire(trimmed)
             if (chMatch != null) {
-                chapterBounds.add(Triple(i, chMatch.groupValues[1], chMatch.groupValues[2]))
+                val partNum = chapterBounds.size + 1
+                chapterBounds.add(Triple(i, "Part $partNum", chMatch.groupValues[2]))
                 continue
             }
             val sumMatch = SUMMARY_HEADER_REGEX.matchEntire(trimmed)
             if (sumMatch != null) {
-                chapterBounds.add(Triple(i, "सारांश", "${sumMatch.groupValues[1]}: ${sumMatch.groupValues[2]}"))
+                val partNum = chapterBounds.size + 1
+                chapterBounds.add(Triple(i, "Part $partNum", "${sumMatch.groupValues[1]}: ${sumMatch.groupValues[2]}"))
             }
         }
 

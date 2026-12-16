@@ -1,0 +1,192 @@
+package com.example.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import com.squareup.moshi.JsonClass
+import com.squareup.moshi.Moshi
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+@JsonClass(generateAdapter = true)
+data class LibraryBook(
+    val id: String = "",
+    val category: String = "",
+    val title: String = "",
+    val sizeLabel: String = "",
+    val url: String = "",
+    val coverAsset: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+internal data class LibraryBooksRoot(
+    val books: List<LibraryBook> = emptyList()
+)
+
+object LibraryBooksRepository {
+
+    @Volatile
+    private var cachedBooks: List<LibraryBook>? = null
+
+    private val moshi: Moshi by lazy { Moshi.Builder().build() }
+    private val adapter by lazy { moshi.adapter(LibraryBooksRoot::class.java) }
+
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
+    }
+
+    private val coverCache = object : LruCache<String, Bitmap>(60) {}
+
+    fun loadBooks(context: Context): List<LibraryBook> {
+        cachedBooks?.let { return it }
+        synchronized(this) {
+            cachedBooks?.let { return it }
+            val json = context.assets.open("books/library_books.json")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            val parsed = parseJson(json)
+            cachedBooks = parsed
+            return parsed
+        }
+    }
+
+    internal fun parseJson(rawJson: String): List<LibraryBook> {
+        val root = adapter.fromJson(rawJson) ?: return emptyList()
+        return root.books.filter { it.id.isNotBlank() && it.title.isNotBlank() && it.url.isNotBlank() }
+    }
+
+    fun loadCoverBitmap(context: Context, coverAsset: String): Bitmap? {
+        if (coverAsset.isBlank()) return null
+        coverCache.get(coverAsset)?.let { cached ->
+            if (!cached.isRecycled) return cached
+        }
+        return try {
+            context.assets.open(coverAsset).use { input ->
+                BitmapFactory.decodeStream(input)?.also { bmp ->
+                    coverCache.put(coverAsset, bmp)
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun getBooksDir(context: Context): File {
+        val dir = File(context.filesDir, "library_books")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    fun getLocalPdfFile(context: Context, bookId: String): File {
+        return File(getBooksDir(context), "$bookId.pdf")
+    }
+
+    fun isDownloaded(context: Context, bookId: String): Boolean {
+        val f = getLocalPdfFile(context, bookId)
+        return f.exists() && f.length() > 256L
+    }
+
+    fun getDownloadedBookIds(context: Context): Set<String> {
+        val dir = getBooksDir(context)
+        val files = dir.listFiles() ?: return emptySet()
+        return files.asSequence()
+            .filter { it.isFile && it.name.endsWith(".pdf") && it.length() > 256L }
+            .map { it.name.removeSuffix(".pdf") }
+            .toSet()
+    }
+
+    private const val READING_PREFS_NAME = "library_book_reading_prefs"
+    private const val KEY_LAST_PAGE_PREFIX = "last_page_"
+
+    private fun readingPrefs(context: Context) =
+        context.applicationContext.getSharedPreferences(READING_PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getLastReadPage(context: Context, bookId: String): Int {
+        if (bookId.isBlank()) return 0
+        return readingPrefs(context).getInt("$KEY_LAST_PAGE_PREFIX$bookId", 0).coerceAtLeast(0)
+    }
+
+    fun saveLastReadPage(context: Context, bookId: String, pageIndex: Int) {
+        if (bookId.isBlank()) return
+        readingPrefs(context).edit().putInt("$KEY_LAST_PAGE_PREFIX$bookId", pageIndex.coerceAtLeast(0)).apply()
+    }
+
+    fun clearLastReadPage(context: Context, bookId: String) {
+        if (bookId.isBlank()) return
+        readingPrefs(context).edit().remove("$KEY_LAST_PAGE_PREFIX$bookId").apply()
+    }
+
+    fun deleteBookPdf(context: Context, bookId: String): Boolean {
+        clearLastReadPage(context, bookId)
+        val file = getLocalPdfFile(context, bookId)
+        return !file.exists() || file.delete()
+    }
+
+    fun downloadBookPdf(
+        context: Context,
+        book: LibraryBook,
+        onProgress: (Float) -> Unit
+    ): Boolean {
+        val destFile = getLocalPdfFile(context, book.id)
+        val tempFile = File(getBooksDir(context), "${book.id}.pdf.tmp")
+        if (tempFile.exists()) tempFile.delete()
+
+        return try {
+            val request = Request.Builder()
+                .url(book.url)
+                .header("User-Agent", "Mozilla/5.0")
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return false
+                val body = response.body ?: return false
+                val totalBytes = body.contentLength()
+                var downloadedBytes = 0L
+                var lastReportedPct = -1
+
+                body.byteStream().use { input ->
+                    tempFile.outputStream().use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            output.write(buffer, 0, read)
+                            downloadedBytes += read
+                            if (totalBytes > 0L) {
+                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                if (pct != lastReportedPct) {
+                                    lastReportedPct = pct
+                                    onProgress(pct / 100f)
+                                }
+                            } else {
+                                onProgress(-1f)
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                if (tempFile.length() < 256L) {
+                    tempFile.delete()
+                    return false
+                }
+                if (destFile.exists()) destFile.delete()
+                if (!tempFile.renameTo(destFile)) {
+                    tempFile.copyTo(destFile, overwrite = true)
+                    tempFile.delete()
+                }
+                onProgress(1f)
+                true
+            }
+        } catch (_: Exception) {
+            if (tempFile.exists()) tempFile.delete()
+            false
+        }
+    }
+}

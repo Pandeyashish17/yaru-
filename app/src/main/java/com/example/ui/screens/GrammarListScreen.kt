@@ -64,8 +64,6 @@ fun GrammarListScreen(
         }
     }
 
-    var expandedItemId by remember { mutableStateOf<String?>(null) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -120,7 +118,7 @@ fun GrammarListScreen(
                 IconButton(
                     onClick = onNavigateToSearch,
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(48.dp)
                         .testTag("grammar_list_search_btn")
                 ) {
                     Icon(
@@ -158,12 +156,12 @@ fun GrammarListScreen(
                 }
             } else {
                 items(categoryPatterns, key = { it.id }) { item ->
-                    val isExpanded = expandedItemId == item.id
                     MinimalGrammarItem(
                         item = item,
-                        isExpanded = isExpanded,
+                        isExpanded = false,
                         onToggleExpand = {
-                            expandedItemId = if (isExpanded) null else item.id
+                            viewModel.selectItemForDetail(item)
+                            onNavigateToDetail(item)
                         },
                         onNavigateToDetail = {
                             viewModel.selectItemForDetail(item)

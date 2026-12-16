@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -61,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -83,6 +86,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.BookMeaningsDataLoader
+import com.example.data.LibraryBooksRepository
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ChapterAudioBottomSheet
 import com.example.ui.components.StickyAudioPlayerBar
@@ -90,6 +94,7 @@ import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -144,10 +149,13 @@ fun PdfViewerScreen(
     val downloadingAudioTracks by viewModel.downloadingAudioTracks.collectAsStateWithLifecycle()
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
 
-    var pageCount by remember { mutableIntStateOf(0) }
-    var bitmaps by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val progressKey = "textbook_ch_$chapterNumber"
+    var pageCount by remember(chapterNumber) { mutableIntStateOf(0) }
+    var initialPageIndex by remember(chapterNumber) { mutableIntStateOf(0) }
+    var currentPageIndex by remember(chapterNumber) { mutableIntStateOf(0) }
+    var bitmaps by remember(chapterNumber) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    var isLoading by remember(chapterNumber) { mutableStateOf(true) }
+    var errorMessage by remember(chapterNumber) { mutableStateOf<String?>(null) }
 
     // Pinch-to-zoom & pan gestures state
     var scale by remember { mutableFloatStateOf(1f) }
@@ -173,6 +181,7 @@ fun PdfViewerScreen(
             }
 
             try {
+                val savedPage = LibraryBooksRepository.getLastReadPage(context, progressKey)
                 val fileDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 val pdfRenderer = PdfRenderer(fileDescriptor)
                 val count = pdfRenderer.pageCount
@@ -193,6 +202,9 @@ fun PdfViewerScreen(
                 pdfRenderer.close()
                 fileDescriptor.close()
 
+                val clampedSaved = savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
+                initialPageIndex = clampedSaved
+                currentPageIndex = clampedSaved
                 bitmaps = renderedList
                 isLoading = false
             } catch (e: Exception) {
@@ -260,6 +272,28 @@ fun PdfViewerScreen(
             }
 
             else -> {
+                val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPageIndex)
+
+                LaunchedEffect(listState, pageCount, progressKey) {
+                    if (pageCount <= 0) return@LaunchedEffect
+                    snapshotFlow { computeTextbookVisiblePage(listState) }
+                        .distinctUntilChanged()
+                        .collect { visiblePage ->
+                            val clamped = visiblePage.coerceIn(0, pageCount - 1)
+                            currentPageIndex = clamped
+                            LibraryBooksRepository.saveLastReadPage(context, progressKey, clamped)
+                        }
+                }
+
+                DisposableEffect(progressKey, listState, pageCount) {
+                    onDispose {
+                        if (pageCount > 0) {
+                            val finalPage = computeTextbookVisiblePage(listState).coerceIn(0, pageCount - 1)
+                            LibraryBooksRepository.saveLastReadPage(context, progressKey, finalPage)
+                        }
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -269,6 +303,7 @@ fun PdfViewerScreen(
                         .transformable(state = transformableState)
                 ) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
@@ -371,7 +406,7 @@ fun PdfViewerScreen(
                                 text = if (isLoading) {
                                     "Loading pages..."
                                 } else {
-                                    "$pageCount Pages • ${(scale * 100).toInt()}%"
+                                    "Page ${currentPageIndex + 1} / $pageCount • ${(scale * 100).toInt()}%"
                                 },
                                 fontSize = 11.sp,
                                 color = MinimalTextSecondary,
@@ -573,6 +608,20 @@ fun PdfViewerScreen(
             onDismiss = { showAudioDrawer = false }
         )
     }
+}
+
+private fun computeTextbookVisiblePage(listState: LazyListState): Int {
+    val info = listState.layoutInfo
+    val visible = info.visibleItemsInfo
+    if (visible.isEmpty()) return listState.firstVisibleItemIndex
+    val viewportStart = info.viewportStartOffset
+    val viewportEnd = info.viewportEndOffset
+    val best = visible.maxByOrNull { item ->
+        val top = maxOf(item.offset, viewportStart)
+        val bottom = minOf(item.offset + item.size, viewportEnd)
+        (bottom - top).coerceAtLeast(0)
+    }
+    return best?.index ?: listState.firstVisibleItemIndex
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

@@ -125,13 +125,13 @@ fun ExtendedVerbsScreen(
 
                         Column {
                             Text(
-                                text = "동사 (Verbs Alphabetical)",
+                                text = "동사 · 형용사 (Verbs & Adjectives)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "क्रियाहरूको वर्णमाला संकलन • ${filteredVerbs.size} verbs",
+                                text = "क्रिया र विशेषण संकलन • ${filteredVerbs.size} entries",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary
                             )

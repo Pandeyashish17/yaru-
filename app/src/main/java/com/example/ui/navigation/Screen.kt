@@ -70,4 +70,20 @@ sealed class Screen(val route: String) {
     object ConnectorDetail : Screen("connector_detail/{itemId}") {
         fun createRoute(itemId: String) = "connector_detail/$itemId"
     }
+    object LibraryBooks : Screen("library_books")
+    object LibraryPdfViewer : Screen("library_pdf_viewer/{bookId}") {
+        fun createRoute(bookId: String) = "library_pdf_viewer/$bookId"
+    }
+    object SpacingRules : Screen("spacing_rules")
+    object NounModifying : Screen("noun_modifying")
+    object DemonstrativesQuestions : Screen("demonstratives_questions")
+    object Loanwords : Screen("loanwords")
+    object PracticeTime : Screen("practice_time")
+    object PracticePrice : Screen("practice_price")
+    object SentenceBuilding : Screen("sentence_building")
+    object DialoguesPassages : Screen("dialogues_passages")
+    object DialogueDetail : Screen("dialogue_detail/{itemId}") {
+        fun createRoute(itemId: String) = "dialogue_detail/$itemId"
+    }
+    object GrammarQuiz : Screen("grammar_quiz")
 }

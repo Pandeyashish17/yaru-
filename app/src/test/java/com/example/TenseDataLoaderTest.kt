@@ -18,9 +18,9 @@ class TenseDataLoaderTest {
 
         val guide = TenseDataLoader.parseGuide(assetFile.readText(Charsets.UTF_8))
         assertEquals(21, guide.chapters.size)
-        assertEquals("अध्याय १", guide.chapters.first().badge)
-        assertEquals("अध्याय २०", guide.chapters[19].badge)
-        assertEquals("सारांश", guide.chapters[20].badge)
+        assertEquals("Part 1", guide.chapters.first().badge)
+        assertEquals("Part 20", guide.chapters[19].badge)
+        assertEquals("Part 21", guide.chapters[20].badge)
 
         // Ensure every chapter has parsed content blocks
         guide.chapters.forEach { chapter ->

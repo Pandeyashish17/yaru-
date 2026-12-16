@@ -148,7 +148,7 @@ fun TenseChaptersScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "२० अध्याय · नेपाली व्याख्या र उदाहरण",
+                            text = "${guide?.chapters?.size ?: 21} Parts · नेपाली व्याख्या र उदाहरण",
                             fontSize = 11.5.sp,
                             color = MinimalTextSecondary,
                             maxLines = 1,
@@ -282,7 +282,7 @@ fun TenseChaptersScreen(
 
                     item(key = "chapters_section_label") {
                         Text(
-                            text = "अध्याय सूची (${loadedGuide.chapters.size})",
+                            text = "Parts (${loadedGuide.chapters.size})",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
@@ -384,7 +384,7 @@ private fun TenseChapterCard(
     chapter: TenseChapter,
     onClick: () -> Unit
 ) {
-    val badgeNumber = if (chapter.index < 20) "${chapter.index + 1}" else "★"
+    val badgeNumber = "${chapter.index + 1}"
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -457,7 +457,7 @@ private fun TenseChapterCard(
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Open chapter",
+                contentDescription = "Open ${chapter.badge}",
                 tint = MinimalTextMuted,
                 modifier = Modifier.size(18.dp)
             )

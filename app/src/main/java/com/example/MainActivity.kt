@@ -48,11 +48,15 @@ import com.example.ui.screens.ChapterMeaningsScreen
 import com.example.ui.screens.ConfusingGrammarDetailScreen
 import com.example.ui.screens.ConfusingGrammarScreen
 import com.example.ui.screens.ConnectorsScreen
+import com.example.ui.screens.DemonstrativesQuestionsScreen
+import com.example.ui.screens.DialogueDetailScreen
+import com.example.ui.screens.DialoguesPassagesListScreen
 import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
+import com.example.ui.screens.GrammarQuizScreen
 import com.example.ui.screens.HangulAlphabetsScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HomeScreen
@@ -60,13 +64,21 @@ import com.example.ui.screens.IrregularVerbDetailScreen
 import com.example.ui.screens.IrregularVerbsAndPhrasesScreen
 import com.example.ui.screens.IrregularVerbsScreen
 import com.example.ui.screens.KoreanCountersScreen
+import com.example.ui.screens.LibraryBooksScreen
+import com.example.ui.screens.LibraryPdfViewerScreen
+import com.example.ui.screens.LoanwordsScreen
 import com.example.ui.screens.MultiMeaningsScreen
+import com.example.ui.screens.NounModifyingScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.PhrasesCategoriesScreen
 import com.example.ui.screens.PhrasesDetailScreen
 import com.example.ui.screens.PhrasesFlashcardScreen
+import com.example.ui.screens.PracticePriceScreen
+import com.example.ui.screens.PracticeTimeScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SentenceBuildingScreen
+import com.example.ui.screens.SpacingRulesScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
@@ -166,7 +178,17 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToTense = { navController.navigate(Screen.Tense.route) },
                 onNavigateToConfusingGrammar = { navController.navigate(Screen.ConfusingGrammar.route) },
                 onNavigateToAdverbs = { navController.navigate(Screen.Adverbs.route) },
-                onNavigateToConnectors = { navController.navigate(Screen.Connectors.route) }
+                onNavigateToConnectors = { navController.navigate(Screen.Connectors.route) },
+                onNavigateToLibraryBooks = { navController.navigate(Screen.LibraryBooks.route) },
+                onNavigateToSpacingRules = { navController.navigate(Screen.SpacingRules.route) },
+                onNavigateToNounModifying = { navController.navigate(Screen.NounModifying.route) },
+                onNavigateToDemonstrativesQuestions = { navController.navigate(Screen.DemonstrativesQuestions.route) },
+                onNavigateToLoanwords = { navController.navigate(Screen.Loanwords.route) },
+                onNavigateToPracticeTime = { navController.navigate(Screen.PracticeTime.route) },
+                onNavigateToPracticePrice = { navController.navigate(Screen.PracticePrice.route) },
+                onNavigateToSentenceBuilding = { navController.navigate(Screen.SentenceBuilding.route) },
+                onNavigateToDialoguesPassages = { navController.navigate(Screen.DialoguesPassages.route) },
+                onNavigateToGrammarQuiz = { navController.navigate(Screen.GrammarQuiz.route) }
             )
         }
 
@@ -704,6 +726,105 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             WordStudyDetailScreen(
                 studyType = "connectors",
                 itemId = itemId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Books Library (49 downloadable books with page-1 covers & offline PDF viewer)
+        composable(Screen.LibraryBooks.route) {
+            LibraryBooksScreen(
+                onOpenBookPdf = { bookId ->
+                    navController.navigate(Screen.LibraryPdfViewer.createRoute(bookId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.LibraryPdfViewer.route,
+            arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val bookId = backStackEntry.arguments?.getString("bookId") ?: ""
+            LibraryPdfViewerScreen(
+                bookId = bookId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Others Section Screens
+        composable(Screen.SpacingRules.route) {
+            SpacingRulesScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.NounModifying.route) {
+            NounModifyingScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.DemonstrativesQuestions.route) {
+            DemonstrativesQuestionsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Loanwords.route) {
+            LoanwordsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.PracticeTime.route) {
+            PracticeTimeScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.PracticePrice.route) {
+            PracticePriceScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.SentenceBuilding.route) {
+            SentenceBuildingScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.DialoguesPassages.route) {
+            DialoguesPassagesListScreen(
+                onOpenItem = { itemId ->
+                    navController.navigate(Screen.DialogueDetail.createRoute(itemId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.DialogueDetail.route,
+            arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
+            DialogueDetailScreen(
+                itemId = itemId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.GrammarQuiz.route) {
+            GrammarQuizScreen(
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )

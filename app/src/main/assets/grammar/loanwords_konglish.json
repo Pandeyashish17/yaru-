@@ -1,0 +1,92 @@
+{
+  "categories": [
+    {
+      "id": "lk_food",
+      "title": "खाना र क्याफे (Food & Cafe)",
+      "items": [
+        { "korean": "커피", "origin": "Coffee", "nepali": "कफी", "exampleKorean": "아이스 커피 한 잔 주세요.", "exampleNepali": "एक कप चिसो कफी दिनुहोस्।" },
+        { "korean": "주스", "origin": "Juice", "nepali": "जुस", "exampleKorean": "오렌지 주스를 마셔요.", "exampleNepali": "सुन्तलाको जुस पिउँछु।" },
+        { "korean": "케이크", "origin": "Cake", "nepali": "केक", "exampleKorean": "생일 케이크를 샀어요.", "exampleNepali": "जन्मदिनको केक किनेँ।" },
+        { "korean": "아이스크림", "origin": "Ice cream", "nepali": "आइसक्रिम", "exampleKorean": "아이스크림이 시원해요.", "exampleNepali": "आइसक्रिम चिसो छ।" },
+        { "korean": "피자", "origin": "Pizza", "nepali": "पिज्जा", "exampleKorean": "주말에 피자를 시켰어요.", "exampleNepali": "सप्ताहन्तमा पिज्जा अर्डर गरेँ।" },
+        { "korean": "햄버거", "origin": "Hamburger", "nepali": "ह्यामबर्गर", "exampleKorean": "점심에 햄버거를 먹었어요.", "exampleNepali": "दिउँसो बर्गर खाएँ।" },
+        { "korean": "샌드위치", "origin": "Sandwich", "nepali": "स्यान्डविच", "exampleKorean": "아침으로 샌드위치를 먹어요.", "exampleNepali": "बिहानको खाजामा स्यान्डविच खान्छु।" },
+        { "korean": "샐러드", "origin": "Salad", "nepali": "सलाद", "exampleKorean": "신선한 샐러드를 만들었어요.", "exampleNepali": "ताजा सलाद बनाएँ।" },
+        { "korean": "초콜릿", "origin": "Chocolate", "nepali": "चकलेट", "exampleKorean": "달콤한 초콜릿을 좋아해요.", "exampleNepali": "गुलियो चकलेट मन पर्छ।" },
+        { "korean": "메뉴", "origin": "Menu", "nepali": "मेनु", "exampleKorean": "메뉴 좀 보여 주세요.", "exampleNepali": "मेनु देखाइदिनुहोस् न।" },
+        { "korean": "포크", "origin": "Fork", "nepali": "काँटा चम्चा", "exampleKorean": "포크 하나 주세요.", "exampleNepali": "एउटा काँटा दिनुहोस्।" },
+        { "korean": "나이프", "origin": "Knife", "nepali": "चक्कु", "exampleKorean": "나이프로 빵을 잘랐어요.", "exampleNepali": "चक्कुले पाउरोटी काटेँ।" }
+      ]
+    },
+    {
+      "id": "lk_transport_places",
+      "title": "यातायात र ठाउँ (Transport & Places)",
+      "items": [
+        { "korean": "버스", "origin": "Bus", "nepali": "बस", "exampleKorean": "버스를 타고 회사에 가요.", "exampleNepali": "बस चढेर कम्पनी जान्छु।" },
+        { "korean": "택시", "origin": "Taxi", "nepali": "ट्याक्सी", "exampleKorean": "늦어서 택시를 탔어요.", "exampleNepali": "ढिला भएर ट्याक्सी चढेँ।" },
+        { "korean": "트럭", "origin": "Truck", "nepali": "ट्रक", "exampleKorean": "큰 트럭이 지나가요.", "exampleNepali": "ठूलो ट्रक जाँदै छ।" },
+        { "korean": "오토바이", "origin": "Autobike (Konglish)", "nepali": "मोटरसाइकल", "exampleKorean": "오토바이로 배달해요.", "exampleNepali": "बाइकबाट डेलिभरी गर्छन्।" },
+        { "korean": "마트", "origin": "Mart / Supermarket", "nepali": "मार्ट / सुपरमार्केट", "exampleKorean": "마트에서 장을 봐요.", "exampleNepali": "मार्टमा सामान किन्छु।" },
+        { "korean": "카페", "origin": "Cafe", "nepali": "क्याफे", "exampleKorean": "조용한 카페에서 공부해요.", "exampleNepali": "शान्त क्याफेमा पढ्छु।" },
+        { "korean": "호텔", "origin": "Hotel", "nepali": "होटल", "exampleKorean": "역 근처 호텔에 묵었어요.", "exampleNepali": "स्टेसन नजिकको होटलमा बसेँ।" },
+        { "korean": "엘리베이터", "origin": "Elevator", "nepali": "लिफ्ट", "exampleKorean": "엘리베이터를 타고 올라가요.", "exampleNepali": "लिफ्ट चढेर माथि जान्छु।" },
+        { "korean": "에스컬레이터", "origin": "Escalator", "nepali": "विद्युतीय सिँढी", "exampleKorean": "에스컬레이터에서 걷지 마세요.", "exampleNepali": "एस्केलेटरमा नहिँड्नुहोस्।" },
+        { "korean": "주유소 / 가스", "origin": "Gas", "nepali": "ग्यास / इन्धन", "exampleKorean": "가스가 다 떨어졌어요.", "exampleNepali": "ग्यास सकियो।" }
+      ]
+    },
+    {
+      "id": "lk_tech_home",
+      "title": "प्रविधि र घर (Tech & Home)",
+      "items": [
+        { "korean": "컴퓨터", "origin": "Computer", "nepali": "कम्प्युटर", "exampleKorean": "컴퓨터로 일을 해요.", "exampleNepali": "कम्प्युटरमा काम गर्छु।" },
+        { "korean": "스마트폰", "origin": "Smartphone", "nepali": "स्मार्टफोन", "exampleKorean": "스마트폰으로 사진을 찍어요.", "exampleNepali": "स्मार्टफोनले फोटो खिच्छु।" },
+        { "korean": "인터넷", "origin": "Internet", "nepali": "इन्टरनेट", "exampleKorean": "인터넷이 아주 빨라요.", "exampleNepali": "इन्टरनेट धेरै छिटो छ।" },
+        { "korean": "와이파이", "origin": "Wi-Fi", "nepali": "वाइफाइ", "exampleKorean": "와이파이 비밀번호가 뭐예요?", "exampleNepali": "वाइफाइ पासवर्ड के हो?" },
+        { "korean": "카메라", "origin": "Camera", "nepali": "क्यामेरा", "exampleKorean": "새 카메라를 샀어요.", "exampleNepali": "नयाँ क्यामेरा किनेँ।" },
+        { "korean": "에어컨", "origin": "Air conditioner (Konglish)", "nepali": "एसी", "exampleKorean": "더워서 에어컨을 켰어요.", "exampleNepali": "गर्मी भएर एसी चलाएँ।" },
+        { "korean": "텔레비전 / 티브이", "origin": "Television / TV", "nepali": "टिभी", "exampleKorean": "저녁에 텔레비전을 봐요.", "exampleNepali": "बेलुका टिभी हेर्छु।" },
+        { "korean": "소파", "origin": "Sofa", "nepali": "सोफा", "exampleKorean": "소파에 편하게 앉으세요.", "exampleNepali": "सोफामा आरामले बस्नुहोस्।" },
+        { "korean": "테이블", "origin": "Table", "nepali": "टेबुल", "exampleKorean": "테이블 위에 열쇠가 있어요.", "exampleNepali": "टेबुलमाथि साँचो छ।" },
+        { "korean": "컵", "origin": "Cup", "nepali": "कप / गिलास", "exampleKorean": "물 한 컵만 주세요.", "exampleNepali": "एक कप पानी दिनुहोस् न।" },
+        { "korean": "카드", "origin": "Card", "nepali": "कार्ड (बैंक/यातायात)", "exampleKorean": "카드로 계산할게요.", "exampleNepali": "कार्डबाट तिर्छु।" }
+      ]
+    },
+    {
+      "id": "lk_tricky_konglish",
+      "title": "झुक्काउने 콩글리시 (Tricky Konglish Words)",
+      "items": [
+        { "korean": "아르바이트 (알바)", "origin": "Arbeit (German -> Part-time job)", "nepali": "पार्ट-टाइम काम", "exampleKorean": "주말에 카페에서 아르바이트해요.", "exampleNepali": "सप्ताहन्तमा क्याफेमा पार्ट-टाइम काम गर्छु।" },
+        { "korean": "노트북", "origin": "Notebook -> Laptop", "nepali": "ल्यापटप", "exampleKorean": "노트북을 가방에 넣었어요.", "exampleNepali": "ल्यापटप झोलामा राखेँ।" },
+        { "korean": "핸드폰", "origin": "Hand phone -> Mobile phone", "nepali": "मोबाइल फोन", "exampleKorean": "핸드폰 배터리가 없어요.", "exampleNepali": "मोबाइलको ब्याट्री छैन।" },
+        { "korean": "아파트", "origin": "Apartment -> High-rise Condo", "nepali": "फ्ल्याट / अपार्टमेन्ट भवन", "exampleKorean": "우리 가족은 아파트에 살아요.", "exampleNepali": "हाम्रो परिवार अपार्टमेन्टमा बस्छ।" },
+        { "korean": "원룸", "origin": "One-room -> Studio flat", "nepali": "एककोठे फ्ल्याट (कोठा + भान्छा + बाथरुम)", "exampleKorean": "회사 근처 원룸을 구했어요.", "exampleNepali": "कम्पनी नजिक वान-रुम पाएँ।" },
+        { "korean": "에어컨", "origin": "Aircon -> AC", "nepali": "एसी (एयर कन्डिसनर)", "exampleKorean": "밤에는 에어컨을 끄고 자요.", "exampleNepali": "राति एसी बन्द गरेर सुत्छु।" },
+        { "korean": "헬스 / 헬스장", "origin": "Health -> Gym", "nepali": "जिम / फिटनेस सेन्टर", "exampleKorean": "퇴근 후에 헬스장에 가요.", "exampleNepali": "काम सकेपछि जिम जान्छु।" },
+        { "korean": "사이다", "origin": "Cider -> Clear lemon-lime soda", "nepali": "स्प्राइट जस्तै सेतो पेय", "exampleKorean": "콜라보다 사이다를 좋아해요.", "exampleNepali": "कोकभन्दा साइदा मन पराउँछु।" },
+        { "korean": "화이팅 / 파이팅", "origin": "Fighting -> Good luck / Cheer up!", "nepali": "राम्रो गर्नुस् / शुभकामना!", "exampleKorean": "오늘 시험 화이팅하세요!", "exampleNepali": "आजको परीक्षा राम्रो गर्नुहोस्!" },
+        { "korean": "서비스", "origin": "Service -> Free / On the house", "nepali": "सित्तैँमा / बोनस (होटल-पसलमा)", "exampleKorean": "이 음료수는 서비스예요.", "exampleNepali": "यो पेय पदार्थ सित्तैँमा (बोनस) हो।" },
+        { "korean": "셀프", "origin": "Self -> Self-service", "nepali": "आफैँ लिनुपर्ने (सेल्फ सर्भिस)", "exampleKorean": "이 식당은 물이 셀프예요.", "exampleNepali": "यो रेस्टुरेन्टमा पानी आफैँ लिनुपर्छ।" },
+        { "korean": "리모컨", "origin": "Remocon -> Remote control", "nepali": "रिमोट कन्ट्रोल", "exampleKorean": "티비 리모컨이 어디에 있어요?", "exampleNepali": "टिभीको रिमोट कहाँ छ?" },
+        { "korean": "콘센트", "origin": "Consent -> Power outlet / Socket", "nepali": "बिजुलीको प्लग / सकेट", "exampleKorean": "충전기 콘센트가 여기 있어요.", "exampleNepali": "चार्जरको सकेट यहाँ छ।" },
+        { "korean": "사인하다", "origin": "Sign -> Autograph / Signature", "nepali": "हस्ताक्षर गर्नु", "exampleKorean": "여기에 사인해 주세요.", "exampleNepali": "यहाँ हस्ताक्षर गरिदिनुहोस्।" }
+      ]
+    },
+    {
+      "id": "lk_clothes_daily",
+      "title": "लुगा र दैनिक शब्द (Clothing & Daily)",
+      "items": [
+        { "korean": "티셔츠", "origin": "T-shirt", "nepali": "टिसर्ट", "exampleKorean": "하얀 티셔츠를 입었어요.", "exampleNepali": "सेतो टिसर्ट लगाएँ।" },
+        { "korean": "코트", "origin": "Coat", "nepali": "कोट", "exampleKorean": "겨울에 따뜻한 코트를 입어요.", "exampleNepali": "हिउँदमा न्यानो कोट लगाउँछु।" },
+        { "korean": "셔츠", "origin": "Shirt", "nepali": "सर्ट", "exampleKorean": "파란 셔츠가 잘 어울려요.", "exampleNepali": "निलो सर्ट राम्रो सुहाएको छ।" },
+        { "korean": "스웨터", "origin": "Sweater", "nepali": "स्वेटर", "exampleKorean": "부드러운 스웨터를 샀어요.", "exampleNepali": "नरम स्वेटर किनेँ।" },
+        { "korean": "사이즈", "origin": "Size", "nepali": "साइज / नाप", "exampleKorean": "더 큰 사이즈가 있어요?", "exampleNepali": "अझ ठूलो साइज छ?" },
+        { "korean": "쇼핑", "origin": "Shopping", "nepali": "किनमेल", "exampleKorean": "주말에 백화점에서 쇼핑해요.", "exampleNepali": "सप्ताहन्तमा सपिङ गर्छु।" },
+        { "korean": "뉴스", "origin": "News", "nepali": "समाचार", "exampleKorean": "아침마다 뉴스를 봐요.", "exampleNepali": "बिहानैपिच्छे समाचार हेर्छु।" },
+        { "korean": "라디오", "origin": "Radio", "nepali": "रेडियो", "exampleKorean": "운전하면서 라디오를 들어요.", "exampleNepali": "गाडी चलाउँदा रेडियो सुन्छु।" },
+        { "korean": "노트", "origin": "Note -> Notebook", "nepali": "कापी", "exampleKorean": "노트에 단어를 적어요.", "exampleNepali": "कापीमा शब्दहरू लेख्छु।" },
+        { "korean": "볼펜", "origin": "Ballpoint pen", "nepali": "बलपेन / कलम", "exampleKorean": "파란 볼펜 좀 빌려주세요.", "exampleNepali": "निलो कलम सापट दिनुहोस् न।" },
+        { "korean": "달력 / 캘린더", "origin": "Calendar", "nepali": "पात्रो", "exampleKorean": "달력에 날짜를 표시했어요.", "exampleNepali": "पात्रोमा मिति चिन्ह लगाएँ।" }
+      ]
+    }
+  ]
+}
