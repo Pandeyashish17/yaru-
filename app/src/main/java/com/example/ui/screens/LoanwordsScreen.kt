@@ -85,7 +85,9 @@ fun LoanwordsScreen(
             "lk_transport_places" to "Places",
             "lk_tech_home" to "Tech",
             "lk_tricky_konglish" to "Konglish",
-            "lk_clothes_daily" to "Daily"
+            "lk_clothes_daily" to "Daily",
+            "lk_work_office" to "Work",
+            "lk_health_sports" to "Sports"
         )
     }
 

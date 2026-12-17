@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,24 +104,27 @@ fun EverydayWordsScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "दैनिक शब्दहरू (Everyday Words)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "दैनिक प्रयोग हुने शब्दहरू • ${allWords.size} words",
                                 fontSize = 12.sp,
-                                color = MinimalTextSecondary
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         val context = LocalContext.current
                         val clipboardManager = LocalClipboardManager.current
@@ -139,7 +143,7 @@ fun EverydayWordsScreen(
                                 }
                             },
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .testTag("everyday_words_copy_btn")
                         ) {
                             Icon(
@@ -153,7 +157,7 @@ fun EverydayWordsScreen(
                         IconButton(
                             onClick = onNavigateToSearch,
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .testTag("everyday_words_search_btn")
                         ) {
                             Icon(

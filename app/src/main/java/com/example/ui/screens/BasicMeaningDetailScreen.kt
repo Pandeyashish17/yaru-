@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
@@ -116,13 +117,15 @@ fun BasicMeaningDetailScreen(
                         text = currentCategory.title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = {
@@ -135,7 +138,7 @@ fun BasicMeaningDetailScreen(
                             ).show()
                         },
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .testTag("basic_meaning_copy_btn")
                     ) {
                         Icon(
@@ -148,7 +151,7 @@ fun BasicMeaningDetailScreen(
 
                     IconButton(
                         onClick = onNavigateToSearch,
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,

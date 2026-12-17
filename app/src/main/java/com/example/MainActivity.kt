@@ -1,37 +1,25 @@
 package com.example
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.model.VoiceSourceMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AdverbsScreen
@@ -91,7 +79,6 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
 import com.example.ui.screens.TenseDetailScreen
-import com.example.ui.screens.VoiceLibraryScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
 import com.example.ui.screens.WordStudyDetailScreen
@@ -122,27 +109,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KoreanGrammarApp(viewModel: GrammarViewModel) {
     val navController = rememberNavController()
-    val context = LocalContext.current
-    val voiceState by viewModel.voiceSettingsState.collectAsStateWithLifecycle()
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        viewModel.startVoiceDownload()
-    }
-
-    val startVoiceDownloadWithPermission: () -> Unit = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            viewModel.startVoiceDownload()
-        }
-    }
 
     NavHost(
         navController = navController,
@@ -181,7 +147,6 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
-                onNavigateToVoiceLibrary = { navController.navigate(Screen.VoiceLibrary.route) },
                 onNavigateToVerbs = { navController.navigate(Screen.ExtendedVerbs.route) },
                 onNavigateToTense = { navController.navigate(Screen.Tense.route) },
                 onNavigateToConfusingGrammar = { navController.navigate(Screen.ConfusingGrammar.route) },
@@ -640,14 +605,6 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // Voice Settings Screen
-        composable(Screen.VoiceLibrary.route) {
-            VoiceLibraryScreen(
-                viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
         // Tense Section: Chapters Overview & Reader
         composable(Screen.Tense.route) {
             TenseChaptersScreen(
@@ -925,35 +882,5 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onBackClick = { navController.popBackStack() }
             )
         }
-    }
-
-    // Global prompt when user taps any speaker button before downloading the ~53 MB Korean voice
-    if (voiceState.pendingSpeakerPromptText != null) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissSpeakerVoicePrompt(speakWithPhone = true) },
-            title = {
-                Text(
-                    text = "Download Korean Voice?",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    "Download the offline Korean female voice (~53 MB) in the background, or use your phone's default voice."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = startVoiceDownloadWithPermission) {
-                    Text("Download (~53 MB)", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { viewModel.selectVoiceSource(VoiceSourceMode.PHONE_DEFAULT) }
-                ) {
-                    Text("Use Phone Voice", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        )
     }
 }

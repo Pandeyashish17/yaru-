@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,24 +105,27 @@ fun SynonymsScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "유의어 / 동의어 (Synonyms)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "समानार्थक शब्दहरू • ${allSynonyms.size} groups",
                                 fontSize = 12.sp,
-                                color = MinimalTextSecondary
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         val context = LocalContext.current
                         val clipboardManager = LocalClipboardManager.current
@@ -135,7 +139,7 @@ fun SynonymsScreen(
                                     Toast.makeText(context, "Copied ${allSynonyms.size} synonym groups!", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            modifier = Modifier.size(38.dp).testTag("synonyms_copy_btn")
+                            modifier = Modifier.size(48.dp).testTag("synonyms_copy_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -147,7 +151,7 @@ fun SynonymsScreen(
 
                         IconButton(
                             onClick = onNavigateToSearch,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,

@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,25 +121,28 @@ fun WordListScreen(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = category?.let { "${it.koreanTitle} (${it.englishTitle})" } ?: "Words",
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${categoryWords.size} words",
                             fontSize = 12.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Top Right Action Buttons: Copy All + Search + Toggle Meanings
+                // Top Right Action Buttons: Speed + Copy All + Search + Toggle Meanings
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Copy all words button
                     IconButton(
@@ -153,7 +158,7 @@ fun WordListScreen(
                             }
                         },
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .testTag("word_list_copy_btn")
                     ) {
                         Icon(
@@ -168,7 +173,7 @@ fun WordListScreen(
                     IconButton(
                         onClick = onNavigateToSearch,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .testTag("word_list_search_btn")
                     ) {
                         Icon(
@@ -185,6 +190,7 @@ fun WordListScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .height(36.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable {
@@ -194,7 +200,7 @@ fun WordListScreen(
                             .testTag("word_list_toggle_meanings")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(

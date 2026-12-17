@@ -18,8 +18,14 @@ data class LibraryBook(
     val title: String = "",
     val sizeLabel: String = "",
     val url: String = "",
-    val coverAsset: String = ""
-)
+    val coverAsset: String = "",
+    val format: String = "pdf"
+) {
+    fun isEpub(): Boolean {
+        return format.equals("epub", ignoreCase = true) ||
+            url.endsWith(".epub", ignoreCase = true)
+    }
+}
 
 @JsonClass(generateAdapter = true)
 internal data class LibraryBooksRoot(
@@ -42,7 +48,7 @@ object LibraryBooksRepository {
             .build()
     }
 
-    private val coverCache = object : LruCache<String, Bitmap>(60) {}
+    private val coverCache = object : LruCache<String, Bitmap>(80) {}
 
     fun loadBooks(context: Context): List<LibraryBook> {
         cachedBooks?.let { return it }
@@ -88,17 +94,67 @@ object LibraryBooksRepository {
         return File(getBooksDir(context), "$bookId.pdf")
     }
 
+    fun getLocalEpubFile(context: Context, bookId: String): File {
+        return File(getBooksDir(context), "$bookId.epub")
+    }
+
+    fun getLocalBookFile(context: Context, book: LibraryBook): File {
+        return if (book.isEpub()) {
+            getLocalEpubFile(context, book.id)
+        } else {
+            getLocalPdfFile(context, book.id)
+        }
+    }
+
+    fun findLocalBookFile(context: Context, bookId: String, book: LibraryBook? = null): File? {
+        val preferred = if (book?.isEpub() == true) {
+            listOf(getLocalEpubFile(context, bookId), getLocalPdfFile(context, bookId))
+        } else {
+            listOf(getLocalPdfFile(context, bookId), getLocalEpubFile(context, bookId))
+        }
+        return preferred.firstOrNull { it.exists() && it.length() > 256L }
+    }
+
+    fun isFileEpub(file: File, book: LibraryBook? = null): Boolean {
+        if (!file.exists() || file.length() < 4L) {
+            return book?.isEpub() == true
+        }
+        return try {
+            file.inputStream().use { input ->
+                val header = ByteArray(4)
+                val read = input.read(header)
+                if (read >= 2 && header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()) {
+                    true
+                } else if (read >= 4 &&
+                    header[0] == '%'.code.toByte() &&
+                    header[1] == 'P'.code.toByte() &&
+                    header[2] == 'D'.code.toByte() &&
+                    header[3] == 'F'.code.toByte()
+                ) {
+                    false
+                } else {
+                    file.extension.equals("epub", ignoreCase = true) || book?.isEpub() == true
+                }
+            }
+        } catch (_: Exception) {
+            file.extension.equals("epub", ignoreCase = true) || book?.isEpub() == true
+        }
+    }
+
     fun isDownloaded(context: Context, bookId: String): Boolean {
-        val f = getLocalPdfFile(context, bookId)
-        return f.exists() && f.length() > 256L
+        return findLocalBookFile(context, bookId) != null
     }
 
     fun getDownloadedBookIds(context: Context): Set<String> {
         val dir = getBooksDir(context)
         val files = dir.listFiles() ?: return emptySet()
         return files.asSequence()
-            .filter { it.isFile && it.name.endsWith(".pdf") && it.length() > 256L }
-            .map { it.name.removeSuffix(".pdf") }
+            .filter {
+                it.isFile &&
+                    (it.name.endsWith(".pdf") || it.name.endsWith(".epub")) &&
+                    it.length() > 256L
+            }
+            .map { it.name.removeSuffix(".pdf").removeSuffix(".epub") }
             .toSet()
     }
 
@@ -124,9 +180,16 @@ object LibraryBooksRepository {
     }
 
     fun deleteBookPdf(context: Context, bookId: String): Boolean {
+        return deleteBookFile(context, bookId)
+    }
+
+    fun deleteBookFile(context: Context, bookId: String): Boolean {
         clearLastReadPage(context, bookId)
-        val file = getLocalPdfFile(context, bookId)
-        return !file.exists() || file.delete()
+        val pdfFile = getLocalPdfFile(context, bookId)
+        val epubFile = getLocalEpubFile(context, bookId)
+        val pdfOk = !pdfFile.exists() || pdfFile.delete()
+        val epubOk = !epubFile.exists() || epubFile.delete()
+        return pdfOk && epubOk
     }
 
     fun downloadBookPdf(
@@ -134,8 +197,15 @@ object LibraryBooksRepository {
         book: LibraryBook,
         onProgress: (Float) -> Unit
     ): Boolean {
-        val destFile = getLocalPdfFile(context, book.id)
-        val tempFile = File(getBooksDir(context), "${book.id}.pdf.tmp")
+        return downloadBookFile(context, book, onProgress)
+    }
+
+    fun downloadBookFile(
+        context: Context,
+        book: LibraryBook,
+        onProgress: (Float) -> Unit
+    ): Boolean {
+        val tempFile = File(getBooksDir(context), "${book.id}.download.tmp")
         if (tempFile.exists()) tempFile.delete()
 
         return try {
@@ -176,7 +246,13 @@ object LibraryBooksRepository {
                     tempFile.delete()
                     return false
                 }
+
+                val isEpub = isFileEpub(tempFile, book)
+                val destFile = if (isEpub) getLocalEpubFile(context, book.id) else getLocalPdfFile(context, book.id)
+                val staleOther = if (isEpub) getLocalPdfFile(context, book.id) else getLocalEpubFile(context, book.id)
+                if (staleOther.exists()) staleOther.delete()
                 if (destFile.exists()) destFile.delete()
+
                 if (!tempFile.renameTo(destFile)) {
                     tempFile.copyTo(destFile, overwrite = true)
                     tempFile.delete()

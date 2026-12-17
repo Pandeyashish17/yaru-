@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,24 +124,27 @@ fun ExtendedVerbsScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "동사 · 형용사 (Verbs & Adjectives)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "क्रिया र विशेषण संकलन • ${filteredVerbs.size} entries",
                                 fontSize = 12.sp,
-                                color = MinimalTextSecondary
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         val context = LocalContext.current
                         val clipboardManager = LocalClipboardManager.current
@@ -154,7 +158,7 @@ fun ExtendedVerbsScreen(
                                     Toast.makeText(context, "Copied ${filteredVerbs.size} verbs!", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            modifier = Modifier.size(38.dp).testTag("verbs_copy_btn")
+                            modifier = Modifier.size(48.dp).testTag("verbs_copy_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -166,7 +170,7 @@ fun ExtendedVerbsScreen(
 
                         IconButton(
                             onClick = onNavigateToSearch,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,

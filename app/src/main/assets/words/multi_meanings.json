@@ -2862,5 +2862,868 @@
         "nepali": "सजाय"
       }
     ]
+  },
+  {
+    "word": "가다",
+    "meanings": [
+      {
+        "english": "to go",
+        "nepali": "जानु"
+      },
+      {
+        "english": "to attend regularly (school, church)",
+        "nepali": "नियमित जानु"
+      },
+      {
+        "english": "for electricity or power to go out",
+        "nepali": "बत्ती जानु"
+      },
+      {
+        "english": "for time to pass",
+        "nepali": "समय बित्नु"
+      }
+    ]
+  },
+  {
+    "word": "입",
+    "meanings": [
+      {
+        "english": "mouth",
+        "nepali": "मुख"
+      },
+      {
+        "english": "taste, appetite",
+        "nepali": "स्वाद, रुचि"
+      }
+    ]
+  },
+  {
+    "word": "발",
+    "meanings": [
+      {
+        "english": "foot",
+        "nepali": "खुट्टा"
+      },
+      {
+        "english": "bamboo blind, curtain",
+        "nepali": "बाँसको पर्दा"
+      }
+    ]
+  },
+  {
+    "word": "가슴",
+    "meanings": [
+      {
+        "english": "chest",
+        "nepali": "छाती"
+      },
+      {
+        "english": "heart, feelings",
+        "nepali": "मन, भावना"
+      }
+    ]
+  },
+  {
+    "word": "마음",
+    "meanings": [
+      {
+        "english": "mind, heart",
+        "nepali": "मन"
+      },
+      {
+        "english": "intention, willingness",
+        "nepali": "इच्छा, विचार"
+      }
+    ]
+  },
+  {
+    "word": "정신",
+    "meanings": [
+      {
+        "english": "mind, spirit",
+        "nepali": "होस, चेतना"
+      },
+      {
+        "english": "focus, sanity",
+        "nepali": "ध्यान, मानसिक अवस्था"
+      }
+    ]
+  },
+  {
+    "word": "기분",
+    "meanings": [
+      {
+        "english": "mood, feeling",
+        "nepali": "मुड, अनुभूति"
+      },
+      {
+        "english": "atmosphere, spirit",
+        "nepali": "माहोल, उमङ्ग"
+      }
+    ]
+  },
+  {
+    "word": "물",
+    "meanings": [
+      {
+        "english": "water",
+        "nepali": "पानी"
+      },
+      {
+        "english": "freshness of produce",
+        "nepali": "ताजापन"
+      },
+      {
+        "english": "trend, vibe of a place",
+        "nepali": "चलन, माहोल"
+      }
+    ]
+  },
+  {
+    "word": "김",
+    "meanings": [
+      {
+        "english": "seaweed",
+        "nepali": "समुद्री झार (किम)"
+      },
+      {
+        "english": "steam",
+        "nepali": "बाफ"
+      },
+      {
+        "english": "occasion, while doing something",
+        "nepali": "मौका, क्रममा"
+      }
+    ]
+  },
+  {
+    "word": "장소",
+    "meanings": [
+      {
+        "english": "place, location",
+        "nepali": "ठाउँ, स्थान"
+      },
+      {
+        "english": "venue for an event",
+        "nepali": "कार्यक्रम स्थल"
+      }
+    ]
+  },
+  {
+    "word": "코",
+    "meanings": [
+      {
+        "english": "nose",
+        "nepali": "नाक"
+      },
+      {
+        "english": "stitch in knitting",
+        "nepali": "बुनाइको गाँठो"
+      }
+    ]
+  },
+  {
+    "word": "귀",
+    "meanings": [
+      {
+        "english": "ear",
+        "nepali": "कान"
+      },
+      {
+        "english": "corner of something",
+        "nepali": "कुना"
+      }
+    ]
+  },
+  {
+    "word": "허리",
+    "meanings": [
+      {
+        "english": "waist, lower back",
+        "nepali": "कम्मर"
+      },
+      {
+        "english": "middle section of a mountain",
+        "nepali": "पहाडको बीच भाग"
+      }
+    ]
+  },
+  {
+    "word": "피",
+    "meanings": [
+      {
+        "english": "blood",
+        "nepali": "रगत"
+      },
+      {
+        "english": "wrapper, skin (of dumpling)",
+        "nepali": "खोल, बोक्रा"
+      }
+    ]
+  },
+  {
+    "word": "속",
+    "meanings": [
+      {
+        "english": "inside, interior",
+        "nepali": "भित्र"
+      },
+      {
+        "english": "stomach",
+        "nepali": "पेट"
+      },
+      {
+        "english": "inner thoughts, feelings",
+        "nepali": "मनको कुरा"
+      }
+    ]
+  },
+  {
+    "word": "겉",
+    "meanings": [
+      {
+        "english": "outside, surface",
+        "nepali": "बाहिरी भाग"
+      },
+      {
+        "english": "outward appearance",
+        "nepali": "बाहिरी रूप"
+      }
+    ]
+  },
+  {
+    "word": "끝",
+    "meanings": [
+      {
+        "english": "end, finish",
+        "nepali": "अन्त्य"
+      },
+      {
+        "english": "tip, edge",
+        "nepali": "टुप्पो, छेउ"
+      }
+    ]
+  },
+  {
+    "word": "바닥",
+    "meanings": [
+      {
+        "english": "floor, ground",
+        "nepali": "भुइँ"
+      },
+      {
+        "english": "bottom, palm/sole",
+        "nepali": "तल्लो भाग, हत्केला"
+      },
+      {
+        "english": "lowest point",
+        "nepali": "सबैभन्दा तल्लो स्तर"
+      }
+    ]
+  },
+  {
+    "word": "구멍",
+    "meanings": [
+      {
+        "english": "hole",
+        "nepali": "प्वाल"
+      },
+      {
+        "english": "gap, loophole",
+        "nepali": "कमजोरी, खाली ठाउँ"
+      }
+    ]
+  },
+  {
+    "word": "줄다",
+    "meanings": [
+      {
+        "english": "to decrease, shrink",
+        "nepali": "घट्नु, खुम्चिनु"
+      },
+      {
+        "english": "to boil down (water)",
+        "nepali": "सुक्दै जानु"
+      }
+    ]
+  },
+  {
+    "word": "트다",
+    "meanings": [
+      {
+        "english": "to break, dawn",
+        "nepali": "उज्यालो हुनु, फुट्नु"
+      },
+      {
+        "english": "to become chapped (skin)",
+        "nepali": "छाला फुट्नु"
+      },
+      {
+        "english": "to start talking, open up",
+        "nepali": "बोलचाल खुल्नु"
+      }
+    ]
+  },
+  {
+    "word": "뜨다",
+    "meanings": [
+      {
+        "english": "to rise (sun, moon)",
+        "nepali": "उदाउनु"
+      },
+      {
+        "english": "to float",
+        "nepali": "तैरिनु"
+      },
+      {
+        "english": "to open (eyes)",
+        "nepali": "आँखा खोल्नु"
+      },
+      {
+        "english": "to scoop with a spoon",
+        "nepali": "चम्चाले निकाल्नु"
+      }
+    ]
+  },
+  {
+    "word": "넘다",
+    "meanings": [
+      {
+        "english": "to cross over",
+        "nepali": "नाघ्नु"
+      },
+      {
+        "english": "to exceed a limit or time",
+        "nepali": "बढी हुनु, कटाउनु"
+      }
+    ]
+  },
+  {
+    "word": "지나다",
+    "meanings": [
+      {
+        "english": "to pass by (place)",
+        "nepali": "काटेर जानु"
+      },
+      {
+        "english": "to pass (time)",
+        "nepali": "समय बित्नु"
+      }
+    ]
+  },
+  {
+    "word": "빠지다",
+    "meanings": [
+      {
+        "english": "to fall into (water, trap)",
+        "nepali": "खस्नु, डुब्नु"
+      },
+      {
+        "english": "to be absent, miss out",
+        "nepali": "अनुपस्थित हुनु"
+      },
+      {
+        "english": "to lose weight or color",
+        "nepali": "घट्नु, रङ्ग उड्नु"
+      },
+      {
+        "english": "to fall in love / become absorbed",
+        "nepali": "मग्न हुनु, मायामा पर्नु"
+      }
+    ]
+  },
+  {
+    "word": "들어가다",
+    "meanings": [
+      {
+        "english": "to enter",
+        "nepali": "भित्त पस्नु"
+      },
+      {
+        "english": "to cost money, take effort",
+        "nepali": "खर्च लाग्नु"
+      },
+      {
+        "english": "to be included",
+        "nepali": "समावेश हुनु"
+      }
+    ]
+  },
+  {
+    "word": "나오다",
+    "meanings": [
+      {
+        "english": "to come out",
+        "nepali": "बाहिर आउनु"
+      },
+      {
+        "english": "to be served (food)",
+        "nepali": "पस्किनु, आउनु"
+      },
+      {
+        "english": "to appear on TV or exam",
+        "nepali": "आउनु, देखिनु"
+      }
+    ]
+  },
+  {
+    "word": "올라가다",
+    "meanings": [
+      {
+        "english": "to go up",
+        "nepali": "माथि जानु"
+      },
+      {
+        "english": "to rise (price, grade)",
+        "nepali": "बढ्नु, उक्लनु"
+      }
+    ]
+  },
+  {
+    "word": "내려가다",
+    "meanings": [
+      {
+        "english": "to go down",
+        "nepali": "तल जानु"
+      },
+      {
+        "english": "to drop (price, temperature)",
+        "nepali": "घट्नु, झर्नु"
+      }
+    ]
+  },
+  {
+    "word": "돌다",
+    "meanings": [
+      {
+        "english": "to spin, turn",
+        "nepali": "घुम्नु"
+      },
+      {
+        "english": "to go around a corner",
+        "nepali": "मोडिनु"
+      },
+      {
+        "english": "to circulate (rumor, money)",
+        "nepali": "फैलिनु, चल्नु"
+      }
+    ]
+  },
+  {
+    "word": "돌리다",
+    "meanings": [
+      {
+        "english": "to turn something, spin",
+        "nepali": "घुमाउनु"
+      },
+      {
+        "english": "to run a machine",
+        "nepali": "मेसिन चलाउनु"
+      },
+      {
+        "english": "to hand out, distribute",
+        "nepali": "बाँड्नु"
+      }
+    ]
+  },
+  {
+    "word": "밀다",
+    "meanings": [
+      {
+        "english": "to push",
+        "nepali": "धकेल्नु"
+      },
+      {
+        "english": "to shave",
+        "nepali": "खौरनु"
+      },
+      {
+        "english": "to support someone",
+        "nepali": "समर्थन गर्नु"
+      }
+    ]
+  },
+  {
+    "word": "끌다",
+    "meanings": [
+      {
+        "english": "to pull, drag",
+        "nepali": "तान्नु, घिसार्नु"
+      },
+      {
+        "english": "to attract (attention)",
+        "nepali": "ध्यान आकर्षण गर्नु"
+      },
+      {
+        "english": "to delay, drag on",
+        "nepali": "लम्ब्याउनु"
+      }
+    ]
+  },
+  {
+    "word": "밟다",
+    "meanings": [
+      {
+        "english": "to step on",
+        "nepali": "टेक्नु, कुल्चनु"
+      },
+      {
+        "english": "to step on the gas pedal",
+        "nepali": "गाडी तेज चलाउनु"
+      },
+      {
+        "english": "to follow a procedure",
+        "nepali": "प्रक्रिया पूरा गर्नु"
+      }
+    ]
+  },
+  {
+    "word": "꺾다",
+    "meanings": [
+      {
+        "english": "to bend, snap",
+        "nepali": "भाँच्नु, बङ्ग्याउनु"
+      },
+      {
+        "english": "to turn a corner",
+        "nepali": "मोडिनु"
+      }
+    ]
+  },
+  {
+    "word": "접다",
+    "meanings": [
+      {
+        "english": "to fold",
+        "nepali": "पट्याउनु"
+      },
+      {
+        "english": "to give up (a dream, business)",
+        "nepali": "त्याग्नु, बन्द गर्नु"
+      }
+    ]
+  },
+  {
+    "word": "묻다",
+    "meanings": [
+      {
+        "english": "to ask",
+        "nepali": "सोध्नु"
+      },
+      {
+        "english": "to bury",
+        "nepali": "गाड्नु, पुर्नु"
+      },
+      {
+        "english": "to get stained, smeared",
+        "nepali": "दाग लाग्नु, टाँसिनु"
+      }
+    ]
+  },
+  {
+    "word": "쓰러지다",
+    "meanings": [
+      {
+        "english": "to collapse, fall down",
+        "nepali": "लड्नु, ढल्नु"
+      },
+      {
+        "english": "to faint",
+        "nepali": "बेहोस हुनु"
+      }
+    ]
+  },
+  {
+    "word": "터지다",
+    "meanings": [
+      {
+        "english": "to burst, pop",
+        "nepali": "फुट्नु"
+      },
+      {
+        "english": "to break out (laughter, incident)",
+        "nepali": "हाँसो छुट्नु, घटना हुनु"
+      },
+      {
+        "english": "to connect well (signal, Wi-Fi)",
+        "nepali": "सिग्नल आउनु"
+      }
+    ]
+  },
+  {
+    "word": "막다",
+    "meanings": [
+      {
+        "english": "to block, stop",
+        "nepali": "रोक्नु, थुन्नु"
+      },
+      {
+        "english": "to prevent",
+        "nepali": "बचाउनु, रोकथाम गर्नु"
+      }
+    ]
+  },
+  {
+    "word": "버리다",
+    "meanings": [
+      {
+        "english": "to throw away",
+        "nepali": "फाल्नु"
+      },
+      {
+        "english": "to spoil, ruin",
+        "nepali": "बिगार्नु"
+      },
+      {
+        "english": "to finish completely (auxiliary verb)",
+        "nepali": "गरिसक्नु"
+      }
+    ]
+  },
+  {
+    "word": "남다",
+    "meanings": [
+      {
+        "english": "to remain, be left over",
+        "nepali": "बाँकी रहनु"
+      },
+      {
+        "english": "to make a profit",
+        "nepali": "नाफा बच्नु"
+      }
+    ]
+  },
+  {
+    "word": "모자라다",
+    "meanings": [
+      {
+        "english": "to be insufficient, lack",
+        "nepali": "नपुग्नु, कम हुनु"
+      },
+      {
+        "english": "to be a bit dull/lacking",
+        "nepali": "कमजोर हुनु"
+      }
+    ]
+  },
+  {
+    "word": "굵다",
+    "meanings": [
+      {
+        "english": "to be thick (rope, rain, voice)",
+        "nepali": "मोटो हुनु"
+      },
+      {
+        "english": "to be coarse/large (grains)",
+        "nepali": "खस्रो/ठूलो दाना हुनु"
+      }
+    ]
+  },
+  {
+    "word": "가늘다",
+    "meanings": [
+      {
+        "english": "to be thin, slender",
+        "nepali": "पातलो, मसिनो हुनु"
+      },
+      {
+        "english": "to be faint (voice)",
+        "nepali": "मसिनो आवाज हुनु"
+      }
+    ]
+  },
+  {
+    "word": "짙다",
+    "meanings": [
+      {
+        "english": "to be dark, deep (color)",
+        "nepali": "गाढा रङ्ग हुनु"
+      },
+      {
+        "english": "to be thick (fog, scent)",
+        "nepali": "बाक्लो हुनु (कुहिरो)"
+      }
+    ]
+  },
+  {
+    "word": "흐리다",
+    "meanings": [
+      {
+        "english": "to be cloudy (weather)",
+        "nepali": "बादल लाग्नु"
+      },
+      {
+        "english": "to be blurry, unclear",
+        "nepali": "धमिलो हुनु"
+      }
+    ]
+  },
+  {
+    "word": "맑다",
+    "meanings": [
+      {
+        "english": "to be clear (sky)",
+        "nepali": "सफा आकाश हुनु"
+      },
+      {
+        "english": "to be clean, pure (water, air)",
+        "nepali": "सफा, स्वच्छ हुनु"
+      }
+    ]
+  },
+  {
+    "word": "시끄럽다",
+    "meanings": [
+      {
+        "english": "to be noisy",
+        "nepali": "हल्ला हुनु"
+      },
+      {
+        "english": "to be full of controversy/talk",
+        "nepali": "विवाद वा चर्चा चल्नु"
+      }
+    ]
+  },
+  {
+    "word": "어둡다",
+    "meanings": [
+      {
+        "english": "to be dark",
+        "nepali": "अँध्यारो हुनु"
+      },
+      {
+        "english": "to be unfamiliar with something",
+        "nepali": "जानकारी नहुनु"
+      },
+      {
+        "english": "to be gloomy (expression)",
+        "nepali": "निराश देखिनु"
+      }
+    ]
+  },
+  {
+    "word": "밝다",
+    "meanings": [
+      {
+        "english": "to be bright",
+        "nepali": "उज्यालो हुनु"
+      },
+      {
+        "english": "to be cheerful (personality)",
+        "nepali": "हँसिलो हुनु"
+      },
+      {
+        "english": "to be knowledgeable about",
+        "nepali": "जानकार हुनु"
+      }
+    ]
+  },
+  {
+    "word": "달다",
+    "meanings": [
+      {
+        "english": "to be sweet",
+        "nepali": "गुलियो हुनु"
+      },
+      {
+        "english": "to hang, attach",
+        "nepali": "झुन्ड्याउनु, लगाउनु"
+      },
+      {
+        "english": "to ask for (in 주세요)",
+        "nepali": "माग्नु"
+      }
+    ]
+  },
+  {
+    "word": "가볍다",
+    "meanings": [
+      {
+        "english": "to be light (weight)",
+        "nepali": "हलुका हुनु"
+      },
+      {
+        "english": "to be mild, not serious",
+        "nepali": "सामान्य हुनु"
+      }
+    ]
+  },
+  {
+    "word": "무겁다",
+    "meanings": [
+      {
+        "english": "to be heavy",
+        "nepali": "गरुङ्गो हुनु"
+      },
+      {
+        "english": "to be serious, grave (mood)",
+        "nepali": "गम्भीर हुनु"
+      }
+    ]
+  },
+  {
+    "word": "편하다",
+    "meanings": [
+      {
+        "english": "to be comfortable, convenient",
+        "nepali": "सजिलो, आरामदायी हुनु"
+      },
+      {
+        "english": "to feel at ease with someone",
+        "nepali": "निःसंकोच लाग्नु"
+      }
+    ]
+  },
+  {
+    "word": "어렵다",
+    "meanings": [
+      {
+        "english": "to be difficult",
+        "nepali": "गाह्रो हुनु"
+      },
+      {
+        "english": "to be financially struggling",
+        "nepali": "आर्थिक अवस्था कमजोर हुनु"
+      }
+    ]
+  },
+  {
+    "word": "성격",
+    "meanings": [
+      {
+        "english": "personality, character",
+        "nepali": "स्वभाव, बानी"
+      },
+      {
+        "english": "nature of a thing or event",
+        "nepali": "प्रकृति, स्वरूप"
+      }
+    ]
+  },
+  {
+    "word": "분위기",
+    "meanings": [
+      {
+        "english": "atmosphere, mood",
+        "nepali": "वातावरण, माहोल"
+      },
+      {
+        "english": "vibe, aura of a person",
+        "nepali": "आकर्षक रूप, शैली"
+      }
+    ]
+  },
+  {
+    "word": "표현",
+    "meanings": [
+      {
+        "english": "expression, wording",
+        "nepali": "अभिव्यक्ति, शब्दावली"
+      },
+      {
+        "english": "gesture, facial expression",
+        "nepali": "हाउभाउ"
+      }
+    ]
   }
 ]

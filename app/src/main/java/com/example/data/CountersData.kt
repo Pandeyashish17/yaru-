@@ -41,7 +41,18 @@ object CountersData {
         Pair("Number of times (पटक/चोटी)", "번 (한 번 해 보세요)"),
         Pair("Clock hours (घण्टा बजे)", "시 (세 시에 만나요)"),
         Pair("Age (उमेर वर्ष)", "살 (스무 살)"),
-        Pair("Types / kinds (प्रकार/किसिम)", "가지 (두 가지 방법)")
+        Pair("Types / kinds (प्रकार/किसिम)", "가지 (두 가지 방법)"),
+        Pair("Duration in hours (घण्टा अवधि)", "시간 (두 시간 동안)"),
+        Pair("Servings / portions (व्यक्ति भाग)", "인분 (삼겹살 이 인분)"),
+        Pair("Kimbap rolls / lines (रोल/लाइन)", "줄 (김밥 두 줄)"),
+        Pair("Nights stayed (रात बास)", "박 (이 박 삼 일)"),
+        Pair("Pills / berries / eggs (गोली/दाना)", "알 (약 두 알)"),
+        Pair("Ships / boats (जहाज/डुङ्गा)", "척 (배 한 척)"),
+        Pair("Letters / calls / melons (चिठी/कल)", "통 (전화 한 통 / 수박 한 통)"),
+        Pair("Cabbage heads / plants (बन्दा/बिरुवा)", "포기 (배추 세 포기)"),
+        Pair("Bouquets / bundles (गुच्छा/मुठा)", "다발 (꽃 한 다발)"),
+        Pair("Places / spots (ठाउँहरू)", "군데 (세 군데)"),
+        Pair("Boxes / packs (सिगरेट/सलाई बट्टा)", "갑 (담배 한 갑)")
     )
 
     val sinoKoreanCounters: List<CounterItem> by lazy {
@@ -344,6 +355,162 @@ object CountersData {
                 examples = listOf(
                     "1위를 했어요." to "I came in 1st place (मैले पहिलो स्थान हासिल गरेँ)",
                     "2위를 했어요." to "I came in 2nd place (दोस्रो स्थान हासिल गरेँ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_24",
+                number = 24,
+                unit = "인분",
+                title = "24. Portions / Servings — 인분 (भाग / जनाको खाना)",
+                category = "Sino-Korean",
+                ruleDescription = "Restaurant portions per person use Sino-Korean numbers.",
+                forms = listOf("1인분 → 일 인분", "2인분 → 이 인분", "3인분 → 삼 인분"),
+                examples = listOf(
+                    "삼겹살 이 인분 주세요." to "Two servings of pork belly, please (२ भाग साम्ग्योप्साल दिनुहोस्)",
+                    "불고기 삼 인분 주문했어요." to "I ordered three servings of bulgogi (३ भाग बुल्गोगी अर्डर गरेँ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_25",
+                number = 25,
+                unit = "주 / 주일",
+                title = "25. Weeks — 주 / 주일 (हप्ता)",
+                category = "Sino-Korean",
+                ruleDescription = "Number of weeks uses Sino-Korean numbers.",
+                forms = listOf("1주일 → 일 주일", "2주 → 이 주", "4주 → 사 주"),
+                examples = listOf(
+                    "이 주일 동안 휴가예요." to "It is a 2-week vacation (२ हप्ताको बिदा हो)",
+                    "삼 주 후에 다시 올게요." to "I will come back in 3 weeks (३ हप्तापछि फेरि आउँछु)"
+                )
+            ),
+            CounterItem(
+                id = "sino_26",
+                number = 26,
+                unit = "박",
+                title = "26. Nights (Travel / Stay) — 박 (रात बास)",
+                category = "Sino-Korean",
+                ruleDescription = "Hotel stays and trips count nights with Sino-Korean numbers + 박.",
+                forms = listOf("1박 2일 → 일박 이일", "2박 3일 → 이박 삼일", "3박 4일 → 삼박 사일"),
+                examples = listOf(
+                    "부산으로 2박 3일 여행을 가요." to "Going to Busan for 2 nights 3 days (बुसान २ रात ३ दिनको यात्रा जाँदै छु)",
+                    "호텔에서 일박을 묵었어요." to "I stayed one night at the hotel (होटलमा १ रात बसेँ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_27",
+                number = 27,
+                unit = "회",
+                title = "27. Rounds / Episodes / Times — 회 (पटक / भाग)",
+                category = "Sino-Korean",
+                ruleDescription = "Formal times, episodes, or rounds use Sino-Korean numbers.",
+                forms = listOf("1회 → 일 회", "3회 → 삼 회", "10회 → 십 회"),
+                examples = listOf(
+                    "하루 삼 회 식후에 드세요." to "Take three times a day after meals (दिनको ३ पटक खानापछि खानुहोस्)",
+                    "이번이 세 번째가 아니라 사 회째예요." to "This is the 4th time (यो चौथो पटक हो)"
+                )
+            ),
+            CounterItem(
+                id = "sino_28",
+                number = 28,
+                unit = "쪽 / 페이지",
+                title = "28. Book Pages — 쪽 / 페이지 (पृष्ठ)",
+                category = "Sino-Korean",
+                ruleDescription = "Book page numbers use Sino-Korean numbers.",
+                forms = listOf("10쪽 → 십 쪽", "25페이지 → 이십오 페이지"),
+                examples = listOf(
+                    "책 20쪽을 펴세요." to "Open page 20 of the book (किताबको २० पृष्ठ खोल्नुहोस्)",
+                    "오십 페이지까지 읽었어요." to "I read up to page 50 (५० पृष्ठसम्म पढेँ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_29",
+                number = 29,
+                unit = "과",
+                title = "29. Chapters / Lessons — 과 (पाठ / अध्याय)",
+                category = "Sino-Korean",
+                ruleDescription = "Textbook lessons and chapters use Sino-Korean numbers.",
+                forms = listOf("1과 → 일 과", "5과 → 오 과", "12과 → 십이 과"),
+                examples = listOf(
+                    "오늘은 5과를 공부할 거예요." to "Today we will study Lesson 5 (आज पाठ ५ पढ्नेछौँ)",
+                    "10과 문법이 조금 어려워요." to "Lesson 10 grammar is a bit hard (पाठ १० को व्याकरण अलि गाह्रो छ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_30",
+                number = 30,
+                unit = "학년",
+                title = "30. School Grade — 학년 (कक्षा / वर्ष)",
+                category = "Sino-Korean",
+                ruleDescription = "School or university grade years use Sino-Korean numbers.",
+                forms = listOf("1학년 → 일 학년", "3학년 → 삼 학년", "4학년 → 사 학년"),
+                examples = listOf(
+                    "제 동생은 중학교 이 학년이에요." to "My sibling is in middle school 2nd year (मेरो भाइ कक्षा ८ मा छ)",
+                    "대학교 사 학년 때 졸업해요." to "You graduate in 4th year of college (विश्वविद्यालयको चौथो वर्षमा स्नातक हुन्छ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_31",
+                number = 31,
+                unit = "평",
+                title = "31. Floor Area — 평 (क्षेत्रफल एकाइ)",
+                category = "Sino-Korean",
+                ruleDescription = "Korean room/apartment size uses Sino-Korean numbers + 평 (~3.3 sq meters).",
+                forms = listOf("10평 → 십 평", "24평 → 이십사 평", "32평 → 삼십이 평"),
+                examples = listOf(
+                    "이 원룸은 팔 평 정도예요." to "This studio room is about 8 pyeong (यो कोठा करिब ८ प्योङ छ)",
+                    "새 아파트는 30평이에요." to "The new apartment is 30 pyeong (नयाँ अपार्टमेन्ट ३० प्योङ छ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_32",
+                number = 32,
+                unit = "점",
+                title = "32. Points / Score — 점 (अङ्क / स्कोर)",
+                category = "Sino-Korean",
+                ruleDescription = "Test scores and game points use Sino-Korean numbers.",
+                forms = listOf("80점 → 팔십 점", "95점 → 구십오 점", "100점 → 백 점"),
+                examples = listOf(
+                    "시험에서 구십 점을 받았어요." to "I got 90 points on the exam (परीक्षामा ९० अङ्क पाएँ)",
+                    "백 점 만점에 팔십오 점이에요." to "It's 85 out of 100 points (१०० मा ८५ अङ्क हो)"
+                )
+            ),
+            CounterItem(
+                id = "sino_33",
+                number = 33,
+                unit = "리터",
+                title = "33. Liters — 리터 (लिटर)",
+                category = "Sino-Korean",
+                ruleDescription = "Liquid volume in liters uses Sino-Korean numbers.",
+                forms = listOf("1리터 → 일 리터", "2리터 → 이 리터", "10리터 → 십 리터"),
+                examples = listOf(
+                    "생수 2리터짜리 두 병 샀어요." to "Bought two 2-liter bottles of water (२ लिटरको २ बोतल पानी किनेँ)",
+                    "쓰레기봉투 20리터 주세요." to "Please give me 20-liter trash bags (२० लिटरको फोहोर झोला दिनुहोस्)"
+                )
+            ),
+            CounterItem(
+                id = "sino_34",
+                number = 34,
+                unit = "명 / 번 출구",
+                title = "34. Subway Exits & Gates — 번 출구 (गेट / निकास)",
+                category = "Sino-Korean",
+                ruleDescription = "Subway exit numbers and boarding gates use Sino-Korean numbers.",
+                forms = listOf("1번 출구 → 일 번 출구", "4번 출구 → 사 번 출구", "10번 게이트 → 십 번 게이트"),
+                examples = listOf(
+                    "강남역 3번 출구 앞에서 만나요." to "Let's meet in front of Exit 3 (निकास ३ अगाडि भेटौँ)",
+                    "2번 출구로 나가면 약국이 있어요." to "Go out Exit 2 and there is a pharmacy (निकास २ बाट निस्कँदा औषधि पसल छ)"
+                )
+            ),
+            CounterItem(
+                id = "sino_35",
+                number = 35,
+                unit = "년 차",
+                title = "35. Years of Experience — 년 차 (वर्ष अनुभव)",
+                category = "Sino-Korean",
+                ruleDescription = "Work or career tenure in years uses Sino-Korean numbers.",
+                forms = listOf("1년 차 → 일 년 차", "3년 차 → 삼 년 차", "5년 차 → 오 년 차"),
+                examples = listOf(
+                    "저는 한국 생활 3년 차예요." to "I'm in my 3rd year living in Korea (म कोरिया बसेको तेस्रो वर्ष हो)",
+                    "오 년 차 기술자라서 일을 잘해요." to "He has 5 years experience so he works well (५ वर्षको अनुभव भएकोले काम राम्रो गर्छ)"
                 )
             )
         )
@@ -743,6 +910,202 @@ object CountersData {
                 examples = listOf(
                     "두 가지 방법이 있어요." to "There are two methods (२ प्रकारका उपायहरू छन्)",
                     "세 가지 종류가 있어요." to "There are three types (३ प्रकारका किसिम छन्)"
+                )
+            ),
+            CounterItem(
+                id = "native_31",
+                number = 31,
+                unit = "시간",
+                title = "31. 시간 — Duration in Hours (घण्टा अवधि)",
+                category = "Native Korean",
+                ruleDescription = "Length of time in hours uses Native Korean numbers (unlike 분 minutes which use Sino-Korean).",
+                forms = listOf("한 시간 (1 hr)", "두 시간 (2 hrs)", "세 시간 반 (3.5 hrs)"),
+                examples = listOf(
+                    "한국어를 두 시간 동안 공부했어요." to "I studied Korean for 2 hours (२ घण्टा कोरियाली पढेँ)",
+                    "기차로 세 시간 걸려요." to "It takes 3 hours by train (रेलमा ३ घण्टा लाग्छ)"
+                ),
+                specialNote = "시 = clock o'clock (세 시 = 3:00), 시간 = duration (세 시간 = 3 hours)."
+            ),
+            CounterItem(
+                id = "native_32",
+                number = 32,
+                unit = "통",
+                title = "32. 통 — Phone Calls, Letters, Watermelons (कल/चिठी/खरबुजा)",
+                category = "Native Korean",
+                ruleDescription = "Used for phone calls, emails, letters, and large round melons like watermelons.",
+                forms = listOf("전화 한 통 (1 call)", "편지 두 통 (2 letters)", "수박 한 통 (1 watermelon)"),
+                examples = listOf(
+                    "아침에 친구한테 전화 한 통이 왔어요." to "Got a phone call from a friend this morning (बिहान साथीको १ कल आयो)",
+                    "시장에서 수박 한 통 샀어요." to "I bought a watermelon at the market (बजारमा १ वटा खरबुजा किनेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_33",
+                number = 33,
+                unit = "줄",
+                title = "33. 줄 — Kimbap Rolls, Rows, Lines (रोल / लाइन)",
+                category = "Native Korean",
+                ruleDescription = "Used for kimbap rolls, lines of text, or queues of items.",
+                forms = listOf("김밥 한 줄 (1 roll)", "김밥 두 줄 (2 rolls)", "세 줄 (3 lines)"),
+                examples = listOf(
+                    "김밥 두 줄하고 라면 하나 주세요." to "Two rolls of kimbap and one ramen, please (२ रोल किम्बाप र १ रामेन दिनुहोस्)",
+                    "일기를 다섯 줄 썼어요." to "I wrote five lines in my diary (डायरीमा ५ लाइन लेखेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_34",
+                number = 34,
+                unit = "알",
+                title = "34. 알 — Pills, Eggs, Grapes, Small Round Things (गोली/दाना)",
+                category = "Native Korean",
+                ruleDescription = "Used for small round items like pills, single eggs, grapes, or candies.",
+                forms = listOf("약 두 알 (2 pills)", "사탕 세 알 (3 candies)", "달걀 한 알 (1 egg)"),
+                examples = listOf(
+                    "감기약을 두 알 먹었어요." to "I took two cold pills (रुघाको औषधि २ चक्की खाएँ)",
+                    "포도 한 알 먹어 보세요." to "Try eating one grape (एक दाना अंगुर खाएर हेर्नुहोस्)"
+                )
+            ),
+            CounterItem(
+                id = "native_35",
+                number = 35,
+                unit = "포기",
+                title = "35. 포기 — Napa Cabbage / Rooted Plants (बन्दा/बिरुवा)",
+                category = "Native Korean",
+                ruleDescription = "Used for whole cabbages (for kimchi) or rooted leafy plants.",
+                forms = listOf("배추 한 포기 (1 cabbage)", "배추 다섯 포기 (5 cabbages)"),
+                examples = listOf(
+                    "김치 담그려고 배추 세 포기를 샀어요." to "Bought 3 heads of cabbage to make kimchi (किम्ची बनाउन ३ वटा बन्दा किनेँ)",
+                    "화분에 풀 한 포기가 자랐어요." to "A tuft of grass grew in the pot (गमलामा एउटा बिरुवा उम्रियो)"
+                )
+            ),
+            CounterItem(
+                id = "native_36",
+                number = 36,
+                unit = "척",
+                title = "36. 척 — Ships / Boats (जहाज / डुङ्गा)",
+                category = "Native Korean",
+                ruleDescription = "Used for counting ships, vessels, and boats.",
+                forms = listOf("배 한 척 (1 ship)", "배 두 척 (2 ships)", "어선 세 척 (3 fishing boats)"),
+                examples = listOf(
+                    "바다에 큰 배 한 척이 떠 있어요." to "A big ship is floating on the sea (समुद्रमा एउटा ठूलो जहाज तैरिरहेको छ)",
+                    "조선소에서 배 두 척을 만들고 있어요." to "Building two ships at the shipyard (सिपयार्डमा २ वटा जहाज बन्दै छन्)"
+                )
+            ),
+            CounterItem(
+                id = "native_37",
+                number = 37,
+                unit = "다발",
+                title = "37. 다발 — Bouquets / Bundles (गुच्छा / मुठा)",
+                category = "Native Korean",
+                ruleDescription = "Used for tied bundles of flowers or vegetables like green onions.",
+                forms = listOf("꽃 한 다발 (1 bouquet)", "장미 두 다발 (2 bouquets)", "파 한 다발 (1 bunch of green onion)"),
+                examples = listOf(
+                    "졸업식에 꽃 한 다발을 가져갔어요." to "I brought a bouquet of flowers to graduation (दीक्षान्तमा १ गुच्छा फूल लिएर गएँ)",
+                    "시장에서 시금치 한 다발 샀어요." to "Bought one bunch of spinach at the market (बजारमा १ मुठा साग किनेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_38",
+                number = 38,
+                unit = "군데",
+                title = "38. 군데 — Places / Spots (ठाउँहरू)",
+                category = "Native Korean",
+                ruleDescription = "Used to count distinct locations or spots.",
+                forms = listOf("한 군데 (1 place)", "두 군데 (2 places)", "여러 군데 (several places)"),
+                examples = listOf(
+                    "오늘 병원을 두 군데나 갔어요." to "I went to two different clinics today (आज २ वटा अस्पताल गएँ)",
+                    "벽에 페인트가 벗겨진 곳이 세 군데 있어요." to "There are three spots where paint peeled (भित्तामा ३ ठाउँमा पेन्ट उप्किएको छ)"
+                )
+            ),
+            CounterItem(
+                id = "native_39",
+                number = 39,
+                unit = "갑",
+                title = "39. 갑 — Small Boxes / Packs (बट्टा)",
+                category = "Native Korean",
+                ruleDescription = "Used for small cardboard packs like cigarettes or matches.",
+                forms = listOf("담배 한 갑 (1 pack)", "성냥 두 갑 (2 matchboxes)"),
+                examples = listOf(
+                    "손님이 담배 두 갑을 샀어요." to "The customer bought two packs of cigarettes (ग्राहकले २ बट्टा चुरोट किन्नुभयो)",
+                    "서랍에 성냥 한 갑이 있어요." to "There is a box of matches in the drawer (घर्रामा १ बट्टा सलाई छ)"
+                )
+            ),
+            CounterItem(
+                id = "native_40",
+                number = 40,
+                unit = "쌍",
+                title = "40. 쌍 — Couples / Matched Pairs (जोडी)",
+                category = "Native Korean",
+                ruleDescription = "Used for couples, twins, or matched pairs like earrings and chopsticks.",
+                forms = listOf("한 쌍 (1 pair/couple)", "두 쌍 (2 pairs)", "부부 한 쌍 (1 married couple)"),
+                examples = listOf(
+                    "예쁜 귀걸이 한 쌍을 선물 받았어요." to "Received a pair of pretty earrings as a gift (१ जोडी झुम्का उपहार पाएँ)",
+                    "오늘 세 쌍의 커플이 결혼했어요." to "Three couples got married today (आज ३ जोडीको बिहे भयो)"
+                )
+            ),
+            CounterItem(
+                id = "native_41",
+                number = 41,
+                unit = "모",
+                title = "41. 모 — Blocks of Tofu / Jelly (ब्लक)",
+                category = "Native Korean",
+                ruleDescription = "Traditional counter specifically for blocks of tofu or acorn jelly.",
+                forms = listOf("두부 한 모 (1 block of tofu)", "두부 두 모 (2 blocks of tofu)"),
+                examples = listOf(
+                    "된장찌개 끓이게 두부 한 모 사 와 주세요." to "Buy a block of tofu for soybean stew (तोफु १ ब्लक किनेर ल्याउनुहोस्)",
+                    "두부 두 모를 반찬으로 샀어요." to "Bought two blocks of tofu for side dishes (२ ब्लक तोफु किनेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_42",
+                number = 42,
+                unit = "톨",
+                title = "42. 톨 — Chestnuts / Grains of Rice (गेडा / दाना)",
+                category = "Native Korean",
+                ruleDescription = "Used for individual grains of rice or chestnuts.",
+                forms = listOf("밤 한 톨 (1 chestnut)", "쌀 한 톨 (1 grain of rice)"),
+                examples = listOf(
+                    "밥 한 톨도 남기지 말고 다 드세요." to "Don't leave even a single grain of rice (भातको एक सिता पनि नछोडी खानुहोस्)",
+                    "가을에 밤 열 톨을 주웠어요." to "Picked up ten chestnuts in autumn (शरदमा १० दाना कटुस टिपेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_43",
+                number = 43,
+                unit = "방울",
+                title = "43. 방울 — Drops of Liquid / Bells (थोपा)",
+                category = "Native Korean",
+                ruleDescription = "Used for droplets of water, rain, tears, or medicine drops.",
+                forms = listOf("물 한 방울 (1 drop of water)", "빗방울 두 방울 (2 raindrops)"),
+                examples = listOf(
+                    "눈에 안약을 두 방울 넣으세요." to "Put two drops of eye medicine in your eyes (आँखामा २ थोपा औषधि हाल्नुहोस्)",
+                    "비가 한두 방울씩 떨어지기 시작해요." to "A drop or two of rain is starting to fall (पानी १-२ थोपा पर्न थाल्यो)"
+                )
+            ),
+            CounterItem(
+                id = "native_44",
+                number = 44,
+                unit = "덩어리",
+                title = "44. 덩어리 — Lumps / Chunks / Loaves (डल्लो / टुक्रा)",
+                category = "Native Korean",
+                ruleDescription = "Used for chunks of meat, dough, ice, or clay.",
+                forms = listOf("고기 한 덩어리 (1 chunk of meat)", "얼음 두 덩어리 (2 lumps of ice)"),
+                examples = listOf(
+                    "반죽을 세 덩어리로 나누세요." to "Divide the dough into three lumps (मुछेको पिठोलाई ३ डल्ला बनाउनुहोस्)",
+                    "고기를 큰 한 덩어리로 샀어요." to "Bought the meat as one big chunk (मासु ठूलो १ डल्लो किनेँ)"
+                )
+            ),
+            CounterItem(
+                id = "native_45",
+                number = 45,
+                unit = "마디",
+                title = "45. 마디 — Words / Phrases / Knuckles (वचन / गाँठो)",
+                category = "Native Korean",
+                ruleDescription = "Used for short remarks, sentences, or finger/bamboo joints.",
+                forms = listOf("말 한 마디 (one word/remark)", "두 마디 (two phrases)"),
+                examples = listOf(
+                    "따뜻한 말 한 마디가 큰 힘이 돼요." to "One kind word gives great strength (मीठो एक वचनले ठूलो शक्ति दिन्छ)",
+                    "바빠서 인사 한 마디도 못 했어요." to "Too busy to even say one word of greeting (व्यस्त भएर एक शब्द अभिवादन गर्न पाइनँ)"
                 )
             )
         )

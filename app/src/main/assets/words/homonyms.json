@@ -1026,5 +1026,569 @@
       "english": "education",
       "nepali": "तालिम, शिक्षा"
     }
+  ],
+  [
+    {
+      "korean": "안경",
+      "english": "glasses",
+      "nepali": "चस्मा"
+    },
+    {
+      "korean": "환경",
+      "english": "environment",
+      "nepali": "वातावरण"
+    }
+  ],
+  [
+    {
+      "korean": "수업",
+      "english": "class, lesson",
+      "nepali": "कक्षा, पढाइ"
+    },
+    {
+      "korean": "수입",
+      "english": "income, import",
+      "nepali": "आम्दानी, आयात"
+    }
+  ],
+  [
+    {
+      "korean": "가수",
+      "english": "singer",
+      "nepali": "गायक"
+    },
+    {
+      "korean": "고수",
+      "english": "master, expert",
+      "nepali": "उस्ताद, सिपालु"
+    }
+  ],
+  [
+    {
+      "korean": "버스",
+      "english": "bus",
+      "nepali": "बस"
+    },
+    {
+      "korean": "벌써",
+      "english": "already",
+      "nepali": "पहिले नै, यति छिटो"
+    }
+  ],
+  [
+    {
+      "korean": "커피",
+      "english": "coffee",
+      "nepali": "कफी"
+    },
+    {
+      "korean": "코피",
+      "english": "nosebleed",
+      "nepali": "नाकबाट रगत आउनु"
+    }
+  ],
+  [
+    {
+      "korean": "신발",
+      "english": "shoes",
+      "nepali": "जुत्ता"
+    },
+    {
+      "korean": "신분",
+      "english": "status, identity",
+      "nepali": "पहिचान, हैसियत"
+    }
+  ],
+  [
+    {
+      "korean": "사과",
+      "english": "apple",
+      "nepali": "स्याउ"
+    },
+    {
+      "korean": "사과",
+      "english": "apology",
+      "nepali": "माफी"
+    }
+  ],
+  [
+    {
+      "korean": "시간",
+      "english": "time",
+      "nepali": "समय"
+    },
+    {
+      "korean": "시각",
+      "english": "point in time, vision",
+      "nepali": "बजे (समय), दृष्टि"
+    }
+  ],
+  [
+    {
+      "korean": "구두",
+      "english": "dress shoes",
+      "nepali": "छालाको जुत्ता"
+    },
+    {
+      "korean": "구조",
+      "english": "structure, rescue",
+      "nepali": "संरचना, उद्धार"
+    }
+  ],
+  [
+    {
+      "korean": "문",
+      "english": "door",
+      "nepali": "ढोका"
+    },
+    {
+      "korean": "물",
+      "english": "water",
+      "nepali": "पानी"
+    }
+  ],
+  [
+    {
+      "korean": "손",
+      "english": "hand",
+      "nepali": "हात"
+    },
+    {
+      "korean": "산",
+      "english": "mountain",
+      "nepali": "पहाड"
+    }
+  ],
+  [
+    {
+      "korean": "비행기",
+      "english": "airplane",
+      "nepali": "हवाईजहाज"
+    },
+    {
+      "korean": "비인기",
+      "english": "unpopularity",
+      "nepali": "अलोकप्रियता"
+    }
+  ],
+  [
+    {
+      "korean": "약속",
+      "english": "promise, appointment",
+      "nepali": "बाचा, भेटघाट समय"
+    },
+    {
+      "korean": "약국",
+      "english": "pharmacy",
+      "nepali": "औषधि पसल"
+    }
+  ],
+  [
+    {
+      "korean": "음식",
+      "english": "food",
+      "nepali": "खाना"
+    },
+    {
+      "korean": "음성",
+      "english": "voice, sound",
+      "nepali": "आवाज, स्वर"
+    }
+  ],
+  [
+    {
+      "korean": "이유",
+      "english": "reason",
+      "nepali": "कारण"
+    },
+    {
+      "korean": "여유",
+      "english": "spare room, composure",
+      "nepali": "फुर्सद, अतिरिक्त समय"
+    }
+  ],
+  [
+    {
+      "korean": "공부",
+      "english": "study",
+      "nepali": "अध्ययन, पढाइ"
+    },
+    {
+      "korean": "공구",
+      "english": "tool, instrument",
+      "nepali": "औजार"
+    }
+  ],
+  [
+    {
+      "korean": "사전",
+      "english": "dictionary",
+      "nepali": "शब्दकोश"
+    },
+    {
+      "korean": "사진",
+      "english": "photo",
+      "nepali": "फोटो"
+    }
+  ],
+  [
+    {
+      "korean": "주소",
+      "english": "address",
+      "nepali": "ठेगाना"
+    },
+    {
+      "korean": "주사",
+      "english": "injection",
+      "nepali": "सुई"
+    }
+  ],
+  [
+    {
+      "korean": "기차",
+      "english": "train",
+      "nepali": "रेल"
+    },
+    {
+      "korean": "기자",
+      "english": "journalist",
+      "nepali": "पत्रकार"
+    }
+  ],
+  [
+    {
+      "korean": "병원",
+      "english": "hospital",
+      "nepali": "अस्पताल"
+    },
+    {
+      "korean": "병실",
+      "english": "hospital room",
+      "nepali": "अस्पतालको कोठा"
+    }
+  ],
+  [
+    {
+      "korean": "교실",
+      "english": "classroom",
+      "nepali": "कक्षाकोठा"
+    },
+    {
+      "korean": "거실",
+      "english": "living room",
+      "nepali": "बैठक कोठा"
+    }
+  ],
+  [
+    {
+      "korean": "수건",
+      "english": "towel",
+      "nepali": "तौलिया"
+    },
+    {
+      "korean": "수단",
+      "english": "means, method",
+      "nepali": "साधन, उपाय"
+    }
+  ],
+  [
+    {
+      "korean": "치마",
+      "english": "skirt",
+      "nepali": "स्कर्ट"
+    },
+    {
+      "korean": "치즈",
+      "english": "cheese",
+      "nepali": "चिज"
+    }
+  ],
+  [
+    {
+      "korean": "자리",
+      "english": "seat, spot",
+      "nepali": "सिट, ठाउँ"
+    },
+    {
+      "korean": "자루",
+      "english": "sack, bag",
+      "nepali": "बोरा, झोला"
+    }
+  ],
+  [
+    {
+      "korean": "감기",
+      "english": "cold (illness)",
+      "nepali": "रुघाखोकी"
+    },
+    {
+      "korean": "감사",
+      "english": "gratitude",
+      "nepali": "धन्यवाद"
+    }
+  ],
+  [
+    {
+      "korean": "목소리",
+      "english": "voice",
+      "nepali": "आवाज"
+    },
+    {
+      "korean": "목걸이",
+      "english": "necklace",
+      "nepali": "सिक्री, माला"
+    }
+  ],
+  [
+    {
+      "korean": "생일",
+      "english": "birthday",
+      "nepali": "जन्मदिन"
+    },
+    {
+      "korean": "생활",
+      "english": "daily life",
+      "nepali": "दैनिक जीवन"
+    }
+  ],
+  [
+    {
+      "korean": "편지",
+      "english": "letter",
+      "nepali": "चिठी"
+    },
+    {
+      "korean": "편의",
+      "english": "convenience",
+      "nepali": "सुविधा"
+    }
+  ],
+  [
+    {
+      "korean": "운전",
+      "english": "driving",
+      "nepali": "गाडी चलाउनु"
+    },
+    {
+      "korean": "운동",
+      "english": "exercise",
+      "nepali": "व्यायाम"
+    }
+  ],
+  [
+    {
+      "korean": "인사",
+      "english": "greeting",
+      "nepali": "अभिवादन"
+    },
+    {
+      "korean": "인상",
+      "english": "impression, price increase",
+      "nepali": "छाप, मूल्य वृद्धि"
+    }
+  ],
+  [
+    {
+      "korean": "연습",
+      "english": "practice",
+      "nepali": "अभ्यास"
+    },
+    {
+      "korean": "연락",
+      "english": "contact",
+      "nepali": "सम्पर्क"
+    }
+  ],
+  [
+    {
+      "korean": "준비",
+      "english": "preparation",
+      "nepali": "तयारी"
+    },
+    {
+      "korean": "중비",
+      "english": "heavy rain",
+      "nepali": "भारी वर्षा"
+    }
+  ],
+  [
+    {
+      "korean": "도착",
+      "english": "arrival",
+      "nepali": "आगमन"
+    },
+    {
+      "korean": "도장",
+      "english": "stamp, seal",
+      "nepali": "छाप, मोहर"
+    }
+  ],
+  [
+    {
+      "korean": "유리",
+      "english": "glass",
+      "nepali": "सिसा"
+    },
+    {
+      "korean": "요리",
+      "english": "cooking",
+      "nepali": "खाना पकाउनु"
+    }
+  ],
+  [
+    {
+      "korean": "소리",
+      "english": "sound",
+      "nepali": "आवाज, ध्वनि"
+    },
+    {
+      "korean": "서류",
+      "english": "document",
+      "nepali": "कागजात"
+    }
+  ],
+  [
+    {
+      "korean": "조심",
+      "english": "caution",
+      "nepali": "सावधानी"
+    },
+    {
+      "korean": "점심",
+      "english": "lunch",
+      "nepali": "दिउँसोको खाना"
+    }
+  ],
+  [
+    {
+      "korean": "실내",
+      "english": "indoors",
+      "nepali": "भित्री भाग"
+    },
+    {
+      "korean": "실례",
+      "english": "rudeness, excuse me",
+      "nepali": "माफ गर्नुहोला, असभ्यता"
+    }
+  ],
+  [
+    {
+      "korean": "무료",
+      "english": "free of charge",
+      "nepali": "निःशुल्क"
+    },
+    {
+      "korean": "유료",
+      "english": "paid, fee-based",
+      "nepali": "सशुल्क"
+    }
+  ],
+  [
+    {
+      "korean": "정리",
+      "english": "tidying up",
+      "nepali": "मिलाउनु, सफा राख्नु"
+    },
+    {
+      "korean": "정류",
+      "english": "stationery stop / stay",
+      "nepali": "रोकिने ठाउँ"
+    }
+  ],
+  [
+    {
+      "korean": "장소",
+      "english": "place, venue",
+      "nepali": "ठाउँ, स्थान"
+    },
+    {
+      "korean": "청소",
+      "english": "cleaning",
+      "nepali": "सरसफाइ"
+    }
+  ],
+  [
+    {
+      "korean": "가방",
+      "english": "bag",
+      "nepali": "झोला"
+    },
+    {
+      "korean": "가장",
+      "english": "the most",
+      "nepali": "सबैभन्दा"
+    }
+  ],
+  [
+    {
+      "korean": "반지",
+      "english": "ring",
+      "nepali": "औंठी"
+    },
+    {
+      "korean": "바지",
+      "english": "pants",
+      "nepali": "पाइन्ट"
+    }
+  ],
+  [
+    {
+      "korean": "별",
+      "english": "star",
+      "nepali": "तारा"
+    },
+    {
+      "korean": "벽",
+      "english": "wall",
+      "nepali": "भित्ता"
+    }
+  ],
+  [
+    {
+      "korean": "우유",
+      "english": "milk",
+      "nepali": "दूध"
+    },
+    {
+      "korean": "이유",
+      "english": "reason",
+      "nepali": "कारण"
+    }
+  ],
+  [
+    {
+      "korean": "고향",
+      "english": "hometown",
+      "nepali": "जन्मथलो, गाउँ"
+    },
+    {
+      "korean": "고양이",
+      "english": "cat",
+      "nepali": "बिरालो"
+    }
+  ],
+  [
+    {
+      "korean": "주말",
+      "english": "weekend",
+      "nepali": "सप्ताहन्त"
+    },
+    {
+      "korean": "주방",
+      "english": "kitchen",
+      "nepali": "भान्सा"
+    }
+  ],
+  [
+    {
+      "korean": "사장",
+      "english": "company president",
+      "nepali": "साहु, प्रमुख"
+    },
+    {
+      "korean": "시장",
+      "english": "market, mayor",
+      "nepali": "बजार, मेयर"
+    }
   ]
 ]

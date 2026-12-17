@@ -1,15 +1,24 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,21 +29,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,25 +54,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
-import com.example.data.InstantSearchSnapshot
 import com.example.data.SearchIntelligence
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.LiveInstantSearchContent
+import com.example.ui.components.CuteSearchLoader
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchBasicMeaningCard
 import com.example.ui.components.SearchBatchimCard
@@ -71,6 +87,7 @@ import com.example.ui.components.SearchBookPdfCard
 import com.example.ui.components.SearchBookWordCard
 import com.example.ui.components.SearchCounterCard
 import com.example.ui.components.SearchDiscoveryContent
+import com.example.ui.components.SearchEmptyResultsView
 import com.example.ui.components.SearchEverydayWordCard
 import com.example.ui.components.SearchExtendedVerbCard
 import com.example.ui.components.SearchFilterPill
@@ -83,13 +100,11 @@ import com.example.ui.components.SearchPhraseCard
 import com.example.ui.components.SearchSectionHeader
 import com.example.ui.components.SearchSynonymCard
 import com.example.ui.components.SearchWordCard
-import com.example.ui.theme.MinimalBorder
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
@@ -111,7 +126,13 @@ private enum class DeepFilterTab(val label: String) {
     HANGUL("Hangul")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private enum class SearchBodyPhase {
+    DISCOVERY,
+    LOADING,
+    EMPTY,
+    RESULTS
+}
+
 @Composable
 fun SearchScreen(
     viewModel: GrammarViewModel,
@@ -129,6 +150,7 @@ fun SearchScreen(
 
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val isDark = LocalExtendedColors.current.isDark
 
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
@@ -169,8 +191,8 @@ fun SearchScreen(
     var isWaitingDebounce by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(DeepSearchResults()) }
-    var instantSnapshot by remember { mutableStateOf(InstantSearchSnapshot()) }
     var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
+    var isSearchFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
 
@@ -178,36 +200,6 @@ fun SearchScreen(
         try {
             focusRequester.requestFocus()
         } catch (_: Exception) {
-        }
-    }
-
-    // Immediate algorithmic live matching while user types (no waiting 3 seconds!)
-    LaunchedEffect(
-        query,
-        allWords,
-        allGrammar,
-        everydayWords,
-        antonyms,
-        synonyms,
-        extendedVerbs,
-        recentSearches
-    ) {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) {
-            instantSnapshot = InstantSearchSnapshot()
-        } else {
-            instantSnapshot = withContext(Dispatchers.Default) {
-                SearchIntelligence.computeInstantMatches(
-                    rawQuery = trimmed,
-                    allVocabulary = allWords,
-                    allGrammar = allGrammar,
-                    everydayWords = everydayWords,
-                    antonyms = antonyms,
-                    synonyms = synonyms,
-                    extendedVerbs = extendedVerbs,
-                    recentSearches = recentSearches
-                )
-            }
         }
     }
 
@@ -265,6 +257,15 @@ fun SearchScreen(
         }
     }
 
+    fun clearSearchState() {
+        query = ""
+        committedQuery = ""
+        isWaitingDebounce = false
+        isSearching = false
+        results = DeepSearchResults()
+        selectedTab = DeepFilterTab.ALL
+    }
+
     val categoryNameMap = remember(categories) {
         categories.associate { it.id to "${it.koreanTitle} • ${it.nepaliTitle}" }
     }
@@ -298,165 +299,202 @@ fun SearchScreen(
     }
 
     val effectiveQuery = results.query
-    val isLoading = isWaitingDebounce || isSearching
     val trimmedQuery = query.trim()
+    val isLoading = isWaitingDebounce || isSearching
+    val deepResultsReadyForCurrentQuery =
+        effectiveQuery.isNotEmpty() &&
+            effectiveQuery.equals(trimmedQuery, ignoreCase = true) &&
+            !isWaitingDebounce &&
+            !isSearching
+
+    val bodyPhase = when {
+        trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
+        !deepResultsReadyForCurrentQuery -> SearchBodyPhase.LOADING
+        results.totalCount == 0 -> SearchBodyPhase.EMPTY
+        else -> SearchBodyPhase.RESULTS
+    }
+
+    val indigoGlow = if (isDark) Color(0xFF6366F1) else Color(0xFF4F46E5)
+    val skyGlow = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+    val bgColor = MaterialTheme.colorScheme.background
+
+    val searchBorderColor by animateColorAsState(
+        targetValue = when {
+            isLoading || isSearchFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+            else -> MinimalBorderSubtle
+        },
+        animationSpec = tween(200),
+        label = "search_border_color"
+    )
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(bgColor)
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            indigoGlow.copy(alpha = if (isDark) 0.12f else 0.06f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.18f, size.height * 0.05f),
+                        radius = size.width * 0.65f
+                    ),
+                    radius = size.width * 0.65f,
+                    center = Offset(size.width * 0.18f, size.height * 0.05f)
+                )
+            }
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
     ) {
-        // Top Header + Single Global Search Input
+        // 1. Clean Top Header + Spotlight Search Bar
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("search_back_button")
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, MinimalBorderSubtle)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = {
-                        Text(
-                            text = "Search Korean, 초성 (ㄱㅅ), Nepali, English...",
-                            fontSize = 13.5.sp,
-                            color = MinimalTextMuted,
-                            maxLines = 1
-                        )
-                    },
-                    leadingIcon = {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.testTag("search_back_button")
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search icon",
-                            tint = MaterialTheme.colorScheme.primary,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
-                    },
-                    trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .padding(end = 2.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                            }
-                            if (query.isNotEmpty()) {
-                                IconButton(
-                                    onClick = {
-                                        query = ""
-                                        committedQuery = ""
-                                        isWaitingDebounce = false
-                                        isSearching = false
-                                        results = DeepSearchResults()
-                                        instantSnapshot = InstantSearchSnapshot()
-                                    },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("search_clear_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear search",
-                                        tint = MinimalTextMuted
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            commitQueryImmediately(query, hideIme = true)
-                        }
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MinimalBorder,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                        .testTag("global_search_input")
-                )
-            }
-        }
+                    }
+                }
 
-        HorizontalDivider(color = MinimalBorderSubtle)
+                Spacer(modifier = Modifier.width(12.dp))
 
-        // Minimal Loader while waiting or running deep search
-        if (isLoading && trimmedQuery.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .testTag("deep_search_loader_card"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.search_loading),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MinimalTextSecondary
+                    text = stringResource(R.string.search_title),
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.4).sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            HorizontalDivider(color = MinimalBorderSubtle)
-        }
 
-        // Wrapped Result Filter Pills (zero horizontal clipping!) shown once Deep Search results arrive
-        val deepResultsReadyForCurrentQuery =
-            effectiveQuery.isNotEmpty() &&
-                effectiveQuery.equals(trimmedQuery, ignoreCase = true) &&
-                !isSearching &&
-                results.totalCount > 0
+            Spacer(modifier = Modifier.height(12.dp))
 
-        if (deepResultsReadyForCurrentQuery) {
-            FlowRow(
+            val searchCapsuleShape = RoundedCornerShape(20.dp)
+            val activeGlowBrush = Brush.linearGradient(
+                colors = listOf(
+                    indigoGlow.copy(alpha = 0.75f),
+                    skyGlow.copy(alpha = 0.70f)
+                )
+            )
+            Surface(
+                shape = searchCapsuleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.94f else 0.98f),
+                tonalElevation = 3.dp,
+                shadowElevation = if (isSearchFocused) 6.dp else 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .defaultMinSize(minHeight = 54.dp)
+                    .then(
+                        if (isSearchFocused || isLoading) {
+                            Modifier.border(1.5.dp, activeGlowBrush, searchCapsuleShape)
+                        } else {
+                            Modifier.border(1.dp, searchBorderColor, searchCapsuleShape)
+                        }
+                    )
             ) {
-                availableTabs.forEach { (tab, count) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Search icon",
+                        tint = if (isSearchFocused || isLoading) MaterialTheme.colorScheme.primary else MinimalTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.search_placeholder),
+                                fontSize = 14.sp,
+                                color = MinimalTextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    commitQueryImmediately(query, hideIme = true)
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { isSearchFocused = it.isFocused }
+                                .testTag("global_search_input")
+                        )
+                    }
+
+                    if (query.isNotEmpty()) {
+                        IconButton(
+                            onClick = { clearSearchState() },
+                            modifier = Modifier.testTag("search_clear_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                tint = MinimalTextSecondary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Clean Single-Row Horizontal Filter Strip (ONLY shown once all results arrive)
+        AnimatedVisibility(
+            visible = bodyPhase == SearchBodyPhase.RESULTS,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(120))
+        ) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(availableTabs, key = { it.first.name }) { (tab, count) ->
                     SearchFilterPill(
                         label = "${tab.label} ($count)",
                         isSelected = selectedTab == tab,
@@ -464,344 +502,309 @@ fun SearchScreen(
                     )
                 }
             }
-            HorizontalDivider(color = MinimalBorderSubtle)
         }
 
-        // Main Content Body
-        when {
-            trimmedQuery.isEmpty() -> {
-                SearchDiscoveryContent(
-                    recentSearches = recentSearches,
-                    savedGrammar = savedGrammar,
-                    savedWords = savedWords,
-                    dynamicSuggestions = dynamicSuggestions,
-                    totalVocabularyCount = allWords.size,
-                    totalGrammarCount = allGrammar.size,
-                    onQuickSelect = { suggestion ->
-                        commitQueryImmediately(suggestion, hideIme = true)
-                    },
-                    onRemoveRecent = { viewModel.removeRecentSearch(it) },
-                    onClearRecent = { viewModel.clearRecentSearches() },
-                    onShuffleSuggestions = { suggestionSeed += 1 },
-                    onSpeak = { viewModel.speakKorean(it) },
-                    onOpenGrammarDetail = { item ->
-                        viewModel.recordSearchQuery(item.koreanWord)
-                        viewModel.selectItemForDetail(item)
-                        onNavigateToGrammarDetail(item)
-                    },
-                    onToggleGrammarBookmark = { viewModel.toggleBookmark(it) },
-                    onToggleWordBookmark = { viewModel.toggleWordBookmark(it) }
-                )
-            }
-
-            // Show live instant algorithmic matches immediately while typing / waiting 3s / scanning
-            !deepResultsReadyForCurrentQuery && (isLoading || !effectiveQuery.equals(trimmedQuery, ignoreCase = true)) -> {
-                LiveInstantSearchContent(
-                    snapshot = instantSnapshot,
-                    onSelectQuery = { selected ->
-                        commitQueryImmediately(selected, hideIme = true)
-                    },
-                    onSpeak = { viewModel.speakKorean(it) },
-                    onOpenGrammarDetail = { item ->
-                        viewModel.recordSearchQuery(trimmedQuery)
-                        viewModel.selectItemForDetail(item)
-                        onNavigateToGrammarDetail(item)
-                    }
-                )
-            }
-
-            effectiveQuery.isNotEmpty() && !isLoading && results.totalCount == 0 -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(40.dp)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = stringResource(R.string.search_no_results),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+        // 3. Main Content Body: Discovery <-> Minimal Loader <-> Empty <-> All Results
+        AnimatedContent(
+            targetState = bodyPhase,
+            transitionSpec = {
+                (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 24 })
+                    .togetherWith(fadeOut(tween(140)))
+            },
+            label = "search_body_phase",
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) { phase ->
+            when (phase) {
+                SearchBodyPhase.DISCOVERY -> {
+                    SearchDiscoveryContent(
+                        recentSearches = recentSearches,
+                        savedGrammar = savedGrammar,
+                        savedWords = savedWords,
+                        dynamicSuggestions = dynamicSuggestions,
+                        totalVocabularyCount = allWords.size,
+                        totalGrammarCount = allGrammar.size,
+                        onQuickSelect = { suggestion ->
+                            commitQueryImmediately(suggestion, hideIme = true)
+                        },
+                        onRemoveRecent = { viewModel.removeRecentSearch(it) },
+                        onClearRecent = { viewModel.clearRecentSearches() },
+                        onShuffleSuggestions = { suggestionSeed += 1 },
+                        onSpeak = { viewModel.speakKorean(it) },
+                        onOpenGrammarDetail = { item ->
+                            viewModel.recordSearchQuery(item.koreanWord)
+                            viewModel.selectItemForDetail(item)
+                            onNavigateToGrammarDetail(item)
+                        },
+                        onToggleGrammarBookmark = { viewModel.toggleBookmark(it) },
+                        onToggleWordBookmark = { viewModel.toggleWordBookmark(it) }
+                    )
                 }
-            }
 
-            effectiveQuery.isNotEmpty() -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 80.dp)
-                ) {
-                    fun showSection(tab: DeepFilterTab): Boolean =
-                        selectedTab == DeepFilterTab.ALL || selectedTab == tab
+                SearchBodyPhase.LOADING -> {
+                    CuteSearchLoader()
+                }
 
-                    if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
-                        item(key = "hdr_vocab") {
-                            SearchSectionHeader("📚 Vocabulary Words (शब्दार्थ)", results.vocabularyWords.size)
-                        }
-                        items(results.vocabularyWords, key = { "voc_${it.id}" }) { word ->
-                            SearchWordCard(
-                                word = word,
-                                query = effectiveQuery,
-                                categoryName = categoryNameMap[word.categoryId] ?: word.categoryId,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onToggleBookmark = { viewModel.toggleWordBookmark(word) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
+                SearchBodyPhase.EMPTY -> {
+                    SearchEmptyResultsView(
+                        query = effectiveQuery,
+                        onClearQuery = { clearSearchState() }
+                    )
+                }
 
-                    if (showSection(DeepFilterTab.GRAMMAR) && results.grammarItems.isNotEmpty()) {
-                        item(key = "hdr_grammar") {
-                            SearchSectionHeader("📐 Grammar Patterns (व्याकरण)", results.grammarItems.size)
-                        }
-                        items(results.grammarItems, key = { "grm_${it.id}" }) { item ->
-                            SearchGrammarCard(
-                                item = item,
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onNavigateToDetail = {
-                                    viewModel.selectItemForDetail(item)
-                                    onNavigateToGrammarDetail(item)
-                                },
-                                onToggleBookmark = { viewModel.toggleBookmark(item) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
+                SearchBodyPhase.RESULTS -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
+                    ) {
+                        fun showSection(tab: DeepFilterTab): Boolean =
+                            selectedTab == DeepFilterTab.ALL || selectedTab == tab
 
-                    if (showSection(DeepFilterTab.BOOK_WORDS) && results.bookWords.isNotEmpty()) {
-                        item(key = "hdr_book_words") {
-                            SearchSectionHeader("📖 Book Meanings (1–60 Chapters & Master List)", results.bookWords.size)
+                        if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
+                            item(key = "hdr_vocab") {
+                                SearchSectionHeader("Vocabulary Words (शब्दार्थ)", results.vocabularyWords.size)
+                            }
+                            items(results.vocabularyWords, key = { "voc_${it.id}" }) { word ->
+                                SearchWordCard(
+                                    word = word,
+                                    query = effectiveQuery,
+                                    categoryName = categoryNameMap[word.categoryId] ?: word.categoryId,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onToggleBookmark = { viewModel.toggleWordBookmark(word) }
+                                )
+                            }
                         }
-                        items(
-                            results.bookWords,
-                            key = { "bw_${it.chapterNumber ?: 0}_${it.word.id}_${it.word.korean}_${it.word.english}" }
-                        ) { hit ->
-                            SearchBookWordCard(
-                                hit = hit,
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onOpenChapter = onNavigateToChapterMeanings
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.BOOK_PDFS) && results.bookPdfs.isNotEmpty()) {
-                        item(key = "hdr_book_pdfs") {
-                            SearchSectionHeader("📄 Book PDFs & Chapter Content", results.bookPdfs.size)
+                        if (showSection(DeepFilterTab.GRAMMAR) && results.grammarItems.isNotEmpty()) {
+                            item(key = "hdr_grammar") {
+                                SearchSectionHeader("Grammar Patterns (व्याकरण)", results.grammarItems.size)
+                            }
+                            items(results.grammarItems, key = { "grm_${it.id}" }) { item ->
+                                SearchGrammarCard(
+                                    item = item,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onNavigateToDetail = {
+                                        viewModel.selectItemForDetail(item)
+                                        onNavigateToGrammarDetail(item)
+                                    },
+                                    onToggleBookmark = { viewModel.toggleBookmark(item) }
+                                )
+                            }
                         }
-                        items(
-                            results.bookPdfs,
-                            key = { "pdf_${it.chapter.chapterNumber}_${it.pageNumber ?: 0}" }
-                        ) { hit ->
-                            SearchBookPdfCard(
-                                hit = hit,
-                                query = effectiveQuery,
-                                onOpenPdf = onNavigateToPdfViewer,
-                                onOpenChapterMeanings = onNavigateToChapterMeanings
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
-                        item(key = "hdr_phrases") {
-                            SearchSectionHeader("💬 Everyday Phrases (दैनिक संवाद)", results.phrases.size)
+                        if (showSection(DeepFilterTab.BOOK_WORDS) && results.bookWords.isNotEmpty()) {
+                            item(key = "hdr_book_words") {
+                                SearchSectionHeader("Book Meanings", results.bookWords.size)
+                            }
+                            items(
+                                results.bookWords,
+                                key = { "bw_${it.chapterNumber ?: 0}_${it.word.id}_${it.word.korean}_${it.word.english}" }
+                            ) { hit ->
+                                SearchBookWordCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpenChapter = onNavigateToChapterMeanings
+                                )
+                            }
                         }
-                        items(
-                            results.phrases,
-                            key = { "phr_${it.categoryFilename}_${it.phrase.id}" }
-                        ) { hit ->
-                            SearchPhraseCard(
-                                hit = hit,
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.IRREGULAR) && results.irregularVerbs.isNotEmpty()) {
-                        item(key = "hdr_irregular") {
-                            SearchSectionHeader("⚡ Irregular Verbs & Rules (불규칙 동사)", results.irregularVerbs.size)
+                        if (showSection(DeepFilterTab.BOOK_PDFS) && results.bookPdfs.isNotEmpty()) {
+                            item(key = "hdr_book_pdfs") {
+                                SearchSectionHeader("Book PDFs & Chapters", results.bookPdfs.size)
+                            }
+                            items(
+                                results.bookPdfs,
+                                key = { "pdf_${it.chapter.chapterNumber}_${it.pageNumber ?: 0}" }
+                            ) { hit ->
+                                SearchBookPdfCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onOpenPdf = onNavigateToPdfViewer,
+                                    onOpenChapterMeanings = onNavigateToChapterMeanings
+                                )
+                            }
                         }
-                        items(
-                            results.irregularVerbs.indices.toList(),
-                            key = { "irr_$it" }
-                        ) { idx ->
-                            SearchIrregularCard(
-                                hit = results.irregularVerbs[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onOpenDetail = onNavigateToIrregularDetail
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.COUNTERS) && results.counters.isNotEmpty()) {
-                        item(key = "hdr_counters") {
-                            SearchSectionHeader("🔢 Korean Counters (단위 명사)", results.counters.size)
+                        if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
+                            item(key = "hdr_phrases") {
+                                SearchSectionHeader("Phrases (दैनिक संवाद)", results.phrases.size)
+                            }
+                            items(
+                                results.phrases,
+                                key = { "phr_${it.categoryFilename}_${it.phrase.id}" }
+                            ) { hit ->
+                                SearchPhraseCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
-                        items(
-                            results.counters.indices.toList(),
-                            key = { "cnt_$it" }
-                        ) { idx ->
-                            SearchCounterCard(
-                                hit = results.counters[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onOpenCounters = onNavigateToCounters
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.BATCHIM) && results.batchim.isNotEmpty()) {
-                        item(key = "hdr_batchim") {
-                            SearchSectionHeader("🔤 Batchim Rules & Words (받침)", results.batchim.size)
+                        if (showSection(DeepFilterTab.IRREGULAR) && results.irregularVerbs.isNotEmpty()) {
+                            item(key = "hdr_irregular") {
+                                SearchSectionHeader("Irregular Verbs (불규칙 동사)", results.irregularVerbs.size)
+                            }
+                            items(
+                                results.irregularVerbs.indices.toList(),
+                                key = { "irr_$it" }
+                            ) { idx ->
+                                SearchIrregularCard(
+                                    hit = results.irregularVerbs[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpenDetail = onNavigateToIrregularDetail
+                                )
+                            }
                         }
-                        items(
-                            results.batchim.indices.toList(),
-                            key = { "bat_$it" }
-                        ) { idx ->
-                            SearchBatchimCard(
-                                hit = results.batchim[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onOpenRule = onNavigateToBatchimDetail
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
-                        item(key = "hdr_everyday") {
-                            SearchSectionHeader("⭐ Everyday Words (दैनिक शब्द)", results.everydayWords.size)
+                        if (showSection(DeepFilterTab.COUNTERS) && results.counters.isNotEmpty()) {
+                            item(key = "hdr_counters") {
+                                SearchSectionHeader("Counters (단위 명사)", results.counters.size)
+                            }
+                            items(
+                                results.counters.indices.toList(),
+                                key = { "cnt_$it" }
+                            ) { idx ->
+                                SearchCounterCard(
+                                    hit = results.counters[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpenCounters = onNavigateToCounters
+                                )
+                            }
                         }
-                        items(results.everydayWords, key = { "ev_${it.id}_${it.korean}" }) { w ->
-                            SearchEverydayWordCard(
-                                word = w,
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.ANTONYMS) && results.antonyms.isNotEmpty()) {
-                        item(key = "hdr_antonyms") {
-                            SearchSectionHeader("↔ Antonyms (반대말)", results.antonyms.size)
+                        if (showSection(DeepFilterTab.BATCHIM) && results.batchim.isNotEmpty()) {
+                            item(key = "hdr_batchim") {
+                                SearchSectionHeader("Batchim Rules (받침)", results.batchim.size)
+                            }
+                            items(
+                                results.batchim.indices.toList(),
+                                key = { "bat_$it" }
+                            ) { idx ->
+                                SearchBatchimCard(
+                                    hit = results.batchim[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpenRule = onNavigateToBatchimDetail
+                                )
+                            }
                         }
-                        items(results.antonyms, key = { "ant_${it.id}_${it.firstWord}" }) { pair ->
-                            SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.SYNONYMS) && results.synonyms.isNotEmpty()) {
-                        item(key = "hdr_synonyms") {
-                            SearchSectionHeader("≈ Synonyms (동의어)", results.synonyms.size)
+                        if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
+                            item(key = "hdr_everyday") {
+                                SearchSectionHeader("Everyday Words (दैनिक शब्द)", results.everydayWords.size)
+                            }
+                            items(results.everydayWords, key = { "ev_${it.id}_${it.korean}" }) { w ->
+                                SearchEverydayWordCard(
+                                    word = w,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
-                        items(results.synonyms, key = { "syn_${it.id}_${it.english}" }) { group ->
-                            SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.HOMONYMS) && results.homonyms.isNotEmpty()) {
-                        item(key = "hdr_homonyms") {
-                            SearchSectionHeader("🔊 Homonyms (동음이의어)", results.homonyms.size)
+                        if (showSection(DeepFilterTab.ANTONYMS) && results.antonyms.isNotEmpty()) {
+                            item(key = "hdr_antonyms") {
+                                SearchSectionHeader("Antonyms (반대말)", results.antonyms.size)
+                            }
+                            items(results.antonyms, key = { "ant_${it.id}_${it.firstWord}" }) { pair ->
+                                SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                            }
                         }
-                        items(
-                            results.homonyms.indices.toList(),
-                            key = { "hom_$it" }
-                        ) { idx ->
-                            SearchHomonymCard(
-                                group = results.homonyms[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.MULTI_MEANINGS) && results.multiMeanings.isNotEmpty()) {
-                        item(key = "hdr_multi") {
-                            SearchSectionHeader("🎯 Multiple Meanings (다의어)", results.multiMeanings.size)
+                        if (showSection(DeepFilterTab.SYNONYMS) && results.synonyms.isNotEmpty()) {
+                            item(key = "hdr_synonyms") {
+                                SearchSectionHeader("Synonyms (동의어)", results.synonyms.size)
+                            }
+                            items(results.synonyms, key = { "syn_${it.id}_${it.english}" }) { group ->
+                                SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                            }
                         }
-                        items(
-                            results.multiMeanings.indices.toList(),
-                            key = { "mul_$it" }
-                        ) { idx ->
-                            SearchMultiMeaningCard(
-                                item = results.multiMeanings[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.EXT_VERBS) && results.extendedVerbs.isNotEmpty()) {
-                        item(key = "hdr_ext_verbs") {
-                            SearchSectionHeader("🏃 Verb Catalog (동사)", results.extendedVerbs.size)
+                        if (showSection(DeepFilterTab.HOMONYMS) && results.homonyms.isNotEmpty()) {
+                            item(key = "hdr_homonyms") {
+                                SearchSectionHeader("Homonyms (동음이의어)", results.homonyms.size)
+                            }
+                            items(
+                                results.homonyms.indices.toList(),
+                                key = { "hom_$it" }
+                            ) { idx ->
+                                SearchHomonymCard(
+                                    group = results.homonyms[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
-                        items(
-                            results.extendedVerbs.indices.toList(),
-                            key = { "evb_$it" }
-                        ) { idx ->
-                            SearchExtendedVerbCard(
-                                verb = results.extendedVerbs[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.BASIC) && results.basicMeanings.isNotEmpty()) {
-                        item(key = "hdr_basic") {
-                            SearchSectionHeader("📅 Days, Numbers, Months & Time", results.basicMeanings.size)
+                        if (showSection(DeepFilterTab.MULTI_MEANINGS) && results.multiMeanings.isNotEmpty()) {
+                            item(key = "hdr_multi") {
+                                SearchSectionHeader("Multiple Meanings (다의어)", results.multiMeanings.size)
+                            }
+                            items(
+                                results.multiMeanings.indices.toList(),
+                                key = { "mul_$it" }
+                            ) { idx ->
+                                SearchMultiMeaningCard(
+                                    item = results.multiMeanings[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
-                        items(
-                            results.basicMeanings.indices.toList(),
-                            key = { "bas_$it" }
-                        ) { idx ->
-                            SearchBasicMeaningCard(
-                                hit = results.basicMeanings[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) },
-                                onOpenDetail = onNavigateToBasicMeaningDetail
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
-                        }
-                    }
 
-                    if (showSection(DeepFilterTab.HANGUL) && results.hangul.isNotEmpty()) {
-                        item(key = "hdr_hangul") {
-                            SearchSectionHeader("🔤 Hangul Alphabets & Syllables (한글)", results.hangul.size)
+                        if (showSection(DeepFilterTab.EXT_VERBS) && results.extendedVerbs.isNotEmpty()) {
+                            item(key = "hdr_ext_verbs") {
+                                SearchSectionHeader("Verbs (동사)", results.extendedVerbs.size)
+                            }
+                            items(
+                                results.extendedVerbs.indices.toList(),
+                                key = { "evb_$it" }
+                            ) { idx ->
+                                SearchExtendedVerbCard(
+                                    verb = results.extendedVerbs[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
-                        items(
-                            results.hangul.indices.toList(),
-                            key = { "hng_$it" }
-                        ) { idx ->
-                            SearchHangulCard(
-                                hit = results.hangul[idx],
-                                query = effectiveQuery,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle)
+
+                        if (showSection(DeepFilterTab.BASIC) && results.basicMeanings.isNotEmpty()) {
+                            item(key = "hdr_basic") {
+                                SearchSectionHeader("Days, Numbers & Time", results.basicMeanings.size)
+                            }
+                            items(
+                                results.basicMeanings.indices.toList(),
+                                key = { "bas_$it" }
+                            ) { idx ->
+                                SearchBasicMeaningCard(
+                                    hit = results.basicMeanings[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpenDetail = onNavigateToBasicMeaningDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.HANGUL) && results.hangul.isNotEmpty()) {
+                            item(key = "hdr_hangul") {
+                                SearchSectionHeader("Hangul (한글)", results.hangul.size)
+                            }
+                            items(
+                                results.hangul.indices.toList(),
+                                key = { "hng_$it" }
+                            ) { idx ->
+                                SearchHangulCard(
+                                    hit = results.hangul[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
                     }
                 }

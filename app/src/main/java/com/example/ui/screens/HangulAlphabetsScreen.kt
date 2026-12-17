@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.HangulAlphabetData
@@ -127,17 +128,21 @@ fun HangulAlphabetsScreen(
                             )
                         }
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Korean Alphabets (한글)",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "19 consonants · 10 basic · 11 combined vowels",
                                 fontSize = 12.sp,
-                                color = MinimalTextSecondary
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -147,7 +152,7 @@ fun HangulAlphabetsScreen(
                         IconButton(
                             onClick = onNavigateToSearch,
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .testTag("hangul_top_search_btn")
                         ) {
                             Icon(
@@ -166,7 +171,7 @@ fun HangulAlphabetsScreen(
                                 Toast.makeText(context, "Copied Hangul tables to clipboard!", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .testTag("hangul_copy_btn")
                         ) {
                             Icon(

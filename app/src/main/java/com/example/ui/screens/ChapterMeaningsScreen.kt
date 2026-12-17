@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,35 +126,41 @@ fun ChapterMeaningsScreen(
                             text = "Chapter $chapterNumber ${chapter?.koreanTitle ?: ""}",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${chapter?.nepaliTitle ?: ""} • ${allWords.size} words",
                             fontSize = 12.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    val context = LocalContext.current
-                    val clipboardManager = LocalClipboardManager.current
-                    IconButton(
-                        onClick = {
-                            if (allWords.isNotEmpty()) {
-                                val text = allWords.joinToString("\n") { w ->
-                                    "${w.korean} - English: ${w.english}, Nepali: ${w.nepali}"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val context = LocalContext.current
+                        val clipboardManager = LocalClipboardManager.current
+                        IconButton(
+                            onClick = {
+                                if (allWords.isNotEmpty()) {
+                                    val text = allWords.joinToString("\n") { w ->
+                                        "${w.korean} - English: ${w.english}, Nepali: ${w.nepali}"
+                                    }
+                                    clipboardManager.setText(AnnotatedString(text))
+                                    Toast.makeText(context, "Copied ${allWords.size} words!", Toast.LENGTH_SHORT).show()
                                 }
-                                clipboardManager.setText(AnnotatedString(text))
-                                Toast.makeText(context, "Copied ${allWords.size} words!", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.size(38.dp).testTag("chapter_meanings_copy_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Copy all words in chapter",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+                            },
+                            modifier = Modifier.size(48.dp).testTag("chapter_meanings_copy_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy all words in chapter",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 

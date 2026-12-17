@@ -1,8 +1,10 @@
 <resources>
     <string name="app_name">Yaru</string>
-    <string name="voice_library_title">Voice Settings</string>
-    <string name="voice_library_open_cd">Open voice settings</string>
-    <string name="voice_download_notification_channel">Voice Model Downloads</string>
-    <string name="search_loading">Searching…</string>
-    <string name="search_no_results">No results found</string>
+    <string name="search_loading">Searching everywhere…</string>
+    <string name="search_waiting_debounce">Getting ready to scan everything…</string>
+    <string name="search_loader_title_ko">찾는 중이에요…</string>
+    <string name="search_no_results">No matches found</string>
+    <string name="search_title">Search</string>
+    <string name="search_placeholder">Search Korean, 초성 (ㄱㅅ), Nepali, English…</string>
+    <string name="search_saved_empty_hint">Bookmark any word or grammar rule to pin it here</string>
 </resources>

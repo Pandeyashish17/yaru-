@@ -13,13 +13,20 @@
         {"fullForm": "저를", "shortForm": "절", "nepali": "मलाई (शिष्ट)", "exampleKorean": "절 믿으세요.", "exampleNepali": "मलाई विश्वास गर्नुहोस्।"},
         {"fullForm": "나는 + 이 → 내가 / 너는 + 이 → 네가", "shortForm": "내가 · 네가", "nepali": "मैले · तिमीले", "exampleKorean": "내가 지금 바로 갈게.", "exampleNepali": "म अहिले तुरुन्तै आउँछु।"},
         {"fullForm": "저는 + 이 → 제가", "shortForm": "제가", "nepali": "मैले (शिष्ट)", "exampleKorean": "제가 먼저 청소할게요.", "exampleNepali": "म पहिले सफा गर्छु नि।"},
+        {"fullForm": "나에게 · 너에게", "shortForm": "내게 · 네게", "nepali": "मलाई · तिमीलाई", "exampleKorean": "내게 좋은 소식이 왔어.", "exampleNepali": "मलाई राम्रो खबर आयो।"},
+        {"fullForm": "저에게", "shortForm": "제게", "nepali": "मलाई (शिष्ट)", "exampleKorean": "제게 시간을 조금만 주세요.", "exampleNepali": "मलाई अलिकति समय दिनुहोस्।"},
         {"fullForm": "누구가", "shortForm": "누가", "nepali": "कसले (who)", "exampleKorean": "누가 창문을 열었어요?", "exampleNepali": "कसले झ्याल खोल्यो?"},
         {"fullForm": "누구를", "shortForm": "누굴", "nepali": "कसलाई (whom)", "exampleKorean": "오늘 누굴 만나요?", "exampleNepali": "आज कसलाई भेट्नुहुन्छ?"},
+        {"fullForm": "누구는", "shortForm": "누군", "nepali": "कोही चाहिँ", "exampleKorean": "누군 좋아하고 누군 싫어해요.", "exampleNepali": "कोही मन पराउँछन् त कोही मन पराउँदैनन्।"},
         {"fullForm": "무엇", "shortForm": "뭐", "nepali": "के (what)", "exampleKorean": "이게 뭐예요?", "exampleNepali": "यो के हो?"},
         {"fullForm": "무엇을", "shortForm": "뭘", "nepali": "केलाई (what - obj)", "exampleKorean": "오늘 뭘 먹을까요?", "exampleNepali": "आज के खाऔँला?"},
         {"fullForm": "무엇이", "shortForm": "뭐가", "nepali": "के (what - subj)", "exampleKorean": "뭐가 제일 맛있어요?", "exampleNepali": "के सबैभन्दा मिठो छ?"},
         {"fullForm": "무엇으로", "shortForm": "뭘로", "nepali": "केले / केबाट", "exampleKorean": "결제는 뭘로 하세요?", "exampleNepali": "भुक्तानी केबाट गर्नुहुन्छ?"},
-        {"fullForm": "우리는", "shortForm": "우린", "nepali": "हामी चाहिँ", "exampleKorean": "우린 오랜 친구예요.", "exampleNepali": "हामी पुराना साथी हौँ।"}
+        {"fullForm": "무엇은", "shortForm": "뭔", "nepali": "के चाहिँ / कुन", "exampleKorean": "지금 뭔 소리예요?", "exampleNepali": "अहिले के आवाज हो?"},
+        {"fullForm": "우리는", "shortForm": "우린", "nepali": "हामी चाहिँ", "exampleKorean": "우린 오랜 친구예요.", "exampleNepali": "हामी पुराना साथी हौँ।"},
+        {"fullForm": "우리도", "shortForm": "우리두", "nepali": "हामी पनि (नरम बोलचाल)", "exampleKorean": "우리두 같이 가고 싶어.", "exampleNepali": "हामी पनि सँगै जान चाहन्छौँ।"},
+        {"fullForm": "남자는 · 여자는", "shortForm": "남잔 · 여잔", "nepali": "केटा चाहिँ · केटी चाहिँ", "exampleKorean": "그 남잔 내 사촌이야.", "exampleNepali": "त्यो केटा मेरो काका/मामाको छोरा हो।"},
+        {"fullForm": "누군가는", "shortForm": "누군간", "nepali": "कोही न कोही चाहिँ", "exampleKorean": "누군간 꼭 알 거예요.", "exampleNepali": "कोही न कोहीले त पक्कै थाहा पाउनेछ।"}
       ]
     },
     {
@@ -36,11 +43,17 @@
         {"fullForm": "이것을", "shortForm": "이걸", "nepali": "यसलाई (object)", "exampleKorean": "이걸 주세요.", "exampleNepali": "यो दिनुहोस्।"},
         {"fullForm": "그것을", "shortForm": "그걸", "nepali": "त्यसलाई (object)", "exampleKorean": "그걸 왜 몰랐어요?", "exampleNepali": "त्यो किन थाहा भएन?"},
         {"fullForm": "저것을", "shortForm": "저걸", "nepali": "ऊ त्यसलाई (object)", "exampleKorean": "저걸 보세요.", "exampleNepali": "ऊ त्यो हेर्नुहोस्।"},
+        {"fullForm": "이것으로 · 그것으로", "shortForm": "이걸로 · 그걸로", "nepali": "यसबाट · त्यसबाट", "exampleKorean": "이걸로 두 개 주세요.", "exampleNepali": "यही दुई वटा दिनुहोस्।"},
         {"fullForm": "여기에 · 거기에 · 저기에", "shortForm": "여긴 · 거긴 · 저긴", "nepali": "यहाँ · त्यहाँ · ऊ त्यहाँ चाहिँ", "exampleKorean": "여긴 사람이 너무 많아요.", "exampleNepali": "यहाँ चाहिँ मान्छे धेरै छन्।"},
+        {"fullForm": "여기가 · 거기가", "shortForm": "여긴가 · 거긴가", "nepali": "यहीँ हो कि · त्यहीँ हो कि", "exampleKorean": "여긴가 봐요. 들어갑시다.", "exampleNepali": "यहीँ होला जस्तो छ। भित्र पस्नुहोस्।"},
+        {"fullForm": "이 아이 · 그 아이 · 저 아이", "shortForm": "얘 · 걔 · 쟤", "nepali": "यो · त्यो · ऊ त्यो (बच्चा/साथी)", "exampleKorean": "얘가 내 친한 친구야.", "exampleNepali": "यो मेरो मिल्ने साथी हो।"},
         {"fullForm": "어떻게 해", "shortForm": "어떡해", "nepali": "अब के गरूँ?", "exampleKorean": "지갑을 잃어버렸는데 어떡해요?", "exampleNepali": "पर्स हरायो, अब के गरूँ?"},
         {"fullForm": "그러니까", "shortForm": "그니까", "nepali": "त्यसैले त / त्यही त", "exampleKorean": "그니까 내 말 좀 들어 봐.", "exampleNepali": "त्यसैले त मेरो कुरा सुन न।"},
         {"fullForm": "그렇지만", "shortForm": "그치만", "nepali": "तर पनि", "exampleKorean": "그치만 시간이 없어요.", "exampleNepali": "तर पनि समय छैन।"},
-        {"fullForm": "그런데", "shortForm": "근데", "nepali": "तर / अनि नि", "exampleKorean": "근데 내일 시간 있어요?", "exampleNepali": "अनि नि, भोलि समय छ?"}
+        {"fullForm": "그런데", "shortForm": "근데", "nepali": "तर / अनि नि", "exampleKorean": "근데 내일 시간 있어요?", "exampleNepali": "अनि नि, भोलि समय छ?"},
+        {"fullForm": "그러면", "shortForm": "그럼", "nepali": "त्यसो भए", "exampleKorean": "그럼 내일 다시 만나요.", "exampleNepali": "त्यसो भए भोलि फेरि भेटौँ।"},
+        {"fullForm": "그럴 것이다", "shortForm": "그럴 거야", "nepali": "त्यस्तै होला", "exampleKorean": "아마 내일쯤 올 거야.", "exampleNepali": "सायद भोलितिर आउनेछ होला।"},
+        {"fullForm": "그래 가지고", "shortForm": "그래갖고", "nepali": "अनि त्यसो भएर", "exampleKorean": "비가 와서 그래갖고 집에 왔어.", "exampleNepali": "पानी परेर त्यही भएर घर आएँ।"}
       ]
     },
     {
@@ -52,6 +65,7 @@
         {"fullForm": "되어요", "shortForm": "돼요", "nepali": "हुन्छ (okay)", "exampleKorean": "여기서 사진 찍어도 돼요?", "exampleNepali": "यहाँ फोटो खिच्दा हुन्छ?"},
         {"fullForm": "보아요", "shortForm": "봐요", "nepali": "हेर्छु (look)", "exampleKorean": "주말에 영화를 봐요.", "exampleNepali": "सप्ताहन्तमा फिल्म हेर्छु।"},
         {"fullForm": "주어요", "shortForm": "줘요", "nepali": "दिन्छु (give)", "exampleKorean": "물 한 잔 줘요.", "exampleNepali": "एक गिलास पानी दिनुहोस्।"},
+        {"fullForm": "오아요", "shortForm": "와요", "nepali": "आउँछु (come)", "exampleKorean": "버스가 곧 와요.", "exampleNepali": "बस छिट्टै आउँछ।"},
         {"fullForm": "가지다 + 고", "shortForm": "갖고", "nepali": "लिएर / सँग राखेर", "exampleKorean": "우산 갖고 가세요.", "exampleNepali": "छाता लिएर जानुहोस्।"},
         {"fullForm": "아니야", "shortForm": "아냐", "nepali": "होइन (no/not)", "exampleKorean": "아냐, 괜찮아.", "exampleNepali": "होइन, ठीक छ।"},
         {"fullForm": "그렇구나", "shortForm": "글쿠나", "nepali": "ए त्यस्तो पो!", "exampleKorean": "아, 글쿠나!", "exampleNepali": "ए, त्यस्तो पो रहेछ!"},
@@ -62,7 +76,13 @@
         {"fullForm": "-다고 했어요", "shortForm": "-댔어요", "nepali": "...छ रे / भन्यो", "exampleKorean": "내일 비가 온댔어요.", "exampleNepali": "भोलि पानी पर्छ रे।"},
         {"fullForm": "-자고 했어요", "shortForm": "-쟀어요", "nepali": "...औँ भन्यो", "exampleKorean": "민수가 같이 먹쟀어요.", "exampleNepali": "मिन्सुले सँगै खाऔँ भन्यो।"},
         {"fullForm": "-냐고 했어요", "shortForm": "-냬요", "nepali": "...छ र भनेर सोध्यो", "exampleKorean": "선생님이 언제 가냬요.", "exampleNepali": "शिक्षकले कहिले जान्छस् भनेर सोध्नुभयो।"},
-        {"fullForm": "것이다 → 거다 (하는 거)", "shortForm": "하는 거 · 볼 거", "nepali": "कुरा / गर्ने वाला (बोलचाल)", "exampleKorean": "오늘 할 거 다 했어요.", "exampleNepali": "आज गर्ने काम सबै गरेँ।"}
+        {"fullForm": "것이다 → 거다 (하는 거)", "shortForm": "하는 거 · 볼 거", "nepali": "कुरा / गर्ने वाला (बोलचाल)", "exampleKorean": "오늘 할 거 다 했어요.", "exampleNepali": "आज गर्ने काम सबै गरेँ।"},
+        {"fullForm": "-지 않아요", "shortForm": "-잖아요", "nepali": "हो नि त / थाहै छ नि", "exampleKorean": "제가 이미 말했잖아요.", "exampleNepali": "मैले पहिल्यै भनिसकेँ त।"},
+        {"fullForm": "-고 있어요", "shortForm": "-구 있어요", "nepali": "...दै छु (नरम बोलचाल)", "exampleKorean": "지금 가는 중이구 있어요.", "exampleNepali": "अहिले जाँदै छु नि।"},
+        {"fullForm": "왜 그래요", "shortForm": "왜 그려", "nepali": "किन त्यस्तो गर्छौ? (बोली)", "exampleKorean": "갑자기 왜 그려?", "exampleNepali": "अचानक किन त्यस्तो गरेको?"},
+        {"fullForm": "조금", "shortForm": "좀", "nepali": "अलिकति (कृपया)", "exampleKorean": "물 좀 주세요.", "exampleNepali": "अलि पानी दिनुहोस्।"},
+        {"fullForm": "무엇이라고", "shortForm": "뭐라고", "nepali": "के भन्नुभयो?", "exampleKorean": "뭐라고 했어요?", "exampleNepali": "के भन्नुभयो?"},
+        {"fullForm": "하지 마라", "shortForm": "하지 마", "nepali": "नगर", "exampleKorean": "거짓말하지 마.", "exampleNepali": "झूटो नबोल।"}
       ]
     },
     {
@@ -75,12 +95,13 @@
         {"fullForm": "아이스 아메리카노", "shortForm": "아아", "nepali": "आइस्ड अमेरिकानो कफी", "exampleKorean": "추워도 아아 마셔요.", "exampleNepali": "चिसो भए पनि आइस्ड अमेरिकानो पिउँछु।"},
         {"fullForm": "따뜻한 아메리카노", "shortForm": "뜨아", "nepali": "तातो अमेरिकानो कफी", "exampleKorean": "아침에는 뜨아 한 잔 마셔요.", "exampleNepali": "बिहान तातो अमेरिकानो एक कप पिउँछु।"},
         {"fullForm": "치킨 + 맥주", "shortForm": "치맥", "nepali": "चिकेन र बियर", "exampleKorean": "금요일 저녁에 치맥 먹을까요?", "exampleNepali": "शुक्रबार बेलुका चिकेन र बियर खाऔँ कि?"},
+        {"fullForm": "삼겹살 + 소주", "shortForm": "삼소", "nepali": "साम्ग्योप्साल र सोजु", "exampleKorean": "오늘 저녁은 삼소 어때요?", "exampleNepali": "आज बेलुका साम्ग्योप्साल र सोजु कस्तो होला?"},
         {"fullForm": "혼자 밥 먹기", "shortForm": "혼밥", "nepali": "एक्लै खाना खानु", "exampleKorean": "요즘 혼자 혼밥 자주 해요.", "exampleNepali": "आजभोलि एक्लै खाना धेरै खान्छु।"},
         {"fullForm": "혼자 술 마시기", "shortForm": "혼술", "nepali": "एक्लै रक्सी पिउनु", "exampleKorean": "퇴근 후에 집에서 혼술 해요.", "exampleNepali": "काम सकेपछि घरमा एक्लै पिउँछु।"},
         {"fullForm": "셀프 카메라", "shortForm": "셀카", "nepali": "सेल्फी (selfie)", "exampleKorean": "우리 같이 셀카 찍어요.", "exampleNepali": "हामी सँगै सेल्फी खिचौँ।"},
         {"fullForm": "맛있는 집", "shortForm": "맛집", "nepali": "मिठो खाना पाइने प्रसिद्ध होटल", "exampleKorean": "이 동네 맛집을 알아요?", "exampleNepali": "यो टोलको प्रसिद्ध मिठो होटल थाहा छ?"},
         {"fullForm": "버스 정류장", "shortForm": "버정", "nepali": "बस स्टप", "exampleKorean": "버정 앞에서 기다릴게요.", "exampleNepali": "बस स्टप अगाडि पर्खन्छु।"},
-        {"fullForm": "편의점", "shortForm": "편점", "nepali": "सुविधा स्टोर (24h shop)", "exampleKorean": "집 앞 편점에 잠깐 갔다 올게요.", "exampleNepali": "घर अगाडिको कन्भिनियन्स स्टोर गएर आउँछु।"},
+        {"fullForm": "지하철역 · 편점", "shortForm": "지철 · 편점", "nepali": "सबवे · 24h स्टोर", "exampleKorean": "집 앞 편점에 잠깐 갔다 올게요.", "exampleNepali": "घर अगाडिको कन्भिनियन्स स्टोर गएर आउँछु।"},
         {"fullForm": "고등학생 · 대학생 · 직장인", "shortForm": "고딩 · 대딩 · 직딩", "nepali": "हाईस्कुल · कलेज छात्र · जागिरे", "exampleKorean": "내 동생은 아직 고딩이에요.", "exampleNepali": "मेरो भाइ अझै हाईस्कुल विद्यार्थी हो।"},
         {"fullForm": "생일 축하", "shortForm": "생축", "nepali": "ह्याप्पी बर्थडे (मेसेजमा)", "exampleKorean": "친구야, 생축!", "exampleNepali": "साथी, जन्मदिनको शुभकामना!"},
         {"fullForm": "불타는 금요일", "shortForm": "불금", "nepali": "रमाइलो शुक्रबार बेलुका", "exampleKorean": "오늘 불금인데 뭐 해요?", "exampleNepali": "आज शुक्रबार बेलुका हो, के गर्नुहुन्छ?"},
@@ -95,7 +116,62 @@
         {"fullForm": "읽고 씹기", "shortForm": "읽씹", "nepali": "म्यासेज पढेर जवाफ नदिनु (Seen)", "exampleKorean": "왜 내 메시지 읽씹해요?", "exampleNepali": "किन मेरो म्यासेज देखेर पनि जवाफ नदिएको?"},
         {"fullForm": "갑자기 분위기 싸해짐", "shortForm": "갑분싸", "nepali": "अचानक माहोल चिसो/असहज हुनु", "exampleKorean": "그 말 때문에 갑분싸가 됐어요.", "exampleNepali": "त्यो कुराले अचानक माहोल चिसो भयो।"},
         {"fullForm": "주민등록증", "shortForm": "민증", "nepali": "नागरिकता / परिचयपत्र", "exampleKorean": "편의점에서 민증 검사해요.", "exampleNepali": "स्टोरमा परिचयपत्र जाँच गर्छन्।"},
-        {"fullForm": "내일 · 비행기", "shortForm": "낼 · 뱅기", "nepali": "भोलि · हवाईजहाज (अनौपचारिक)", "exampleKorean": "낼 아침에 연락할게.", "exampleNepali": "भोलि बिहान सम्पर्क गर्छु नि।"}
+        {"fullForm": "내일 · 비행기", "shortForm": "낼 · 뱅기", "nepali": "भोलि · हवाईजहाज (अनौपचारिक)", "exampleKorean": "낼 아침에 연락할게.", "exampleNepali": "भोलि बिहान सम्पर्क गर्छु नि।"},
+        {"fullForm": "아이스크림 · 초콜릿", "shortForm": "아이스 · 초코", "nepali": "आइसक्रिम · चकलेट (छोटो)", "exampleKorean": "초코 우유 하나 주세요.", "exampleNepali": "एउटा चकलेट दूध दिनुहोस्।"},
+        {"fullForm": "신발끈 · 운동화", "shortForm": "운화 · 구두", "nepali": "स्पोर्ट जुत्ता", "exampleKorean": "새 운동화를 샀어요.", "exampleNepali": "नयाँ स्पोर्ट जुत्ता किनेँ।"},
+        {"fullForm": "별다줄 (별걸 다 줄인다)", "shortForm": "별다줄", "nepali": "जस्तो पायो त्यस्तै शब्द छोट्ट्याउनु", "exampleKorean": "요즘 사람들은 정말 별다줄이에요.", "exampleNepali": "आजभोलिका मान्छे साँच्चै हरेक कुरा छोट्ट्याउँछन्।"}
+      ]
+    },
+    {
+      "id": "sw_work_school",
+      "title": "Work, Dorm & Daily Life (직장 · 생활 줄임말)",
+      "nepaliTitle": "कारखाना, अफिस, होस्टेल र किनमेलका छोटा शब्द",
+      "items": [
+        {"fullForm": "출근 · 퇴근", "shortForm": "출퇴근", "nepali": "काममा जानु र आउनु (आवागमन)", "exampleKorean": "출퇴근 시간이 한 시간 걸려요.", "exampleNepali": "काम आउन-जान एक घण्टा लाग्छ।"},
+        {"fullForm": "조기 퇴근", "shortForm": "조퇴", "nepali": "समयअगावै छुट्टी लिनु", "exampleKorean": "몸이 아파서 오늘 조퇴했어요.", "exampleNepali": "बिरामी भएर आज चाँडै छुट्टी लिएँ।"},
+        {"fullForm": "야간 근무", "shortForm": "야근", "nepali": "रात्रिकालीन ड्युटी (नाइट सिफ्ट)", "exampleKorean": "이번 주는 야근이 많아요.", "exampleNepali": "यो हप्ता नाइट ड्युटी धेरै छ।"},
+        {"fullForm": "특근 (특별 근무)", "shortForm": "특근", "nepali": "बिदाको दिन अतिरिक्त काम", "exampleKorean": "일요일에 특근을 하러 공장에 가요.", "exampleNepali": "आइतबार अतिरिक्त काम गर्न कारखाना जान्छु।"},
+        {"fullForm": "외국인등록증", "shortForm": "외등증", "nepali": "विदेशी परिचयपत्र (ARC)", "exampleKorean": "은행 갈 때 외등증을 꼭 챙기세요.", "exampleNepali": "बैंक जाँदा विदेशी कार्ड अनिवार्य बोक्नुहोस्।"},
+        {"fullForm": "건강보험 · 국민연금", "shortForm": "건보 · 연금", "nepali": "स्वास्थ्य बीमा · पेन्सन", "exampleKorean": "매달 월급에서 건보료가 나가요.", "exampleNepali": "हरेक महिना तलबबाट स्वास्थ्य बीमा कट्छ।"},
+        {"fullForm": "문화 센터 · 주민 센터", "shortForm": "문센 · 동사무소", "nepali": "सांस्कृतिक केन्द्र · वडा कार्यालय", "exampleKorean": "주말에 문센에서 요가를 배워요.", "exampleNepali": "सप्ताहन्तमा सेन्टरमा योग सिक्छु।"},
+        {"fullForm": "이마트 · 올리브영 · 다이소", "shortForm": "이마 · 올영", "nepali": "प्रसिद्ध मार्ट र पसलका छोटा नाम", "exampleKorean": "올영 세일할 때 화장품을 샀어요.", "exampleNepali": "ओलिभ यङमा सेल हुँदा कस्मेटिक किनेँ।"},
+        {"fullForm": "신용카드 · 체크카드", "shortForm": "신카 · 체카", "nepali": "क्रेडिट कार्ड · डेबिट कार्ड", "exampleKorean": "체카로 계산할게요.", "exampleNepali": "डेबिट कार्डबाट तिर्छु।"},
+        {"fullForm": "월세 · 전세 · 보증금", "shortForm": "월세 · 보증", "nepali": "मासिक भाडा · धरौटी", "exampleKorean": "기숙사가 없으면 월세방에 살아요.", "exampleNepali": "होस्टेल नभए भाडाको कोठामा बस्छन्।"},
+        {"fullForm": "국민 가게 · 생활용품", "shortForm": "생필품", "nepali": "दैनिक अत्यावश्यक सामान", "exampleKorean": "마트에서 생필품을 잔뜩 샀어요.", "exampleNepali": "मार्टबाट दैनिक सामान टन्नै किनेँ।"},
+        {"fullForm": "배달 음식", "shortForm": "배달음", "nepali": "डेलिभरी खाना", "exampleKorean": "야근 후에는 배달 음식이 최고예요.", "exampleNepali": "राति कामपछि डेलिभरी खाना उत्कृष्ट हुन्छ।"},
+        {"fullForm": "개인 정보", "shortForm": "개정", "nepali": "व्यक्तिगत विवरण", "exampleKorean": "개인 정보를 조심해서 지키세요.", "exampleNepali": "व्यक्तिगत विवरण होसियारीपूर्वक जोगाउनुहोस्।"},
+        {"fullForm": "기숙사 · 사내 식당", "shortForm": "긱사 · 학식", "nepali": "होस्टेल · क्यान्टिन खाना", "exampleKorean": "오늘 학식 메뉴가 불고기예요.", "exampleNepali": "आज क्यान्टिनको खाना बुल्गोगी हो।"},
+        {"fullForm": "전공 · 교양 수업", "shortForm": "전공 · 교양", "nepali": "मुख्य विषय · सामान्य विषय", "exampleKorean": "오후에 교양 수업이 있어요.", "exampleNepali": "दिउँसो सामान्य विषयको कक्षा छ।"},
+        {"fullForm": "오전 근무 · 오후 근무", "shortForm": "오전조 · 오후조", "nepali": "बिहानी सिफ्ट · दिउँसो सिफ्ट", "exampleKorean": "다음 주부터는 오후조예요.", "exampleNepali": "अर्को हप्तादेखि दिउँसोको सिफ्ट हो।"},
+        {"fullForm": "작업복 · 안전모", "shortForm": "작복 · 안모", "nepali": "कामको लुगा · सेफ्टी हेल्मेट", "exampleKorean": "현장에 들어가기 전에 작복을 입으세요.", "exampleNepali": "कार्यस्थल पस्नुअघि कामको कपडा लगाउनुहोस्।"},
+        {"fullForm": "무료 배송 · 당일 배송", "shortForm": "무배 · 당배", "nepali": "निःशुल्क डेलिभरी · सोही दिन डेलिभरी", "exampleKorean": "이 쇼핑몰은 무배라서 좋아요.", "exampleNepali": "यो अनलाइन पसल निःशुल्क डेलिभरी भएर राम्रो छ।"},
+        {"fullForm": "내돈내산 (내 돈 주고 내가 산)", "shortForm": "내돈내산", "nepali": "आफ्नै पैसाले किनेको (साँचो रिभ्यू)", "exampleKorean": "이건 광고가 아니라 내돈내산 후기예요.", "exampleNepali": "यो विज्ञापन होइन, आफ्नै पैसाले किनेको अनुभव हो।"},
+        {"fullForm": "일타이피 (일석이조)", "shortForm": "일타이피", "nepali": "एक तीरले दुई शिकार", "exampleKorean": "운동도 하고 한국어도 배우니 일타이피예요.", "exampleNepali": "व्यायाम पनि हुने, कोरियाली पनि सिकिने — दोहोरो फाइदा!"}
+      ]
+    },
+    {
+      "id": "sw_chat_reactions",
+      "title": "Chat, Texting & Quick Reactions (카톡 · 반응)",
+      "nepaliTitle": "च्याट, काकाओटोक र छिटो प्रतिक्रियाका शब्द",
+      "items": [
+        {"fullForm": "감사합니다", "shortForm": "감삼다 · ㄱㅅ", "nepali": "धन्यवाद (च्याटमा छोटो)", "exampleKorean": "자료 보내 주셔서 감삼다.", "exampleNepali": "कागजात पठाइदिनुभएकोमा धन्यवाद।"},
+        {"fullForm": "죄송합니다", "shortForm": "죄송함다 · ㅈㅅ", "nepali": "माफ गर्नुहोस् (च्याटमा)", "exampleKorean": "늦어서 ㅈㅅ합니다.", "exampleNepali": "ढिला भएकोमा माफ गर्नुहोस्।"},
+        {"fullForm": "수고하세요 · 수고하셨습니다", "shortForm": "수고염 · ㅅㄱ", "nepali": "राम्रो काम गर्नुभयो", "exampleKorean": "오늘도 ㅅㄱ하셨어요!", "exampleNepali": "आज पनि राम्रो काम गर्नुभयो!"},
+        {"fullForm": "안녕하세요", "shortForm": "안뇽 · 하이", "nepali": "हेलो (साथीभाइ च्याट)", "exampleKorean": "친구야 안뇽, 잘 지냈어?", "exampleNepali": "साथी हेलो, सन्चै छौ?"},
+        {"fullForm": "네 · 알겠습니다", "shortForm": "넹 · ㅇㅋ", "nepali": "हजुर / ओके (च्याटमा)", "exampleKorean": "넹, 지금 출발할게요.", "exampleNepali": "हजुर, अहिले निस्कन्छु।"},
+        {"fullForm": "대박 (멋지다/놀랍다)", "shortForm": "대박 · 짱", "nepali": "अचम्मको / एकदमै शानदार!", "exampleKorean": "와, 이 음식 진짜 대박이에요!", "exampleNepali": "वाह, यो खाना साँच्चै गजब छ!"},
+        {"fullForm": "인정 (동의하다)", "shortForm": "ㅇㅈ (인정)", "nepali": "हो त नि / सहमत छु!", "exampleKorean": "그 식당 맛있는 거 ㅇㅈ!", "exampleNepali": "त्यो होटल मिठो छ भन्ने कुरा पक्का हो!"},
+        {"fullForm": "이유 없이 웃김 (ㅋㅋㅋ)", "shortForm": "ㅋㅋㅋ · ㅎㅎㅎ", "nepali": "हाहाहा (हाँसो)", "exampleKorean": "진짜 웃기네요 ㅋㅋㅋ", "exampleNepali": "साँच्चै हाँसउठ्दो छ हाहा!"},
+        {"fullForm": "슬픔 · 울음 (ㅠㅠ)", "shortForm": "ㅠㅠ · ㅜㅜ", "nepali": "दुःखद / रुने इमोजी", "exampleKorean": "오늘 야근해야 돼요 ㅠㅠ", "exampleNepali": "आज नाइट ड्युटी गर्नुपर्ने भयो उउ।"},
+        {"fullForm": "완전 공감", "shortForm": "완전 공감", "nepali": "शतप्रतिशत सहमत छु", "exampleKorean": "네 말에 완전 공감해.", "exampleNepali": "तिम्रो कुरामा म पूरै सहमत छु।"},
+        {"fullForm": "진심으로", "shortForm": "진심", "nepali": "साँच्चै / मनैदेखि", "exampleKorean": "이거 진심 맛있어요.", "exampleNepali": "यो साँच्चिकै मनैदेखि मिठो छ।"},
+        {"fullForm": "완전 최고", "shortForm": "개꿀 · 꿀팁", "nepali": "अति उपयोगी / मस्त टिप्स", "exampleKorean": "한국어 공부 꿀팁을 알려 줄게요.", "exampleNepali": "कोरियाली पढ्ने गजबको टिप्स सिकाउँछु।"},
+        {"fullForm": "멘탈 붕괴", "shortForm": "멘붕", "nepali": "दिमाग चकराउनु / छक्क पर्नु", "exampleKorean": "시험 문제가 너무 어려워서 멘붕 왔어요.", "exampleNepali": "परीक्षाको प्रश्न धेरै गाह्रो भएर दिमागै चकरायो।"},
+        {"fullForm": "소름 돋는다", "shortForm": "소름 · 소름각", "nepali": "आङ सिरिङ्ग हुनु", "exampleKorean": "노래를 너무 잘해서 소름 돋았어요.", "exampleNepali": "गीत धेरै राम्रो गाएर आङै सिरिङ्ग भयो।"},
+        {"fullForm": "완전 내 스타일", "shortForm": "내스 · 취저", "nepali": "मेरो रोजाइ / ठ्याक्कै मन पर्ने", "exampleKorean": "이 노래 완전 취저예요.", "exampleNepali": "यो गीत ठ्याक्कै मेरो रोजाइको हो।"},
+        {"fullForm": "눈치 챙겨", "shortForm": "눈치껏", "nepali": "परिस्थिति बुझेर व्यवहार गर्नु", "exampleKorean": "회사에서는 눈치껏 행동해야 해요.", "exampleNepali": "कम्पनीमा परिस्थिति बुझेर काम गर्नुपर्छ।"},
+        {"fullForm": "할 말이 없네", "shortForm": "할많하않", "nepali": "भन्ने कुरा धेरै छ तर भन्दिनँ", "exampleKorean": "그 문제는 그냥 할많하않이에요.", "exampleNepali": "त्यो विषयमा त चुपै लाग्नु बेस।"},
+        {"fullForm": "금방 · 곧", "shortForm": "금방 갈게", "nepali": "छिट्टै आउँछु", "exampleKorean": "잠깐만 기다려, 금방 갈게!", "exampleNepali": "एकछिन पर्ख, तुरुन्तै आउँछु!"}
       ]
     }
   ]

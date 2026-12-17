@@ -3,8 +3,8 @@ package com.example.util
 import android.content.Context
 
 /**
- * Thin screen-friendly wrapper delegating all pronunciation requests to [KoreanVoiceRuntime].
- * Automatically uses the active offline neural Korean voice saved inside the app whenever downloaded.
+ * Thin screen-friendly wrapper delegating Korean pronunciation requests to [KoreanVoiceRuntime]
+ * using the device's built-in TTS voice and user-selected speaking speed.
  */
 class KoreanTTS(context: Context) {
     private val appContext = context.applicationContext
@@ -18,7 +18,6 @@ class KoreanTTS(context: Context) {
     }
 
     fun shutdown() {
-        // Runtime manages shared engine lifecycle across screens; stop any in-progress utterance on leave
         KoreanVoiceRuntime.stopAudio()
     }
 }

@@ -24,7 +24,7 @@ class OthersContentAndPracticeTest {
         val rules = OthersContentLoader.parseSpacingRules(
             assetFile("grammar/spacing_rules.json").readText(Charsets.UTF_8)
         )
-        assertEquals(8, rules.size)
+        assertEquals(18, rules.size)
         rules.forEach { rule ->
             assertTrue(rule.ruleNepali.isNotBlank())
             assertTrue(rule.pairs.isNotEmpty())
@@ -40,7 +40,7 @@ class OthersContentAndPracticeTest {
         val patterns = OthersContentLoader.parseNounModifying(
             assetFile("grammar/noun_modifying.json").readText(Charsets.UTF_8)
         )
-        assertEquals(6, patterns.size)
+        assertEquals(12, patterns.size)
         patterns.forEach { p ->
             assertTrue(p.ruleNepali.isNotBlank())
             assertTrue(p.transforms.isNotEmpty())
@@ -56,7 +56,7 @@ class OthersContentAndPracticeTest {
         val groups = OthersContentLoader.parseDemonstrativesQuestions(
             assetFile("grammar/demonstratives_questions.json").readText(Charsets.UTF_8)
         )
-        assertEquals(6, groups.size)
+        assertEquals(12, groups.size)
         groups.forEach { g ->
             assertTrue(g.items.isNotEmpty())
             g.items.forEach { item ->
@@ -67,7 +67,7 @@ class OthersContentAndPracticeTest {
         val categories = OthersContentLoader.parseLoanwords(
             assetFile("grammar/loanwords_konglish.json").readText(Charsets.UTF_8)
         )
-        assertEquals(5, categories.size)
+        assertEquals(7, categories.size)
         val totalItems = categories.sumOf { it.items.size }
         assertTrue("Expected at least 100 loanwords, got $totalItems", totalItems >= 100)
         categories.forEach { cat ->
@@ -78,15 +78,15 @@ class OthersContentAndPracticeTest {
     }
 
     @Test
-    fun sentenceBuilding_all162ExercisesMatchTokensExactly() {
+    fun sentenceBuilding_all300ExercisesMatchTokensExactly() {
         val exercises = OthersContentLoader.parseSentenceBuilding(
             assetFile("grammar/sentence_building.json").readText(Charsets.UTF_8)
         )
-        assertEquals(162, exercises.size)
+        assertEquals(300, exercises.size)
         val levels = exercises.groupBy { it.level }
-        assertTrue((levels["Beginner"]?.size ?: 0) >= 54)
-        assertTrue((levels["Elementary"]?.size ?: 0) >= 54)
-        assertTrue((levels["Intermediate"]?.size ?: 0) >= 54)
+        assertTrue((levels["Beginner"]?.size ?: 0) >= 100)
+        assertTrue((levels["Elementary"]?.size ?: 0) >= 100)
+        assertTrue((levels["Intermediate"]?.size ?: 0) >= 100)
 
         exercises.forEach { ex ->
             assertTrue("Missing Nepali prompt for ${ex.id}", ex.nepaliPrompt.isNotBlank())
@@ -98,13 +98,13 @@ class OthersContentAndPracticeTest {
     }
 
     @Test
-    fun dialoguesAndPassages_load24ValidGradedItems() {
+    fun dialoguesAndPassages_load48ValidGradedItems() {
         val items = OthersContentLoader.parseDialoguesPassages(
             assetFile("grammar/dialogues_passages.json").readText(Charsets.UTF_8)
         )
-        assertEquals(24, items.size)
-        assertEquals(14, items.count { it.type == "dialogue" })
-        assertEquals(10, items.count { it.type == "passage" })
+        assertEquals(48, items.size)
+        assertEquals(28, items.count { it.type == "dialogue" })
+        assertEquals(20, items.count { it.type == "passage" })
 
         items.forEach { item ->
             assertTrue("Missing lines for ${item.id}", item.lines.size >= 3)
@@ -162,8 +162,8 @@ class OthersContentAndPracticeTest {
         val raw = assetFile("grammar/grammar_quiz.json").readText(Charsets.UTF_8)
         val questions = GrammarQuizRepository.parseJson(raw)
 
-        assertTrue("Expected at least 3000 questions, got ${questions.size}", questions.size >= 3000)
-        assertEquals(4500, questions.size)
+        assertTrue("Expected at least 5000 questions, got ${questions.size}", questions.size >= 5000)
+        assertEquals(5500, questions.size)
 
         val blankCount = questions.count { it.mode == "blank" }
         val meaningCount = questions.count { it.mode == "meaning" }
@@ -199,7 +199,7 @@ class OthersContentAndPracticeTest {
         val speechSections = OthersContentLoader.parseSpeechLevels(
             assetFile("grammar/speech_levels.json").readText(Charsets.UTF_8)
         )
-        assertEquals(6, speechSections.size)
+        assertEquals(8, speechSections.size)
         speechSections.forEach { sec ->
             assertTrue("Missing items in ${sec.id}", sec.items.isNotEmpty())
             sec.items.forEach { item ->
@@ -215,9 +215,9 @@ class OthersContentAndPracticeTest {
         val shortenedCats = OthersContentLoader.parseShortenedWords(
             assetFile("grammar/shortened_words.json").readText(Charsets.UTF_8)
         )
-        assertEquals(4, shortenedCats.size)
+        assertEquals(6, shortenedCats.size)
         val totalShortened = shortenedCats.sumOf { it.items.size }
-        assertTrue("Expected >= 65 shortened words, got $totalShortened", totalShortened >= 65)
+        assertTrue("Expected >= 90 shortened words, got $totalShortened", totalShortened >= 90)
         shortenedCats.forEach { cat ->
             cat.items.forEach { item ->
                 assertTrue(item.fullForm.isNotBlank() && item.shortForm.isNotBlank())
@@ -231,7 +231,7 @@ class OthersContentAndPracticeTest {
         val hanjaRoots = OthersContentLoader.parseHanjaRoots(
             assetFile("grammar/hanja_roots.json").readText(Charsets.UTF_8)
         )
-        assertTrue("Expected >= 55 hanja roots, got ${hanjaRoots.size}", hanjaRoots.size >= 55)
+        assertTrue("Expected >= 100 hanja roots, got ${hanjaRoots.size}", hanjaRoots.size >= 100)
         hanjaRoots.forEach { root ->
             assertTrue(root.hanja.isNotBlank() && root.meaningNepali.isNotBlank())
             assertTrue("Missing derived words for ${root.id}", root.words.size >= 4)
@@ -243,9 +243,9 @@ class OthersContentAndPracticeTest {
         val collocations = OthersContentLoader.parseCollocations(
             assetFile("grammar/collocations.json").readText(Charsets.UTF_8)
         )
-        assertTrue("Expected >= 11 collocation groups, got ${collocations.size}", collocations.size >= 11)
+        assertTrue("Expected >= 18 collocation groups, got ${collocations.size}", collocations.size >= 18)
         val totalCollocations = collocations.sumOf { it.items.size }
-        assertTrue("Expected >= 80 collocation pairs, got $totalCollocations", totalCollocations >= 80)
+        assertTrue("Expected >= 120 collocation pairs, got $totalCollocations", totalCollocations >= 120)
         assertTrue(collocations.any { grp -> grp.items.any { it.phrase == "시험을 보다" } })
         collocations.forEach { grp ->
             grp.items.forEach { item ->

@@ -2508,5 +2508,805 @@
     ],
     "english": "to give up, to quit",
     "nepali": "छोड्नु"
+  },
+  {
+    "id": 256,
+    "synonyms": [
+      "시작하다",
+      "개시하다",
+      "착수하다"
+    ],
+    "english": "to start, to begin",
+    "nepali": "सुरु गर्नु"
+  },
+  {
+    "id": 257,
+    "synonyms": [
+      "끝나다",
+      "마치다",
+      "종료하다"
+    ],
+    "english": "to end, to finish",
+    "nepali": "सकिनु, समाप्त गर्नु"
+  },
+  {
+    "id": 258,
+    "synonyms": [
+      "도와주다",
+      "지원하다",
+      "거들다"
+    ],
+    "english": "to help, to assist",
+    "nepali": "मद्दत गर्नु, सहयोग गर्नु"
+  },
+  {
+    "id": 259,
+    "synonyms": [
+      "기쁘다",
+      "즐겁다",
+      "행복하다"
+    ],
+    "english": "to be happy, joyful",
+    "nepali": "खुसी हुनु, रमाइलो हुनु"
+  },
+  {
+    "id": 260,
+    "synonyms": [
+      "슬프다",
+      "우울하다",
+      "서글프다"
+    ],
+    "english": "to be sad, depressed",
+    "nepali": "दुःखी हुनु, उदास हुनु"
+  },
+  {
+    "id": 261,
+    "synonyms": [
+      "화나다",
+      "성나다",
+      "분노하다"
+    ],
+    "english": "to get angry",
+    "nepali": "रिसाउनु"
+  },
+  {
+    "id": 262,
+    "synonyms": [
+      "무섭다",
+      "두렵다",
+      "공포스럽다"
+    ],
+    "english": "to be scary, fearful",
+    "nepali": "डरलाग्दो हुनु, डराउनु"
+  },
+  {
+    "id": 263,
+    "synonyms": [
+      "예쁘다",
+      "아름답다",
+      "곱다"
+    ],
+    "english": "to be pretty, beautiful",
+    "nepali": "सुन्दर हुनु, राम्रो देखिनु"
+  },
+  {
+    "id": 264,
+    "synonyms": [
+      "빠르다",
+      "신속하다",
+      "재빠르다"
+    ],
+    "english": "to be fast, swift",
+    "nepali": "छिटो हुनु"
+  },
+  {
+    "id": 265,
+    "synonyms": [
+      "느리다",
+      "천천히 하다",
+      "더디다"
+    ],
+    "english": "to be slow",
+    "nepali": "ढिलो हुनु"
+  },
+  {
+    "id": 266,
+    "synonyms": [
+      "깨끗하다",
+      "청결하다",
+      "맑다"
+    ],
+    "english": "to be clean, pure",
+    "nepali": "सफा हुनु, स्वच्छ हुनु"
+  },
+  {
+    "id": 267,
+    "synonyms": [
+      "더럽다",
+      "지저분하다",
+      "불결하다"
+    ],
+    "english": "to be dirty, messy",
+    "nepali": "फोहोर हुनु"
+  },
+  {
+    "id": 268,
+    "synonyms": [
+      "조용하다",
+      "고요하다",
+      "잠잠하다"
+    ],
+    "english": "to be quiet, calm",
+    "nepali": "शान्त हुनु"
+  },
+  {
+    "id": 269,
+    "synonyms": [
+      "시끄럽다",
+      "요란하다",
+      "소란스럽다"
+    ],
+    "english": "to be noisy, loud",
+    "nepali": "हल्ला हुनु"
+  },
+  {
+    "id": 270,
+    "synonyms": [
+      "중요하다",
+      "소중하다",
+      "귀중하다"
+    ],
+    "english": "to be important, precious",
+    "nepali": "महत्वपूर्ण हुनु, बहुमूल्य हुनु"
+  },
+  {
+    "id": 271,
+    "synonyms": [
+      "필요하다",
+      "요구되다",
+      "필수적이다"
+    ],
+    "english": "to be necessary, essential",
+    "nepali": "आवश्यक हुनु"
+  },
+  {
+    "id": 272,
+    "synonyms": [
+      "가능하다",
+      "할 수 있다",
+      "실현 가능하다"
+    ],
+    "english": "to be possible",
+    "nepali": "सम्भव हुनु"
+  },
+  {
+    "id": 273,
+    "synonyms": [
+      "불가능하다",
+      "할 수 없다",
+      "어렵다"
+    ],
+    "english": "to be impossible",
+    "nepali": "असम्भव हुनु"
+  },
+  {
+    "id": 274,
+    "synonyms": [
+      "비슷하다",
+      "유사하다",
+      "흡사하다"
+    ],
+    "english": "to be similar",
+    "nepali": "मिल्दोजुल्दो हुनु"
+  },
+  {
+    "id": 275,
+    "synonyms": [
+      "다르다",
+      "틀리다",
+      "차이가 나다"
+    ],
+    "english": "to be different",
+    "nepali": "फरक हुनु"
+  },
+  {
+    "id": 276,
+    "synonyms": [
+      "같다",
+      "동일하다",
+      "똑같다"
+    ],
+    "english": "to be the same, identical",
+    "nepali": "उस्तै हुनु, समान हुनु"
+  },
+  {
+    "id": 277,
+    "synonyms": [
+      "올바르다",
+      "정확하다",
+      "알맞다"
+    ],
+    "english": "to be correct, accurate",
+    "nepali": "सही हुनु, उपयुक्त हुनु"
+  },
+  {
+    "id": 278,
+    "synonyms": [
+      "틀리다",
+      "잘못되다",
+      "오류가 나다"
+    ],
+    "english": "to be wrong, mistaken",
+    "nepali": "गलत हुनु"
+  },
+  {
+    "id": 279,
+    "synonyms": [
+      "복잡하다",
+      "어지럽다",
+      "까다롭다"
+    ],
+    "english": "to be complicated",
+    "nepali": "जटिल हुनु, गन्जागोल हुनु"
+  },
+  {
+    "id": 280,
+    "synonyms": [
+      "간단하다",
+      "단순하다",
+      "간편하다"
+    ],
+    "english": "to be simple, convenient",
+    "nepali": "सरल हुनु, सजिलो हुनु"
+  },
+  {
+    "id": 281,
+    "synonyms": [
+      "안전하다",
+      "무사하다",
+      "안심되다"
+    ],
+    "english": "to be safe",
+    "nepali": "सुरक्षित हुनु"
+  },
+  {
+    "id": 282,
+    "synonyms": [
+      "위험하다",
+      "위태롭다",
+      "아슬아슬하다"
+    ],
+    "english": "to be dangerous",
+    "nepali": "खतरनाक हुनु"
+  },
+  {
+    "id": 283,
+    "synonyms": [
+      "편하다",
+      "편리하다",
+      "안락하다"
+    ],
+    "english": "to be comfortable, convenient",
+    "nepali": "सुविधाजनक, आरामदायी हुनु"
+  },
+  {
+    "id": 284,
+    "synonyms": [
+      "불편하다",
+      "거북하다",
+      "까다롭다"
+    ],
+    "english": "to be uncomfortable, inconvenient",
+    "nepali": "असहज हुनु"
+  },
+  {
+    "id": 285,
+    "synonyms": [
+      "건강하다",
+      "튼튼하다",
+      "건장하다"
+    ],
+    "english": "to be healthy, sturdy",
+    "nepali": "स्वस्थ हुनु, बलियो हुनु"
+  },
+  {
+    "id": 286,
+    "synonyms": [
+      "아프다",
+      "병들다",
+      "편찮으시다"
+    ],
+    "english": "to be sick, in pain",
+    "nepali": "बिरामी हुनु, दुख्नु"
+  },
+  {
+    "id": 287,
+    "synonyms": [
+      "피곤하다",
+      "지치다",
+      "고단하다"
+    ],
+    "english": "to be tired, exhausted",
+    "nepali": "थकित हुनु"
+  },
+  {
+    "id": 288,
+    "synonyms": [
+      "바쁘다",
+      "분주하다",
+      "정신없다"
+    ],
+    "english": "to be busy",
+    "nepali": "व्यस्त हुनु"
+  },
+  {
+    "id": 289,
+    "synonyms": [
+      "한가하다",
+      "여유롭다",
+      "느긋하다"
+    ],
+    "english": "to be free, leisurely",
+    "nepali": "फुर्सदिलो हुनु"
+  },
+  {
+    "id": 290,
+    "synonyms": [
+      "생각하다",
+      "고려하다",
+      "고민하다"
+    ],
+    "english": "to think, consider",
+    "nepali": "सोच्नु, विचार गर्नु"
+  },
+  {
+    "id": 291,
+    "synonyms": [
+      "이해하다",
+      "파악하다",
+      "알아듣다"
+    ],
+    "english": "to understand",
+    "nepali": "बुझ्नु"
+  },
+  {
+    "id": 292,
+    "synonyms": [
+      "설명하다",
+      "해설하다",
+      "풀이하다"
+    ],
+    "english": "to explain",
+    "nepali": "व्याख्या गर्नु, बुझाउनु"
+  },
+  {
+    "id": 293,
+    "synonyms": [
+      "질문하다",
+      "묻다",
+      "문의하다"
+    ],
+    "english": "to ask, inquire",
+    "nepali": "सोध्नु, प्रश्न गर्नु"
+  },
+  {
+    "id": 294,
+    "synonyms": [
+      "대답하다",
+      "답변하다",
+      "응답하다"
+    ],
+    "english": "to answer, reply",
+    "nepali": "जवाफ दिनु"
+  },
+  {
+    "id": 295,
+    "synonyms": [
+      "약속하다",
+      "다짐하다",
+      "기약하다"
+    ],
+    "english": "to promise",
+    "nepali": "बाचा गर्नु"
+  },
+  {
+    "id": 296,
+    "synonyms": [
+      "취소하다",
+      "철회하다",
+      "무효로 하다"
+    ],
+    "english": "to cancel, withdraw",
+    "nepali": "रद्द गर्नु"
+  },
+  {
+    "id": 297,
+    "synonyms": [
+      "연기하다",
+      "미루다",
+      "늦추다"
+    ],
+    "english": "to postpone, delay",
+    "nepali": "सार्नु, ढिला गर्नु"
+  },
+  {
+    "id": 298,
+    "synonyms": [
+      "서두르다",
+      "재촉하다",
+      "다그치다"
+    ],
+    "english": "to hurry, urge",
+    "nepali": "हतार गर्नु"
+  },
+  {
+    "id": 299,
+    "synonyms": [
+      "기다리다",
+      "대기하다",
+      "고대하다"
+    ],
+    "english": "to wait",
+    "nepali": "पर्खनु"
+  },
+  {
+    "id": 300,
+    "synonyms": [
+      "찾다",
+      "검색하다",
+      "발견하다"
+    ],
+    "english": "to find, search",
+    "nepali": "खोज्नु, फेला पार्नु"
+  },
+  {
+    "id": 301,
+    "synonyms": [
+      "잃다",
+      "분실하다",
+      "까먹다"
+    ],
+    "english": "to lose",
+    "nepali": "हराउनु"
+  },
+  {
+    "id": 302,
+    "synonyms": [
+      "고치다",
+      "수리하다",
+      "수정하다"
+    ],
+    "english": "to fix, repair, revise",
+    "nepali": "मर्मत गर्नु, सच्याउनु"
+  },
+  {
+    "id": 303,
+    "synonyms": [
+      "부수다",
+      "망가뜨리다",
+      "파손하다"
+    ],
+    "english": "to break, destroy",
+    "nepali": "फुटाउनु, बिगार्नु"
+  },
+  {
+    "id": 304,
+    "synonyms": [
+      "모으다",
+      "수집하다",
+      "저축하다"
+    ],
+    "english": "to collect, save up",
+    "nepali": "जम्मा गर्नु"
+  },
+  {
+    "id": 305,
+    "synonyms": [
+      "나누다",
+      "분배하다",
+      "쪼개다"
+    ],
+    "english": "to divide, share",
+    "nepali": "बाँड्नु, भाग लगाउनु"
+  },
+  {
+    "id": 306,
+    "synonyms": [
+      "빌리다",
+      "대출하다",
+      "임대하다"
+    ],
+    "english": "to borrow, rent",
+    "nepali": "सापटी लिनु, भाडामा लिनु"
+  },
+  {
+    "id": 307,
+    "synonyms": [
+      "갚다",
+      "반환하다",
+      "상환하다"
+    ],
+    "english": "to pay back, return",
+    "nepali": "तिर्नु, फिर्ता गर्नु"
+  },
+  {
+    "id": 308,
+    "synonyms": [
+      "선택하다",
+      "고르다",
+      "뽑다"
+    ],
+    "english": "to choose, select",
+    "nepali": "छान्नु"
+  },
+  {
+    "id": 309,
+    "synonyms": [
+      "결정하다",
+      "정하다",
+      "확정하다"
+    ],
+    "english": "to decide, determine",
+    "nepali": "निर्णय गर्नु, तय गर्नु"
+  },
+  {
+    "id": 310,
+    "synonyms": [
+      "변화하다",
+      "바뀌다",
+      "달라지다"
+    ],
+    "english": "to change",
+    "nepali": "बदलिनु, परिवर्तन हुनु"
+  },
+  {
+    "id": 311,
+    "synonyms": [
+      "유지하다",
+      "지키다",
+      "보존하다"
+    ],
+    "english": "to maintain, keep",
+    "nepali": "कायम राख्नु, जोगाउनु"
+  },
+  {
+    "id": 312,
+    "synonyms": [
+      "증가하다",
+      "늘어나다",
+      "불어나다"
+    ],
+    "english": "to increase",
+    "nepali": "बढ्नु"
+  },
+  {
+    "id": 313,
+    "synonyms": [
+      "감소하다",
+      "줄어들다",
+      "축소되다"
+    ],
+    "english": "to decrease",
+    "nepali": "घट्नु"
+  },
+  {
+    "id": 314,
+    "synonyms": [
+      "성공하다",
+      "달성하다",
+      "이루다"
+    ],
+    "english": "to succeed, achieve",
+    "nepali": "सफल हुनु, हासिल गर्नु"
+  },
+  {
+    "id": 315,
+    "synonyms": [
+      "실패하다",
+      "좌절하다",
+      "망하다"
+    ],
+    "english": "to fail",
+    "nepali": "असफल हुनु"
+  },
+  {
+    "id": 316,
+    "synonyms": [
+      "노력하다",
+      "애쓰다",
+      "힘쓰다"
+    ],
+    "english": "to make an effort",
+    "nepali": "मेहनत गर्नु, प्रयास गर्नु"
+  },
+  {
+    "id": 317,
+    "synonyms": [
+      "연락하다",
+      "소통하다",
+      "전화하다"
+    ],
+    "english": "to contact, communicate",
+    "nepali": "सम्पर्क गर्नु"
+  },
+  {
+    "id": 318,
+    "synonyms": [
+      "초대하다",
+      "부르다",
+      "청하다"
+    ],
+    "english": "to invite",
+    "nepali": "निम्तो दिनु"
+  },
+  {
+    "id": 319,
+    "synonyms": [
+      "방문하다",
+      "찾아가다",
+      "들르다"
+    ],
+    "english": "to visit",
+    "nepali": "भेट्न जानु, पस्नु"
+  },
+  {
+    "id": 320,
+    "synonyms": [
+      "이사하다",
+      "이주하다",
+      "옮기다"
+    ],
+    "english": "to move house",
+    "nepali": "घर सर्नु"
+  },
+  {
+    "id": 321,
+    "synonyms": [
+      "청소하다",
+      "치우다",
+      "정돈하다"
+    ],
+    "english": "to clean, tidy up",
+    "nepali": "सफा गर्नु, मिलाउनु"
+  },
+  {
+    "id": 322,
+    "synonyms": [
+      "빨래하다",
+      "세탁하다",
+      "빨다"
+    ],
+    "english": "to do laundry",
+    "nepali": "लुगा धुनु"
+  },
+  {
+    "id": 323,
+    "synonyms": [
+      "요리하다",
+      "조리하다",
+      "만들다"
+    ],
+    "english": "to cook",
+    "nepali": "खाना पकाउनु"
+  },
+  {
+    "id": 324,
+    "synonyms": [
+      "주문하다",
+      "신청하다",
+      "요청하다"
+    ],
+    "english": "to order, apply, request",
+    "nepali": "अर्डर गर्नु, अनुरोध गर्नु"
+  },
+  {
+    "id": 325,
+    "synonyms": [
+      "계산하다",
+      "결제하다",
+      "지불하다"
+    ],
+    "english": "to pay, settle a bill",
+    "nepali": "पैसा तिर्नु, हिसाब गर्नु"
+  },
+  {
+    "id": 326,
+    "synonyms": [
+      "선물",
+      "사은품",
+      "기념품"
+    ],
+    "english": "gift, souvenir",
+    "nepali": "उपहार, चिनो"
+  },
+  {
+    "id": 327,
+    "synonyms": [
+      "문제",
+      "이슈",
+      "과제"
+    ],
+    "english": "problem, issue, task",
+    "nepali": "समस्या, विषय, कार्य"
+  },
+  {
+    "id": 328,
+    "synonyms": [
+      "방법",
+      "수단",
+      "요령"
+    ],
+    "english": "method, way, knack",
+    "nepali": "तरिका, उपाय"
+  },
+  {
+    "id": 329,
+    "synonyms": [
+      "이유",
+      "원인",
+      "까닭"
+    ],
+    "english": "reason, cause",
+    "nepali": "कारण"
+  },
+  {
+    "id": 330,
+    "synonyms": [
+      "결과",
+      "성과",
+      "결말"
+    ],
+    "english": "result, outcome",
+    "nepali": "नतिजा, परिणाम"
+  },
+  {
+    "id": 331,
+    "synonyms": [
+      "기회",
+      "찬스",
+      "계기"
+    ],
+    "english": "opportunity, chance",
+    "nepali": "अवसर, मौका"
+  },
+  {
+    "id": 332,
+    "synonyms": [
+      "경험",
+      "체험",
+      "시도"
+    ],
+    "english": "experience",
+    "nepali": "अनुभव"
+  },
+  {
+    "id": 333,
+    "synonyms": [
+      "목표",
+      "목적",
+      "꿈"
+    ],
+    "english": "goal, purpose",
+    "nepali": "लक्ष्य, उद्देश्य"
+  },
+  {
+    "id": 334,
+    "synonyms": [
+      "실수",
+      "잘못",
+      "착오"
+    ],
+    "english": "mistake, error",
+    "nepali": "गल्ती, भुल"
+  },
+  {
+    "id": 335,
+    "synonyms": [
+      "습관",
+      "버릇",
+      "관습"
+    ],
+    "english": "habit, custom",
+    "nepali": "बानी, चलन"
   }
 ]

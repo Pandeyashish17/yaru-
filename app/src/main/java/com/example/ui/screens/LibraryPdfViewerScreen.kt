@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 private class PagedPdfSession(
     private val pfd: ParcelFileDescriptor,
@@ -177,6 +178,7 @@ fun LibraryPdfViewerScreen(
     }
 
     var session by remember(bookId) { mutableStateOf<PagedPdfSession?>(null) }
+    var epubFile by remember(bookId) { mutableStateOf<File?>(null) }
     var pageCount by remember(bookId) { mutableIntStateOf(0) }
     var initialPageIndex by remember(bookId) { mutableIntStateOf(0) }
     var currentPageIndex by remember(bookId) { mutableIntStateOf(0) }
@@ -197,32 +199,43 @@ fun LibraryPdfViewerScreen(
         }
     }
 
-    LaunchedEffect(bookId) {
+    LaunchedEffect(bookId, book) {
         val opened = withContext(Dispatchers.IO) {
-            val file = LibraryBooksRepository.getLocalPdfFile(context, bookId)
-            if (!file.exists() || file.length() < 256L) {
-                return@withContext Result.failure<Pair<PagedPdfSession, Int>>(
+            val file = LibraryBooksRepository.findLocalBookFile(context, bookId, book)
+            if (file == null || !file.exists() || file.length() < 256L) {
+                return@withContext Result.failure<Triple<PagedPdfSession?, File?, Int>>(
                     IllegalStateException("Book is not downloaded yet.")
                 )
+            }
+            if (LibraryBooksRepository.isFileEpub(file, book)) {
+                return@withContext Result.success(Triple(null, file, 0))
             }
             try {
                 val savedPage = LibraryBooksRepository.getLastReadPage(context, bookId)
                 val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(pfd)
-                Result.success(PagedPdfSession(pfd, renderer) to savedPage)
+                Result.success(Triple(PagedPdfSession(pfd, renderer), null, savedPage))
             } catch (e: Exception) {
-                Result.failure<Pair<PagedPdfSession, Int>>(e)
+                Result.failure<Triple<PagedPdfSession?, File?, Int>>(e)
             }
         }
-        opened.onSuccess { (pdfSession, savedPage) ->
-            val clampedSaved = savedPage.coerceIn(0, (pdfSession.pageCount - 1).coerceAtLeast(0))
-            initialPageIndex = clampedSaved
-            currentPageIndex = clampedSaved
-            session = pdfSession
-            pageCount = pdfSession.pageCount
-            isLoading = false
+        opened.onSuccess { (pdfSession, detectedEpub, savedPage) ->
+            if (detectedEpub != null) {
+                session?.close()
+                session = null
+                epubFile = detectedEpub
+                isLoading = false
+            } else if (pdfSession != null) {
+                val clampedSaved = savedPage.coerceIn(0, (pdfSession.pageCount - 1).coerceAtLeast(0))
+                initialPageIndex = clampedSaved
+                currentPageIndex = clampedSaved
+                epubFile = null
+                session = pdfSession
+                pageCount = pdfSession.pageCount
+                isLoading = false
+            }
         }.onFailure { err ->
-            errorMessage = err.localizedMessage ?: "Failed to open PDF."
+            errorMessage = err.localizedMessage ?: "Failed to open book."
             isLoading = false
         }
     }
@@ -232,6 +245,20 @@ fun LibraryPdfViewerScreen(
             session?.close()
             session = null
         }
+    }
+
+    val activeEpubFile = epubFile
+    if (activeEpubFile != null) {
+        LibraryEpubViewerContent(
+            bookId = bookId,
+            bookTitle = book?.title ?: "EPUB Reader",
+            epubFile = activeEpubFile,
+            isFullScreen = isFullScreen,
+            onToggleFullScreen = { isFullScreen = !isFullScreen },
+            onBackClick = onBackClick,
+            modifier = modifier
+        )
+        return
     }
 
     Box(

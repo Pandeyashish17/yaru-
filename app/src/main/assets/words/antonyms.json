@@ -4950,5 +4950,1305 @@
       "english": "flood tide",
       "nepali": "ठूलो छाल"
     }
+  },
+  {
+    "id": 380,
+    "first": {
+      "korean": "켜다",
+      "english": "to turn on",
+      "nepali": "बाल्नु, खोल्नु"
+    },
+    "second": {
+      "korean": "끄다",
+      "english": "to turn off",
+      "nepali": "बन्द गर्नु, निभाउनु"
+    }
+  },
+  {
+    "id": 381,
+    "first": {
+      "korean": "신다",
+      "english": "to put on (shoes)",
+      "nepali": "जुत्ता लगाउनु"
+    },
+    "second": {
+      "korean": "벗다",
+      "english": "to take off",
+      "nepali": "फुकाल्नु"
+    }
+  },
+  {
+    "id": 382,
+    "first": {
+      "korean": "잠그다",
+      "english": "to lock",
+      "nepali": "ताल्चा लगाउनु"
+    },
+    "second": {
+      "korean": "열다",
+      "english": "to open, unlock",
+      "nepali": "खोल्नु"
+    }
+  },
+  {
+    "id": 383,
+    "first": {
+      "korean": "묻다",
+      "english": "to ask",
+      "nepali": "सोध्नु"
+    },
+    "second": {
+      "korean": "대답하다",
+      "english": "to answer",
+      "nepali": "जवाफ दिनु"
+    }
+  },
+  {
+    "id": 384,
+    "first": {
+      "korean": "기억하다",
+      "english": "to remember",
+      "nepali": "सम्झनु"
+    },
+    "second": {
+      "korean": "잊다",
+      "english": "to forget",
+      "nepali": "बिर्सनु"
+    }
+  },
+  {
+    "id": 385,
+    "first": {
+      "korean": "합격하다",
+      "english": "to pass an exam",
+      "nepali": "उत्तीर्ण हुनु"
+    },
+    "second": {
+      "korean": "불합격하다",
+      "english": "to fail an exam",
+      "nepali": "अनुत्तीर्ण हुनु"
+    }
+  },
+  {
+    "id": 386,
+    "first": {
+      "korean": "예약하다",
+      "english": "to reserve",
+      "nepali": "अग्रिम बुक गर्नु"
+    },
+    "second": {
+      "korean": "취소하다",
+      "english": "to cancel",
+      "nepali": "रद्द गर्नु"
+    }
+  },
+  {
+    "id": 387,
+    "first": {
+      "korean": "칭찬하다",
+      "english": "to praise",
+      "nepali": "प्रशंसा गर्नु"
+    },
+    "second": {
+      "korean": "야단치다",
+      "english": "to scold",
+      "nepali": "गाली गर्नु"
+    }
+  },
+  {
+    "id": 388,
+    "first": {
+      "korean": "빌리다",
+      "english": "to borrow",
+      "nepali": "सापटी लिनु"
+    },
+    "second": {
+      "korean": "빌려주다",
+      "english": "to lend",
+      "nepali": "सापटी दिनु"
+    }
+  },
+  {
+    "id": 389,
+    "first": {
+      "korean": "잡다",
+      "english": "to catch, hold",
+      "nepali": "समात्नु"
+    },
+    "second": {
+      "korean": "놓다",
+      "english": "to let go",
+      "nepali": "छोड्नु"
+    }
+  },
+  {
+    "id": 390,
+    "first": {
+      "korean": "밀다",
+      "english": "to push",
+      "nepali": "धकेल्नु"
+    },
+    "second": {
+      "korean": "당기다",
+      "english": "to pull",
+      "nepali": "तान्नु"
+    }
+  },
+  {
+    "id": 391,
+    "first": {
+      "korean": "모으다",
+      "english": "to gather, save",
+      "nepali": "जम्मा गर्नु"
+    },
+    "second": {
+      "korean": "흩어지다",
+      "english": "to scatter",
+      "nepali": "छरिनु"
+    }
+  },
+  {
+    "id": 392,
+    "first": {
+      "korean": "고치다",
+      "english": "to fix, repair",
+      "nepali": "मर्मत गर्नु"
+    },
+    "second": {
+      "korean": "고장 나다",
+      "english": "to break down",
+      "nepali": "बिग्रनु"
+    }
+  },
+  {
+    "id": 393,
+    "first": {
+      "korean": "뜨다",
+      "english": "to rise (sun)",
+      "nepali": "उदाउनु"
+    },
+    "second": {
+      "korean": "지다",
+      "english": "to set (sun)",
+      "nepali": "अस्ताउनु"
+    }
+  },
+  {
+    "id": 394,
+    "first": {
+      "korean": "이기다",
+      "english": "to win",
+      "nepali": "जित्नु"
+    },
+    "second": {
+      "korean": "지다",
+      "english": "to lose",
+      "nepali": "हार्नु"
+    }
+  },
+  {
+    "id": 395,
+    "first": {
+      "korean": "출근하다",
+      "english": "to go to work",
+      "nepali": "काममा जानु"
+    },
+    "second": {
+      "korean": "퇴근하다",
+      "english": "to leave work",
+      "nepali": "कामबाट छुट्नु"
+    }
+  },
+  {
+    "id": 396,
+    "first": {
+      "korean": "입학하다",
+      "english": "to enter school",
+      "nepali": "विद्यालय भर्ना हुनु"
+    },
+    "second": {
+      "korean": "졸업하다",
+      "english": "to graduate",
+      "nepali": "स्नातक हुनु, पढाइ सक्नु"
+    }
+  },
+  {
+    "id": 397,
+    "first": {
+      "korean": "입원하다",
+      "english": "to be hospitalized",
+      "nepali": "अस्पताल भर्ना हुनु"
+    },
+    "second": {
+      "korean": "퇴원하다",
+      "english": "to be discharged",
+      "nepali": "अस्पतालबाट डिस्चार्ज हुनु"
+    }
+  },
+  {
+    "id": 398,
+    "first": {
+      "korean": "승진하다",
+      "english": "to be promoted",
+      "nepali": "बढुवा हुनु"
+    },
+    "second": {
+      "korean": "좌천되다",
+      "english": "to be demoted",
+      "nepali": "घटुवा हुनु"
+    }
+  },
+  {
+    "id": 399,
+    "first": {
+      "korean": "출국하다",
+      "english": "to leave a country",
+      "nepali": "देश छोड्नु (प्रस्थान)"
+    },
+    "second": {
+      "korean": "입국하다",
+      "english": "to enter a country",
+      "nepali": "देश प्रवेश गर्नु"
+    }
+  },
+  {
+    "id": 400,
+    "first": {
+      "korean": "이륙하다",
+      "english": "to take off (plane)",
+      "nepali": "उडान भर्नु"
+    },
+    "second": {
+      "korean": "착륙하다",
+      "english": "to land (plane)",
+      "nepali": "अवतरण गर्नु"
+    }
+  },
+  {
+    "id": 401,
+    "first": {
+      "korean": "탑승하다",
+      "english": "to board",
+      "nepali": "चढ्नु (यात्रा)"
+    },
+    "second": {
+      "korean": "하차하다",
+      "english": "to get off",
+      "nepali": "ओर्लनु"
+    }
+  },
+  {
+    "id": 402,
+    "first": {
+      "korean": "승차",
+      "english": "getting on",
+      "nepali": "चढ्ने"
+    },
+    "second": {
+      "korean": "하차",
+      "english": "getting off",
+      "nepali": "ओर्लने"
+    }
+  },
+  {
+    "id": 403,
+    "first": {
+      "korean": "입구",
+      "english": "entrance",
+      "nepali": "प्रवेश द्वार"
+    },
+    "second": {
+      "korean": "출구",
+      "english": "exit",
+      "nepali": "निकास द्वार"
+    }
+  },
+  {
+    "id": 404,
+    "first": {
+      "korean": "지상",
+      "english": "above ground",
+      "nepali": "जमिन माथि"
+    },
+    "second": {
+      "korean": "지하",
+      "english": "underground",
+      "nepali": "जमिन मुनि"
+    }
+  },
+  {
+    "id": 405,
+    "first": {
+      "korean": "실내",
+      "english": "indoors",
+      "nepali": "भित्री"
+    },
+    "second": {
+      "korean": "실외",
+      "english": "outdoors",
+      "nepali": "बाहिरी"
+    }
+  },
+  {
+    "id": 406,
+    "first": {
+      "korean": "국내",
+      "english": "domestic",
+      "nepali": "स्वदेशी, आन्तरिक"
+    },
+    "second": {
+      "korean": "국외",
+      "english": "overseas, foreign",
+      "nepali": "विदेशी, बाह्य"
+    }
+  },
+  {
+    "id": 407,
+    "first": {
+      "korean": "수입",
+      "english": "import",
+      "nepali": "आयात"
+    },
+    "second": {
+      "korean": "수출",
+      "english": "export",
+      "nepali": "निर्यात"
+    }
+  },
+  {
+    "id": 408,
+    "first": {
+      "korean": "생산",
+      "english": "production",
+      "nepali": "उत्पादन"
+    },
+    "second": {
+      "korean": "소비",
+      "english": "consumption",
+      "nepali": "खपत, उपभोग"
+    }
+  },
+  {
+    "id": 409,
+    "first": {
+      "korean": "공급",
+      "english": "supply",
+      "nepali": "आपूर्ति"
+    },
+    "second": {
+      "korean": "수요",
+      "english": "demand",
+      "nepali": "माग"
+    }
+  },
+  {
+    "id": 410,
+    "first": {
+      "korean": "흑자",
+      "english": "surplus, profit",
+      "nepali": "नाफा, बचत"
+    },
+    "second": {
+      "korean": "적자",
+      "english": "deficit, loss",
+      "nepali": "घाटा"
+    }
+  },
+  {
+    "id": 411,
+    "first": {
+      "korean": "유료",
+      "english": "paid",
+      "nepali": "सशुल्क"
+    },
+    "second": {
+      "korean": "무료",
+      "english": "free of charge",
+      "nepali": "निःशुल्क"
+    }
+  },
+  {
+    "id": 412,
+    "first": {
+      "korean": "현금",
+      "english": "cash",
+      "nepali": "नगद"
+    },
+    "second": {
+      "korean": "카드",
+      "english": "card",
+      "nepali": "कार्ड"
+    }
+  },
+  {
+    "id": 413,
+    "first": {
+      "korean": "일시불",
+      "english": "lump-sum payment",
+      "nepali": "एकमुष्ट भुक्तानी"
+    },
+    "second": {
+      "korean": "할부",
+      "english": "installment payment",
+      "nepali": "किस्ताबन्दी"
+    }
+  },
+  {
+    "id": 414,
+    "first": {
+      "korean": "도매",
+      "english": "wholesale",
+      "nepali": "थोक"
+    },
+    "second": {
+      "korean": "소매",
+      "english": "retail",
+      "nepali": "खुद्रा"
+    }
+  },
+  {
+    "id": 415,
+    "first": {
+      "korean": "신제품",
+      "english": "new product",
+      "nepali": "नयाँ सामान"
+    },
+    "second": {
+      "korean": "중고품",
+      "english": "used product",
+      "nepali": "पुरानो (सेकेन्ड ह्यान्ड) सामान"
+    }
+  },
+  {
+    "id": 416,
+    "first": {
+      "korean": "원본",
+      "english": "original copy",
+      "nepali": "सक्कल"
+    },
+    "second": {
+      "korean": "사본",
+      "english": "duplicate copy",
+      "nepali": "नक्कल, फोटोकपी"
+    }
+  },
+  {
+    "id": 417,
+    "first": {
+      "korean": "정품",
+      "english": "genuine product",
+      "nepali": "असली सामान"
+    },
+    "second": {
+      "korean": "모조품",
+      "english": "imitation, fake",
+      "nepali": "नक्कली सामान"
+    }
+  },
+  {
+    "id": 418,
+    "first": {
+      "korean": "불량품",
+      "english": "defective product",
+      "nepali": "बिग्रिएको सामान"
+    },
+    "second": {
+      "korean": "우량품",
+      "english": "quality product",
+      "nepali": "राम्रो गुणस्तरको सामान"
+    }
+  },
+  {
+    "id": 419,
+    "first": {
+      "korean": "장점",
+      "english": "advantage, strength",
+      "nepali": "फाइदा, राम्रो पक्ष"
+    },
+    "second": {
+      "korean": "단점",
+      "english": "disadvantage, weakness",
+      "nepali": "बेफाइदा, कमजोरी"
+    }
+  },
+  {
+    "id": 420,
+    "first": {
+      "korean": "긍정적",
+      "english": "positive",
+      "nepali": "सकारात्मक"
+    },
+    "second": {
+      "korean": "부정적",
+      "english": "negative",
+      "nepali": "नकारात्मक"
+    }
+  },
+  {
+    "id": 421,
+    "first": {
+      "korean": "적극적",
+      "english": "active, proactive",
+      "nepali": "सक्रिय, जाँगरिलो"
+    },
+    "second": {
+      "korean": "소극적",
+      "english": "passive, shy",
+      "nepali": "निष्क्रिय, लजालु"
+    }
+  },
+  {
+    "id": 422,
+    "first": {
+      "korean": "낙관적",
+      "english": "optimistic",
+      "nepali": "आशावादी"
+    },
+    "second": {
+      "korean": "비관적",
+      "english": "pessimistic",
+      "nepali": "निराशावादी"
+    }
+  },
+  {
+    "id": 423,
+    "first": {
+      "korean": "객관적",
+      "english": "objective",
+      "nepali": "निष्पक्ष, वस्तुगत"
+    },
+    "second": {
+      "korean": "주관적",
+      "english": "subjective",
+      "nepali": "व्यक्तिगत, आत्मगत"
+    }
+  },
+  {
+    "id": 424,
+    "first": {
+      "korean": "합리적",
+      "english": "rational, reasonable",
+      "nepali": "तर्कसंगत, उचित"
+    },
+    "second": {
+      "korean": "비합리적",
+      "english": "irrational",
+      "nepali": "अतार्किक, अनुचित"
+    }
+  },
+  {
+    "id": 425,
+    "first": {
+      "korean": "구체적",
+      "english": "concrete, specific",
+      "nepali": "स्पष्ट, ठोस"
+    },
+    "second": {
+      "korean": "추상적",
+      "english": "abstract",
+      "nepali": "अमूर्त, अस्पष्ट"
+    }
+  },
+  {
+    "id": 426,
+    "first": {
+      "korean": "직접적",
+      "english": "direct",
+      "nepali": "प्रत्यक्ष"
+    },
+    "second": {
+      "korean": "간접적",
+      "english": "indirect",
+      "nepali": "अप्रत्यक्ष"
+    }
+  },
+  {
+    "id": 427,
+    "first": {
+      "korean": "개인적",
+      "english": "personal, individual",
+      "nepali": "व्यक्तिगत"
+    },
+    "second": {
+      "korean": "공공적",
+      "english": "public",
+      "nepali": "सार्वजनिक"
+    }
+  },
+  {
+    "id": 428,
+    "first": {
+      "korean": "전통적",
+      "english": "traditional",
+      "nepali": "परम्परागत"
+    },
+    "second": {
+      "korean": "현대적",
+      "english": "modern",
+      "nepali": "आधुनिक"
+    }
+  },
+  {
+    "id": 429,
+    "first": {
+      "korean": "도시",
+      "english": "city",
+      "nepali": "सहर"
+    },
+    "second": {
+      "korean": "시골",
+      "english": "countryside",
+      "nepali": "गाउँ"
+    }
+  },
+  {
+    "id": 430,
+    "first": {
+      "korean": "평일",
+      "english": "weekday",
+      "nepali": "कामको दिन"
+    },
+    "second": {
+      "korean": "주말",
+      "english": "weekend",
+      "nepali": "सप्ताहन्त"
+    }
+  },
+  {
+    "id": 431,
+    "first": {
+      "korean": "아침",
+      "english": "morning",
+      "nepali": "बिहान"
+    },
+    "second": {
+      "korean": "저녁",
+      "english": "evening",
+      "nepali": "साँझ"
+    }
+  },
+  {
+    "id": 432,
+    "first": {
+      "korean": "낮",
+      "english": "daytime",
+      "nepali": "दिउँसो"
+    },
+    "second": {
+      "korean": "밤",
+      "english": "night",
+      "nepali": "राति"
+    }
+  },
+  {
+    "id": 433,
+    "first": {
+      "korean": "새벽",
+      "english": "dawn",
+      "nepali": "बिहानीपख"
+    },
+    "second": {
+      "korean": "한낮",
+      "english": "midday",
+      "nepali": "मध्यान्ह"
+    }
+  },
+  {
+    "id": 434,
+    "first": {
+      "korean": "선배",
+      "english": "senior",
+      "nepali": "सिनियर, दाइदिदी"
+    },
+    "second": {
+      "korean": "후배",
+      "english": "junior",
+      "nepali": "जुनियर, भाइबहिनी"
+    }
+  },
+  {
+    "id": 435,
+    "first": {
+      "korean": "상사",
+      "english": "boss, superior",
+      "nepali": "हाकिम"
+    },
+    "second": {
+      "korean": "부하",
+      "english": "subordinate",
+      "nepali": "मातहतको कर्मचारी"
+    }
+  },
+  {
+    "id": 436,
+    "first": {
+      "korean": "고용주",
+      "english": "employer",
+      "nepali": "रोजगारदाता, साहु"
+    },
+    "second": {
+      "korean": "근로자",
+      "english": "worker, employee",
+      "nepali": "कामदार, श्रमिक"
+    }
+  },
+  {
+    "id": 437,
+    "first": {
+      "korean": "임대인",
+      "english": "landlord",
+      "nepali": "घरबेटी"
+    },
+    "second": {
+      "korean": "임차인",
+      "english": "tenant",
+      "nepali": "भाडावाल"
+    }
+  },
+  {
+    "id": 438,
+    "first": {
+      "korean": "판매자",
+      "english": "seller",
+      "nepali": "बिक्रेता"
+    },
+    "second": {
+      "korean": "구매자",
+      "english": "buyer",
+      "nepali": "क्रेता"
+    }
+  },
+  {
+    "id": 439,
+    "first": {
+      "korean": "가해자",
+      "english": "perpetrator",
+      "nepali": "दोषी, आक्रमणकारी"
+    },
+    "second": {
+      "korean": "피해자",
+      "english": "victim",
+      "nepali": "पीडित"
+    }
+  },
+  {
+    "id": 440,
+    "first": {
+      "korean": "유죄",
+      "english": "guilty",
+      "nepali": "दोषी"
+    },
+    "second": {
+      "korean": "무죄",
+      "english": "not guilty, innocent",
+      "nepali": "निर्दोष"
+    }
+  },
+  {
+    "id": 441,
+    "first": {
+      "korean": "합법",
+      "english": "legal",
+      "nepali": "कानुनी, वैध"
+    },
+    "second": {
+      "korean": "불법",
+      "english": "illegal",
+      "nepali": "गैरकानुनी, अवैध"
+    }
+  },
+  {
+    "id": 442,
+    "first": {
+      "korean": "필수",
+      "english": "mandatory, required",
+      "nepali": "अनिवार्य"
+    },
+    "second": {
+      "korean": "선택",
+      "english": "optional, choice",
+      "nepali": "ऐच्छिक, छनोट"
+    }
+  },
+  {
+    "id": 443,
+    "first": {
+      "korean": "공식",
+      "english": "official, formal",
+      "nepali": "आधिकारिक"
+    },
+    "second": {
+      "korean": "비공식",
+      "english": "unofficial, informal",
+      "nepali": "अनौपचारिक"
+    }
+  },
+  {
+    "id": 444,
+    "first": {
+      "korean": "정규직",
+      "english": "permanent job",
+      "nepali": "स्थायी जागिर"
+    },
+    "second": {
+      "korean": "비정규직",
+      "english": "irregular/temporary job",
+      "nepali": "अस्थायी जागिर"
+    }
+  },
+  {
+    "id": 445,
+    "first": {
+      "korean": "취업",
+      "english": "getting employed",
+      "nepali": "रोजगारी प्राप्ति"
+    },
+    "second": {
+      "korean": "실업",
+      "english": "unemployment",
+      "nepali": "बेरोजगारी"
+    }
+  },
+  {
+    "id": 446,
+    "first": {
+      "korean": "인상",
+      "english": "increase (wage/price)",
+      "nepali": "वृद्धि (तलब वा भाउ)"
+    },
+    "second": {
+      "korean": "인하",
+      "english": "cut, reduction",
+      "nepali": "कटौती, घटाउ"
+    }
+  },
+  {
+    "id": 447,
+    "first": {
+      "korean": "상승",
+      "english": "rise, upward",
+      "nepali": "उकालो, बढोत्तरी"
+    },
+    "second": {
+      "korean": "하락",
+      "english": "fall, decline",
+      "nepali": "ओरालो, गिरावट"
+    }
+  },
+  {
+    "id": 448,
+    "first": {
+      "korean": "확대",
+      "english": "expansion, zoom in",
+      "nepali": "विस्तार, ठूलो पार्नु"
+    },
+    "second": {
+      "korean": "축소",
+      "english": "reduction, zoom out",
+      "nepali": "संकोचन, सानो पार्नु"
+    }
+  },
+  {
+    "id": 449,
+    "first": {
+      "korean": "연장",
+      "english": "extension",
+      "nepali": "म्याद थप"
+    },
+    "second": {
+      "korean": "단축",
+      "english": "shortening",
+      "nepali": "छोटो पार्नु"
+    }
+  },
+  {
+    "id": 450,
+    "first": {
+      "korean": "첨부",
+      "english": "attachment",
+      "nepali": "संलग्न"
+    },
+    "second": {
+      "korean": "삭제",
+      "english": "deletion",
+      "nepali": "हटाउने, डिलिट"
+    }
+  },
+  {
+    "id": 451,
+    "first": {
+      "korean": "설치",
+      "english": "installation",
+      "nepali": "जडान, स्थापना"
+    },
+    "second": {
+      "korean": "철거",
+      "english": "removal, demolition",
+      "nepali": "हटाउनु, भत्काउनु"
+    }
+  },
+  {
+    "id": 452,
+    "first": {
+      "korean": "조립",
+      "english": "assembly",
+      "nepali": "जडान गर्नु (पार्ट्स)"
+    },
+    "second": {
+      "korean": "분해",
+      "english": "disassembly",
+      "nepali": "खोल्नु, छुट्ट्याउनु"
+    }
+  },
+  {
+    "id": 453,
+    "first": {
+      "korean": "작동",
+      "english": "operation, running",
+      "nepali": "सञ्चालन"
+    },
+    "second": {
+      "korean": "정지",
+      "english": "stop, halt",
+      "nepali": "रोकावट"
+    }
+  },
+  {
+    "id": 454,
+    "first": {
+      "korean": "전진",
+      "english": "moving forward",
+      "nepali": "अगाडि बढ्नु"
+    },
+    "second": {
+      "korean": "후진",
+      "english": "reversing, moving back",
+      "nepali": "पछाडि सर्नु"
+    }
+  },
+  {
+    "id": 455,
+    "first": {
+      "korean": "좌회전",
+      "english": "left turn",
+      "nepali": "बायाँ मोड"
+    },
+    "second": {
+      "korean": "우회전",
+      "english": "right turn",
+      "nepali": "दायाँ मोड"
+    }
+  },
+  {
+    "id": 456,
+    "first": {
+      "korean": "일방통행",
+      "english": "one-way traffic",
+      "nepali": "एकतर्फी बाटो"
+    },
+    "second": {
+      "korean": "양방통행",
+      "english": "two-way traffic",
+      "nepali": "दोहोरो बाटो"
+    }
+  },
+  {
+    "id": 457,
+    "first": {
+      "korean": "고속",
+      "english": "high speed",
+      "nepali": "तीव्र गति"
+    },
+    "second": {
+      "korean": "저속",
+      "english": "low speed",
+      "nepali": "मन्द गति"
+    }
+  },
+  {
+    "id": 458,
+    "first": {
+      "korean": "성인",
+      "english": "adult",
+      "nepali": "वयस्क"
+    },
+    "second": {
+      "korean": "아동",
+      "english": "child",
+      "nepali": "बालबालिका"
+    }
+  },
+  {
+    "id": 459,
+    "first": {
+      "korean": "기혼",
+      "english": "married",
+      "nepali": "विवाहित"
+    },
+    "second": {
+      "korean": "미혼",
+      "english": "unmarried",
+      "nepali": "अविवाहित"
+    }
+  },
+  {
+    "id": 460,
+    "first": {
+      "korean": "유경험자",
+      "english": "experienced person",
+      "nepali": "अनुभवी व्यक्ति"
+    },
+    "second": {
+      "korean": "초보자",
+      "english": "beginner",
+      "nepali": "नयाँ, सिकारु"
+    }
+  },
+  {
+    "id": 461,
+    "first": {
+      "korean": "찬성",
+      "english": "approval, agree",
+      "nepali": "समर्थन, सहमति"
+    },
+    "second": {
+      "korean": "반대",
+      "english": "opposition, disagree",
+      "nepali": "विरोध, असहमति"
+    }
+  },
+  {
+    "id": 462,
+    "first": {
+      "korean": "허용",
+      "english": "permission, allowance",
+      "nepali": "अनुमति"
+    },
+    "second": {
+      "korean": "금지",
+      "english": "prohibition, ban",
+      "nepali": "निषेध, प्रतिबन्ध"
+    }
+  },
+  {
+    "id": 463,
+    "first": {
+      "korean": "참석",
+      "english": "attendance",
+      "nepali": "उपस्थिति"
+    },
+    "second": {
+      "korean": "결석",
+      "english": "absence",
+      "nepali": "अनुपस्थिति"
+    }
+  },
+  {
+    "id": 464,
+    "first": {
+      "korean": "지각",
+      "english": "being late",
+      "nepali": "ढिलो आउनु"
+    },
+    "second": {
+      "korean": "조퇴",
+      "english": "leaving early",
+      "nepali": "छिट्टै निस्कनु"
+    }
+  },
+  {
+    "id": 465,
+    "first": {
+      "korean": "개장",
+      "english": "opening (venue)",
+      "nepali": "खुल्नु"
+    },
+    "second": {
+      "korean": "폐장",
+      "english": "closing (venue)",
+      "nepali": "बन्द हुनु"
+    }
+  },
+  {
+    "id": 466,
+    "first": {
+      "korean": "개점",
+      "english": "opening a store",
+      "nepali": "पसल खोल्नु"
+    },
+    "second": {
+      "korean": "폐점",
+      "english": "closing a store",
+      "nepali": "पसल बन्द गर्नु"
+    }
+  },
+  {
+    "id": 467,
+    "first": {
+      "korean": "신선하다",
+      "english": "to be fresh",
+      "nepali": "ताजा हुनु"
+    },
+    "second": {
+      "korean": "상하다",
+      "english": "to go bad, spoil",
+      "nepali": "सड्नु, बिग्रनु"
+    }
+  },
+  {
+    "id": 468,
+    "first": {
+      "korean": "부드럽다",
+      "english": "to be soft, tender",
+      "nepali": "नरम हुनु"
+    },
+    "second": {
+      "korean": "딱딱하다",
+      "english": "to be hard, stiff",
+      "nepali": "कडा हुनु"
+    }
+  },
+  {
+    "id": 469,
+    "first": {
+      "korean": "마르다",
+      "english": "to be dry",
+      "nepali": "सुक्खा हुनु"
+    },
+    "second": {
+      "korean": "젖다",
+      "english": "to be wet",
+      "nepali": "भिज्नु"
+    }
+  },
+  {
+    "id": 470,
+    "first": {
+      "korean": "넉넉하다",
+      "english": "to be ample, plenty",
+      "nepali": "प्रशस्त हुनु"
+    },
+    "second": {
+      "korean": "부족하다",
+      "english": "to be lacking",
+      "nepali": "कम हुनु, नपुग्नु"
+    }
+  },
+  {
+    "id": 471,
+    "first": {
+      "korean": "익숙하다",
+      "english": "to be familiar",
+      "nepali": "बानी परेको, चिनजान"
+    },
+    "second": {
+      "korean": "낯설다",
+      "english": "to be unfamiliar, strange",
+      "nepali": "नचिनेको, नौलो"
+    }
+  },
+  {
+    "id": 472,
+    "first": {
+      "korean": "화려하다",
+      "english": "to be fancy, flashy",
+      "nepali": "भव्य, झकिझकाउ"
+    },
+    "second": {
+      "korean": "소박하다",
+      "english": "to be simple, modest",
+      "nepali": "साधारण, सादा"
+    }
+  },
+  {
+    "id": 473,
+    "first": {
+      "korean": "솔직하다",
+      "english": "to be honest, frank",
+      "nepali": "इमान्दार, खुलस्त"
+    },
+    "second": {
+      "korean": "거짓말하다",
+      "english": "to lie",
+      "nepali": "झुट बोल्नु"
+    }
+  },
+  {
+    "id": 474,
+    "first": {
+      "korean": "부지런하다",
+      "english": "to be diligent",
+      "nepali": "मेहनती हुनु"
+    },
+    "second": {
+      "korean": "게으르다",
+      "english": "to be lazy",
+      "nepali": "अल्छी हुनु"
+    }
+  },
+  {
+    "id": 475,
+    "first": {
+      "korean": "꼼꼼하다",
+      "english": "to be meticulous",
+      "nepali": "होसियार, सूक्ष्म"
+    },
+    "second": {
+      "korean": "덜렁거리다",
+      "english": "to be careless",
+      "nepali": "लापरवाह हुनु"
+    }
+  },
+  {
+    "id": 476,
+    "first": {
+      "korean": "친절하다",
+      "english": "to be kind",
+      "nepali": "दयालु, मिलनसार"
+    },
+    "second": {
+      "korean": "불친절하다",
+      "english": "to be unkind",
+      "nepali": "अशिष्ट, रुखो"
+    }
+  },
+  {
+    "id": 477,
+    "first": {
+      "korean": "겸손하다",
+      "english": "to be humble",
+      "nepali": "विनम्र हुनु"
+    },
+    "second": {
+      "korean": "거만하다",
+      "english": "to be arrogant",
+      "nepali": "घमण्डी हुनु"
+    }
+  },
+  {
+    "id": 478,
+    "first": {
+      "korean": "유명하다",
+      "english": "to be famous",
+      "nepali": "प्रसिद्ध हुनु"
+    },
+    "second": {
+      "korean": "무명하다",
+      "english": "to be unknown",
+      "nepali": "अपरिचित हुनु"
+    }
+  },
+  {
+    "id": 479,
+    "first": {
+      "korean": "튼튼하다",
+      "english": "to be strong, sturdy",
+      "nepali": "मजबुत हुनु"
+    },
+    "second": {
+      "korean": "약하다",
+      "english": "to be weak",
+      "nepali": "कमजोर हुनु"
+    }
   }
 ]

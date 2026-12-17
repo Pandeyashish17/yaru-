@@ -118,7 +118,7 @@ fun LibraryBooksScreen(
             downloadProgressMap[book.id] = 0f
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
-                    LibraryBooksRepository.downloadBookPdf(context, book) { progress ->
+                    LibraryBooksRepository.downloadBookFile(context, book) { progress ->
                         scope.launch(Dispatchers.Main) {
                             if (downloadProgressMap.containsKey(book.id)) {
                                 downloadProgressMap[book.id] = progress
@@ -335,8 +335,9 @@ fun LibraryBooksScreen(
                 )
             },
             text = {
+                val kind = if (target.isEpub()) "EPUB book" else "book"
                 Text(
-                    text = "Download this book (${target.sizeLabel}) to read offline?",
+                    text = "Download this $kind (${target.sizeLabel}) to read offline?",
                     fontSize = 14.sp
                 )
             },
@@ -511,8 +512,13 @@ private fun LibraryBookGridCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        val formatSuffix = if (book.isEpub()) " · EPUB" else ""
                         Text(
-                            text = if (isDownloaded) "${book.sizeLabel} · Offline" else book.sizeLabel,
+                            text = if (isDownloaded) {
+                                "${book.sizeLabel}$formatSuffix · Offline"
+                            } else {
+                                "${book.sizeLabel}$formatSuffix"
+                            },
                             fontSize = 11.5.sp,
                             fontWeight = if (isDownloaded) FontWeight.Medium else FontWeight.Normal,
                             color = if (isDownloaded) extColors.downloadedGreen else MinimalTextSecondary,

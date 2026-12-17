@@ -33,6 +33,15 @@
       "coverAsset": "books/covers/book_04_learn_to_read_korean_in_60_minutes.jpg"
     },
     {
+      "id": "book_50_korean_hangeul_for_beginners_say_it",
+      "category": "1. Start Here: Hangul (Korean Alphabet)",
+      "title": "Korean Hangeul for Beginners Say it Like a Korean",
+      "sizeLabel": "29.3 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cfGA2JrXHPFpU4n8ML1qrXw5bzOY0Qhx7INZ9",
+      "coverAsset": "books/covers/book_50_korean_hangeul_for_beginners_say_it.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_05_talk_to_me_in_korean_level_1",
       "category": "2. Beginner Textbooks and Courses",
       "title": "Talk To Me In Korean Level 1",
@@ -49,6 +58,15 @@
       "coverAsset": "books/covers/book_06_korean_made_simple.jpg"
     },
     {
+      "id": "book_51_korean_made_simple_epub",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Korean Made Simple (epub, same book as the PDF)",
+      "sizeLabel": "2.1 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cmaTxklJqFtalQXLpR6HNSwZ5DJu0fOsP2WiY",
+      "coverAsset": "books/covers/book_51_korean_made_simple_epub.jpg",
+      "format": "epub"
+    },
+    {
       "id": "book_07_korean_made_simple_2",
       "category": "2. Beginner Textbooks and Courses",
       "title": "Korean Made Simple 2",
@@ -63,6 +81,15 @@
       "sizeLabel": "2.5 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cfc3E8mHPFpU4n8ML1qrXw5bzOY0Qhx7INZ9D",
       "coverAsset": "books/covers/book_08_korean_made_simple_3.jpg"
+    },
+    {
+      "id": "book_52_korean_for_all_learn_korean_for_beg",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Korean For All Learn Korean for Beginners in English",
+      "sizeLabel": "19.7 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cd1VT7k52Mu2arl7yLoQ9XhHTxgCm3j0Eeptk",
+      "coverAsset": "books/covers/book_52_korean_for_all_learn_korean_for_beg.jpg",
+      "format": "pdf"
     },
     {
       "id": "book_09_sejong_korean_1",
@@ -97,6 +124,33 @@
       "coverAsset": "books/covers/book_12_korean_language_for_beginners.jpg"
     },
     {
+      "id": "book_53_korean_learning_book",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Korean Learning Book",
+      "sizeLabel": "7.8 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cXuJxaTwpiG56fZ8NE9RWBFv1nuzKDgVqOpQc",
+      "coverAsset": "books/covers/book_53_korean_learning_book.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_54_learn_korean_in_korean_level_1a",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Learn Korean in Korean Level 1 A Informal Honorifics 1",
+      "sizeLabel": "12.2 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cvKoQFeLJyQj0Ta8mbNME1S3zRxDZqY42kwUc",
+      "coverAsset": "books/covers/book_54_learn_korean_in_korean_level_1a.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_55_learn_korean_in_korean_level_1b",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Learn Korean in Korean Level 1 B Informal Honorifics 1",
+      "sizeLabel": "6.3 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1csul28yareNQFp0HuVvZo9M8aLEgybKhB2DRk",
+      "coverAsset": "books/covers/book_55_learn_korean_in_korean_level_1b.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_13_how_to_study_korean_unit_0_lessons_1",
       "category": "2. Beginner Textbooks and Courses",
       "title": "How to Study Korean Unit 0 Lessons 1 to 3",
@@ -127,6 +181,33 @@
       "sizeLabel": "728 KB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cRs2gWlzraCgpPNiXT52v69mRzBeOD0UWGyfo",
       "coverAsset": "books/covers/book_16_korean_language_guide.jpg"
+    },
+    {
+      "id": "book_56_easy_to_learn_korean",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Easy to Learn Korean",
+      "sizeLabel": "90.3 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1caFVlFmM0oNS2Ms6LeHXO0wPRJcW9blzyBYjT",
+      "coverAsset": "books/covers/book_56_easy_to_learn_korean.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_57_easy_learning_korean_reading_and_wr",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Easy Learning Korean Reading and Writing",
+      "sizeLabel": "109.0 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cxpbRsyr4Tg507ysAYkFvctXzKlOJpaV6ewoS",
+      "coverAsset": "books/covers/book_57_easy_learning_korean_reading_and_wr.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_58_fluent_korean_from_kpop_and_kdrama",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Fluent Korean from K-Pop and K-Drama",
+      "sizeLabel": "1.3 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cvbjKKtLJyQj0Ta8mbNME1S3zRxDZqY42kwUc",
+      "coverAsset": "books/covers/book_58_fluent_korean_from_kpop_and_kdrama.jpg",
+      "format": "pdf"
     },
     {
       "id": "book_17_basic_korean_sentence_structure",
@@ -183,6 +264,15 @@
       "sizeLabel": "81 KB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cLfW9SSQ8BAPb5vXp0ONMqmltcr2hs97YiH1S",
       "coverAsset": "books/covers/book_23_changing_action_verbs_to_adjectives.jpg"
+    },
+    {
+      "id": "book_59_verbs_conjugation",
+      "category": "3. Grammar",
+      "title": "Verbs Conjugation",
+      "sizeLabel": "390 KB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cqsfsWBD4eNIyirXULmncYG1R7plfFkT2OAwE",
+      "coverAsset": "books/covers/book_59_verbs_conjugation.jpg",
+      "format": "pdf"
     },
     {
       "id": "book_24_adverbs",
@@ -257,6 +347,15 @@
       "coverAsset": "books/covers/book_32_list_of_country_names_in_korean.jpg"
     },
     {
+      "id": "book_60_korean_vocabulary_and_phrases_pictur",
+      "category": "5. Vocabulary and Word Lists",
+      "title": "Korean Vocabulary and Phrases Korean Picture Dictionary Learn 1500 Korean Words and Phrases",
+      "sizeLabel": "1.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1chFxt7Mz9B4MVACbFEJto3KOpzeSkmdaNIcT6",
+      "coverAsset": "books/covers/book_60_korean_vocabulary_and_phrases_pictur.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_33_2000_essential_korean_words_for_begi",
       "category": "5. Vocabulary and Word Lists",
       "title": "2000 Essential Korean Words for Beginners",
@@ -273,6 +372,15 @@
       "coverAsset": "books/covers/book_34_essential_korean_vocabulary.jpg"
     },
     {
+      "id": "book_61_essential_korean_vocabulary_epub",
+      "category": "5. Vocabulary and Word Lists",
+      "title": "Essential Korean Vocabulary (epub, same book as the PDF)",
+      "sizeLabel": "23.7 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cpIZB1vbhkjanptbF5Quvcg1VLxNROf8zBZMH",
+      "coverAsset": "books/covers/book_61_essential_korean_vocabulary_epub.jpg",
+      "format": "epub"
+    },
+    {
       "id": "book_35_2000_essential_korean_words_advanced",
       "category": "5. Vocabulary and Word Lists",
       "title": "2000 Essential Korean Words Advanced",
@@ -287,6 +395,15 @@
       "sizeLabel": "2.4 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cZzoY4bPk4l28MyG3fwPmeprFTQ7KhCbo1IOi",
       "coverAsset": "books/covers/book_36_a_frequency_dictionary_of_korean.jpg"
+    },
+    {
+      "id": "book_62_your_first_hanja_guide",
+      "category": "5. Vocabulary and Word Lists",
+      "title": "Your First Hanja Guide",
+      "sizeLabel": "49.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cOJp6hB1ZpNSaDIlPGVn9Cm4owj5T10vWci3q",
+      "coverAsset": "books/covers/book_62_your_first_hanja_guide.jpg",
+      "format": "pdf"
     },
     {
       "id": "book_37_40_essential_korean_phrases_in_resta",
@@ -329,6 +446,60 @@
       "coverAsset": "books/covers/book_41_real_life_korean_conversations_for_b.jpg"
     },
     {
+      "id": "book_63_korean_conversation_made_natural",
+      "category": "6. Phrases and Conversation",
+      "title": "Korean Conversation Made Natural",
+      "sizeLabel": "189 KB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cHqHPoHiBUGku52H9XWsZRgqPNajyQerATp1i",
+      "coverAsset": "books/covers/book_63_korean_conversation_made_natural.jpg",
+      "format": "epub"
+    },
+    {
+      "id": "book_64_conversational_korean",
+      "category": "6. Phrases and Conversation",
+      "title": "Conversational Korean",
+      "sizeLabel": "14.0 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cLqxtXAQ8BAPb5vXp0ONMqmltcr2hs97YiH1S",
+      "coverAsset": "books/covers/book_64_conversational_korean.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_65_writing_conversational_korean_for_be",
+      "category": "6. Phrases and Conversation",
+      "title": "Writing Conversational Korean for Beginners",
+      "sizeLabel": "23.3 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cHHSKzkiBUGku52H9XWsZRgqPNajyQerATp1i",
+      "coverAsset": "books/covers/book_65_writing_conversational_korean_for_be.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_66_easy_to_learn_korean_words_phrases_3",
+      "category": "6. Phrases and Conversation",
+      "title": "Easy to Learn Korean Words and Phrases Vol 3",
+      "sizeLabel": "48.7 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cARVbGwKhICTJdpcr1XSLwKVfxoYZvQ2EBjqb",
+      "coverAsset": "books/covers/book_66_easy_to_learn_korean_words_phrases_3.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_67_easy_to_learn_korean_words_phrases_4",
+      "category": "6. Phrases and Conversation",
+      "title": "Easy to Learn Korean Words and Phrases Vol 4",
+      "sizeLabel": "57.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cPcpbDm96CuS8OQKhWziE4DRbajNf517pU2Pg",
+      "coverAsset": "books/covers/book_67_easy_to_learn_korean_words_phrases_4.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_68_korean_conversations_and_debating",
+      "category": "6. Phrases and Conversation",
+      "title": "Korean Conversations and Debating",
+      "sizeLabel": "8.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cTh0kJrY71cGCV4itvLHmZANIS0FPJyrdDEpg",
+      "coverAsset": "books/covers/book_68_korean_conversations_and_debating.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_42_english_korean_korean_english_dictio",
       "category": "7. Dictionaries",
       "title": "English Korean Korean English Dictionary",
@@ -353,6 +524,51 @@
       "coverAsset": "books/covers/book_44_english_korean_bilingual_dictionary_.jpg"
     },
     {
+      "id": "book_69_korean_reading_fun_for_beginners",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Reading Fun for Beginners",
+      "sizeLabel": "3.0 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cbqwxheyuzleacrTFQo3yk4pKqG698RnuIE2v",
+      "coverAsset": "books/covers/book_69_korean_reading_fun_for_beginners.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_70_30_day_korean_reading_challenge",
+      "category": "8. Reading Practice and Culture",
+      "title": "30 Day Korean Reading Challenge",
+      "sizeLabel": "26.2 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cyB4oNlgYMQsHj6OBqg4CNSonLXme8RWvIK2F",
+      "coverAsset": "books/covers/book_70_30_day_korean_reading_challenge.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_71_korean_short_stories_20_captivating",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Short Stories for Beginners 20 Captivating Short Stories",
+      "sizeLabel": "2.2 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c7IBdi1AhFJ5z2v8MLroGSaVlumB469dHcjW1",
+      "coverAsset": "books/covers/book_71_korean_short_stories_20_captivating.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_72_korean_short_stories_25_engaging",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Short Stories for Beginners 25 Engaging Stories",
+      "sizeLabel": "1.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cZBUhrnPk4l28MyG3fwPmeprFTQ7KhCbo1IOi",
+      "coverAsset": "books/covers/book_72_korean_short_stories_25_engaging.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_73_learn_korean_with_10_best_tales_epub",
+      "category": "8. Reading Practice and Culture",
+      "title": "Learn Korean with 10 Best Tales of Korea (epub)",
+      "sizeLabel": "177 KB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c0Y4JqPkPdXwIz1SWTUsuc6pBnAqfbv4hgF8e",
+      "coverAsset": "books/covers/book_73_learn_korean_with_10_best_tales_epub.jpg",
+      "format": "epub"
+    },
+    {
       "id": "book_45_short_stories_in_korean_for_intermed",
       "category": "8. Reading Practice and Culture",
       "title": "Short Stories in Korean for Intermediate Learners",
@@ -367,6 +583,15 @@
       "sizeLabel": "23.8 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cOAXX741ZpNSaDIlPGVn9Cm4owj5T10vWci3q",
       "coverAsset": "books/covers/book_46_1000_key_korean_idioms_and_proverbs.jpg"
+    },
+    {
+      "id": "book_74_korean_slang_as_much_as_a_rats_tail",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Slang As Much as a Rats Tail",
+      "sizeLabel": "4.4 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1ciZrSEXGmjSx9UfTVoiX7PdbvF5EsKlw2eRIn",
+      "coverAsset": "books/covers/book_74_korean_slang_as_much_as_a_rats_tail.jpg",
+      "format": "pdf"
     },
     {
       "id": "book_47_the_raven",

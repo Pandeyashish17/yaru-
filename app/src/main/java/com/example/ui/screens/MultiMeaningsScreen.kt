@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,24 +102,27 @@ fun MultiMeaningsScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "다의어 (Multiple Meanings)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "एउटै शब्दका बहुअर्थहरू • ${allMulti.size} words",
                                 fontSize = 12.sp,
-                                color = MinimalTextSecondary
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         val context = LocalContext.current
                         val clipboardManager = LocalClipboardManager.current
@@ -134,7 +138,7 @@ fun MultiMeaningsScreen(
                                     Toast.makeText(context, "Copied ${allMulti.size} multiple meanings!", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            modifier = Modifier.size(38.dp).testTag("multi_meanings_copy_btn")
+                            modifier = Modifier.size(48.dp).testTag("multi_meanings_copy_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -146,7 +150,7 @@ fun MultiMeaningsScreen(
 
                         IconButton(
                             onClick = onNavigateToSearch,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,

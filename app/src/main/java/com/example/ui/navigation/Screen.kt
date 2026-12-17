@@ -53,7 +53,6 @@ sealed class Screen(val route: String) {
     object BatchimRuleDetail : Screen("batchim_rule_detail/{ruleId}") {
         fun createRoute(ruleId: String) = "batchim_rule_detail/$ruleId"
     }
-    object VoiceLibrary : Screen("voice_library")
     object Tense : Screen("tense")
     object TenseDetail : Screen("tense_detail/{chapterIndex}") {
         fun createRoute(chapterIndex: Int) = "tense_detail/$chapterIndex"

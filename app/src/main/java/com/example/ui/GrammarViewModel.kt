@@ -203,7 +203,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ==========================================
-    // KOREAN VOICE SETTINGS & BACKGROUND DOWNLOAD
+    // KOREAN VOICE SPEED & PHONE TTS PLAYBACK
     // ==========================================
     val voiceSettingsState: StateFlow<com.example.model.VoiceSettingsUiState> =
         com.example.util.KoreanVoiceRuntime.uiState
@@ -212,24 +212,8 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         com.example.util.KoreanVoiceRuntime.init(getApplication())
     }
 
-    fun startVoiceDownload() {
-        com.example.util.KoreanVoiceRuntime.startBackgroundDownload(getApplication())
-    }
-
-    fun cancelVoiceDownload() {
-        com.example.util.KoreanVoiceRuntime.cancelDownload(getApplication())
-    }
-
-    fun selectVoiceSource(mode: com.example.model.VoiceSourceMode) {
-        com.example.util.KoreanVoiceRuntime.selectSourceMode(getApplication(), mode)
-    }
-
     fun setVoiceSpeed(speed: Float) {
         com.example.util.KoreanVoiceRuntime.setSpeakingSpeed(getApplication(), speed)
-    }
-
-    fun deleteOfflineVoiceModel() {
-        com.example.util.KoreanVoiceRuntime.deleteOfflineModel(getApplication())
     }
 
     fun testVoicePlayback() {
@@ -238,18 +222,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     fun stopVoicePlayback() {
         com.example.util.KoreanVoiceRuntime.stopAudio()
-    }
-
-    fun dismissStartupVoicePrompt() {
-        com.example.util.KoreanVoiceRuntime.dismissStartupPrompt(getApplication())
-    }
-
-    fun dismissSpeakerVoicePrompt(speakWithPhone: Boolean = true) {
-        com.example.util.KoreanVoiceRuntime.dismissSpeakerPrompt(getApplication(), speakWithPhone)
-    }
-
-    fun clearVoiceMessages() {
-        com.example.util.KoreanVoiceRuntime.clearMessages()
     }
 
     fun speakKorean(text: String) {

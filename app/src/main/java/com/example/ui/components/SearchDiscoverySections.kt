@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,10 +10,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,45 +24,39 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.DynamicSuggestion
-import com.example.data.DynamicSuggestionSource
-import com.example.data.InstantHitType
-import com.example.data.InstantSearchHit
-import com.example.data.InstantSearchSnapshot
 import com.example.data.SearchHistoryEntry
 import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
-import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -89,21 +88,29 @@ fun SearchDiscoveryContent(
     modifier: Modifier = Modifier
 ) {
     var savedFilter by remember { mutableStateOf(SavedFilterMode.ALL) }
+    var shuffleTapCount by remember { mutableIntStateOf(0) }
+    val shuffleRotation by animateFloatAsState(
+        targetValue = shuffleTapCount * 360f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "shuffle_spin"
+    )
+
     val totalSaved = savedGrammar.size + savedWords.size
+    val bentoSuggestions = remember(dynamicSuggestions) { dynamicSuggestions.take(2) }
+    val listSuggestions = remember(dynamicSuggestions) { dynamicSuggestions.drop(2) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
-        // 2. Recent Searches (Wrapped list — no horizontal scrolling!)
+        // 1. Recent Searches (only when non-empty)
         if (recentSearches.isNotEmpty()) {
             item(key = "recent_header") {
                 SectionTitleRow(
-                    title = "Recent Searches (खोज इतिहास)",
+                    title = "Recent",
                     count = recentSearches.size,
-                    actionLabel = "Clear all",
+                    actionLabel = "Clear",
                     onActionClick = onClearRecent,
                     actionTestTag = "clear_recent_searches_button"
                 )
@@ -117,21 +124,21 @@ fun SearchDiscoveryContent(
                 ) {
                     recentSearches.forEach { entry ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MinimalBorder),
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(50))
                                 .clickable { onQuickSelect(entry.query) }
                                 .testTag("recent_search_${entry.query}")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                                modifier = Modifier.padding(start = 13.dp, end = 4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.History,
+                                    imageVector = Icons.Rounded.History,
                                     contentDescription = null,
                                     tint = MinimalTextMuted,
                                     modifier = Modifier.size(15.dp)
@@ -143,20 +150,9 @@ fun SearchDiscoveryContent(
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                if (entry.searchCount > 1) {
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "×${entry.searchCount}",
-                                        fontSize = 10.5.sp,
-                                        color = MinimalTextMuted
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onRemoveRecent(entry.query) },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
+                                IconButton(onClick = { onRemoveRecent(entry.query) }) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = Icons.Rounded.Close,
                                         contentDescription = "Remove ${entry.query}",
                                         tint = MinimalTextMuted,
                                         modifier = Modifier.size(15.dp)
@@ -169,77 +165,47 @@ fun SearchDiscoveryContent(
             }
         }
 
-        // 3. Saved Words & Grammar Section
-        item(key = "saved_header") {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SectionTitleRow(
-                    title = "Your Saved Items (बचत गरिएका)",
-                    count = totalSaved
-                )
-                if (savedGrammar.isNotEmpty() && savedWords.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        SavedFilterMode.entries.forEach { mode ->
-                            val count = when (mode) {
-                                SavedFilterMode.ALL -> totalSaved
-                                SavedFilterMode.GRAMMAR -> savedGrammar.size
-                                SavedFilterMode.WORDS -> savedWords.size
+        // 2. Saved Items (only shown when user has saved items)
+        if (totalSaved > 0) {
+            item(key = "saved_header") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SectionTitleRow(
+                        title = "Saved",
+                        count = totalSaved
+                    )
+                    if (savedGrammar.isNotEmpty() && savedWords.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            SavedFilterMode.entries.forEach { mode ->
+                                val count = when (mode) {
+                                    SavedFilterMode.ALL -> totalSaved
+                                    SavedFilterMode.GRAMMAR -> savedGrammar.size
+                                    SavedFilterMode.WORDS -> savedWords.size
+                                }
+                                SearchFilterPill(
+                                    label = "${mode.label} ($count)",
+                                    isSelected = savedFilter == mode,
+                                    onClick = { savedFilter = mode }
+                                )
                             }
-                            SearchFilterPill(
-                                label = "${mode.label} ($count)",
-                                isSelected = savedFilter == mode,
-                                onClick = { savedFilter = mode }
-                            )
                         }
                     }
                 }
             }
-        }
 
-        if (totalSaved == 0) {
-            item(key = "saved_empty_hint") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MinimalBorderSubtle)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = null,
-                            tint = MinimalTextMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "No saved words or grammar yet. Tap the bookmark icon on any word or grammar rule to access it quickly here.",
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
-            }
-        } else {
             val showGrammar = savedFilter == SavedFilterMode.ALL || savedFilter == SavedFilterMode.GRAMMAR
             val showWords = savedFilter == SavedFilterMode.ALL || savedFilter == SavedFilterMode.WORDS
 
             if (showGrammar && savedGrammar.isNotEmpty()) {
                 items(savedGrammar, key = { "saved_grm_${it.id}" }) { item ->
                     SavedDiscoveryRow(
-                        badge = "Saved Grammar",
                         koreanText = item.koreanWord,
                         meaningText = listOf(item.primaryEnglishMeaning, item.primaryNepaliMeaning)
                             .filter { it.isNotBlank() }
-                            .joinToString(" • "),
+                            .joinToString(" · "),
                         onRowClick = { onOpenGrammarDetail(item) },
                         onSpeak = { onSpeak(item.koreanWord) },
                         onToggleBookmark = { onToggleGrammarBookmark(item) },
@@ -251,9 +217,8 @@ fun SearchDiscoveryContent(
             if (showWords && savedWords.isNotEmpty()) {
                 items(savedWords, key = { "saved_voc_${it.id}" }) { word ->
                     SavedDiscoveryRow(
-                        badge = "Saved Word",
                         koreanText = word.koreanRaw,
-                        meaningText = "${word.englishMeaning} • ${word.nepaliMeaning}",
+                        meaningText = "${word.englishMeaning} · ${word.nepaliMeaning}",
                         onRowClick = { onQuickSelect(word.primaryKoreanWord) },
                         onSpeak = { onSpeak(word.koreanRaw) },
                         onToggleBookmark = { onToggleWordBookmark(word) },
@@ -263,9 +228,8 @@ fun SearchDiscoveryContent(
             }
         }
 
-        // 4. Dynamic Suggestions (All shown cleanly in a vertical list — no horizontal scrolling!)
+        // 3. Suggestions Header + Shuffle
         item(key = "suggestions_header") {
-            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -273,35 +237,41 @@ fun SearchDiscoveryContent(
             ) {
                 Text(
                     text = "Suggestions",
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
+
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MinimalBorder),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MinimalBorderSubtle),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onShuffleSuggestions)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            shuffleTapCount += 1
+                            onShuffleSuggestions()
+                        }
                         .testTag("search_shuffle_suggestions")
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Shuffle suggestions",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier
+                                .size(16.dp)
+                                .rotate(shuffleRotation)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Shuffle",
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -310,85 +280,166 @@ fun SearchDiscoveryContent(
             }
         }
 
-        itemsIndexed(
-            dynamicSuggestions,
-            key = { index, item -> "dyn_${index}_${item.query}" }
-        ) { index, suggestion ->
-            DynamicSuggestionListRow(
-                indexNumber = index + 1,
+        // 4. Clean 2-Column Bento Cards (no tag pills)
+        if (bentoSuggestions.isNotEmpty()) {
+            item(key = "suggestions_bento_pair") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    bentoSuggestions.forEach { suggestion ->
+                        BentoSuggestionCard(
+                            suggestion = suggestion,
+                            onSelect = { onQuickSelect(suggestion.query) },
+                            onSpeak = { onSpeak(suggestion.query) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                    if (bentoSuggestions.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // 5. Clean Tagless Suggestion Cards
+        items(
+            listSuggestions,
+            key = { item -> "dyn_${item.source.name}_${item.query}" }
+        ) { suggestion ->
+            CleanSuggestionCard(
                 suggestion = suggestion,
                 onSelect = { onQuickSelect(suggestion.query) },
                 onSpeak = { onSpeak(suggestion.query) }
             )
         }
+    }
+}
 
-        item(key = "discovery_bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
+@Composable
+private fun BentoSuggestionCard(
+    suggestion: DynamicSuggestion,
+    onSelect: () -> Unit,
+    onSpeak: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onSelect)
+            .testTag("search_suggestion_${suggestion.query}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = suggestion.query,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onSpeak) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "Pronounce ${suggestion.query}",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            if (suggestion.meaningHint.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = suggestion.meaningHint,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = MinimalTextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 10.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
-fun LiveInstantSearchContent(
-    snapshot: InstantSearchSnapshot,
-    onSelectQuery: (String) -> Unit,
-    onSpeak: (String) -> Unit,
-    onOpenGrammarDetail: (GrammarItem) -> Unit,
-    modifier: Modifier = Modifier
+private fun CleanSuggestionCard(
+    suggestion: DynamicSuggestion,
+    onSelect: () -> Unit,
+    onSpeak: () -> Unit
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onSelect)
+            .testTag("search_suggestion_${suggestion.query}")
     ) {
-        if (snapshot.savedMatches.isNotEmpty()) {
-            item(key = "live_saved_header") {
-                SectionTitleRow(
-                    title = "Saved",
-                    count = snapshot.savedMatches.size
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = suggestion.query,
+                    fontSize = 16.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (suggestion.meaningHint.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = suggestion.meaningHint,
+                        fontSize = 12.5.sp,
+                        color = MinimalTextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            IconButton(onClick = onSpeak) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = "Pronounce ${suggestion.query}",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            items(snapshot.savedMatches, key = { "live_sav_${it.id}" }) { hit ->
-                InstantSearchHitRow(
-                    hit = hit,
-                    query = snapshot.query,
-                    onSpeak = { onSpeak(hit.queryToCommit) },
-                    onClick = {
-                        if (hit.grammarItem != null) {
-                            onOpenGrammarDetail(hit.grammarItem)
-                        } else {
-                            onSelectQuery(hit.queryToCommit)
-                        }
-                    }
-                )
-            }
-        }
-
-        if (snapshot.topMatches.isNotEmpty()) {
-            item(key = "live_top_header") {
-                SectionTitleRow(
-                    title = "Loaded",
-                    count = snapshot.topMatches.size
-                )
-            }
-            items(snapshot.topMatches, key = { "live_top_${it.id}" }) { hit ->
-                InstantSearchHitRow(
-                    hit = hit,
-                    query = snapshot.query,
-                    onSpeak = { onSpeak(hit.queryToCommit) },
-                    onClick = {
-                        if (hit.grammarItem != null) {
-                            onOpenGrammarDetail(hit.grammarItem)
-                        } else {
-                            onSelectQuery(hit.queryToCommit)
-                        }
-                    }
-                )
-            }
-        }
-
-        item(key = "live_bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MinimalTextMuted,
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(16.dp)
+            )
         }
     }
 }
@@ -412,34 +463,29 @@ private fun SectionTitleRow(
         ) {
             Text(
                 text = title,
-                fontSize = 13.5.sp,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Text(
-                    text = "$count",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-            }
+            Text(
+                text = "$count",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MinimalTextMuted
+            )
         }
         if (actionLabel != null && onActionClick != null) {
             Text(
                 text = actionLabel,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MinimalTextSecondary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onActionClick)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
                     .let { mod -> if (actionTestTag != null) mod.testTag(actionTestTag) else mod }
             )
         }
@@ -448,7 +494,6 @@ private fun SectionTitleRow(
 
 @Composable
 private fun SavedDiscoveryRow(
-    badge: String,
     koreanText: String,
     meaningText: String,
     onRowClick: () -> Unit,
@@ -457,38 +502,25 @@ private fun SavedDiscoveryRow(
     testTag: String
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onRowClick)
             .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = badge,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = koreanText,
-                    fontSize = 16.sp,
+                    fontSize = 16.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -503,208 +535,19 @@ private fun SavedDiscoveryRow(
                     )
                 }
             }
-            IconButton(
-                onClick = onSpeak,
-                modifier = Modifier.size(48.dp)
-            ) {
+            IconButton(onClick = onSpeak) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Listen to $koreanText",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            IconButton(
-                onClick = onToggleBookmark,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Bookmark,
-                    contentDescription = "Remove bookmark for $koreanText",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DynamicSuggestionListRow(
-    indexNumber: Int,
-    suggestion: DynamicSuggestion,
-    onSelect: () -> Unit,
-    onSpeak: () -> Unit
-) {
-    val extended = LocalExtendedColors.current
-    val badgeBg = when (suggestion.source) {
-        DynamicSuggestionSource.LEARNING -> extended.noteBannerBg
-        DynamicSuggestionSource.SAVED -> extended.downloadedGreenBg
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val badgeText = when (suggestion.source) {
-        DynamicSuggestionSource.LEARNING -> extended.learningAmber
-        DynamicSuggestionSource.SAVED -> extended.masteredGreen
-        else -> MinimalTextSecondary
-    }
-
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onSelect)
-            .testTag("search_suggestion_${suggestion.query}")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(30.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "$indexNumber",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = suggestion.query,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = badgeBg
-                    ) {
-                        Text(
-                            text = suggestion.badge,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = badgeText,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                if (suggestion.meaningHint.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = suggestion.meaningHint,
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            IconButton(
-                onClick = onSpeak,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Pronounce ${suggestion.query}",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(19.dp)
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MinimalTextMuted,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(16.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun InstantSearchHitRow(
-    hit: InstantSearchHit,
-    query: String,
-    onSpeak: () -> Unit,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (hit.isSaved) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MinimalBorder
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = hit.type.label,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(5.dp))
-                HighlightedText(
-                    text = hit.titleKorean,
-                    query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
-                )
-                if (hit.subtitleMeaning.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    HighlightedText(
-                        text = hit.subtitleMeaning,
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
-            }
-            IconButton(
-                onClick = onSpeak,
-                modifier = Modifier.size(48.dp)
-            ) {
+            IconButton(onClick = onToggleBookmark) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Listen to ${hit.titleKorean}",
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    imageVector = Icons.Rounded.Bookmark,
+                    contentDescription = "Remove bookmark for $koreanText",
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(19.dp)
                 )
             }

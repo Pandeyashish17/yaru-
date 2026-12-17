@@ -25,7 +25,7 @@ class GrammarExtrasLoaderTest {
         val raw = assetFile("grammar/confusing_grammar.json").readText(Charsets.UTF_8)
         val comparisons = ConfusingGrammarLoader.parseJson(raw)
 
-        assertEquals(28, comparisons.size)
+        assertEquals(42, comparisons.size)
         val ids = comparisons.map { it.id }.toSet()
         assertTrue(ids.contains("cg_eun_neun_vs_i_ga"))
         assertTrue(ids.contains("cg_e_vs_eseo"))
@@ -51,7 +51,7 @@ class GrammarExtrasLoaderTest {
         val raw = assetFile("grammar/adverbs.json").readText(Charsets.UTF_8)
         val adverbs = WordStudyLoader.parseJson(raw)
 
-        assertTrue("Expected at least 40 adverbs", adverbs.size >= 40)
+        assertTrue("Expected at least 85 adverbs", adverbs.size >= 85)
         val words = adverbs.map { it.korean }.toSet()
         listOf("아주", "너무", "정말", "많이", "조금", "빨리", "잘", "못", "항상", "아직", "벌써", "이미")
             .forEach { expected ->
@@ -75,7 +75,7 @@ class GrammarExtrasLoaderTest {
         val raw = assetFile("grammar/connectors.json").readText(Charsets.UTF_8)
         val connectors = WordStudyLoader.parseJson(raw)
 
-        assertTrue("Expected at least 35 sentence connectors", connectors.size >= 35)
+        assertTrue("Expected at least 65 sentence connectors", connectors.size >= 65)
         val words = connectors.map { it.korean }.toSet()
         listOf(
             "그리고", "그래서", "그런데", "근데", "하지만", "그러나", "그렇지만",
@@ -100,11 +100,49 @@ class GrammarExtrasLoaderTest {
     }
 
     @Test
-    fun parseLibraryBooks_loadsAll49BooksWithExistingCoverAssets() {
+    fun parseLibraryBooks_loadsAll74BooksWithExistingCoverAssets() {
         val raw = assetFile("books/library_books.json").readText(Charsets.UTF_8)
         val books = LibraryBooksRepository.parseJson(raw)
 
-        assertEquals(49, books.size)
+        assertEquals(74, books.size)
+        assertEquals(74, books.map { it.id }.toSet().size)
+        assertEquals(74, books.map { it.url }.toSet().size)
+
+        val epubTitles = books.filter { it.isEpub() }.map { it.title }.toSet()
+        assertEquals(
+            setOf(
+                "Korean Made Simple (epub, same book as the PDF)",
+                "Essential Korean Vocabulary (epub, same book as the PDF)",
+                "Korean Conversation Made Natural",
+                "Learn Korean with 10 Best Tales of Korea (epub)"
+            ),
+            epubTitles
+        )
+
+        assertTrue(books.none { it.category.contains("Intermediate", ignoreCase = true) })
+
+        val titles = books.map { it.title }
+        assertEquals(
+            titles.indexOf("Learn to Read Korean in 60 Minutes") + 1,
+            titles.indexOf("Korean Hangeul for Beginners Say it Like a Korean")
+        )
+        assertEquals(
+            titles.indexOf("Korean Made Simple") + 1,
+            titles.indexOf("Korean Made Simple (epub, same book as the PDF)")
+        )
+        assertEquals(
+            titles.indexOf("Changing Action Verbs to Adjectives") + 1,
+            titles.indexOf("Verbs Conjugation")
+        )
+        assertEquals(
+            titles.indexOf("Short Stories in Korean for Intermediate Learners") - 1,
+            titles.indexOf("Learn Korean with 10 Best Tales of Korea (epub)")
+        )
+        assertEquals(
+            titles.indexOf("1000 Key Korean Idioms and Proverbs") + 1,
+            titles.indexOf("Korean Slang As Much as a Rats Tail")
+        )
+
         books.forEach { book ->
             assertTrue("Blank title for ${book.id}", book.title.isNotBlank())
             assertTrue("Blank url for ${book.id}", book.url.startsWith("https://"))
