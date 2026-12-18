@@ -77,6 +77,88 @@ data class BasicMeaningSearchHit(
     val entry: BasicMeaningEntry
 )
 
+data class ConfusingGrammarSearchHit(
+    val comparison: ConfusingGrammarComparison,
+    val matchedSubtitle: String
+)
+
+data class TenseChapterSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class QuestionChapterSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class StudyWordSearchHit(
+    val entry: StudyWordEntry,
+    val isConnector: Boolean
+)
+
+data class SpeechLevelSearchHit(
+    val section: SpeechLevelSection,
+    val itemIndex: Int,
+    val item: SpeechLevelItem? = null
+)
+
+data class ShortenedWordSearchHit(
+    val category: ShortenedWordCategory,
+    val itemIndex: Int,
+    val item: ShortenedWordItem? = null
+)
+
+data class HanjaRootSearchHit(
+    val root: HanjaRootEntry,
+    val matchedWord: HanjaDerivedWord? = null
+)
+
+data class CollocationSearchHit(
+    val group: CollocationGroup,
+    val itemIndex: Int,
+    val item: CollocationItem? = null
+)
+
+data class SpacingRuleSearchHit(
+    val ruleIndex: Int,
+    val rule: SpacingRuleEntry,
+    val snippet: String
+)
+
+data class NounModifyingSearchHit(
+    val patternIndex: Int,
+    val pattern: NounModifyingPattern,
+    val snippet: String
+)
+
+data class DemonstrativeSearchHit(
+    val groupIndex: Int,
+    val group: DemonstrativeQuestionGroup,
+    val item: DemonstrativeQuestionItem? = null
+)
+
+data class LoanwordSearchHit(
+    val categoryIndex: Int,
+    val category: LoanwordCategory,
+    val item: LoanwordItem
+)
+
+data class SentenceBuildingSearchHit(
+    val indexAll: Int,
+    val exercise: SentenceBuildingExercise
+)
+
+data class DialogueSearchHit(
+    val entry: DialoguePassageEntry,
+    val snippet: String
+)
+
+data class GrammarQuizSearchHit(
+    val questionIndex: Int,
+    val question: GrammarQuizQuestion
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -95,6 +177,22 @@ data class DeepSearchResults(
     val extendedVerbs: List<ExtendedVerb> = emptyList(),
     val basicMeanings: List<BasicMeaningSearchHit> = emptyList(),
     val hangul: List<HangulSearchHit> = emptyList(),
+    val confusingGrammar: List<ConfusingGrammarSearchHit> = emptyList(),
+    val tenseChapters: List<TenseChapterSearchHit> = emptyList(),
+    val questionChapters: List<QuestionChapterSearchHit> = emptyList(),
+    val adverbs: List<StudyWordSearchHit> = emptyList(),
+    val connectors: List<StudyWordSearchHit> = emptyList(),
+    val speechLevels: List<SpeechLevelSearchHit> = emptyList(),
+    val shortenedWords: List<ShortenedWordSearchHit> = emptyList(),
+    val hanjaRoots: List<HanjaRootSearchHit> = emptyList(),
+    val collocations: List<CollocationSearchHit> = emptyList(),
+    val spacingRules: List<SpacingRuleSearchHit> = emptyList(),
+    val nounModifying: List<NounModifyingSearchHit> = emptyList(),
+    val demonstratives: List<DemonstrativeSearchHit> = emptyList(),
+    val loanwords: List<LoanwordSearchHit> = emptyList(),
+    val sentenceBuilding: List<SentenceBuildingSearchHit> = emptyList(),
+    val dialoguesPassages: List<DialogueSearchHit> = emptyList(),
+    val grammarQuiz: List<GrammarQuizSearchHit> = emptyList(),
     val scannedSourcesCount: Int = 0
 ) {
     val totalCount: Int
@@ -113,7 +211,23 @@ data class DeepSearchResults(
             multiMeanings.size +
             extendedVerbs.size +
             basicMeanings.size +
-            hangul.size
+            hangul.size +
+            confusingGrammar.size +
+            tenseChapters.size +
+            questionChapters.size +
+            adverbs.size +
+            connectors.size +
+            speechLevels.size +
+            shortenedWords.size +
+            hanjaRoots.size +
+            collocations.size +
+            spacingRules.size +
+            nounModifying.size +
+            demonstratives.size +
+            loanwords.size +
+            sentenceBuilding.size +
+            dialoguesPassages.size +
+            grammarQuiz.size
 }
 
 object DeepSearchEngine {
@@ -180,9 +294,28 @@ object DeepSearchEngine {
         return result
     }
 
-    private fun matchesDeep(qLower: String, tokens: List<String>, vararg fields: String): Boolean {
+    private fun matchesDeep(
+        qLower: String,
+        tokens: List<String>,
+        vararg fields: String
+    ): Boolean = matchesDeepWithChoseong(qLower, tokens, "", *fields)
+
+    private fun matchesDeepWithChoseong(
+        qLower: String,
+        tokens: List<String>,
+        qChoseong: String,
+        vararg fields: String
+    ): Boolean {
         for (f in fields) {
             if (f.isNotEmpty() && f.lowercase().contains(qLower)) return true
+        }
+        if (qChoseong.isNotEmpty()) {
+            for (f in fields) {
+                if (f.isNotEmpty()) {
+                    val ch = SearchIntelligence.extractChoseong(f)
+                    if (ch.contains(qChoseong)) return true
+                }
+            }
         }
         if (tokens.size > 1) {
             val combined = buildString {
@@ -234,46 +367,45 @@ object DeepSearchEngine {
         if (q.isEmpty()) return@withContext DeepSearchResults()
         val qLower = q.lowercase()
         val tokens = qLower.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
+        val qChoseong = if (SearchIntelligence.isPureChoseongQuery(q)) q.replace(" ", "") else ""
         var sourcesScanned = 0
+        fun match(vararg fields: String): Boolean = matchesDeepWithChoseong(qLower, tokens, qChoseong, *fields)
 
         // 1. Vocabulary & Everyday Words
         onProgress("Scanning core vocabulary & everyday words...")
         val everyday = everydayWordsInput.ifEmpty { ExtendedWordsDataLoader.loadEverydayWords(context) }
         val vocabMatches = allVocabulary.filter { w ->
-            matchesDeep(
-                qLower, tokens,
+            match(
                 w.koreanRaw, w.englishMeaning, w.nepaliMeaning, w.romanization, w.notes, w.categoryId
-            ) || w.koreanWords.any { it.lowercase().contains(qLower) } ||
+            ) || w.koreanWords.any { match(it) } ||
                 w.englishMeanings.any { it.lowercase().contains(qLower) } ||
                 w.nepaliMeanings.any { it.lowercase().contains(qLower) }
         }
         sourcesScanned++
 
         val everydayMatches = everyday.filter { w ->
-            matchesDeep(qLower, tokens, w.korean, w.english, w.nepali)
+            match(w.korean, w.english, w.nepali)
         }
         sourcesScanned++
 
         // 2. Grammar JSONs (Noun + Verb Grammar)
         onProgress("Scanning noun & verb grammar explanations, synonyms & examples...")
         val grammarMatches = allGrammar.filter { item ->
-            val inPrimary = matchesDeep(
-                qLower, tokens,
+            val inPrimary = match(
                 item.koreanWord, item.category, item.topic, item.explanation,
                 item.primaryNepaliMeaning, item.primaryEnglishMeaning, item.primaryNepaliDefinition
             )
-            val inRelations = item.synonyms.any { it.lowercase().contains(qLower) } ||
-                item.antonyms.any { it.lowercase().contains(qLower) } ||
-                item.allRelatedWords.any { it.lowercase().contains(qLower) }
+            val inRelations = item.synonyms.any { match(it) } ||
+                item.antonyms.any { match(it) } ||
+                item.allRelatedWords.any { match(it) }
             val inMeanings = item.meanings.any { m ->
-                matchesDeep(
-                    qLower, tokens,
+                match(
                     m.englishMeaning, m.nepaliMeaning, m.nepaliDefinition,
                     m.relatedWords.joinToString(" ")
                 )
             }
             val inExamples = item.examples.any { ex ->
-                matchesDeep(qLower, tokens, ex.korean, ex.nepali)
+                match(ex.korean, ex.nepali)
             }
             inPrimary || inRelations || inMeanings || inExamples
         }
@@ -288,25 +420,24 @@ object DeepSearchEngine {
         val extVerbs = extendedVerbsInput.ifEmpty { ExtendedWordsDataLoader.loadVerbs(context) }
 
         val antonymMatches = antonyms.filter { p ->
-            matchesDeep(
-                qLower, tokens,
+            match(
                 p.firstWord, p.firstEnglish, p.firstNepali,
                 p.secondWord, p.secondEnglish, p.secondNepali
             )
         }
         val synonymMatches = synonyms.filter { g ->
-            matchesDeep(qLower, tokens, g.synonyms.joinToString(" "), g.english, g.nepali)
+            match(g.synonyms.joinToString(" "), g.english, g.nepali)
         }
         val homonymMatches = homonyms.filter { g ->
-            matchesDeep(qLower, tokens, g.word, g.words.joinToString(" ")) ||
-                g.meanings.any { m -> matchesDeep(qLower, tokens, m.korean, m.english, m.nepali) }
+            match(g.word, g.words.joinToString(" ")) ||
+                g.meanings.any { m -> match(m.korean, m.english, m.nepali) }
         }
         val multiMeaningMatches = multiMeanings.filter { m ->
-            matchesDeep(qLower, tokens, m.word) ||
-                m.meanings.any { sub -> matchesDeep(qLower, tokens, m.word, sub.english, sub.nepali) }
+            match(m.word) ||
+                m.meanings.any { sub -> match(m.word, sub.english, sub.nepali) }
         }
         val extVerbMatches = extVerbs.filter { v ->
-            matchesDeep(qLower, tokens, v.korean, v.english, v.nepali, v.initialConsonant)
+            match(v.korean, v.english, v.nepali, v.initialConsonant)
         }
         sourcesScanned += 5
 
@@ -314,7 +445,7 @@ object DeepSearchEngine {
         onProgress("Deep-scanning all 60 book meaning chapters & master list...")
         val allBookWords = getAllBookWordsWithChapters(context)
         val rawBookWordMatches = allBookWords.filter { hit ->
-            matchesDeep(qLower, tokens, hit.word.korean, hit.word.english, hit.word.nepali, hit.chapterTitle)
+            match(hit.word.korean, hit.word.english, hit.word.nepali, hit.chapterTitle)
         }
         val groupedBookWordMap = LinkedHashMap<String, MutableList<BookWordSearchHit>>()
         for (hit in rawBookWordMatches) {
@@ -389,7 +520,7 @@ object DeepSearchEngine {
         onProgress("Deep-scanning all phrase JSON files...")
         val allPhrases = getAllPhrasesWithCategories(context)
         val phraseMatches = allPhrases.filter { hit ->
-            matchesDeep(qLower, tokens, hit.phrase.korean, hit.phrase.english, hit.categoryTitle)
+            match(hit.phrase.korean, hit.phrase.english, hit.categoryTitle)
         }
         sourcesScanned += PhrasesDataLoader.getCategories(context).count { !it.isBadWords }
 
@@ -399,19 +530,18 @@ object DeepSearchEngine {
         for (cat in IrregularVerbsData.CATEGORIES) {
             var matchedChild = false
             for (v in cat.verbs) {
-                if (matchesDeep(qLower, tokens, v.base, v.meaning, v.formal, v.informal, v.cause, v.past, v.future)) {
+                if (match(v.base, v.meaning, v.formal, v.informal, v.cause, v.past, v.future)) {
                     irregularMatches.add(IrregularSearchHit(category = cat, verb = v))
                     matchedChild = true
                 }
             }
             for (ex in cat.exceptions) {
-                if (matchesDeep(qLower, tokens, ex.base, ex.meaning, ex.informal, ex.note)) {
+                if (match(ex.base, ex.meaning, ex.informal, ex.note)) {
                     irregularMatches.add(IrregularSearchHit(category = cat, exception = ex))
                     matchedChild = true
                 }
             }
-            val ruleTextMatched = matchesDeep(
-                qLower, tokens,
+            val ruleTextMatched = match(
                 cat.koreanTitle, cat.nepaliTitle, cat.summaryRule, cat.shortExample, cat.fullRuleNepali,
                 cat.whenChanges.joinToString(" "), cat.whenNotChanges.joinToString(" "),
                 cat.steps.joinToString(" "), cat.examplesExplained.joinToString(" "),
@@ -433,8 +563,7 @@ object DeepSearchEngine {
         val counterMatches = mutableListOf<CounterSearchHit>()
         for (c in CountersData.allCounters) {
             val exampleText = c.examples.joinToString(" ") { "${it.first} ${it.second}" }
-            if (matchesDeep(
-                    qLower, tokens,
+            if (match(
                     c.unit, c.title, c.category, c.ruleDescription,
                     c.forms.joinToString(" "), exampleText, c.specialNote
                 )
@@ -443,7 +572,7 @@ object DeepSearchEngine {
             }
         }
         for (qm in CountersData.quickMapRules) {
-            if (matchesDeep(qLower, tokens, qm.first, qm.second)) {
+            if (match(qm.first, qm.second)) {
                 counterMatches.add(CounterSearchHit(quickMapPair = qm))
             }
         }
@@ -455,11 +584,7 @@ object DeepSearchEngine {
             var matchedWordInRule = false
             for (group in rule.consonantGroups) {
                 for (word in group.words) {
-                    if (matchesDeep(
-                            qLower, tokens,
-                            word.korean, word.english, word.nepali, group.consonant, group.nepaliSound
-                        )
-                    ) {
+                    if (match(word.korean, word.english, word.nepali, group.consonant, group.nepaliSound)) {
                         batchimMatches.add(
                             BatchimSearchHit(
                                 rule = rule,
@@ -471,8 +596,7 @@ object DeepSearchEngine {
                     }
                 }
             }
-            val ruleMetaMatched = matchesDeep(
-                qLower, tokens,
+            val ruleMetaMatched = match(
                 rule.title, rule.summary, rule.fullExplanation, rule.notes,
                 rule.soundMappings.joinToString(" ") { "${it.first} ${it.second}" }
             )
@@ -491,7 +615,7 @@ object DeepSearchEngine {
         onProgress("Scanning numbers, days, months, dates, time & Hangul charts...")
         val basicMeaningMatches = BasicMeaningsData.allSearchEntries
             .filter { entry ->
-                matchesDeep(qLower, tokens, entry.sectionTitle, entry.korean, entry.english, entry.nepali, entry.categoryId)
+                match(entry.sectionTitle, entry.korean, entry.english, entry.nepali, entry.categoryId)
             }
             .map { BasicMeaningSearchHit(it) }
         sourcesScanned++
@@ -524,6 +648,241 @@ object DeepSearchEngine {
         }
         sourcesScanned++
 
+        // 12. Confusing Grammar Comparisons
+        onProgress("Scanning confusing grammar comparisons...")
+        val confusingMatches = mutableListOf<ConfusingGrammarSearchHit>()
+        for (comp in ConfusingGrammarLoader.loadComparisons(context)) {
+            val itemText = comp.items.joinToString(" ") { p ->
+                "${p.pattern} ${p.meaningNepali} ${p.whenToUseNepali} " +
+                    p.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+            }
+            val mistakeText = comp.commonMistake?.let {
+                "${it.wrongKorean} ${it.rightKorean} ${it.explanationNepali}"
+            }.orEmpty()
+            if (match(
+                    comp.title, comp.category, comp.nepaliSubtitle, comp.summaryRule,
+                    itemText, comp.keyDifferences.joinToString(" "), mistakeText
+                )
+            ) {
+                val matchedPattern = comp.items.firstOrNull { p ->
+                    match(p.pattern, p.meaningNepali, p.whenToUseNepali)
+                }?.pattern
+                val subtitle = matchedPattern?.let { "$it • ${comp.nepaliSubtitle}" }
+                    ?: comp.nepaliSubtitle.ifBlank { comp.summaryRule }
+                confusingMatches.add(ConfusingGrammarSearchHit(comparison = comp, matchedSubtitle = subtitle))
+            }
+        }
+        sourcesScanned++
+
+        // 13. Korean Tense Guide Chapters
+        onProgress("Scanning Korean tense chapters...")
+        val tenseMatches = mutableListOf<TenseChapterSearchHit>()
+        val tenseGuide = TenseDataLoader.loadGuide(context)
+        for (ch in tenseGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                tenseMatches.add(TenseChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13b. How to Ask Questions Guide Parts
+        onProgress("Scanning How to Ask Questions guide...")
+        val questionMatches = mutableListOf<QuestionChapterSearchHit>()
+        val questionsGuide = QuestionsGuideLoader.loadGuide(context)
+        for (ch in questionsGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                questionMatches.add(QuestionChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 14 & 15. Adverbs & Sentence Connectors
+        onProgress("Scanning adverbs and sentence connectors...")
+        val adverbMatches = WordStudyLoader.loadAdverbs(context)
+            .filter { entry ->
+                match(
+                    entry.korean, entry.nepaliMeaning, entry.explanationNepali,
+                    entry.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                )
+            }
+            .map { StudyWordSearchHit(entry = it, isConnector = false) }
+        sourcesScanned++
+
+        val connectorMatches = WordStudyLoader.loadConnectors(context)
+            .filter { entry ->
+                match(
+                    entry.korean, entry.nepaliMeaning, entry.explanationNepali,
+                    entry.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                )
+            }
+            .map { StudyWordSearchHit(entry = it, isConnector = true) }
+        sourcesScanned++
+
+        // 16. Speech Levels
+        onProgress("Scanning speech levels, shortened words, hanja & collocations...")
+        val speechLevelMatches = mutableListOf<SpeechLevelSearchHit>()
+        for (sec in OthersContentLoader.loadSpeechLevels(context)) {
+            var matchedItem = false
+            sec.items.forEachIndexed { idx, item ->
+                val exText = item.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                if (match(item.label, item.form, item.situation, item.nepali, item.exampleKorean, item.exampleNepali, exText)) {
+                    speechLevelMatches.add(SpeechLevelSearchHit(section = sec, itemIndex = idx, item = item))
+                    matchedItem = true
+                }
+            }
+            if (!matchedItem && match(sec.title, sec.nepaliTitle, sec.ruleNepali)) {
+                speechLevelMatches.add(SpeechLevelSearchHit(section = sec, itemIndex = 0, item = sec.items.firstOrNull()))
+            }
+        }
+        sourcesScanned++
+
+        // 17. Shortened Words
+        val shortenedMatches = mutableListOf<ShortenedWordSearchHit>()
+        for (cat in OthersContentLoader.loadShortenedWords(context)) {
+            var matchedItem = false
+            cat.items.forEachIndexed { idx, item ->
+                val exText = item.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                if (match(item.fullForm, item.shortForm, item.nepali, item.exampleKorean, item.exampleNepali, exText)) {
+                    shortenedMatches.add(ShortenedWordSearchHit(category = cat, itemIndex = idx, item = item))
+                    matchedItem = true
+                }
+            }
+            if (!matchedItem && match(cat.title, cat.nepaliTitle)) {
+                shortenedMatches.add(ShortenedWordSearchHit(category = cat, itemIndex = 0, item = cat.items.firstOrNull()))
+            }
+        }
+        sourcesScanned++
+
+        // 18. Hanja Roots
+        val hanjaMatches = mutableListOf<HanjaRootSearchHit>()
+        for (root in OthersContentLoader.loadHanjaRoots(context)) {
+            var matchedDerived = false
+            for (dw in root.words) {
+                if (match(dw.korean, dw.nepali)) {
+                    hanjaMatches.add(HanjaRootSearchHit(root = root, matchedWord = dw))
+                    matchedDerived = true
+                }
+            }
+            if (!matchedDerived && match(root.syllable, root.hanja, root.meaningNepali, root.meaningEnglish)) {
+                hanjaMatches.add(HanjaRootSearchHit(root = root, matchedWord = null))
+            }
+        }
+        sourcesScanned++
+
+        // 19. Verb Collocations
+        val collocationMatches = mutableListOf<CollocationSearchHit>()
+        for (grp in OthersContentLoader.loadCollocations(context)) {
+            var matchedItem = false
+            grp.items.forEachIndexed { idx, item ->
+                val exText = item.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                if (match(item.phrase, item.nepali, item.english, item.exampleKorean, item.exampleNepali, exText, grp.verb)) {
+                    collocationMatches.add(CollocationSearchHit(group = grp, itemIndex = idx, item = item))
+                    matchedItem = true
+                }
+            }
+            if (!matchedItem && match(grp.verb, grp.nepaliTitle)) {
+                collocationMatches.add(CollocationSearchHit(group = grp, itemIndex = 0, item = grp.items.firstOrNull()))
+            }
+        }
+        sourcesScanned++
+
+        // 20. Spacing Rules
+        onProgress("Scanning spacing rules, noun modifying, demonstratives & loanwords...")
+        val spacingMatches = mutableListOf<SpacingRuleSearchHit>()
+        OthersContentLoader.loadSpacingRules(context).forEachIndexed { idx, rule ->
+            val pairText = rule.pairs.joinToString(" ") { "${it.wrong} ${it.right} ${it.nepali}" }
+            val exText = rule.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+            val combined = "${rule.title} ${rule.ruleNepali} $pairText $exText"
+            if (match(rule.title, rule.ruleNepali, pairText, exText)) {
+                val firstPair = rule.pairs.firstOrNull { match(it.wrong, it.right, it.nepali) }
+                val snippet = firstPair?.let { "${it.right} (${it.nepali})" }
+                    ?: extractSnippet(combined, qLower, tokens)
+                spacingMatches.add(SpacingRuleSearchHit(ruleIndex = idx, rule = rule, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 21. Noun Modifying
+        val nounModMatches = mutableListOf<NounModifyingSearchHit>()
+        OthersContentLoader.loadNounModifying(context).forEachIndexed { idx, pat ->
+            val trText = pat.transforms.joinToString(" ") { "${it.base} ${it.modified} ${it.nepali}" }
+            val exText = pat.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+            if (match(pat.title, pat.subtitle, pat.ruleNepali, trText, exText)) {
+                val matchedTr = pat.transforms.firstOrNull { match(it.base, it.modified, it.nepali) }
+                val snippet = matchedTr?.let { "${it.base} → ${it.modified} (${it.nepali})" }
+                    ?: pat.ruleNepali
+                nounModMatches.add(NounModifyingSearchHit(patternIndex = idx, pattern = pat, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 22. Demonstratives & Questions
+        val demonstrativeMatches = mutableListOf<DemonstrativeSearchHit>()
+        OthersContentLoader.loadDemonstrativesQuestions(context).forEachIndexed { idx, grp ->
+            var matchedItem = false
+            for (item in grp.items) {
+                if (match(item.korean, item.nepali, item.exampleKorean, item.exampleNepali)) {
+                    demonstrativeMatches.add(DemonstrativeSearchHit(groupIndex = idx, group = grp, item = item))
+                    matchedItem = true
+                }
+            }
+            if (!matchedItem && match(grp.title, grp.ruleNepali)) {
+                demonstrativeMatches.add(DemonstrativeSearchHit(groupIndex = idx, group = grp, item = grp.items.firstOrNull()))
+            }
+        }
+        sourcesScanned++
+
+        // 23. Loanwords & Konglish
+        val loanwordMatches = mutableListOf<LoanwordSearchHit>()
+        OthersContentLoader.loadLoanwords(context).forEachIndexed { catIdx, cat ->
+            for (item in cat.items) {
+                if (match(item.korean, item.origin, item.nepali, item.exampleKorean, item.exampleNepali, cat.title)) {
+                    loanwordMatches.add(LoanwordSearchHit(categoryIndex = catIdx, category = cat, item = item))
+                }
+            }
+        }
+        sourcesScanned++
+
+        // 24. Sentence Building Exercises
+        onProgress("Scanning sentence building, dialogues & grammar quiz...")
+        val sentenceBuildingMatches = mutableListOf<SentenceBuildingSearchHit>()
+        OthersContentLoader.loadSentenceBuilding(context).forEachIndexed { idx, ex ->
+            if (match(ex.answer, ex.nepaliPrompt, ex.hint, ex.level, ex.tokens.joinToString(" "))) {
+                sentenceBuildingMatches.add(SentenceBuildingSearchHit(indexAll = idx, exercise = ex))
+            }
+        }
+        sourcesScanned++
+
+        // 25. Dialogues & Passages
+        val dialogueMatches = mutableListOf<DialogueSearchHit>()
+        for (entry in OthersContentLoader.loadDialoguesPassages(context)) {
+            val lineText = entry.lines.joinToString(" ") { "${it.speaker} ${it.korean} ${it.nepali}" }
+            val vocabText = entry.keyVocab.joinToString(" ") { "${it.korean} ${it.nepali}" }
+            val qText = entry.questions.joinToString(" ") { "${it.questionNepali} ${it.options.joinToString(" ")}" }
+            if (match(entry.title, entry.titleNepali, entry.level, entry.type, lineText, vocabText, qText)) {
+                val matchedLine = entry.lines.firstOrNull { match(it.korean, it.nepali) }
+                val snippet = matchedLine?.let { "${it.korean} — ${it.nepali}" }
+                    ?: entry.titleNepali
+                dialogueMatches.add(DialogueSearchHit(entry = entry, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 26. Grammar Quiz Questions
+        val quizMatches = mutableListOf<GrammarQuizSearchHit>()
+        GrammarQuizRepository.loadQuestions(context).forEachIndexed { idx, qItem ->
+            if (match(
+                    qItem.pattern, qItem.category, qItem.mode, qItem.questionKorean,
+                    qItem.questionNepali, qItem.explanationNepali, qItem.options.joinToString(" ")
+                )
+            ) {
+                quizMatches.add(GrammarQuizSearchHit(questionIndex = idx, question = qItem))
+            }
+        }
+        sourcesScanned++
+
         DeepSearchResults(
             query = q,
             vocabularyWords = vocabMatches,
@@ -542,6 +901,22 @@ object DeepSearchEngine {
             extendedVerbs = extVerbMatches,
             basicMeanings = basicMeaningMatches,
             hangul = hangulMatches,
+            confusingGrammar = confusingMatches,
+            tenseChapters = tenseMatches,
+            questionChapters = questionMatches,
+            adverbs = adverbMatches,
+            connectors = connectorMatches,
+            speechLevels = speechLevelMatches,
+            shortenedWords = shortenedMatches,
+            hanjaRoots = hanjaMatches,
+            collocations = collocationMatches,
+            spacingRules = spacingMatches,
+            nounModifying = nounModMatches,
+            demonstratives = demonstrativeMatches,
+            loanwords = loanwordMatches,
+            sentenceBuilding = sentenceBuildingMatches,
+            dialoguesPassages = dialogueMatches,
+            grammarQuiz = quizMatches,
             scannedSourcesCount = sourcesScanned
         )
     }

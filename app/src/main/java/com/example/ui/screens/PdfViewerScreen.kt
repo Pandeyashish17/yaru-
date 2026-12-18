@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -54,6 +55,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,10 +64,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -87,14 +91,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.BookMeaningsDataLoader
 import com.example.data.LibraryBooksRepository
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ChapterAudioBottomSheet
+import com.example.ui.components.PdfGoToPageDialog
 import com.example.ui.components.StickyAudioPlayerBar
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -106,11 +114,13 @@ fun PdfViewerScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
 
     var isFullScreen by remember { mutableStateOf(false) }
     var showAudioDrawer by remember { mutableStateOf(false) }
     var drawerChapterNumber by remember(chapterNumber) { mutableIntStateOf(chapterNumber) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showGoToPageDialog by remember { mutableStateOf(false) }
 
     BackHandler {
         if (isFullScreen) {
@@ -158,17 +168,25 @@ fun PdfViewerScreen(
     var errorMessage by remember(chapterNumber) { mutableStateOf<String?>(null) }
 
     // Pinch-to-zoom & pan gestures state
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var scale by remember(chapterNumber) {
+        mutableFloatStateOf(StudyProgressStore.getFloat(context, "tb_pdf_scale_$chapterNumber", 1f).coerceIn(1f, 4f))
+    }
+    var offset by remember(chapterNumber) {
+        mutableStateOf(
+            Offset(
+                x = StudyProgressStore.getFloat(context, "tb_pdf_ox_$chapterNumber", 0f),
+                y = StudyProgressStore.getFloat(context, "tb_pdf_oy_$chapterNumber", 0f)
+            )
+        )
+    }
 
     val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
         val newScale = (scale * zoomChange).coerceIn(1f, 4f)
         scale = newScale
-        if (newScale > 1f) {
-            offset += panChange
-        } else {
-            offset = Offset.Zero
-        }
+        offset = if (newScale > 1f) offset + panChange else Offset.Zero
+        StudyProgressStore.putFloat(context, "tb_pdf_scale_$chapterNumber", scale)
+        StudyProgressStore.putFloat(context, "tb_pdf_ox_$chapterNumber", offset.x)
+        StudyProgressStore.putFloat(context, "tb_pdf_oy_$chapterNumber", offset.y)
     }
 
     LaunchedEffect(chapterNumber) {
@@ -203,6 +221,10 @@ fun PdfViewerScreen(
                 fileDescriptor.close()
 
                 val clampedSaved = savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
+                val existingScroll = StudyProgressStore.getScrollPosition(context, "tb_pdf_scroll_$chapterNumber")
+                if (existingScroll == (0 to 0) && clampedSaved > 0) {
+                    StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clampedSaved, 0)
+                }
                 initialPageIndex = clampedSaved
                 currentPageIndex = clampedSaved
                 bitmaps = renderedList
@@ -272,7 +294,11 @@ fun PdfViewerScreen(
             }
 
             else -> {
-                val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPageIndex)
+                val listState = rememberPersistentLazyListState(
+                    key = "tb_pdf_scroll_$chapterNumber",
+                    isReady = !isLoading && bitmaps.isNotEmpty(),
+                    itemCount = bitmaps.size
+                )
 
                 LaunchedEffect(listState, pageCount, progressKey) {
                     if (pageCount <= 0) return@LaunchedEffect
@@ -357,6 +383,24 @@ fun PdfViewerScreen(
                         }
                     }
                 }
+
+                if (showGoToPageDialog && !isLoading && pageCount > 0) {
+                    PdfGoToPageDialog(
+                        currentPageOneBased = currentPageIndex + 1,
+                        pageCount = pageCount,
+                        onConfirmPageIndex = { targetIdx ->
+                            showGoToPageDialog = false
+                            val clamped = targetIdx.coerceIn(0, pageCount - 1)
+                            currentPageIndex = clamped
+                            LibraryBooksRepository.saveLastReadPage(context, progressKey, clamped)
+                            StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clamped, 0)
+                            coroutineScope.launch {
+                                listState.scrollToItem(clamped)
+                            }
+                        },
+                        onDismiss = { showGoToPageDialog = false }
+                    )
+                }
             }
         }
 
@@ -383,7 +427,7 @@ fun PdfViewerScreen(
                         IconButton(
                             onClick = onBackClick,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .testTag("pdf_viewer_back_btn")
                         ) {
                             Icon(
@@ -393,7 +437,17 @@ fun PdfViewerScreen(
                             )
                         }
 
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = !isLoading && pageCount > 0) {
+                                    showGoToPageDialog = true
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .testTag("pdf_viewer_page_jump_btn")
+                        ) {
                             Text(
                                 text = "Ch $chapterNumber ${chapter?.koreanTitle ?: ""}",
                                 fontSize = 15.sp,
@@ -406,10 +460,14 @@ fun PdfViewerScreen(
                                 text = if (isLoading) {
                                     "Loading pages..."
                                 } else {
-                                    "Page ${currentPageIndex + 1} / $pageCount • ${(scale * 100).toInt()}%"
+                                    "Page ${currentPageIndex + 1} / $pageCount • ${(scale * 100).toInt()}% ▾"
                                 },
                                 fontSize = 11.sp,
-                                color = MinimalTextSecondary,
+                                color = if (!isLoading && pageCount > 0) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MinimalTextSecondary
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -429,7 +487,7 @@ fun PdfViewerScreen(
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
                                 modifier = Modifier
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("pdf_audio_drawer_btn")
                             ) {
                                 Icon(
@@ -450,8 +508,11 @@ fun PdfViewerScreen(
                             onClick = {
                                 scale = (scale - 0.25f).coerceIn(1f, 4f)
                                 if (scale <= 1f) offset = Offset.Zero
+                                StudyProgressStore.putFloat(context, "tb_pdf_scale_$chapterNumber", scale)
+                                StudyProgressStore.putFloat(context, "tb_pdf_ox_$chapterNumber", offset.x)
+                                StudyProgressStore.putFloat(context, "tb_pdf_oy_$chapterNumber", offset.y)
                             },
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ZoomOut,
@@ -464,8 +525,9 @@ fun PdfViewerScreen(
                         IconButton(
                             onClick = {
                                 scale = (scale + 0.25f).coerceIn(1f, 4f)
+                                StudyProgressStore.putFloat(context, "tb_pdf_scale_$chapterNumber", scale)
                             },
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ZoomIn,
@@ -479,7 +541,7 @@ fun PdfViewerScreen(
                             IconButton(
                                 onClick = { showMoreMenu = true },
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .testTag("pdf_viewer_more_btn")
                             ) {
                                 Icon(
@@ -493,6 +555,15 @@ fun PdfViewerScreen(
                                 expanded = showMoreMenu,
                                 onDismissRequest = { showMoreMenu = false }
                             ) {
+                                if (!isLoading && pageCount > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Go to page...") },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            showGoToPageDialog = true
+                                        }
+                                    )
+                                }
                                 if (scale > 1f || offset != Offset.Zero) {
                                     DropdownMenuItem(
                                         text = { Text("Reset Zoom") },
@@ -502,18 +573,35 @@ fun PdfViewerScreen(
                                         onClick = {
                                             scale = 1f
                                             offset = Offset.Zero
+                                            StudyProgressStore.putFloat(context, "tb_pdf_scale_$chapterNumber", 1f)
+                                            StudyProgressStore.putFloat(context, "tb_pdf_ox_$chapterNumber", 0f)
+                                            StudyProgressStore.putFloat(context, "tb_pdf_oy_$chapterNumber", 0f)
                                             showMoreMenu = false
                                         }
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Share PDF") },
+                                    text = { Text("Share PDF File") },
                                     leadingIcon = {
                                         Icon(Icons.Default.Share, contentDescription = null)
                                     },
                                     onClick = {
                                         showMoreMenu = false
                                         PdfShareUtils.sharePdf(
+                                            context = context,
+                                            chapterNumber = chapterNumber,
+                                            chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"
+                                        )
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Share PDF Link") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Share, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        PdfShareUtils.shareChapterPdfLink(
                                             context = context,
                                             chapterNumber = chapterNumber,
                                             chapterTitle = chapter?.koreanTitle ?: "Chapter $chapterNumber"

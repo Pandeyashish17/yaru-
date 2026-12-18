@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -70,6 +71,12 @@ fun WordCategoriesScreen(
     val verbs by viewModel.verbsList.collectAsStateWithLifecycle()
     val homonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
     val multiMeanings by viewModel.multiMeaningsList.collectAsStateWithLifecycle()
+
+    val listState = rememberPersistentLazyListState(
+        key = "word_categories_list",
+        isReady = categories.isNotEmpty(),
+        itemCount = 10 + categories.size
+    )
 
     Column(
         modifier = modifier
@@ -136,6 +143,7 @@ fun WordCategoriesScreen(
 
         // Category Cards List
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp),

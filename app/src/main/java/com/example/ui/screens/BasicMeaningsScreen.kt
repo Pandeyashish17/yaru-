@@ -44,12 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -73,7 +77,19 @@ fun BasicMeaningsScreen(
 ) {
     BackHandler { onBackClick() }
 
-    var selectedTab by remember { mutableStateOf(BasicTab.DAYS) }
+    val context = LocalContext.current
+    var selectedTab by remember {
+        mutableStateOf(
+            runCatching {
+                BasicTab.valueOf(StudyProgressStore.getString(context, "basic_legacy_tab", BasicTab.DAYS.name))
+            }.getOrDefault(BasicTab.DAYS)
+        )
+    }
+    val listState = rememberPersistentLazyListState(
+        key = "basic_legacy_${selectedTab.name}",
+        isReady = true,
+        itemCount = 1
+    )
 
     Column(
         modifier = modifier
@@ -163,7 +179,10 @@ fun BasicMeaningsScreen(
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable { selectedTab = tab }
+                        .clickable {
+                            selectedTab = tab
+                            StudyProgressStore.putString(context, "basic_legacy_tab", tab.name)
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -184,6 +203,7 @@ fun BasicMeaningsScreen(
 
         // 3. Tab Body Content
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -298,7 +318,7 @@ private fun Numbers1To100TableSection(onSpeak: (String) -> Unit) {
         }
 
         // Horizontal Scrollable Comparison Table
-        val hScrollState = rememberScrollState()
+        val hScrollState = rememberPersistentScrollState("basic_legacy_numbers_hscroll")
 
         Surface(
             shape = RoundedCornerShape(12.dp),

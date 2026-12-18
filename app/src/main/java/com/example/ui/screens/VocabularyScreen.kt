@@ -38,15 +38,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.MinimalWordItem
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -59,10 +62,6 @@ fun VocabularyScreen(
     val words by viewModel.filteredVocabularyWords.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedVocabCategory.collectAsStateWithLifecycle()
 
-    // Control expanding all meanings or individual items
-    var showAllMeanings by remember { mutableStateOf(false) }
-    var expandedItemIds by remember { mutableStateOf(setOf<String>()) }
-
     // Categories: simple 3 sections
     val categoryTabs = listOf(
         Triple("fruits", "과일 (Fruit)", "24"),
@@ -73,6 +72,21 @@ fun VocabularyScreen(
     val currentTabIndex = categoryTabs.indexOfFirst { it.first == selectedCategory }.let {
         if (it == -1) 0 else it
     }
+    val activeCat = categoryTabs[currentTabIndex].first
+
+    val context = LocalContext.current
+    // Control expanding all meanings or individual items
+    var showAllMeanings by remember(activeCat) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "vocab_screen_show_all_$activeCat", false))
+    }
+    var expandedItemIds by remember(activeCat) {
+        mutableStateOf(StudyProgressStore.getStringSet(context, "vocab_screen_expanded_$activeCat"))
+    }
+    val listState = rememberPersistentLazyListState(
+        key = "vocab_screen_list_$activeCat",
+        isReady = words.isNotEmpty(),
+        itemCount = words.size
+    )
 
     Column(
         modifier = modifier
@@ -127,11 +141,14 @@ fun VocabularyScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .clickable {
                                     showAllMeanings = !showAllMeanings
-                                    if (showAllMeanings) {
-                                        expandedItemIds = words.map { it.id }.toSet()
+                                    StudyProgressStore.putBoolean(context, "vocab_screen_show_all_$activeCat", showAllMeanings)
+                                    val updatedExpanded = if (showAllMeanings) {
+                                        words.map { it.id }.toSet()
                                     } else {
-                                        expandedItemIds = emptySet()
+                                        emptySet()
                                     }
+                                    expandedItemIds = updatedExpanded
+                                    StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updatedExpanded)
                                 }
                                 .testTag("toggle_meanings_btn")
                         ) {
@@ -189,9 +206,7 @@ fun VocabularyScreen(
                 Tab(
                     selected = selected,
                     onClick = {
-                        viewModel.selectedVocabCategory.value = id
-                        expandedItemIds = emptySet()
-                        showAllMeanings = false
+                        viewModel.setSelectedVocabCategory(id)
                     },
                     text = {
                         Text(
@@ -208,6 +223,7 @@ fun VocabularyScreen(
 
         // Simple List of Words
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
@@ -234,11 +250,13 @@ fun VocabularyScreen(
                         word = word,
                         isExpanded = isExpanded,
                         onToggleExpand = {
-                            expandedItemIds = if (expandedItemIds.contains(word.id)) {
+                            val updated = if (expandedItemIds.contains(word.id)) {
                                 expandedItemIds - word.id
                             } else {
                                 expandedItemIds + word.id
                             }
+                            expandedItemIds = updated
+                            StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updated)
                         },
                         onSpeak = { viewModel.speakKorean(it) },
                         onToggleBookmark = { viewModel.toggleWordBookmark(it) }

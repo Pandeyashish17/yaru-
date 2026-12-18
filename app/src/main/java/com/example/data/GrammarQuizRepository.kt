@@ -59,6 +59,9 @@ object GrammarQuizRepository {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    private const val KEY_CORRECT_COUNT = "correct_count"
+    private const val KEY_ATTEMPTED_COUNT = "attempted_count"
+
     fun getLastQuestionIndex(context: Context): Int {
         return prefs(context).getInt(KEY_LAST_INDEX, 0).coerceAtLeast(0)
     }
@@ -67,5 +70,34 @@ object GrammarQuizRepository {
         prefs(context).edit()
             .putInt(KEY_LAST_INDEX, index.coerceAtLeast(0))
             .apply()
+    }
+
+    fun getSelectedAnswers(context: Context): Map<String, Int> {
+        return StudyProgressStore.getIntMap(context, "gq_answers")
+    }
+
+    fun saveSelectedAnswers(context: Context, answers: Map<String, Int>) {
+        StudyProgressStore.putIntMap(context, "gq_answers", answers)
+    }
+
+    fun getCorrectCount(context: Context): Int = prefs(context).getInt(KEY_CORRECT_COUNT, 0).coerceAtLeast(0)
+
+    fun getAttemptedCount(context: Context): Int = prefs(context).getInt(KEY_ATTEMPTED_COUNT, 0).coerceAtLeast(0)
+
+    fun saveScore(context: Context, correct: Int, attempted: Int) {
+        prefs(context).edit()
+            .putInt(KEY_CORRECT_COUNT, correct.coerceAtLeast(0))
+            .putInt(KEY_ATTEMPTED_COUNT, attempted.coerceAtLeast(0))
+            .apply()
+    }
+
+    fun clearQuizProgress(context: Context) {
+        prefs(context).edit()
+            .putInt(KEY_LAST_INDEX, 0)
+            .putInt(KEY_CORRECT_COUNT, 0)
+            .putInt(KEY_ATTEMPTED_COUNT, 0)
+            .apply()
+        StudyProgressStore.remove(context, "gq_answers")
+        StudyProgressStore.removeByPrefix(context, "scroll_grammar_quiz_")
     }
 }

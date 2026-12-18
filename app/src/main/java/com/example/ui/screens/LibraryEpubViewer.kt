@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.CircularProgressIndicator
@@ -82,8 +83,10 @@ import com.example.data.EpubBookParser
 import com.example.data.EpubChapter
 import com.example.data.EpubSession
 import com.example.data.LibraryBooksRepository
+import com.example.data.StudyProgressStore
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -101,7 +104,8 @@ fun LibraryEpubViewerContent(
     isFullScreen: Boolean,
     onToggleFullScreen: () -> Unit,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bookUrl: String = ""
 ) {
     val context = LocalContext.current
 
@@ -109,9 +113,12 @@ fun LibraryEpubViewerContent(
     var isLoading by remember(bookId, epubFile) { mutableStateOf(true) }
     var errorMessage by remember(bookId, epubFile) { mutableStateOf<String?>(null) }
     var currentChapterIndex by remember(bookId) { mutableIntStateOf(0) }
-    var fontScalePercent by remember(bookId) { mutableIntStateOf(100) }
+    var fontScalePercent by remember(bookId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "epub_font_$bookId", 100).coerceIn(75, 200))
+    }
     var showTocSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showShareMenu by remember { mutableStateOf(false) }
     var deletedOffline by remember(bookId) { mutableStateOf(false) }
 
     val bgColor = MaterialTheme.colorScheme.background
@@ -237,7 +244,9 @@ fun LibraryEpubViewerContent(
 
                         IconButton(
                             onClick = {
-                                fontScalePercent = (fontScalePercent - 15).coerceIn(75, 200)
+                                val nextScale = (fontScalePercent - 15).coerceIn(75, 200)
+                                fontScalePercent = nextScale
+                                StudyProgressStore.putInt(context, "epub_font_$bookId", nextScale)
                             },
                             modifier = Modifier
                                 .size(48.dp)
@@ -253,7 +262,9 @@ fun LibraryEpubViewerContent(
 
                         IconButton(
                             onClick = {
-                                fontScalePercent = (fontScalePercent + 15).coerceIn(75, 200)
+                                val nextScale = (fontScalePercent + 15).coerceIn(75, 200)
+                                fontScalePercent = nextScale
+                                StudyProgressStore.putInt(context, "epub_font_$bookId", nextScale)
                             },
                             modifier = Modifier
                                 .size(48.dp)
@@ -265,6 +276,56 @@ fun LibraryEpubViewerContent(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        Box {
+                            IconButton(
+                                onClick = { showShareMenu = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("library_epub_share_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share EPUB",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showShareMenu,
+                                onDismissRequest = { showShareMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Share EPUB File") },
+                                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                    onClick = {
+                                        showShareMenu = false
+                                        PdfShareUtils.shareOfflineBookFile(
+                                            context = context,
+                                            title = bookTitle,
+                                            url = bookUrl,
+                                            file = epubFile,
+                                            isEpub = true
+                                        )
+                                    }
+                                )
+                                if (bookUrl.isNotBlank()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Share Direct Link") },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showShareMenu = false
+                                            PdfShareUtils.shareBookLink(
+                                                context = context,
+                                                title = bookTitle,
+                                                url = bookUrl
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         Box {
@@ -289,6 +350,7 @@ fun LibraryEpubViewerContent(
                                         leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = null) },
                                         onClick = {
                                             fontScalePercent = 100
+                                            StudyProgressStore.putInt(context, "epub_font_$bookId", 100)
                                             showMoreMenu = false
                                         }
                                     )
@@ -347,6 +409,7 @@ fun LibraryEpubViewerContent(
 
                 session != null && currentChapter != null -> {
                     EpubChapterWebView(
+                        bookId = bookId,
                         session = session!!,
                         chapter = currentChapter,
                         fontScalePercent = fontScalePercent,
@@ -508,9 +571,15 @@ fun LibraryEpubViewerContent(
     }
 }
 
+private class EpubScrollSyncState(
+    var chapterIndex: Int,
+    var restored: Boolean = false
+)
+
 @SuppressLint("ClickableViewAccessibility", "SetJavaScriptEnabled")
 @Composable
 private fun EpubChapterWebView(
+    bookId: String,
     session: EpubSession,
     chapter: EpubChapter,
     fontScalePercent: Int,
@@ -525,6 +594,7 @@ private fun EpubChapterWebView(
     val context = LocalContext.current
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var lastLoadedKey by remember { mutableStateOf("") }
+    val scrollSync = remember(bookId) { EpubScrollSyncState(chapterIndex = chapter.index) }
 
     val chapterHtml = remember(session, chapter.zipEntryPath, fontScalePercent, bgHex, fgHex, accentHex, isDark) {
         val rawBytes = session.readBytes(chapter.zipEntryPath)
@@ -537,6 +607,19 @@ private fun EpubChapterWebView(
             accentHex = accentHex,
             isDark = isDark
         )
+    }
+
+    DisposableEffect(bookId, chapter.index) {
+        onDispose {
+            val wv = webViewRef
+            if (wv != null && scrollSync.restored) {
+                StudyProgressStore.saveScrollValue(
+                    context,
+                    "epub_scroll_${bookId}_${chapter.index}",
+                    wv.scrollY.coerceAtLeast(0)
+                )
+            }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -569,6 +652,16 @@ private fun EpubChapterWebView(
                     defaultTextEncodingName = "UTF-8"
                 }
 
+                setOnScrollChangeListener { v, _, scrollY, _, _ ->
+                    if (scrollSync.restored && v != null) {
+                        StudyProgressStore.saveScrollValue(
+                            ctx,
+                            "epub_scroll_${bookId}_${scrollSync.chapterIndex}",
+                            scrollY.coerceAtLeast(0)
+                        )
+                    }
+                }
+
                 val tapDetector = GestureDetector(
                     ctx,
                     object : GestureDetector.SimpleOnGestureListener() {
@@ -589,6 +682,21 @@ private fun EpubChapterWebView(
                 }
 
                 webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        val targetIdx = scrollSync.chapterIndex
+                        val savedY = StudyProgressStore.getScrollValue(
+                            ctx,
+                            "epub_scroll_${bookId}_$targetIdx"
+                        )
+                        view?.post {
+                            if (savedY > 0) {
+                                view.scrollTo(0, savedY)
+                            }
+                            scrollSync.restored = true
+                        }
+                    }
+
                     override fun shouldInterceptRequest(
                         view: WebView?,
                         request: WebResourceRequest?
@@ -644,6 +752,15 @@ private fun EpubChapterWebView(
             webView.setBackgroundColor(android.graphics.Color.parseColor(bgHex))
             val key = "${chapter.zipEntryPath}|$fontScalePercent|$bgHex|$fgHex"
             if (lastLoadedKey != key) {
+                if (scrollSync.restored) {
+                    StudyProgressStore.saveScrollValue(
+                        context,
+                        "epub_scroll_${bookId}_${scrollSync.chapterIndex}",
+                        webView.scrollY.coerceAtLeast(0)
+                    )
+                }
+                scrollSync.chapterIndex = chapter.index
+                scrollSync.restored = false
                 lastLoadedKey = key
                 val baseUrl = "$EPUB_VIRTUAL_ORIGIN/${chapter.zipEntryPath}"
                 webView.loadDataWithBaseURL(

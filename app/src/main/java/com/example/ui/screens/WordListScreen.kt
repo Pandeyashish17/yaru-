@@ -55,8 +55,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.MinimalWordItem
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -83,8 +85,17 @@ fun WordListScreen(
     val clipboardManager = LocalClipboardManager.current
 
     // By default, show meanings is ENABLED per user requirement
-    var showAllMeanings by remember { mutableStateOf(true) }
-    var collapsedItemIds by remember { mutableStateOf(setOf<String>()) }
+    var showAllMeanings by remember(categoryId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "word_show_all_$categoryId", true))
+    }
+    var collapsedItemIds by remember(categoryId) {
+        mutableStateOf(StudyProgressStore.getStringSet(context, "word_collapsed_$categoryId"))
+    }
+    val listState = rememberPersistentLazyListState(
+        key = "word_list_$categoryId",
+        isReady = categoryWords.isNotEmpty(),
+        itemCount = 1 + categoryWords.size
+    )
 
     Column(
         modifier = modifier
@@ -196,6 +207,8 @@ fun WordListScreen(
                             .clickable {
                                 showAllMeanings = !showAllMeanings
                                 collapsedItemIds = emptySet()
+                                StudyProgressStore.putBoolean(context, "word_show_all_$categoryId", showAllMeanings)
+                                StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", emptySet())
                             }
                             .testTag("word_list_toggle_meanings")
                     ) {
@@ -226,6 +239,7 @@ fun WordListScreen(
 
         // Word List with Flashcard Banner Card at Top
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
@@ -325,11 +339,13 @@ fun WordListScreen(
                         word = word,
                         isExpanded = isExpanded,
                         onToggleExpand = {
-                            collapsedItemIds = if (collapsedItemIds.contains(word.id)) {
+                            val updated = if (collapsedItemIds.contains(word.id)) {
                                 collapsedItemIds - word.id
                             } else {
                                 collapsedItemIds + word.id
                             }
+                            collapsedItemIds = updated
+                            StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", updated)
                         },
                         onSpeak = { viewModel.speakKorean(it) },
                         onToggleBookmark = { viewModel.toggleWordBookmark(it) }

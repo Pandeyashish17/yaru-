@@ -59,6 +59,7 @@ import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.model.IrregularVerbConjugation
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.KoreanTTS
@@ -83,6 +84,17 @@ fun IrregularVerbDetailScreen(
     }
 
     val clipboardManager = LocalClipboardManager.current
+    val totalItemCount = 3 +
+        (if (category.steps.isNotEmpty()) 1 else 0) +
+        (if (category.examplesExplained.isNotEmpty()) 1 else 0) +
+        (if (category.notes.isNotEmpty()) 1 else 0) +
+        category.verbs.size +
+        (if (category.exceptions.isNotEmpty()) 1 + category.exceptions.size else 0)
+    val listState = rememberPersistentLazyListState(
+        key = "irr_detail_$typeId",
+        isReady = true,
+        itemCount = totalItemCount
+    )
 
     Scaffold(
         topBar = {
@@ -149,6 +161,7 @@ fun IrregularVerbDetailScreen(
     ) { paddingValues ->
         // Single continuous scrollable view - NO TABS!
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)

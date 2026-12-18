@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ConfusingGrammarComparison
 import com.example.data.ConfusingGrammarLoader
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -76,8 +77,12 @@ fun ConfusingGrammarScreen(
         }
     }
 
-    var showSearch by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSearch by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "cg_search_open", false))
+    }
+    var searchQuery by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "cg_query", ""))
+    }
 
     val allItems = comparisons.orEmpty()
     val filteredItems = remember(allItems, searchQuery) {
@@ -96,6 +101,12 @@ fun ConfusingGrammarScreen(
             }
         }
     }
+
+    val listState = rememberPersistentLazyListState(
+        key = "cg_list",
+        isReady = comparisons != null,
+        itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
+    )
 
     Column(
         modifier = modifier
@@ -144,8 +155,13 @@ fun ConfusingGrammarScreen(
 
                     IconButton(
                         onClick = {
-                            showSearch = !showSearch
-                            if (!showSearch) searchQuery = ""
+                            val nextOpen = !showSearch
+                            if (!nextOpen) {
+                                searchQuery = ""
+                                StudyProgressStore.putString(context, "cg_query", "")
+                            }
+                            showSearch = nextOpen
+                            StudyProgressStore.putBoolean(context, "cg_search_open", nextOpen)
                         },
                         modifier = Modifier
                             .size(48.dp)
@@ -163,12 +179,18 @@ fun ConfusingGrammarScreen(
                 AnimatedVisibility(visible = showSearch) {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        onValueChange = {
+                            searchQuery = it
+                            StudyProgressStore.putString(context, "cg_query", it)
+                        },
                         placeholder = { Text("Search e.g. 은/는, 면서, 다가, 겠다", fontSize = 14.sp) },
                         singleLine = true,
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = {
+                                    searchQuery = ""
+                                    StudyProgressStore.putString(context, "cg_query", "")
+                                }) {
                                     Icon(Icons.Default.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -201,6 +223,7 @@ fun ConfusingGrammarScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),
@@ -351,11 +374,20 @@ fun ConfusingGrammarDetailScreen(
                 )
             }
         } else {
+            val detailListState = rememberPersistentLazyListState(
+                key = "cg_detail_$comparisonId",
+                isReady = true,
+                itemCount = (if (comparison.summaryRule.isNotBlank()) 1 else 0) +
+                    comparison.items.size +
+                    (if (comparison.keyDifferences.isNotEmpty()) 1 else 0) +
+                    (if (comparison.commonMistake != null) 1 else 0)
+            )
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = detailListState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),

@@ -38,11 +38,14 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,15 +74,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
+import com.example.data.StudyProgressStore
+import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,8 +111,8 @@ fun LibraryBooksScreen(
     var downloadedIds by remember { mutableStateOf(emptySet<String>()) }
     val downloadProgressMap = remember { mutableStateMapOf<String, Float>() }
     var promptDownloadBook by remember { mutableStateOf<LibraryBook?>(null) }
-    var showSearch by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSearch by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "lib_show_search", false)) }
+    var searchQuery by remember { mutableStateOf(StudyProgressStore.getString(context, "lib_search_query", "")) }
 
     LaunchedEffect(Unit) {
         downloadedIds = withContext(Dispatchers.IO) {
@@ -201,7 +208,11 @@ fun LibraryBooksScreen(
                     IconButton(
                         onClick = {
                             showSearch = !showSearch
-                            if (!showSearch) searchQuery = ""
+                            StudyProgressStore.putBoolean(context, "lib_show_search", showSearch)
+                            if (!showSearch) {
+                                searchQuery = ""
+                                StudyProgressStore.putString(context, "lib_search_query", "")
+                            }
                         },
                         modifier = Modifier
                             .size(48.dp)
@@ -219,12 +230,18 @@ fun LibraryBooksScreen(
                 AnimatedVisibility(visible = showSearch) {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        onValueChange = {
+                            searchQuery = it
+                            StudyProgressStore.putString(context, "lib_search_query", it)
+                        },
                         placeholder = { Text("Search book title...", fontSize = 14.sp) },
                         singleLine = true,
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = {
+                                    searchQuery = ""
+                                    StudyProgressStore.putString(context, "lib_search_query", "")
+                                }) {
                                     Icon(Icons.Default.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -262,7 +279,15 @@ fun LibraryBooksScreen(
                     else -> 2
                 }
 
+                val gridTotalCount = if (groupedBooks.isEmpty()) 1 else groupedBooks.size + groupedBooks.values.sumOf { it.size }
+                val gridState = rememberPersistentLazyGridState(
+                    key = "library_books_grid",
+                    isReady = books != null,
+                    itemCount = gridTotalCount
+                )
+
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(columnCount),
                     modifier = Modifier
                         .fillMaxSize()
@@ -371,6 +396,7 @@ private fun LibraryBookGridCard(
 ) {
     val context = LocalContext.current
     val extColors = LocalExtendedColors.current
+    var showShareMenu by remember { mutableStateOf(false) }
 
     val coverBitmap by produceState<Bitmap?>(initialValue = null, book.coverAsset) {
         value = withContext(Dispatchers.IO) {
@@ -406,15 +432,43 @@ private fun LibraryBookGridCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = if (book.isEpub()) "EPUB" else "PDF",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
                         Icon(
                             imageVector = Icons.Default.MenuBook,
                             contentDescription = book.title,
                             tint = MinimalTextSecondary,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = book.title,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -526,6 +580,56 @@ private fun LibraryBookGridCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+
+                        Box {
+                            IconButton(
+                                onClick = {
+                                    if (isDownloaded) {
+                                        showShareMenu = true
+                                    } else {
+                                        PdfShareUtils.shareBookLink(context, book.title, book.url)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("share_book_btn_${book.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share ${book.title}",
+                                    tint = MinimalTextSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            if (isDownloaded) {
+                                DropdownMenu(
+                                    expanded = showShareMenu,
+                                    onDismissRequest = { showShareMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Share Direct Link") },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showShareMenu = false
+                                            PdfShareUtils.shareBookLink(context, book.title, book.url)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            val local = LibraryBooksRepository.findLocalBookFile(context, book.id, book)
+                                            val isEpubFile = local != null && LibraryBooksRepository.isFileEpub(local, book)
+                                            Text("Share ${if (isEpubFile) "EPUB" else "PDF"} File")
+                                        },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showShareMenu = false
+                                            PdfShareUtils.shareBookFile(context, book)
+                                        }
+                                    )
+                                }
+                            }
+                        }
 
                         if (isDownloaded) {
                             IconButton(

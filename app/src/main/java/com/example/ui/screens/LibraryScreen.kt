@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -80,6 +81,11 @@ fun LibraryScreen(
     val currentTabIndex = categories.indexOfFirst { it.first == selectedCategory }.let {
         if (it == -1) 0 else it
     }
+    val listState = rememberPersistentLazyListState(
+        key = "library_grammar_list_$selectedCategory",
+        isReady = items.isNotEmpty(),
+        itemCount = items.size
+    )
 
     Column(
         modifier = modifier
@@ -149,7 +155,7 @@ fun LibraryScreen(
                 Tab(
                     selected = selected,
                     onClick = {
-                        viewModel.selectedCategory.value = fullCat
+                        viewModel.setSelectedCategory(fullCat)
                     },
                     text = {
                         Text(
@@ -166,6 +172,7 @@ fun LibraryScreen(
 
         // Minimalist List of Grammar Items
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)

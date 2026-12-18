@@ -151,7 +151,9 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         )
 
     val vocabSearchQuery = MutableStateFlow("")
-    val selectedVocabCategory = MutableStateFlow("all") // "all", "fruits", "vegetables", "animals"
+    val selectedVocabCategory = MutableStateFlow(
+        com.example.data.StudyProgressStore.getString(application, "vocab_selected_cat", "all")
+    ) // "all", "fruits", "vegetables", "animals"
     val showOnlyBookmarkedVocab = MutableStateFlow(false)
 
     val filteredVocabularyWords: StateFlow<List<VocabularyWord>> = combine(
@@ -194,6 +196,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     fun setSelectedVocabCategory(categoryId: String) {
         selectedVocabCategory.value = categoryId
+        com.example.data.StudyProgressStore.putString(getApplication(), "vocab_selected_cat", categoryId)
     }
 
     fun toggleWordBookmark(word: VocabularyWord) {
@@ -240,9 +243,16 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         )
 
     val searchQuery = MutableStateFlow("")
-    val selectedCategory = MutableStateFlow("All")
+    val selectedCategory = MutableStateFlow(
+        com.example.data.StudyProgressStore.getString(application, "grammar_selected_cat", "All")
+    )
     val selectedTopic = MutableStateFlow("All")
     val selectedStatusFilter = MutableStateFlow(FilterStatus.ALL)
+
+    fun setSelectedCategory(category: String) {
+        selectedCategory.value = category
+        com.example.data.StudyProgressStore.putString(getApplication(), "grammar_selected_cat", category)
+    }
 
     val filteredItems: StateFlow<List<GrammarItem>> = combine(
         allItems,
@@ -295,7 +305,9 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     )
 
     // Detail view selection
-    private val selectedDetailItemId = MutableStateFlow<String?>(null)
+    private val selectedDetailItemId = MutableStateFlow<String?>(
+        com.example.data.StudyProgressStore.getStringOrNull(application, "grammar_selected_detail_id")
+    )
 
     val selectedDetailItem: StateFlow<GrammarItem?> = combine(
         allItems,
@@ -308,7 +320,20 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         initialValue = null
     )
 
-    private val detailHistory = mutableListOf<String>()
+    private val detailHistory = com.example.data.StudyProgressStore
+        .getStringList(application, "grammar_detail_history")
+        .toMutableList()
+
+    private fun persistDetailState() {
+        val ctx = getApplication<Application>()
+        val id = selectedDetailItemId.value
+        if (id != null) {
+            com.example.data.StudyProgressStore.putString(ctx, "grammar_selected_detail_id", id)
+        } else {
+            com.example.data.StudyProgressStore.remove(ctx, "grammar_selected_detail_id")
+        }
+        com.example.data.StudyProgressStore.putStringList(ctx, "grammar_detail_history", detailHistory)
+    }
 
     private fun cleanGrammarPattern(s: String): String {
         return s.replace(Regex("^(N\\s*\\+|\\s*V/A\\s*\\+|\\s*V\\s*\\+|\\s*A\\s*\\+)\\s*"), "")
@@ -389,6 +414,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             detailHistory.add(item.id)
         }
         selectedDetailItemId.value = item?.id
+        persistDetailState()
     }
 
     fun openLinkedGrammar(chipText: String, currentItem: GrammarItem? = null): Boolean {
@@ -396,6 +422,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         if (target != null) {
             detailHistory.add(target.id)
             selectedDetailItemId.value = target.id
+            persistDetailState()
             return true
         }
         return false
@@ -405,6 +432,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         if (detailHistory.size > 1) {
             detailHistory.removeAt(detailHistory.lastIndex)
             selectedDetailItemId.value = detailHistory.last()
+            persistDetailState()
             return true
         }
         return false
@@ -415,6 +443,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         if (target != null) {
             detailHistory.add(target.id)
             selectedDetailItemId.value = target.id
+            persistDetailState()
             return
         }
         val q = wordOrPattern.trim().lowercase()
@@ -431,6 +460,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         if (found != null) {
             detailHistory.add(found.id)
             selectedDetailItemId.value = found.id
+            persistDetailState()
         }
     }
 

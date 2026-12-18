@@ -40,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +49,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.StudyProgressStore
 import com.example.data.StudyWordEntry
 import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -118,8 +119,12 @@ private fun WordStudyListScreen(
         }
     }
 
-    var showSearch by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSearch by remember(studyType) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "${studyType}_search_open", false))
+    }
+    var searchQuery by remember(studyType) {
+        mutableStateOf(StudyProgressStore.getString(context, "${studyType}_query", ""))
+    }
 
     val allItems = entries.orEmpty()
     val filteredItems = remember(allItems, searchQuery) {
@@ -134,6 +139,12 @@ private fun WordStudyListScreen(
             }
         }
     }
+
+    val listState = rememberPersistentLazyListState(
+        key = "${studyType}_list",
+        isReady = entries != null,
+        itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
+    )
 
     Column(
         modifier = modifier
@@ -182,8 +193,13 @@ private fun WordStudyListScreen(
 
                     IconButton(
                         onClick = {
-                            showSearch = !showSearch
-                            if (!showSearch) searchQuery = ""
+                            val nextOpen = !showSearch
+                            if (!nextOpen) {
+                                searchQuery = ""
+                                StudyProgressStore.putString(context, "${studyType}_query", "")
+                            }
+                            showSearch = nextOpen
+                            StudyProgressStore.putBoolean(context, "${studyType}_search_open", nextOpen)
                         },
                         modifier = Modifier
                             .size(48.dp)
@@ -201,12 +217,18 @@ private fun WordStudyListScreen(
                 AnimatedVisibility(visible = showSearch) {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        onValueChange = {
+                            searchQuery = it
+                            StudyProgressStore.putString(context, "${studyType}_query", it)
+                        },
                         placeholder = { Text(searchPlaceholder, fontSize = 14.sp) },
                         singleLine = true,
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = {
+                                    searchQuery = ""
+                                    StudyProgressStore.putString(context, "${studyType}_query", "")
+                                }) {
                                     Icon(Icons.Default.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -239,6 +261,7 @@ private fun WordStudyListScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),
@@ -396,11 +419,17 @@ fun WordStudyDetailScreen(
                 )
             }
         } else {
+            val detailListState = rememberPersistentLazyListState(
+                key = "${studyType}_detail_$itemId",
+                isReady = true,
+                itemCount = 2 + item.examples.size
+            )
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = detailListState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),

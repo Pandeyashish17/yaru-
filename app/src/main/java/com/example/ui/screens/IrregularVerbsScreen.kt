@@ -44,12 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.IrregularVerbsData
+import com.example.data.StudyProgressStore
 import com.example.model.IrregularVerbCategory
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -60,7 +63,15 @@ fun IrregularVerbsScreen(
     onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    var isBasicsExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var isBasicsExpanded by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "irr_basics_expanded", false))
+    }
+    val listState = rememberPersistentLazyListState(
+        key = "irr_verbs_list",
+        isReady = true,
+        itemCount = 2 + IrregularVerbsData.CATEGORIES.size
+    )
 
     Scaffold(
         topBar = {
@@ -104,6 +115,7 @@ fun IrregularVerbsScreen(
         }
     ) { paddingValues ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
@@ -115,7 +127,10 @@ fun IrregularVerbsScreen(
                 // Part 1 Overview Card
                 IrregularOverviewCard(
                     isBasicsExpanded = isBasicsExpanded,
-                    onToggleBasics = { isBasicsExpanded = !isBasicsExpanded }
+                    onToggleBasics = {
+                        isBasicsExpanded = !isBasicsExpanded
+                        StudyProgressStore.putBoolean(context, "irr_basics_expanded", isBasicsExpanded)
+                    }
                 )
             }
 

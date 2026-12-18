@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -61,10 +64,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -83,10 +88,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
+import com.example.data.StudyProgressStore
+import com.example.ui.components.PdfGoToPageDialog
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -142,9 +152,12 @@ fun LibraryPdfViewerScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
 
     var isFullScreen by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showShareMenu by remember { mutableStateOf(false) }
+    var showGoToPageDialog by remember { mutableStateOf(false) }
 
     BackHandler {
         if (isFullScreen) {
@@ -186,17 +199,25 @@ fun LibraryPdfViewerScreen(
     var isLoading by remember(bookId) { mutableStateOf(true) }
     var errorMessage by remember(bookId) { mutableStateOf<String?>(null) }
 
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var scale by remember(bookId) {
+        mutableFloatStateOf(StudyProgressStore.getFloat(context, "lib_pdf_scale_$bookId", 1f).coerceIn(1f, 4f))
+    }
+    var offset by remember(bookId) {
+        mutableStateOf(
+            Offset(
+                x = StudyProgressStore.getFloat(context, "lib_pdf_ox_$bookId", 0f),
+                y = StudyProgressStore.getFloat(context, "lib_pdf_oy_$bookId", 0f)
+            )
+        )
+    }
 
     val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
         val newScale = (scale * zoomChange).coerceIn(1f, 4f)
         scale = newScale
-        if (newScale > 1f) {
-            offset += panChange
-        } else {
-            offset = Offset.Zero
-        }
+        offset = if (newScale > 1f) offset + panChange else Offset.Zero
+        StudyProgressStore.putFloat(context, "lib_pdf_scale_$bookId", scale)
+        StudyProgressStore.putFloat(context, "lib_pdf_ox_$bookId", offset.x)
+        StudyProgressStore.putFloat(context, "lib_pdf_oy_$bookId", offset.y)
     }
 
     LaunchedEffect(bookId, book) {
@@ -227,6 +248,10 @@ fun LibraryPdfViewerScreen(
                 isLoading = false
             } else if (pdfSession != null) {
                 val clampedSaved = savedPage.coerceIn(0, (pdfSession.pageCount - 1).coerceAtLeast(0))
+                val existingScroll = StudyProgressStore.getScrollPosition(context, "lib_pdf_scroll_$bookId")
+                if (existingScroll == (0 to 0) && clampedSaved > 0) {
+                    StudyProgressStore.saveScrollPosition(context, "lib_pdf_scroll_$bookId", clampedSaved, 0)
+                }
                 initialPageIndex = clampedSaved
                 currentPageIndex = clampedSaved
                 epubFile = null
@@ -252,6 +277,7 @@ fun LibraryPdfViewerScreen(
         LibraryEpubViewerContent(
             bookId = bookId,
             bookTitle = book?.title ?: "EPUB Reader",
+            bookUrl = book?.url.orEmpty(),
             epubFile = activeEpubFile,
             isFullScreen = isFullScreen,
             onToggleFullScreen = { isFullScreen = !isFullScreen },
@@ -294,7 +320,11 @@ fun LibraryPdfViewerScreen(
 
             else -> {
                 val activeSession = session
-                val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPageIndex)
+                val listState = rememberPersistentLazyListState(
+                    key = "lib_pdf_scroll_$bookId",
+                    isReady = !isLoading && pageCount > 0,
+                    itemCount = pageCount
+                )
 
                 LaunchedEffect(listState, pageCount, bookId) {
                     if (pageCount <= 0) return@LaunchedEffect
@@ -401,6 +431,26 @@ fun LibraryPdfViewerScreen(
                         }
                     }
                 }
+
+                if (showGoToPageDialog && !isLoading && pageCount > 0) {
+                    PdfGoToPageDialog(
+                        currentPageOneBased = currentPageIndex + 1,
+                        pageCount = pageCount,
+                        onConfirmPageIndex = { targetIdx ->
+                            showGoToPageDialog = false
+                            val clamped = targetIdx.coerceIn(0, pageCount - 1)
+                            currentPageIndex = clamped
+                            if (!deletedOffline) {
+                                LibraryBooksRepository.saveLastReadPage(context, bookId, clamped)
+                                StudyProgressStore.saveScrollPosition(context, "lib_pdf_scroll_$bookId", clamped, 0)
+                            }
+                            coroutineScope.launch {
+                                listState.scrollToItem(clamped)
+                            }
+                        },
+                        onDismiss = { showGoToPageDialog = false }
+                    )
+                }
             }
         }
 
@@ -436,7 +486,17 @@ fun LibraryPdfViewerScreen(
                             )
                         }
 
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = !isLoading && pageCount > 0) {
+                                    showGoToPageDialog = true
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .testTag("library_pdf_page_jump_btn")
+                        ) {
                             Text(
                                 text = book?.title ?: "Book Reader",
                                 fontSize = 15.sp,
@@ -449,10 +509,14 @@ fun LibraryPdfViewerScreen(
                                 text = if (isLoading) {
                                     "Opening..."
                                 } else {
-                                    "Page ${currentPageIndex + 1} / $pageCount · ${(scale * 100).toInt()}%"
+                                    "Page ${currentPageIndex + 1} / $pageCount · ${(scale * 100).toInt()}% ▾"
                                 },
                                 fontSize = 11.5.sp,
-                                color = MinimalTextSecondary,
+                                color = if (!isLoading && pageCount > 0) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MinimalTextSecondary
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -462,6 +526,9 @@ fun LibraryPdfViewerScreen(
                             onClick = {
                                 scale = (scale - 0.25f).coerceIn(1f, 4f)
                                 if (scale <= 1f) offset = Offset.Zero
+                                StudyProgressStore.putFloat(context, "lib_pdf_scale_$bookId", scale)
+                                StudyProgressStore.putFloat(context, "lib_pdf_ox_$bookId", offset.x)
+                                StudyProgressStore.putFloat(context, "lib_pdf_oy_$bookId", offset.y)
                             },
                             modifier = Modifier.size(48.dp)
                         ) {
@@ -474,7 +541,10 @@ fun LibraryPdfViewerScreen(
                         }
 
                         IconButton(
-                            onClick = { scale = (scale + 0.25f).coerceIn(1f, 4f) },
+                            onClick = {
+                                scale = (scale + 0.25f).coerceIn(1f, 4f)
+                                StudyProgressStore.putFloat(context, "lib_pdf_scale_$bookId", scale)
+                            },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
@@ -483,6 +553,62 @@ fun LibraryPdfViewerScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        Box {
+                            IconButton(
+                                onClick = { showShareMenu = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("library_pdf_share_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share book",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showShareMenu,
+                                onDismissRequest = { showShareMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Share PDF File") },
+                                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                    onClick = {
+                                        showShareMenu = false
+                                        book?.let { PdfShareUtils.shareBookFile(context, it) }
+                                            ?: run {
+                                                val local = LibraryBooksRepository.findLocalBookFile(context, bookId)
+                                                if (local != null) {
+                                                    PdfShareUtils.shareOfflineBookFile(
+                                                        context = context,
+                                                        title = "Korean Book",
+                                                        url = "",
+                                                        file = local,
+                                                        isEpub = false
+                                                    )
+                                                }
+                                            }
+                                    }
+                                )
+                                if (!book?.url.isNullOrBlank()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Share Direct Link") },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showShareMenu = false
+                                            PdfShareUtils.shareBookLink(
+                                                context = context,
+                                                title = book?.title ?: "Korean Book",
+                                                url = book?.url.orEmpty()
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         Box {
@@ -501,6 +627,15 @@ fun LibraryPdfViewerScreen(
                                 expanded = showMoreMenu,
                                 onDismissRequest = { showMoreMenu = false }
                             ) {
+                                if (!isLoading && pageCount > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Go to page...") },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            showGoToPageDialog = true
+                                        }
+                                    )
+                                }
                                 if (scale > 1f || offset != Offset.Zero) {
                                     DropdownMenuItem(
                                         text = { Text("Reset Zoom") },
@@ -508,6 +643,9 @@ fun LibraryPdfViewerScreen(
                                         onClick = {
                                             scale = 1f
                                             offset = Offset.Zero
+                                            StudyProgressStore.putFloat(context, "lib_pdf_scale_$bookId", 1f)
+                                            StudyProgressStore.putFloat(context, "lib_pdf_ox_$bookId", 0f)
+                                            StudyProgressStore.putFloat(context, "lib_pdf_oy_$bookId", 0f)
                                             showMoreMenu = false
                                         }
                                     )

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -133,8 +134,15 @@ fun GrammarListScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        val listState = rememberPersistentLazyListState(
+            key = "grammar_list_${grammarType.lowercase()}",
+            isReady = categoryPatterns.isNotEmpty(),
+            itemCount = categoryPatterns.size
+        )
+
         // Pattern list
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)

@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.SynonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -66,6 +67,11 @@ fun SynonymsScreen(
     BackHandler { onBackClick() }
 
     val allSynonyms by viewModel.synonymsList.collectAsStateWithLifecycle()
+    val listState = rememberPersistentLazyListState(
+        key = "synonyms_list",
+        isReady = allSynonyms.isNotEmpty(),
+        itemCount = allSynonyms.size
+    )
 
     Column(
         modifier = modifier
@@ -191,6 +197,7 @@ fun SynonymsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 10.dp),

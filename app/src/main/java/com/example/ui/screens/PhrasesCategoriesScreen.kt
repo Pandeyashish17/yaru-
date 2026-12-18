@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -86,6 +87,12 @@ fun PhrasesCategoriesScreen(
     var passwordInput by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
+
+    val listState = rememberPersistentLazyListState(
+        key = "phrases_categories_list",
+        isReady = categories.isNotEmpty(),
+        itemCount = 1 + categories.size
+    )
 
     Column(
         modifier = modifier
@@ -212,6 +219,7 @@ fun PhrasesCategoriesScreen(
 
         // Categories List
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),

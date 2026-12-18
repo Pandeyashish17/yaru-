@@ -51,17 +51,27 @@ class GrammarExtrasLoaderTest {
         val raw = assetFile("grammar/adverbs.json").readText(Charsets.UTF_8)
         val adverbs = WordStudyLoader.parseJson(raw)
 
-        assertTrue("Expected at least 85 adverbs", adverbs.size >= 85)
-        val words = adverbs.map { it.korean }.toSet()
-        listOf("아주", "너무", "정말", "많이", "조금", "빨리", "잘", "못", "항상", "아직", "벌써", "이미")
-            .forEach { expected ->
-                assertTrue("Expected '$expected' in adverbs", words.contains(expected))
-            }
+        assertTrue("Expected at least 140 adverbs", adverbs.size >= 140)
+        assertEquals("Duplicate adverb IDs found", adverbs.size, adverbs.map { it.id }.toSet().size)
+
+        val words = adverbs.flatMap { it.korean.split("/") }.map { it.trim() }.toSet()
+        listOf(
+            "아주", "너무", "정말", "많이", "조금", "빨리", "잘", "못", "항상", "아직", "벌써", "이미",
+            "지금", "이제", "언제나", "늘", "조만간", "한편", "아쉽게도", "안타깝게도",
+            "불행히", "그러므로", "따라서", "도저히", "심지어", "차라리", "의외로"
+        ).forEach { expected ->
+            assertTrue("Expected '$expected' in adverbs", words.contains(expected))
+        }
 
         adverbs.forEach { entry ->
             assertTrue("Missing Nepali meaning for ${entry.korean}", entry.nepaliMeaning.isNotBlank())
             assertTrue("Missing Nepali explanation for ${entry.korean}", entry.explanationNepali.isNotBlank())
             assertTrue("Expected at least 5 examples for ${entry.korean}", entry.examples.size >= 5)
+            assertEquals(
+                "Duplicate example keys found in ${entry.id}",
+                entry.examples.size,
+                entry.examples.map { it.korean }.toSet().size
+            )
             entry.examples.forEach { ex ->
                 assertTrue("Missing Korean example for ${entry.korean}", ex.korean.isNotBlank())
                 assertTrue("Missing Nepali example for ${entry.korean}", ex.nepali.isNotBlank())
@@ -100,13 +110,13 @@ class GrammarExtrasLoaderTest {
     }
 
     @Test
-    fun parseLibraryBooks_loadsAll74BooksWithExistingCoverAssets() {
+    fun parseLibraryBooks_loadsAll103BooksWithValidUrlsAndCovers() {
         val raw = assetFile("books/library_books.json").readText(Charsets.UTF_8)
         val books = LibraryBooksRepository.parseJson(raw)
 
-        assertEquals(74, books.size)
-        assertEquals(74, books.map { it.id }.toSet().size)
-        assertEquals(74, books.map { it.url }.toSet().size)
+        assertEquals(103, books.size)
+        assertEquals(103, books.map { it.id }.toSet().size)
+        assertEquals(103, books.map { it.url }.toSet().size)
 
         val epubTitles = books.filter { it.isEpub() }.map { it.title }.toSet()
         assertEquals(
@@ -135,8 +145,12 @@ class GrammarExtrasLoaderTest {
             titles.indexOf("Verbs Conjugation")
         )
         assertEquals(
+            titles.indexOf("Learn Korean with 10 Best Tales of Korea (epub)") + 1,
+            titles.indexOf("Learn Korean Parallel Text Easy Stories")
+        )
+        assertEquals(
             titles.indexOf("Short Stories in Korean for Intermediate Learners") - 1,
-            titles.indexOf("Learn Korean with 10 Best Tales of Korea (epub)")
+            titles.indexOf("Learn Korean Parallel Text Easy Stories")
         )
         assertEquals(
             titles.indexOf("1000 Key Korean Idioms and Proverbs") + 1,
@@ -146,9 +160,10 @@ class GrammarExtrasLoaderTest {
         books.forEach { book ->
             assertTrue("Blank title for ${book.id}", book.title.isNotBlank())
             assertTrue("Blank url for ${book.id}", book.url.startsWith("https://"))
-            assertTrue("Blank coverAsset for ${book.id}", book.coverAsset.isNotBlank())
-            val coverFile = assetFile(book.coverAsset)
-            assertTrue("Missing cover image ${book.coverAsset}", coverFile.exists() && coverFile.length() > 500L)
+            if (book.coverAsset.isNotBlank()) {
+                val coverFile = assetFile(book.coverAsset)
+                assertTrue("Missing cover image ${book.coverAsset}", coverFile.exists() && coverFile.length() > 500L)
+            }
         }
     }
 

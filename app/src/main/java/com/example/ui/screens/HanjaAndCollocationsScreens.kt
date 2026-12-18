@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +42,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +55,10 @@ import com.example.data.CollocationGroup
 import com.example.data.HanjaRootEntry
 import com.example.data.KoreanNepaliExample
 import com.example.data.OthersContentLoader
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -74,8 +75,12 @@ fun HanjaRootsScreen(
     val roots by produceState<List<HanjaRootEntry>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadHanjaRoots(context) }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchOpen by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "hanja_search_open", false))
+    }
+    var searchQuery by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "hanja_query", ""))
+    }
 
     val filtered = remember(roots, searchQuery) {
         val list = roots.orEmpty()
@@ -88,6 +93,12 @@ fun HanjaRootsScreen(
                 r.words.any { it.korean.lowercase().contains(q) || it.nepali.lowercase().contains(q) }
         }
     }
+
+    val listState = rememberPersistentLazyListState(
+        key = "hanja_list",
+        isReady = roots != null,
+        itemCount = filtered.size
+    )
 
     Column(
         modifier = modifier
@@ -102,8 +113,13 @@ fun HanjaRootsScreen(
         ) {
             IconButton(
                 onClick = {
-                    if (searchOpen) searchQuery = ""
-                    searchOpen = !searchOpen
+                    val nextOpen = !searchOpen
+                    if (!nextOpen) {
+                        searchQuery = ""
+                        StudyProgressStore.putString(context, "hanja_query", "")
+                    }
+                    searchOpen = nextOpen
+                    StudyProgressStore.putBoolean(context, "hanja_search_open", nextOpen)
                 },
                 modifier = Modifier.size(48.dp).testTag("hanja_search_toggle")
             ) {
@@ -118,7 +134,10 @@ fun HanjaRootsScreen(
         AnimatedVisibility(visible = searchOpen) {
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = {
+                    searchQuery = it
+                    StudyProgressStore.putString(context, "hanja_query", it)
+                },
                 placeholder = { Text("Search e.g. 학, 실, 학교") },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -135,6 +154,7 @@ fun HanjaRootsScreen(
         } else {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -164,7 +184,9 @@ fun HanjaRootDetailScreen(
     val roots by produceState<List<HanjaRootEntry>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadHanjaRoots(context) }
     }
-    var activeIndex by rememberSaveable(rootId) { mutableIntStateOf(-1) }
+    var activeIndex by remember(rootId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "hanja_active_idx_$rootId", -1))
+    }
     val resolvedIndex = remember(roots, rootId, activeIndex) {
         val list = roots.orEmpty()
         if (list.isEmpty()) 0
@@ -189,6 +211,11 @@ fun HanjaRootDetailScreen(
         if (roots == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (root != null) {
+            val detailListState = rememberPersistentLazyListState(
+                key = "hanja_detail_${root.id}",
+                isReady = true,
+                itemCount = 1 + root.words.size
+            )
             CleanProgressHeader(
                 currentIndex = resolvedIndex,
                 total = roots!!.size,
@@ -197,6 +224,7 @@ fun HanjaRootDetailScreen(
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = detailListState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -267,8 +295,20 @@ fun HanjaRootDetailScreen(
             FocusedPagerFooter(
                 currentIndex = resolvedIndex,
                 total = roots!!.size,
-                onPrevious = { if (resolvedIndex > 0) activeIndex = resolvedIndex - 1 },
-                onNext = { if (resolvedIndex < roots!!.lastIndex) activeIndex = resolvedIndex + 1 },
+                onPrevious = {
+                    if (resolvedIndex > 0) {
+                        val next = resolvedIndex - 1
+                        activeIndex = next
+                        StudyProgressStore.putInt(context, "hanja_active_idx_$rootId", next)
+                    }
+                },
+                onNext = {
+                    if (resolvedIndex < roots!!.lastIndex) {
+                        val next = resolvedIndex + 1
+                        activeIndex = next
+                        StudyProgressStore.putInt(context, "hanja_active_idx_$rootId", next)
+                    }
+                },
                 prevTag = "hanja_prev_btn",
                 nextTag = "hanja_next_btn"
             )
@@ -304,8 +344,14 @@ fun CollocationsScreen(
         if (groups == null) {
             CenteredLoader(Modifier.weight(1f))
         } else {
+            val listState = rememberPersistentLazyListState(
+                key = "colloc_list",
+                isReady = true,
+                itemCount = groups!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -337,8 +383,21 @@ fun CollocationDetailScreen(
     }
     val group = remember(groups, groupId) { groups?.firstOrNull { it.id == groupId } }
 
-    var cardMode by rememberSaveable(groupId) { mutableStateOf(true) }
-    var currentIndex by rememberSaveable(groupId) { mutableIntStateOf(0) }
+    var cardMode by remember(groupId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "colloc_mode_$groupId", true))
+    }
+    var currentIndex by remember(groupId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "colloc_idx_$groupId", 0))
+    }
+
+    val updateCardMode: (Boolean) -> Unit = { next ->
+        cardMode = next
+        StudyProgressStore.putBoolean(context, "colloc_mode_$groupId", next)
+    }
+    val updateIndex: (Int) -> Unit = { next ->
+        currentIndex = next
+        StudyProgressStore.putInt(context, "colloc_idx_$groupId", next)
+    }
 
     Column(
         modifier = modifier
@@ -353,7 +412,7 @@ fun CollocationDetailScreen(
         ) {
             if (group != null && group.items.isNotEmpty()) {
                 IconButton(
-                    onClick = { cardMode = !cardMode },
+                    onClick = { updateCardMode(!cardMode) },
                     modifier = Modifier.size(48.dp).testTag("collocation_mode_toggle")
                 ) {
                     Icon(
@@ -387,6 +446,11 @@ fun CollocationDetailScreen(
                     label = item.english
                 )
 
+                val cardScrollState = rememberPersistentScrollState(
+                    key = "colloc_card_${groupId}_$safeIndex",
+                    isReady = true
+                )
+
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter
@@ -395,7 +459,7 @@ fun CollocationDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 700.dp)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(cardScrollState)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -472,14 +536,20 @@ fun CollocationDetailScreen(
                 FocusedPagerFooter(
                     currentIndex = safeIndex,
                     total = group.items.size,
-                    onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                    onNext = { if (safeIndex < group.items.lastIndex) currentIndex = safeIndex + 1 },
+                    onPrevious = { if (safeIndex > 0) updateIndex(safeIndex - 1) },
+                    onNext = { if (safeIndex < group.items.lastIndex) updateIndex(safeIndex + 1) },
                     prevTag = "collocation_prev_btn",
                     nextTag = "collocation_next_btn"
                 )
             } else {
+                val listState = rememberPersistentLazyListState(
+                    key = "colloc_list_$groupId",
+                    isReady = true,
+                    itemCount = group.items.size
+                )
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
@@ -489,8 +559,8 @@ fun CollocationDetailScreen(
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
                                     .clickable {
-                                        currentIndex = idx
-                                        cardMode = true
+                                        updateIndex(idx)
+                                        updateCardMode(true)
                                     }
                                     .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,

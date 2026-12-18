@@ -40,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LoanwordCategory
 import com.example.data.OthersContentLoader
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -73,10 +74,19 @@ fun LoanwordsScreen(
     val categories by produceState<List<LoanwordCategory>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadLoanwords(context) }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCatId by rememberSaveable { mutableStateOf("all") }
-    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchOpen by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "loan_search_open", false))
+    }
+    var searchQuery by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "loan_query", ""))
+    }
+    var selectedCatId by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "loan_selected_cat", "all").ifBlank { "all" })
+    }
+    var expandedKey by remember {
+        val saved = StudyProgressStore.getStringOrNull(context, "loan_expanded")
+        mutableStateOf(saved?.takeIf { it.isNotEmpty() })
+    }
 
     val filterTabs = remember {
         listOf(
@@ -105,6 +115,12 @@ fun LoanwordsScreen(
         }
     }
 
+    val listState = rememberPersistentLazyListState(
+        key = "loan_list_$selectedCatId",
+        isReady = categories != null,
+        itemCount = displayedItems.size
+    )
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -118,8 +134,13 @@ fun LoanwordsScreen(
         ) {
             IconButton(
                 onClick = {
-                    if (searchOpen) searchQuery = ""
-                    searchOpen = !searchOpen
+                    val nextOpen = !searchOpen
+                    if (!nextOpen) {
+                        searchQuery = ""
+                        StudyProgressStore.putString(context, "loan_query", "")
+                    }
+                    searchOpen = nextOpen
+                    StudyProgressStore.putBoolean(context, "loan_search_open", nextOpen)
                 },
                 modifier = Modifier
                     .size(48.dp)
@@ -136,7 +157,10 @@ fun LoanwordsScreen(
         AnimatedVisibility(visible = searchOpen) {
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = {
+                    searchQuery = it
+                    StudyProgressStore.putString(context, "loan_query", it)
+                },
                 placeholder = { Text("Search e.g. 커피, 노트북, 원룸") },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -163,7 +187,10 @@ fun LoanwordsScreen(
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { selectedCatId = id }
+                        .clickable {
+                            selectedCatId = id
+                            StudyProgressStore.putString(context, "loan_selected_cat", id)
+                        }
                         .testTag("loanword_filter_$id")
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -184,6 +211,7 @@ fun LoanwordsScreen(
         } else {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -194,7 +222,11 @@ fun LoanwordsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .clickable { expandedKey = if (isExpanded) null else rowKey }
+                                .clickable {
+                                    val nextExpanded = if (isExpanded) null else rowKey
+                                    expandedKey = nextExpanded
+                                    StudyProgressStore.putString(context, "loan_expanded", nextExpanded ?: "")
+                                }
                                 .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp)
                         ) {
                             Row(

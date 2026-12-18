@@ -118,6 +118,7 @@ object TenseDataLoader {
             .replace("]", "")
             .replace(Regex("(?<=\\s|^)-|-(?=\\s|$)"), "")
             .replace(Regex("[०-९]+\\.?"), " ")
+            .replace(Regex("[_=~]+"), " ")
             .replace(Regex("[a-zA-Z:/'\"]+"), " ")
             .replace(Regex("\\s*,\\s*"), ", ")
             .replace(Regex("^[,\\s.]+|[,\\s]+$"), "")

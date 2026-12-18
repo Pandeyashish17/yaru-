@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.GrammarQuizQuestion
 import com.example.data.GrammarQuizRepository
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -98,9 +99,13 @@ fun GrammarQuizScreen(
         }
     }
 
-    val selectedAnswers = remember { mutableStateMapOf<String, Int>() }
-    var correctCount by rememberSaveable { mutableIntStateOf(0) }
-    var attemptedCount by rememberSaveable { mutableIntStateOf(0) }
+    val selectedAnswers = remember {
+        mutableStateMapOf<String, Int>().apply {
+            putAll(GrammarQuizRepository.getSelectedAnswers(context))
+        }
+    }
+    var correctCount by remember { mutableIntStateOf(GrammarQuizRepository.getCorrectCount(context)) }
+    var attemptedCount by remember { mutableIntStateOf(GrammarQuizRepository.getAttemptedCount(context)) }
     var showJumpDialog by remember { mutableStateOf(false) }
 
     val navigateToIndex: (Int) -> Unit = { target ->
@@ -156,11 +161,15 @@ fun GrammarQuizScreen(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val quizScroll = rememberPersistentScrollState(
+                    key = "grammar_quiz_$currentIndex",
+                    isReady = true
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(quizScroll)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -266,6 +275,8 @@ fun GrammarQuizScreen(
                                         if (optIdx == currentQuestion.correctIndex) {
                                             correctCount += 1
                                         }
+                                        GrammarQuizRepository.saveSelectedAnswers(context, selectedAnswers.toMap())
+                                        GrammarQuizRepository.saveScore(context, correctCount, attemptedCount)
                                         GrammarQuizRepository.saveLastQuestionIndex(
                                             context,
                                             currentIndex
@@ -437,6 +448,25 @@ fun GrammarQuizScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth().testTag("quiz_jump_input")
                     )
+                    if (attemptedCount > 0 || currentIndex > 0) {
+                        TextButton(
+                            onClick = {
+                                GrammarQuizRepository.clearQuizProgress(context)
+                                selectedAnswers.clear()
+                                correctCount = 0
+                                attemptedCount = 0
+                                currentIndex = 0
+                                showJumpDialog = false
+                            },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(
+                                text = "Reset Quiz Progress",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {

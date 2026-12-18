@@ -48,9 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.StudyProgressStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.MinimalWordItem
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -63,16 +66,17 @@ fun SavedScreen(
 ) {
     BackHandler { onBackClick() }
 
+    val context = LocalContext.current
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
 
     val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
     val savedGrammar = remember(allGrammar) { allGrammar.filter { it.isBookmarked } }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var showAllMeanings by remember { mutableStateOf(false) }
-    var expandedWordIds by remember { mutableStateOf(setOf<String>()) }
-    var expandedGrammarId by remember { mutableStateOf<String?>(null) }
+    var selectedTab by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "saved_tab", 0).coerceIn(0, 1)) }
+    var showAllMeanings by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "saved_show_all", false)) }
+    var expandedWordIds by remember { mutableStateOf(StudyProgressStore.getStringSet(context, "saved_expanded_words")) }
+    var expandedGrammarId by remember { mutableStateOf(StudyProgressStore.getStringOrNull(context, "saved_expanded_grammar")) }
 
     Column(
         modifier = modifier
@@ -143,12 +147,12 @@ fun SavedScreen(
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(20.dp))
                                     .clickable {
-                                        showAllMeanings = !showAllMeanings
-                                        if (showAllMeanings) {
-                                            expandedWordIds = savedWords.map { it.id }.toSet()
-                                        } else {
-                                            expandedWordIds = emptySet()
-                                        }
+                                        val nextShow = !showAllMeanings
+                                        showAllMeanings = nextShow
+                                        StudyProgressStore.putBoolean(context, "saved_show_all", nextShow)
+                                        val nextExpanded = if (nextShow) savedWords.map { it.id }.toSet() else emptySet()
+                                        expandedWordIds = nextExpanded
+                                        StudyProgressStore.putStringSet(context, "saved_expanded_words", nextExpanded)
                                     }
                             ) {
                                 Row(
@@ -193,7 +197,10 @@ fun SavedScreen(
         ) {
             Tab(
                 selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
+                onClick = {
+                    selectedTab = 0
+                    StudyProgressStore.putInt(context, "saved_tab", 0)
+                },
                 text = {
                     Text(
                         text = "Words (${savedWords.size})",
@@ -207,7 +214,10 @@ fun SavedScreen(
 
             Tab(
                 selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
+                onClick = {
+                    selectedTab = 1
+                    StudyProgressStore.putInt(context, "saved_tab", 1)
+                },
                 text = {
                     Text(
                         text = "Grammar (${savedGrammar.size})",
@@ -220,8 +230,15 @@ fun SavedScreen(
             )
         }
 
+        val listState = rememberPersistentLazyListState(
+            key = "saved_list_$selectedTab",
+            isReady = true,
+            itemCount = if (selectedTab == 0) savedWords.size else savedGrammar.size
+        )
+
         // List Content
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
@@ -249,11 +266,13 @@ fun SavedScreen(
                             word = word,
                             isExpanded = isExpanded,
                             onToggleExpand = {
-                                expandedWordIds = if (expandedWordIds.contains(word.id)) {
+                                val next = if (expandedWordIds.contains(word.id)) {
                                     expandedWordIds - word.id
                                 } else {
                                     expandedWordIds + word.id
                                 }
+                                expandedWordIds = next
+                                StudyProgressStore.putStringSet(context, "saved_expanded_words", next)
                             },
                             onSpeak = { viewModel.speakKorean(it) },
                             onToggleBookmark = { viewModel.toggleWordBookmark(it) }
@@ -284,7 +303,13 @@ fun SavedScreen(
                             item = item,
                             isExpanded = isExpanded,
                             onToggleExpand = {
-                                expandedGrammarId = if (isExpanded) null else item.id
+                                val next = if (isExpanded) null else item.id
+                                expandedGrammarId = next
+                                if (next != null) {
+                                    StudyProgressStore.putString(context, "saved_expanded_grammar", next)
+                                } else {
+                                    StudyProgressStore.remove(context, "saved_expanded_grammar")
+                                }
                             },
                             onNavigateToDetail = {
                                 viewModel.selectItemForDetail(item)

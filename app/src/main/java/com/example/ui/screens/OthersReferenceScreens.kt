@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,7 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +50,10 @@ import com.example.data.DemonstrativeQuestionGroup
 import com.example.data.NounModifyingPattern
 import com.example.data.OthersContentLoader
 import com.example.data.SpacingRuleEntry
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -69,11 +71,25 @@ fun SpacingRulesScreen(
     val rules by produceState<List<SpacingRuleEntry>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadSpacingRules(context) }
     }
-    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
-    var activeTab by rememberSaveable { mutableIntStateOf(0) } // 0: Wrong vs Right, 1: Examples
+    var selectedIdx by remember {
+        val saved = StudyProgressStore.getInt(context, "spacing_selected_idx", -1)
+        mutableStateOf(if (saved >= 0) saved else null)
+    }
+    var activeTab by remember {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "spacing_active_tab", 0).coerceIn(0, 1))
+    }
+
+    val updateSelectedIdx: (Int?) -> Unit = { next ->
+        selectedIdx = next
+        StudyProgressStore.putInt(context, "spacing_selected_idx", next ?: -1)
+    }
+    val updateActiveTab: (Int) -> Unit = { next ->
+        activeTab = next
+        StudyProgressStore.putInt(context, "spacing_active_tab", next)
+    }
 
     BackHandler {
-        if (selectedIdx != null) selectedIdx = null else onBackClick()
+        if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
     }
 
     Column(
@@ -86,7 +102,7 @@ fun SpacingRulesScreen(
         MinimalOthersTopBar(
             title = currentRule?.title ?: "Spacing Rules (띄어쓰기)",
             onBackClick = {
-                if (selectedIdx != null) selectedIdx = null else onBackClick()
+                if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
             },
             backTestTag = "spacing_back_btn"
         )
@@ -95,8 +111,14 @@ fun SpacingRulesScreen(
         if (rules == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (currentRule == null) {
+            val listState = rememberPersistentLazyListState(
+                key = "spacing_list",
+                isReady = true,
+                itemCount = rules!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -107,8 +129,8 @@ fun SpacingRulesScreen(
                             secondary = preview,
                             testTag = "spacing_rule_row_${rule.id}",
                             onClick = {
-                                activeTab = 0
-                                selectedIdx = idx
+                                updateActiveTab(0)
+                                updateSelectedIdx(idx)
                             }
                         )
                     }
@@ -116,6 +138,10 @@ fun SpacingRulesScreen(
             }
         } else {
             val idx = selectedIdx!!
+            val detailScrollState = rememberPersistentScrollState(
+                key = "spacing_detail_${idx}_tab_$activeTab",
+                isReady = true
+            )
             CleanProgressHeader(currentIndex = idx, total = rules!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -123,7 +149,7 @@ fun SpacingRulesScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -146,7 +172,7 @@ fun SpacingRulesScreen(
                         leftLabel = "Wrong vs Right (${currentRule.pairs.size})",
                         rightLabel = "Examples (${currentRule.examples.size})",
                         selectedTab = activeTab,
-                        onSelectTab = { activeTab = it }
+                        onSelectTab = updateActiveTab
                     )
 
                     Surface(
@@ -226,8 +252,8 @@ fun SpacingRulesScreen(
             FocusedPagerFooter(
                 currentIndex = idx,
                 total = rules!!.size,
-                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
-                onNext = { if (idx < rules!!.lastIndex) selectedIdx = idx + 1 },
+                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
+                onNext = { if (idx < rules!!.lastIndex) updateSelectedIdx(idx + 1) },
                 prevTag = "spacing_prev_btn",
                 nextTag = "spacing_next_btn"
             )
@@ -245,11 +271,25 @@ fun NounModifyingScreen(
     val patterns by produceState<List<NounModifyingPattern>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadNounModifying(context) }
     }
-    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
-    var activeTab by rememberSaveable { mutableIntStateOf(0) } // 0: Transforms, 1: Examples
+    var selectedIdx by remember {
+        val saved = StudyProgressStore.getInt(context, "nounmod_selected_idx", -1)
+        mutableStateOf(if (saved >= 0) saved else null)
+    }
+    var activeTab by remember {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "nounmod_active_tab", 0).coerceIn(0, 1))
+    }
+
+    val updateSelectedIdx: (Int?) -> Unit = { next ->
+        selectedIdx = next
+        StudyProgressStore.putInt(context, "nounmod_selected_idx", next ?: -1)
+    }
+    val updateActiveTab: (Int) -> Unit = { next ->
+        activeTab = next
+        StudyProgressStore.putInt(context, "nounmod_active_tab", next)
+    }
 
     BackHandler {
-        if (selectedIdx != null) selectedIdx = null else onBackClick()
+        if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
     }
 
     Column(
@@ -262,7 +302,7 @@ fun NounModifyingScreen(
         MinimalOthersTopBar(
             title = current?.title ?: "Noun-Modifying (관형형)",
             onBackClick = {
-                if (selectedIdx != null) selectedIdx = null else onBackClick()
+                if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
             },
             backTestTag = "noun_modifying_back_btn"
         )
@@ -271,8 +311,14 @@ fun NounModifyingScreen(
         if (patterns == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (current == null) {
+            val listState = rememberPersistentLazyListState(
+                key = "nounmod_list",
+                isReady = true,
+                itemCount = patterns!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -282,8 +328,8 @@ fun NounModifyingScreen(
                             secondary = pattern.subtitle,
                             testTag = "nm_row_${pattern.id}",
                             onClick = {
-                                activeTab = 0
-                                selectedIdx = idx
+                                updateActiveTab(0)
+                                updateSelectedIdx(idx)
                             }
                         )
                     }
@@ -291,6 +337,10 @@ fun NounModifyingScreen(
             }
         } else {
             val idx = selectedIdx!!
+            val detailScrollState = rememberPersistentScrollState(
+                key = "nounmod_detail_${idx}_tab_$activeTab",
+                isReady = true
+            )
             CleanProgressHeader(currentIndex = idx, total = patterns!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -298,7 +348,7 @@ fun NounModifyingScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -328,7 +378,7 @@ fun NounModifyingScreen(
                         leftLabel = "Transforms (${current.transforms.size})",
                         rightLabel = "Sentences (${current.examples.size})",
                         selectedTab = activeTab,
-                        onSelectTab = { activeTab = it }
+                        onSelectTab = updateActiveTab
                     )
 
                     Surface(
@@ -369,8 +419,8 @@ fun NounModifyingScreen(
             FocusedPagerFooter(
                 currentIndex = idx,
                 total = patterns!!.size,
-                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
-                onNext = { if (idx < patterns!!.lastIndex) selectedIdx = idx + 1 },
+                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
+                onNext = { if (idx < patterns!!.lastIndex) updateSelectedIdx(idx + 1) },
                 prevTag = "nm_prev_btn",
                 nextTag = "nm_next_btn"
             )
@@ -388,10 +438,18 @@ fun DemonstrativesQuestionsScreen(
     val groups by produceState<List<DemonstrativeQuestionGroup>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadDemonstrativesQuestions(context) }
     }
-    var selectedIdx by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedIdx by remember {
+        val saved = StudyProgressStore.getInt(context, "dem_active_tab", -1)
+        mutableStateOf(if (saved >= 0) saved else null)
+    }
+
+    val updateSelectedIdx: (Int?) -> Unit = { next ->
+        selectedIdx = next
+        StudyProgressStore.putInt(context, "dem_active_tab", next ?: -1)
+    }
 
     BackHandler {
-        if (selectedIdx != null) selectedIdx = null else onBackClick()
+        if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
     }
 
     Column(
@@ -404,7 +462,7 @@ fun DemonstrativesQuestionsScreen(
         MinimalOthersTopBar(
             title = current?.title ?: "Demonstratives & Questions",
             onBackClick = {
-                if (selectedIdx != null) selectedIdx = null else onBackClick()
+                if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
             },
             backTestTag = "demonstratives_back_btn"
         )
@@ -413,8 +471,14 @@ fun DemonstrativesQuestionsScreen(
         if (groups == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (current == null) {
+            val listState = rememberPersistentLazyListState(
+                key = "dem_list",
+                isReady = true,
+                itemCount = groups!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -424,13 +488,17 @@ fun DemonstrativesQuestionsScreen(
                             title = group.title,
                             secondary = preview,
                             testTag = "dq_row_${group.id}",
-                            onClick = { selectedIdx = idx }
+                            onClick = { updateSelectedIdx(idx) }
                         )
                     }
                 }
             }
         } else {
             val idx = selectedIdx!!
+            val detailScrollState = rememberPersistentScrollState(
+                key = "dem_detail_$idx",
+                isReady = true
+            )
             CleanProgressHeader(currentIndex = idx, total = groups!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -438,7 +506,7 @@ fun DemonstrativesQuestionsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -521,8 +589,8 @@ fun DemonstrativesQuestionsScreen(
             FocusedPagerFooter(
                 currentIndex = idx,
                 total = groups!!.size,
-                onPrevious = { if (idx > 0) selectedIdx = idx - 1 },
-                onNext = { if (idx < groups!!.lastIndex) selectedIdx = idx + 1 },
+                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
+                onNext = { if (idx < groups!!.lastIndex) updateSelectedIdx(idx + 1) },
                 prevTag = "dq_prev_btn",
                 nextTag = "dq_next_btn"
             )

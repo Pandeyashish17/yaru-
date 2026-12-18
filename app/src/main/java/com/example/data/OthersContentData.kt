@@ -295,8 +295,77 @@ object OthersContentLoader {
         synchronized(this) {
             cachedSentenceBuilding?.let { return it }
             val json = readAsset(context, "grammar/sentence_building.json")
-            return parseSentenceBuilding(json).also { cachedSentenceBuilding = it }
+            val baseExercises = parseSentenceBuilding(json)
+            val generated = buildGrammarExampleExercises(context, baseExercises)
+            return (baseExercises + generated).also { cachedSentenceBuilding = it }
         }
+    }
+
+    private fun buildGrammarExampleExercises(
+        context: Context,
+        baseExercises: List<SentenceBuildingExercise>
+    ): List<SentenceBuildingExercise> {
+        val allGrammar = GrammarAssetDataLoader.loadAllGrammarData(context)
+        if (allGrammar.isEmpty()) return emptyList()
+
+        val seenAnswers = HashSet<String>(baseExercises.size + allGrammar.size * 8)
+        for (ex in baseExercises) {
+            seenAnswers.add(ex.answer.trim().replace(Regex("\\s+"), " ").trimEnd('.', '?', '!', ' '))
+        }
+
+        val nounItems = allGrammar.filter { it.category.contains("Noun", ignoreCase = true) }
+        val verbItems = allGrammar.filter { !it.category.contains("Noun", ignoreCase = true) }
+        val interleavedItems = buildList(allGrammar.size) {
+            val maxPairs = maxOf(nounItems.size, verbItems.size)
+            for (i in 0 until maxPairs) {
+                if (i < nounItems.size) add(nounItems[i])
+                if (i < verbItems.size) add(verbItems[i])
+            }
+        }
+
+        val maxExamplesPerItem = interleavedItems.maxOfOrNull { it.examples.size } ?: 0
+        val result = ArrayList<SentenceBuildingExercise>(allGrammar.size * 6)
+
+        for (exIdx in 0 until maxExamplesPerItem) {
+            for (item in interleavedItems) {
+                val ex = item.examples.getOrNull(exIdx) ?: continue
+                val cleanKorean = ex.korean.trim().replace(Regex("\\s+"), " ")
+                val cleanNepali = ex.nepali.trim().replace(Regex("\\s+"), " ")
+                if (cleanKorean.isEmpty() || cleanNepali.isEmpty()) continue
+
+                val body = cleanKorean.trimEnd('.', '?', '!', ' ').trim()
+                if (body.isEmpty() || !seenAnswers.add(body)) continue
+
+                val tokens = body.split(' ').filter { it.isNotBlank() }
+                if (tokens.size < 2) continue
+
+                val level = when {
+                    tokens.size <= 3 -> "Beginner"
+                    tokens.size == 4 -> "Elementary"
+                    else -> "Intermediate"
+                }
+                val meaningHint = item.primaryNepaliMeaning
+                    .ifBlank { item.primaryEnglishMeaning }
+                    .trim()
+                val hint = if (meaningHint.isNotBlank()) {
+                    "व्याकरण: ${item.koreanWord} ($meaningHint)"
+                } else {
+                    "व्याकरण: ${item.koreanWord}"
+                }
+
+                result.add(
+                    SentenceBuildingExercise(
+                        id = "sb_gram_${item.id}_$exIdx",
+                        level = level,
+                        nepaliPrompt = cleanNepali,
+                        hint = hint,
+                        tokens = tokens,
+                        answer = cleanKorean
+                    )
+                )
+            }
+        }
+        return result
     }
 
     fun loadDialoguesPassages(context: Context): List<DialoguePassageEntry> {

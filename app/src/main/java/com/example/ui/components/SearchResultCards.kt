@@ -126,7 +126,7 @@ fun SearchFilterPill(
 }
 
 @Composable
-private fun CleanResultCard(
+fun CleanResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit

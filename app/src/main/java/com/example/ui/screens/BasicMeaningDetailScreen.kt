@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -79,6 +81,11 @@ fun BasicMeaningDetailScreen(
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    val listState = rememberPersistentLazyListState(
+        key = "basic_detail_${currentCategory.id}",
+        isReady = true,
+        itemCount = 1
+    )
 
     Column(
         modifier = modifier
@@ -168,6 +175,7 @@ fun BasicMeaningDetailScreen(
 
         // 3. Category Content View
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -273,7 +281,7 @@ private fun NumbersCategoryContent(onSpeak: (String) -> Unit) {
             description = "Sino-Korean (한자어) र Pure Korean (고유어) संख्या तालिका:"
         )
 
-        val hScrollState = rememberScrollState()
+        val hScrollState = rememberPersistentScrollState("basic_numbers_hscroll")
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,

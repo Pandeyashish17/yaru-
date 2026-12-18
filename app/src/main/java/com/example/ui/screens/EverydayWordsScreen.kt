@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.EverydayWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -65,6 +66,11 @@ fun EverydayWordsScreen(
     BackHandler { onBackClick() }
 
     val allWords by viewModel.everydayWordsList.collectAsStateWithLifecycle()
+    val listState = rememberPersistentLazyListState(
+        key = "everyday_words_list",
+        isReady = allWords.isNotEmpty(),
+        itemCount = allWords.size
+    )
 
     Column(
         modifier = modifier
@@ -198,6 +204,7 @@ fun EverydayWordsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),

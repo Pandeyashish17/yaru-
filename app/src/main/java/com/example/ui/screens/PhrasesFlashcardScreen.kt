@@ -38,25 +38,30 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.StudyProgressStore
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlin.random.Random
 
 enum class PhraseFlashcardDirection {
     KOREAN_TO_ENGLISH, // Front: Korean, Back: English
@@ -72,6 +77,7 @@ fun PhrasesFlashcardScreen(
 ) {
     BackHandler { onBackClick() }
 
+    val context = LocalContext.current
     val isAllMode = filename.equals("all", ignoreCase = true)
 
     val phrasesList: List<PhraseItem> = remember(filename) {
@@ -91,34 +97,75 @@ fun PhrasesFlashcardScreen(
         }
     }
 
-    var shuffledDeck by remember(phrasesList) {
-        mutableStateOf(phrasesList.shuffled())
+    val keyPrefix = "fc_phrase_$filename"
+    var shuffleSeed by remember(filename) {
+        val savedSeed = StudyProgressStore.getLong(context, "${keyPrefix}_seed", 0L)
+        val effective = if (savedSeed != 0L) {
+            savedSeed
+        } else {
+            val generated = System.currentTimeMillis()
+            StudyProgressStore.putLong(context, "${keyPrefix}_seed", generated)
+            generated
+        }
+        mutableLongStateOf(effective)
     }
 
-    var currentIndex by remember { mutableIntStateOf(0) }
-    var isMeaningRevealed by remember { mutableStateOf(false) }
-    var direction by remember { mutableStateOf(PhraseFlashcardDirection.KOREAN_TO_ENGLISH) }
+    val shuffledDeck = remember(phrasesList, shuffleSeed) {
+        if (phrasesList.isEmpty()) emptyList() else phrasesList.shuffled(Random(shuffleSeed))
+    }
 
-    val currentPhrase: PhraseItem? = shuffledDeck.getOrNull(currentIndex)
+    var currentIndex by remember(filename) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "${keyPrefix}_idx", 0))
+    }
+    var isMeaningRevealed by remember(filename) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "${keyPrefix}_revealed", false))
+    }
+    var direction by remember(filename) {
+        val savedDir = StudyProgressStore.getString(context, "${keyPrefix}_dir", PhraseFlashcardDirection.KOREAN_TO_ENGLISH.name)
+        mutableStateOf(PhraseFlashcardDirection.entries.firstOrNull { it.name == savedDir } ?: PhraseFlashcardDirection.KOREAN_TO_ENGLISH)
+    }
+
+    LaunchedEffect(shuffledDeck.size, filename) {
+        if (shuffledDeck.isNotEmpty()) {
+            val clamped = currentIndex.coerceIn(0, shuffledDeck.lastIndex)
+            if (clamped != currentIndex) {
+                currentIndex = clamped
+                StudyProgressStore.putInt(context, "${keyPrefix}_idx", clamped)
+            }
+        }
+    }
+
+    val safeIndex = currentIndex.coerceIn(0, (shuffledDeck.size - 1).coerceAtLeast(0))
+    val currentPhrase: PhraseItem? = shuffledDeck.getOrNull(safeIndex)
 
     fun nextCard() {
         if (shuffledDeck.isNotEmpty()) {
-            currentIndex = (currentIndex + 1) % shuffledDeck.size
+            val next = (safeIndex + 1) % shuffledDeck.size
+            currentIndex = next
             isMeaningRevealed = false
+            StudyProgressStore.putInt(context, "${keyPrefix}_idx", next)
+            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
         }
     }
 
     fun previousCard() {
         if (shuffledDeck.isNotEmpty()) {
-            currentIndex = if (currentIndex - 1 < 0) shuffledDeck.size - 1 else currentIndex - 1
+            val prev = if (safeIndex - 1 < 0) shuffledDeck.size - 1 else safeIndex - 1
+            currentIndex = prev
             isMeaningRevealed = false
+            StudyProgressStore.putInt(context, "${keyPrefix}_idx", prev)
+            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
         }
     }
 
     fun shuffleDeck() {
-        shuffledDeck = phrasesList.shuffled()
+        val newSeed = System.currentTimeMillis() + 1L
+        shuffleSeed = newSeed
         currentIndex = 0
         isMeaningRevealed = false
+        StudyProgressStore.putLong(context, "${keyPrefix}_seed", newSeed)
+        StudyProgressStore.putInt(context, "${keyPrefix}_idx", 0)
+        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
     }
 
     Column(
@@ -161,7 +208,7 @@ fun PhrasesFlashcardScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (shuffledDeck.isNotEmpty()) "${currentIndex + 1} of ${shuffledDeck.size} cards" else "Empty deck",
+                        text = if (shuffledDeck.isNotEmpty()) "${safeIndex + 1} of ${shuffledDeck.size} cards" else "Empty deck",
                         fontSize = 12.sp,
                         color = MinimalTextSecondary,
                         maxLines = 1,
@@ -172,12 +219,15 @@ fun PhrasesFlashcardScreen(
                 // Switch Direction Button
                 IconButton(
                     onClick = {
-                        direction = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                        val nextDir = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
                             PhraseFlashcardDirection.ENGLISH_TO_KOREAN
                         } else {
                             PhraseFlashcardDirection.KOREAN_TO_ENGLISH
                         }
+                        direction = nextDir
                         isMeaningRevealed = false
+                        StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
+                        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
                     },
                     modifier = Modifier.testTag("phrase_flashcard_switch_direction_btn")
                 ) {
@@ -232,12 +282,15 @@ fun PhrasesFlashcardScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .clickable {
-                            direction = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                            val nextDir = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
                                 PhraseFlashcardDirection.ENGLISH_TO_KOREAN
                             } else {
                                 PhraseFlashcardDirection.KOREAN_TO_ENGLISH
                             }
+                            direction = nextDir
                             isMeaningRevealed = false
+                            StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
+                            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
                         }
                         .padding(bottom = 8.dp)
                 ) {
@@ -264,7 +317,11 @@ fun PhrasesFlashcardScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .clip(RoundedCornerShape(24.dp))
-                        .clickable { isMeaningRevealed = !isMeaningRevealed }
+                        .clickable {
+                        val nextRev = !isMeaningRevealed
+                        isMeaningRevealed = nextRev
+                        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
+                    }
                         .testTag("phrase_flashcard_main_card"),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(
@@ -287,7 +344,7 @@ fun PhrasesFlashcardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Card #${currentIndex + 1}",
+                                text = "Card #${safeIndex + 1}",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MinimalTextMuted
@@ -402,7 +459,11 @@ fun PhrasesFlashcardScreen(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Button(
-                        onClick = { isMeaningRevealed = !isMeaningRevealed },
+                        onClick = {
+                            val nextRev = !isMeaningRevealed
+                            isMeaningRevealed = nextRev
+                            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer

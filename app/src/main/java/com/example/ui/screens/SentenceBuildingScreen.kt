@@ -39,13 +39,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.OthersContentLoader
 import com.example.data.SentenceBuildingExercise
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -81,24 +83,82 @@ fun SentenceBuildingScreen(
     }
 
     val levels = listOf("All", "Beginner", "Elementary", "Intermediate")
-    var selectedLevel by rememberSaveable { mutableStateOf("All") }
-    var currentIndex by rememberSaveable { mutableIntStateOf(0) }
-    var correctCount by rememberSaveable { mutableIntStateOf(0) }
-    var attemptedCount by rememberSaveable { mutableIntStateOf(0) }
-    var streak by rememberSaveable { mutableIntStateOf(0) }
+    var selectedLevel by remember {
+        val saved = StudyProgressStore.getString(context, "sb_level", "All")
+        mutableStateOf(if (saved in levels) saved else "All")
+    }
+    var currentIndex by remember {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "sb_idx_${selectedLevel.lowercase()}", 0))
+    }
+    var correctCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "sb_correct", 0)) }
+    var attemptedCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "sb_attempted", 0)) }
+    var streak by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "sb_streak", 0)) }
 
+    val levelCounts = remember(allExercises) {
+        val list = allExercises ?: return@remember emptyMap<String, Int>()
+        buildMap {
+            put("All", list.size)
+            for (lvl in levels.drop(1)) {
+                put(lvl, list.count { it.level.equals(lvl, ignoreCase = true) })
+            }
+        }
+    }
     val filteredExercises = remember(allExercises, selectedLevel) {
         val list = allExercises ?: return@remember emptyList()
         if (selectedLevel == "All") list else list.filter { it.level.equals(selectedLevel, ignoreCase = true) }
     }
 
+    LaunchedEffect(filteredExercises.size, selectedLevel) {
+        if (filteredExercises.isNotEmpty()) {
+            val saved = StudyProgressStore.getInt(context, "sb_idx_${selectedLevel.lowercase()}", 0)
+            currentIndex = saved.coerceIn(0, filteredExercises.lastIndex)
+        }
+    }
+
     val safeIndex = currentIndex.coerceIn(0, (filteredExercises.size - 1).coerceAtLeast(0))
     val currentExercise = filteredExercises.getOrNull(safeIndex)
 
-    val selectedIndices = remember(currentExercise?.id) { mutableStateListOf<Int>() }
-    var showHint by remember(currentExercise?.id) { mutableStateOf(false) }
-    var checkedCorrect by remember(currentExercise?.id) { mutableStateOf<Boolean?>(null) }
-    var revealed by remember(currentExercise?.id) { mutableStateOf(false) }
+    val selectedIndices = remember(currentExercise?.id) {
+        mutableStateListOf<Int>().apply {
+            val ex = currentExercise
+            if (ex != null) {
+                addAll(
+                    StudyProgressStore.getIntList(context, "sb_tokens_${ex.id}")
+                        .filter { it in ex.tokens.indices }
+                )
+            }
+        }
+    }
+    var showHint by remember(currentExercise?.id) {
+        mutableStateOf(
+            currentExercise?.let { StudyProgressStore.getBoolean(context, "sb_hint_${it.id}", false) } ?: false
+        )
+    }
+    var checkedCorrect by remember(currentExercise?.id) {
+        val stored = currentExercise?.let { StudyProgressStore.getInt(context, "sb_checked_${it.id}", -1) } ?: -1
+        mutableStateOf(when (stored) { 1 -> true; 0 -> false; else -> null })
+    }
+    var revealed by remember(currentExercise?.id) {
+        mutableStateOf(
+            currentExercise?.let { StudyProgressStore.getBoolean(context, "sb_revealed_${it.id}", false) } ?: false
+        )
+    }
+
+    fun updateIndex(newIdx: Int) {
+        if (filteredExercises.isEmpty()) return
+        val clamped = newIdx.coerceIn(0, filteredExercises.lastIndex)
+        currentIndex = clamped
+        StudyProgressStore.putInt(context, "sb_idx_${selectedLevel.lowercase()}", clamped)
+    }
+
+    fun persistTokens(exId: String) {
+        StudyProgressStore.putIntList(context, "sb_tokens_$exId", selectedIndices.toList())
+    }
+
+    fun persistChecked(exId: String, state: Boolean?) {
+        val v = when (state) { true -> 1; false -> 0; null -> -1 }
+        StudyProgressStore.putInt(context, "sb_checked_$exId", v)
+    }
 
     val shuffledOrder = remember(currentExercise?.id) {
         val ex = currentExercise ?: return@remember emptyList<Int>()
@@ -150,11 +210,15 @@ fun SentenceBuildingScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val scrollState = rememberPersistentScrollState(
+                    key = "sentence_building_${selectedLevel.lowercase()}_${currentExercise?.id ?: "none"}",
+                    isReady = allExercises != null
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -174,7 +238,8 @@ fun SentenceBuildingScreen(
                                     .clip(RoundedCornerShape(18.dp))
                                     .clickable {
                                         selectedLevel = lvl
-                                        currentIndex = 0
+                                        StudyProgressStore.putString(context, "sb_level", lvl)
+                                        currentIndex = StudyProgressStore.getInt(context, "sb_idx_${lvl.lowercase()}", 0)
                                     }
                                     .testTag("sb_level_${lvl.lowercase()}")
                             ) {
@@ -182,8 +247,9 @@ fun SentenceBuildingScreen(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                                 ) {
+                                    val count = levelCounts[lvl] ?: 0
                                     Text(
-                                        text = lvl,
+                                        text = if (count > 0) "$lvl ($count)" else lvl,
                                         fontSize = 12.5.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -217,7 +283,11 @@ fun SentenceBuildingScreen(
                                         color = MinimalTextMuted
                                     )
                                     TextButton(
-                                        onClick = { showHint = !showHint },
+                                        onClick = {
+                                            val next = !showHint
+                                            showHint = next
+                                            StudyProgressStore.putBoolean(context, "sb_hint_${currentExercise.id}", next)
+                                        },
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
                                         Text(if (showHint) "Hide Hint" else "Hint", fontSize = 12.5.sp)
@@ -275,6 +345,8 @@ fun SentenceBuildingScreen(
                                                     .clickable {
                                                         selectedIndices.removeAt(pos)
                                                         checkedCorrect = null
+                                                        persistTokens(currentExercise.id)
+                                                        persistChecked(currentExercise.id, null)
                                                     }
                                             ) {
                                                 Box(
@@ -317,6 +389,8 @@ fun SentenceBuildingScreen(
                                         .clickable(enabled = !isUsed) {
                                             selectedIndices.add(tokenIdx)
                                             checkedCorrect = null
+                                            persistTokens(currentExercise.id)
+                                            persistChecked(currentExercise.id, null)
                                         }
                                         .testTag("sb_token_$tokenIdx")
                                 ) {
@@ -345,6 +419,8 @@ fun SentenceBuildingScreen(
                                 onClick = {
                                     selectedIndices.clear()
                                     checkedCorrect = null
+                                    persistTokens(currentExercise.id)
+                                    persistChecked(currentExercise.id, null)
                                 },
                                 enabled = selectedIndices.isNotEmpty(),
                                 shape = RoundedCornerShape(12.dp),
@@ -356,18 +432,22 @@ fun SentenceBuildingScreen(
                             Button(
                                 onClick = {
                                     val built = selectedIndices.joinToString(" ") { currentExercise.tokens[it] }
-                                    val expected = currentExercise.answer.trimEnd('.', '?', '!')
+                                    val expected = currentExercise.answer.trimEnd('.', '?', '!', ' ').trim()
                                     val ok = built == expected
                                     if (checkedCorrect == null && !revealed) {
                                         attemptedCount += 1
+                                        StudyProgressStore.putInt(context, "sb_attempted", attemptedCount)
                                         if (ok) {
                                             correctCount += 1
                                             streak += 1
+                                            StudyProgressStore.putInt(context, "sb_correct", correctCount)
                                         } else {
                                             streak = 0
                                         }
+                                        StudyProgressStore.putInt(context, "sb_streak", streak)
                                     }
                                     checkedCorrect = ok
+                                    persistChecked(currentExercise.id, ok)
                                     if (ok) {
                                         viewModel.speakKorean(currentExercise.answer)
                                     }
@@ -392,6 +472,9 @@ fun SentenceBuildingScreen(
                                     checkedCorrect = null
                                     selectedIndices.clear()
                                     selectedIndices.addAll(currentExercise.tokens.indices)
+                                    StudyProgressStore.putBoolean(context, "sb_revealed_${currentExercise.id}", true)
+                                    persistTokens(currentExercise.id)
+                                    persistChecked(currentExercise.id, null)
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
@@ -454,7 +537,7 @@ fun SentenceBuildingScreen(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    if (currentIndex > 0) currentIndex -= 1
+                                    if (currentIndex > 0) updateIndex(currentIndex - 1)
                                 },
                                 enabled = currentIndex > 0,
                                 shape = RoundedCornerShape(12.dp),
@@ -464,7 +547,8 @@ fun SentenceBuildingScreen(
                             }
                             Button(
                                 onClick = {
-                                    currentIndex = if (currentIndex + 1 < filteredExercises.size) currentIndex + 1 else 0
+                                    val nextIdx = if (currentIndex + 1 < filteredExercises.size) currentIndex + 1 else 0
+                                    updateIndex(nextIdx)
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(

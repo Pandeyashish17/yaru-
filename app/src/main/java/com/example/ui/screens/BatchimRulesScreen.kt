@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
 import com.example.model.BatchimRule
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -53,6 +54,12 @@ fun BatchimRulesScreen(
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
+
+    val listState = rememberPersistentLazyListState(
+        key = "batchim_rules_list",
+        isReady = true,
+        itemCount = 1 + BatchimData.rules.size
+    )
 
     Column(
         modifier = modifier
@@ -111,6 +118,7 @@ fun BatchimRulesScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()

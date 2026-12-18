@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -71,6 +72,11 @@ fun PhrasesDetailScreen(
     }
 
     val title = category?.title ?: filename.removeSuffix(".json").replace("_", " ").titlecaseWords()
+    val listState = rememberPersistentLazyListState(
+        key = "phrases_detail_$filename",
+        isReady = allPhrases.isNotEmpty(),
+        itemCount = 1 + allPhrases.size
+    )
 
     Column(
         modifier = modifier
@@ -193,6 +199,7 @@ fun PhrasesDetailScreen(
 
         // Sentence-by-sentence list instead of table
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 6.dp),

@@ -52,9 +52,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudyProgressStore
 import com.example.model.ExtendedVerb
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -67,8 +69,11 @@ fun ExtendedVerbsScreen(
 ) {
     BackHandler { onBackClick() }
 
+    val context = LocalContext.current
     val allVerbs by viewModel.verbsList.collectAsStateWithLifecycle()
-    var selectedConsonant by remember { mutableStateOf("ALL") }
+    var selectedConsonant by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "extended_verbs_consonant", "ALL"))
+    }
 
     // Distinct initial consonants sorted in Korean alphabetical order (ㄱ, ㄴ, ㄷ ...)
     val chosungOrder = listOf("ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ")
@@ -85,6 +90,11 @@ fun ExtendedVerbsScreen(
             allVerbs.filter { it.initialConsonant == selectedConsonant }
         }
     }
+    val listState = rememberPersistentLazyListState(
+        key = "extended_verbs_list_$selectedConsonant",
+        isReady = filteredVerbs.isNotEmpty(),
+        itemCount = filteredVerbs.size
+    )
 
     Column(
         modifier = modifier
@@ -146,7 +156,6 @@ fun ExtendedVerbsScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val context = LocalContext.current
                         val clipboardManager = LocalClipboardManager.current
                         IconButton(
                             onClick = {
@@ -213,7 +222,10 @@ fun ExtendedVerbsScreen(
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable { selectedConsonant = consonant }
+                        .clickable {
+                            selectedConsonant = consonant
+                            StudyProgressStore.putString(context, "extended_verbs_consonant", consonant)
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -253,6 +265,7 @@ fun ExtendedVerbsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 8.dp),

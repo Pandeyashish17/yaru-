@@ -53,7 +53,10 @@ fun GrammarDetailScreen(
     val item = currentItemState ?: return
 
     val context = LocalContext.current
-    val scrollState = rememberScrollState()
+    val scrollState = com.example.ui.components.rememberPersistentScrollState(
+        key = "grammar_detail_${item.id}",
+        isReady = true
+    )
 
     val handleBack = {
         if (!viewModel.navigateBackInDetailHistory()) {

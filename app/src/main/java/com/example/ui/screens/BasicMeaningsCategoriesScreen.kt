@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -64,6 +65,11 @@ fun BasicMeaningsCategoriesScreen(
     BackHandler { onBackClick() }
 
     val wordCategories = viewModel.vocabularyCategories
+    val listState = rememberPersistentLazyListState(
+        key = "basic_meanings_hub",
+        isReady = true,
+        itemCount = 12 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
+    )
 
     Column(
         modifier = modifier
@@ -126,6 +132,7 @@ fun BasicMeaningsCategoriesScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),

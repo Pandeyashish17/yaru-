@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.StudyProgressStore
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -87,7 +89,11 @@ fun SearchDiscoveryContent(
     onToggleWordBookmark: (VocabularyWord) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var savedFilter by remember { mutableStateOf(SavedFilterMode.ALL) }
+    val context = LocalContext.current
+    var savedFilter by remember {
+        val raw = StudyProgressStore.getString(context, "search_saved_filter", SavedFilterMode.ALL.name)
+        mutableStateOf(SavedFilterMode.entries.firstOrNull { it.name == raw } ?: SavedFilterMode.ALL)
+    }
     var shuffleTapCount by remember { mutableIntStateOf(0) }
     val shuffleRotation by animateFloatAsState(
         targetValue = shuffleTapCount * 360f,
@@ -98,8 +104,15 @@ fun SearchDiscoveryContent(
     val totalSaved = savedGrammar.size + savedWords.size
     val bentoSuggestions = remember(dynamicSuggestions) { dynamicSuggestions.take(2) }
     val listSuggestions = remember(dynamicSuggestions) { dynamicSuggestions.drop(2) }
+    val estimatedCount = recentSearches.size + totalSaved + dynamicSuggestions.size + 4
+    val discoveryListState = rememberPersistentLazyListState(
+        key = "search_discovery",
+        isReady = true,
+        itemCount = estimatedCount
+    )
 
     LazyColumn(
+        state = discoveryListState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -188,7 +201,10 @@ fun SearchDiscoveryContent(
                                 SearchFilterPill(
                                     label = "${mode.label} ($count)",
                                     isSelected = savedFilter == mode,
-                                    onClick = { savedFilter = mode }
+                                    onClick = {
+                                        savedFilter = mode
+                                        StudyProgressStore.putString(context, "search_saved_filter", mode.name)
+                                    }
                                 )
                             }
                         }

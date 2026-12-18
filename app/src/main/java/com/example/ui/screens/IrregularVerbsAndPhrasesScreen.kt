@@ -64,10 +64,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.IrregularVerbsData
+import com.example.data.StudyProgressStore
 import com.example.model.IrregularVerbCategory
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -84,7 +86,10 @@ fun IrregularVerbsAndPhrasesScreen(
 ) {
     BackHandler { onBackClick() }
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var selectedTabIndex by remember {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "irr_phrases_tab", 0).coerceIn(0, 1))
+    }
     val tabs = listOf("Irregular Verbs (불규칙 동사)", "Phrases (वाक्यांशहरू)")
 
     Column(
@@ -156,7 +161,10 @@ fun IrregularVerbsAndPhrasesScreen(
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedTabIndex == index,
-                    onClick = { selectedTabIndex = index },
+                    onClick = {
+                        selectedTabIndex = index
+                        StudyProgressStore.putInt(context, "irr_phrases_tab", index)
+                    },
                     text = {
                         Text(
                             text = title,
@@ -193,9 +201,18 @@ fun IrregularVerbsAndPhrasesScreen(
 private fun IrregularVerbsTabContent(
     onSelectCategory: (String) -> Unit
 ) {
-    var isBasicsExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var isBasicsExpanded by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "irr_phrases_basics", false))
+    }
+    val listState = rememberPersistentLazyListState(
+        key = "irr_phrases_verbs_tab",
+        isReady = true,
+        itemCount = 3 + IrregularVerbsData.CATEGORIES.size
+    )
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -206,7 +223,10 @@ private fun IrregularVerbsTabContent(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { isBasicsExpanded = !isBasicsExpanded }
+                    .clickable {
+                        isBasicsExpanded = !isBasicsExpanded
+                        StudyProgressStore.putBoolean(context, "irr_phrases_basics", isBasicsExpanded)
+                    }
                     .testTag("irregular_verbs_basics_card"),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
@@ -395,7 +415,14 @@ private fun PhrasesTabContent(
     var passwordError by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
 
+    val listState = rememberPersistentLazyListState(
+        key = "irr_phrases_phrases_tab",
+        isReady = categories.isNotEmpty(),
+        itemCount = 4 + categories.size
+    )
+
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp),

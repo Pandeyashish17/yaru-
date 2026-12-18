@@ -65,11 +65,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.StudyProgressStore
 import com.example.data.TenseBlock
 import com.example.data.TenseChapter
 import com.example.data.TenseDataLoader
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -103,19 +105,23 @@ fun TenseDetailScreen(
         mutableIntStateOf(initialChapterIndex.coerceAtLeast(0))
     }
 
-    val listState = rememberLazyListState()
-    val chapterStripState = rememberLazyListState()
-
-    LaunchedEffect(currentChapterIndex, guide) {
-        listState.scrollToItem(0)
-        if (guide != null && currentChapterIndex in guide!!.chapters.indices) {
-            chapterStripState.animateScrollToItem(currentChapterIndex)
-        }
-    }
-
     val chapters = guide?.chapters.orEmpty()
     val safeIndex = currentChapterIndex.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
     val currentChapter: TenseChapter? = chapters.getOrNull(safeIndex)
+
+    val listState = rememberPersistentLazyListState(
+        key = "tense_detail_ch_$safeIndex",
+        isReady = currentChapter != null,
+        itemCount = (currentChapter?.blocks?.size ?: 0) + 2
+    )
+    val chapterStripState = rememberLazyListState()
+
+    LaunchedEffect(safeIndex, guide) {
+        if (guide != null && safeIndex in guide!!.chapters.indices) {
+            StudyProgressStore.putInt(context, "tense_last_chapter", safeIndex)
+            chapterStripState.animateScrollToItem(safeIndex)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -342,7 +348,6 @@ fun TenseDetailScreen(
                                 OutlinedButton(
                                     onClick = {
                                         currentChapterIndex = safeIndex - 1
-                                        coroutineScope.launch { listState.scrollToItem(0) }
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(1.dp, MinimalBorder),
@@ -370,7 +375,6 @@ fun TenseDetailScreen(
                                 OutlinedButton(
                                     onClick = {
                                         currentChapterIndex = safeIndex + 1
-                                        coroutineScope.launch { listState.scrollToItem(0) }
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(1.dp, MinimalBorder),
@@ -399,7 +403,7 @@ fun TenseDetailScreen(
 }
 
 @Composable
-private fun TenseBlockRenderer(
+internal fun TenseBlockRenderer(
     block: TenseBlock,
     onSpeak: (String) -> Unit
 ) {

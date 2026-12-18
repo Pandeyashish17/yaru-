@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AntonymPair
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -64,6 +65,11 @@ fun AntonymsScreen(
     BackHandler { onBackClick() }
 
     val allAntonyms by viewModel.antonymsList.collectAsStateWithLifecycle()
+    val listState = rememberPersistentLazyListState(
+        key = "antonyms_list",
+        isReady = allAntonyms.isNotEmpty(),
+        itemCount = allAntonyms.size
+    )
 
     Column(
         modifier = modifier
@@ -189,6 +195,7 @@ fun AntonymsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 10.dp),

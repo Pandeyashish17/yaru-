@@ -38,14 +38,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,11 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudyProgressStore
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlin.random.Random
 
 enum class FlashcardDirection {
     KOREAN_TO_NEPALI, // See Korean, guess Nepali
@@ -73,6 +78,7 @@ fun CategoryFlashcardScreen(
 ) {
     BackHandler { onBackClick() }
 
+    val context = LocalContext.current
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val category = viewModel.vocabularyCategories.firstOrNull { it.id == categoryId }
 
@@ -80,34 +86,75 @@ fun CategoryFlashcardScreen(
         allWords.filter { it.categoryId == categoryId }
     }
 
-    var shuffledDeck by remember(categoryWords) {
-        mutableStateOf(categoryWords.shuffled())
+    val keyPrefix = "fc_word_$categoryId"
+    var shuffleSeed by remember(categoryId) {
+        val savedSeed = StudyProgressStore.getLong(context, "${keyPrefix}_seed", 0L)
+        val effective = if (savedSeed != 0L) {
+            savedSeed
+        } else {
+            val generated = System.currentTimeMillis()
+            StudyProgressStore.putLong(context, "${keyPrefix}_seed", generated)
+            generated
+        }
+        mutableLongStateOf(effective)
     }
 
-    var currentIndex by remember { mutableIntStateOf(0) }
-    var isMeaningRevealed by remember { mutableStateOf(false) }
-    var direction by remember { mutableStateOf(FlashcardDirection.KOREAN_TO_NEPALI) }
+    val shuffledDeck = remember(categoryWords, shuffleSeed) {
+        if (categoryWords.isEmpty()) emptyList() else categoryWords.shuffled(Random(shuffleSeed))
+    }
 
-    val currentWord: VocabularyWord? = shuffledDeck.getOrNull(currentIndex)
+    var currentIndex by remember(categoryId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "${keyPrefix}_idx", 0))
+    }
+    var isMeaningRevealed by remember(categoryId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "${keyPrefix}_revealed", false))
+    }
+    var direction by remember(categoryId) {
+        val savedDir = StudyProgressStore.getString(context, "${keyPrefix}_dir", FlashcardDirection.KOREAN_TO_NEPALI.name)
+        mutableStateOf(FlashcardDirection.entries.firstOrNull { it.name == savedDir } ?: FlashcardDirection.KOREAN_TO_NEPALI)
+    }
+
+    LaunchedEffect(shuffledDeck.size, categoryId) {
+        if (shuffledDeck.isNotEmpty()) {
+            val clamped = currentIndex.coerceIn(0, shuffledDeck.lastIndex)
+            if (clamped != currentIndex) {
+                currentIndex = clamped
+                StudyProgressStore.putInt(context, "${keyPrefix}_idx", clamped)
+            }
+        }
+    }
+
+    val safeIndex = currentIndex.coerceIn(0, (shuffledDeck.size - 1).coerceAtLeast(0))
+    val currentWord: VocabularyWord? = shuffledDeck.getOrNull(safeIndex)
 
     fun nextCard() {
         if (shuffledDeck.isNotEmpty()) {
-            currentIndex = (currentIndex + 1) % shuffledDeck.size
+            val next = (safeIndex + 1) % shuffledDeck.size
+            currentIndex = next
             isMeaningRevealed = false
+            StudyProgressStore.putInt(context, "${keyPrefix}_idx", next)
+            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
         }
     }
 
     fun previousCard() {
         if (shuffledDeck.isNotEmpty()) {
-            currentIndex = if (currentIndex - 1 < 0) shuffledDeck.size - 1 else currentIndex - 1
+            val prev = if (safeIndex - 1 < 0) shuffledDeck.size - 1 else safeIndex - 1
+            currentIndex = prev
             isMeaningRevealed = false
+            StudyProgressStore.putInt(context, "${keyPrefix}_idx", prev)
+            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
         }
     }
 
     fun shuffleDeck() {
-        shuffledDeck = categoryWords.shuffled()
+        val newSeed = System.currentTimeMillis() + 1L
+        shuffleSeed = newSeed
         currentIndex = 0
         isMeaningRevealed = false
+        StudyProgressStore.putLong(context, "${keyPrefix}_seed", newSeed)
+        StudyProgressStore.putInt(context, "${keyPrefix}_idx", 0)
+        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
     }
 
     Column(
@@ -195,12 +242,15 @@ fun CategoryFlashcardScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable {
-                                direction = if (direction == FlashcardDirection.KOREAN_TO_NEPALI) {
+                                val nextDir = if (direction == FlashcardDirection.KOREAN_TO_NEPALI) {
                                     FlashcardDirection.NEPALI_TO_KOREAN
                                 } else {
                                     FlashcardDirection.KOREAN_TO_NEPALI
                                 }
+                                direction = nextDir
                                 isMeaningRevealed = false
+                                StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
+                                StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
                             }
                             .testTag("flashcard_toggle_direction")
                     ) {
@@ -242,7 +292,7 @@ fun CategoryFlashcardScreen(
         ) {
             // Card Counter
             Text(
-                text = if (shuffledDeck.isNotEmpty()) "Card ${currentIndex + 1} of ${shuffledDeck.size}" else "0 cards",
+                text = if (shuffledDeck.isNotEmpty()) "Card ${safeIndex + 1} of ${shuffledDeck.size}" else "0 cards",
                 fontSize = 13.sp,
                 color = MinimalTextSecondary,
                 fontWeight = FontWeight.Medium
@@ -299,7 +349,10 @@ fun CategoryFlashcardScreen(
 
                             if (!isMeaningRevealed) {
                                 OutlinedButton(
-                                    onClick = { isMeaningRevealed = true },
+                                    onClick = {
+                                        isMeaningRevealed = true
+                                        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", true)
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .height(44.dp)
@@ -377,7 +430,10 @@ fun CategoryFlashcardScreen(
 
                             if (!isMeaningRevealed) {
                                 OutlinedButton(
-                                    onClick = { isMeaningRevealed = true },
+                                    onClick = {
+                                        isMeaningRevealed = true
+                                        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", true)
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .height(44.dp)

@@ -56,10 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
+import com.example.data.StudyProgressStore
 import com.example.model.BatchimConsonantGroup
 import com.example.model.BatchimRule
 import com.example.model.BatchimWord
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -82,7 +84,9 @@ fun BatchimRuleDetailScreen(
         onDispose { tts.shutdown() }
     }
 
-    var currentRuleId by remember(ruleId) { mutableStateOf(ruleId) }
+    var currentRuleId by remember(ruleId) {
+        mutableStateOf(StudyProgressStore.getString(context, "batchim_active_rule_$ruleId", ruleId))
+    }
     val rule = remember(currentRuleId) {
         BatchimData.getRuleById(currentRuleId) ?: BatchimData.rules.first()
     }
@@ -96,6 +100,12 @@ fun BatchimRuleDetailScreen(
     val totalWordsCount = remember(activeGroups) {
         activeGroups.sumOf { it.words.size }
     }
+    val totalItemCount = 3 + (if (rule.notes.isNotBlank()) 1 else 0) + activeGroups.sumOf { 1 + it.words.size }
+    val listState = rememberPersistentLazyListState(
+        key = "batchim_detail_${rule.id}",
+        isReady = true,
+        itemCount = totalItemCount
+    )
 
     Column(
         modifier = modifier
@@ -174,6 +184,7 @@ fun BatchimRuleDetailScreen(
 
         // ONE UNIFIED SCROLLABLE VIEW (NO TABS!)
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -391,6 +402,7 @@ fun BatchimRuleDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     currentRuleId = prevRule.id
+                                    StudyProgressStore.putString(context, "batchim_active_rule_$ruleId", prevRule.id)
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 border = BorderStroke(1.dp, MinimalBorder),
@@ -414,6 +426,7 @@ fun BatchimRuleDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     currentRuleId = nextRule.id
+                                    StudyProgressStore.putString(context, "batchim_active_rule_$ruleId", nextRule.id)
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 border = BorderStroke(1.dp, MinimalBorder),

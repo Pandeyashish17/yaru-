@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.BookWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -87,6 +88,12 @@ fun ChapterMeaningsScreen(
     LaunchedEffect(chapterNumber) {
         allWords = viewModel.getChapterWords(chapterNumber)
     }
+
+    val listState = rememberPersistentLazyListState(
+        key = "chapter_meanings_$chapterNumber",
+        isReady = allWords.isNotEmpty(),
+        itemCount = 1 + allWords.size
+    )
 
     Column(
         modifier = modifier
@@ -204,6 +211,7 @@ fun ChapterMeaningsScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         // Table Header Row with column borders

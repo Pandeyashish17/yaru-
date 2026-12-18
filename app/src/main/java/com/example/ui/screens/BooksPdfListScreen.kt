@@ -70,6 +70,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.ChapterAudioBottomSheet
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.StickyAudioPlayerBar
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.PdfShareUtils
@@ -103,6 +104,12 @@ fun BooksPdfListScreen(
     var downloadingChapterId by remember { mutableStateOf<Int?>(null) }
     var selectedAudioChapterNumber by remember { mutableStateOf<Int?>(null) }
     var chapterOptionsTarget by remember { mutableStateOf<BookChapter?>(null) }
+
+    val listState = rememberPersistentLazyListState(
+        key = "books_pdf_list",
+        isReady = chapters.isNotEmpty(),
+        itemCount = chapters.size
+    )
 
     Box(
         modifier = modifier
@@ -355,6 +362,7 @@ fun BooksPdfListScreen(
 
             // All 60 Chapter PDFs & Audio Drawer Triggers
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),

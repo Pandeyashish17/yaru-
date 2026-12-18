@@ -55,7 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.DialoguePassageEntry
 import com.example.data.OthersContentLoader
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -77,7 +80,10 @@ fun DialoguesPassagesListScreen(
     }
 
     val tabs = listOf("all" to "All", "dialogue" to "Dialogues", "passage" to "Passages")
-    var selectedType by rememberSaveable { mutableStateOf("all") }
+    var selectedType by remember {
+        val raw = StudyProgressStore.getString(context, "dp_filter_type", "all")
+        mutableStateOf(if (tabs.any { it.first == raw }) raw else "all")
+    }
 
     val filtered = remember(items, selectedType) {
         val list = items ?: return@remember emptyList()
@@ -112,7 +118,10 @@ fun DialoguesPassagesListScreen(
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { selectedType = key }
+                        .clickable {
+                            selectedType = key
+                            StudyProgressStore.putString(context, "dp_filter_type", key)
+                        }
                         .testTag("dp_filter_$key")
                 ) {
                     Box(
@@ -136,8 +145,14 @@ fun DialoguesPassagesListScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
+            val listState = rememberPersistentLazyListState(
+                key = "dp_list_$selectedType",
+                isReady = items != null,
+                itemCount = filtered.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -169,8 +184,16 @@ fun DialogueDetailScreen(
     }
     val entry = remember(items, itemId) { items?.firstOrNull { it.id == itemId } }
 
-    var showNepali by rememberSaveable { mutableStateOf(true) }
-    val selectedAnswers = remember(itemId) { mutableStateMapOf<Int, Int>() }
+    var showNepali by remember(itemId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "dp_show_nepali_$itemId", true))
+    }
+    val selectedAnswers = remember(itemId) {
+        mutableStateMapOf<Int, Int>().apply {
+            StudyProgressStore.getIntMap(context, "dp_answers_$itemId").forEach { (k, v) ->
+                k.toIntOrNull()?.let { qIdx -> put(qIdx, v) }
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -190,6 +213,10 @@ fun DialogueDetailScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
+            val detailScroll = rememberPersistentScrollState(
+                key = "dp_detail_$itemId",
+                isReady = entry != null
+            )
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
@@ -198,7 +225,7 @@ fun DialogueDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(detailScroll)
                         .padding(bottom = 28.dp)
                 ) {
                     Row(
@@ -233,7 +260,11 @@ fun DialogueDetailScreen(
                         }
 
                         OutlinedButton(
-                            onClick = { showNepali = !showNepali },
+                            onClick = {
+                                val next = !showNepali
+                                showNepali = next
+                                StudyProgressStore.putBoolean(context, "dp_show_nepali_$itemId", next)
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
@@ -381,7 +412,14 @@ fun DialogueDetailScreen(
                                             .fillMaxWidth()
                                             .defaultMinSize(minHeight = 48.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable { selectedAnswers[qIdx] = optIdx }
+                                            .clickable {
+                                                selectedAnswers[qIdx] = optIdx
+                                                StudyProgressStore.putIntMap(
+                                                    context,
+                                                    "dp_answers_$itemId",
+                                                    selectedAnswers.mapKeys { it.key.toString() }
+                                                )
+                                            }
                                     ) {
                                         Box(
                                             contentAlignment = Alignment.CenterStart,

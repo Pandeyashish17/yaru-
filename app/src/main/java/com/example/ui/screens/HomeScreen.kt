@@ -49,22 +49,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppFooter
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.rememberPersistentScrollState
 
 private enum class HomeSectionTab(val label: String) {
     ALL("All"),
@@ -100,6 +103,7 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToVerbs: () -> Unit = {},
     onNavigateToTense: () -> Unit = {},
+    onNavigateToQuestions: () -> Unit = {},
     onNavigateToConfusingGrammar: () -> Unit = {},
     onNavigateToAdverbs: () -> Unit = {},
     onNavigateToConnectors: () -> Unit = {},
@@ -119,13 +123,21 @@ fun HomeScreen(
     onNavigateToCollocations: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val words by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val grammarItems by viewModel.allItems.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
 
     val totalSaved = words.count { it.isBookmarked } + grammarItems.count { it.isBookmarked }
-    var selectedTab by rememberSaveable { mutableStateOf(HomeSectionTab.ALL) }
-    val scrollState = rememberScrollState()
+    var selectedTab by remember {
+        val raw = StudyProgressStore.getString(context, "home_selected_tab", HomeSectionTab.ALL.name)
+        mutableStateOf(HomeSectionTab.entries.firstOrNull { it.name == raw } ?: HomeSectionTab.ALL)
+    }
+    val scrollState = rememberPersistentScrollState("home_tab_${selectedTab.name}", isReady = true)
+    val selectHomeTab: (HomeSectionTab) -> Unit = { tab ->
+        selectedTab = tab
+        StudyProgressStore.putString(context, "home_selected_tab", tab.name)
+    }
 
     val foundationsModules = listOf(
         StudyModuleItem(
@@ -192,6 +204,14 @@ fun HomeScreen(
         ),
         StudyModuleItem(
             number = 8,
+            title = "How to Ask Questions",
+            subtitle = "question words · endings · 36 parts",
+            testTag = "home_card_questions",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToQuestions
+        ),
+        StudyModuleItem(
+            number = 9,
             title = "Confusing Grammar (헷갈리는 문법)",
             subtitle = "noun · verb · future · 면서 vs 다가",
             testTag = "home_card_confusing_grammar",
@@ -199,7 +219,7 @@ fun HomeScreen(
             onClick = onNavigateToConfusingGrammar
         ),
         StudyModuleItem(
-            number = 9,
+            number = 10,
             title = "Adverbs (부사)",
             subtitle = "아주, 빨리, 잘, 아직, 벌써",
             testTag = "home_card_adverbs",
@@ -207,7 +227,7 @@ fun HomeScreen(
             onClick = onNavigateToAdverbs
         ),
         StudyModuleItem(
-            number = 10,
+            number = 11,
             title = "Connectors (접속사)",
             subtitle = "그리고, 그래서, 그런데, 근데, 하지만",
             testTag = "home_card_connectors",
@@ -215,7 +235,7 @@ fun HomeScreen(
             onClick = onNavigateToConnectors
         ),
         StudyModuleItem(
-            number = 11,
+            number = 12,
             title = "Irregular Verbs (불규칙 동사)",
             subtitle = "7 irregular verb patterns",
             testTag = "home_card_irregular_verbs",
@@ -223,7 +243,7 @@ fun HomeScreen(
             onClick = onNavigateToIrregularVerbs
         ),
         StudyModuleItem(
-            number = 12,
+            number = 13,
             title = "Phrases (वाक्यांशहरू)",
             subtitle = "everyday conversation phrases",
             testTag = "home_card_phrases",
@@ -234,7 +254,7 @@ fun HomeScreen(
 
     val othersModules = listOf(
         StudyModuleItem(
-            number = 13,
+            number = 14,
             title = "Counters (단위 명사)",
             subtitle = "",
             testTag = "home_card_counters",
@@ -242,7 +262,7 @@ fun HomeScreen(
             onClick = onNavigateToCounters
         ),
         StudyModuleItem(
-            number = 14,
+            number = 15,
             title = "Spacing Rules (띄어쓰기)",
             subtitle = "",
             testTag = "home_card_spacing_rules",
@@ -250,7 +270,7 @@ fun HomeScreen(
             onClick = onNavigateToSpacingRules
         ),
         StudyModuleItem(
-            number = 15,
+            number = 16,
             title = "Speech Levels (높임말 · 말투)",
             subtitle = "",
             testTag = "home_card_speech_levels",
@@ -258,7 +278,7 @@ fun HomeScreen(
             onClick = onNavigateToSpeechLevels
         ),
         StudyModuleItem(
-            number = 16,
+            number = 17,
             title = "Shortened Words (줄임말)",
             subtitle = "",
             testTag = "home_card_shortened_words",
@@ -266,7 +286,7 @@ fun HomeScreen(
             onClick = onNavigateToShortenedWords
         ),
         StudyModuleItem(
-            number = 17,
+            number = 18,
             title = "Hanja Word Roots (한자어)",
             subtitle = "",
             testTag = "home_card_hanja_roots",
@@ -274,7 +294,7 @@ fun HomeScreen(
             onClick = onNavigateToHanjaRoots
         ),
         StudyModuleItem(
-            number = 18,
+            number = 19,
             title = "Verb-Noun Pairs (표현 짝)",
             subtitle = "",
             testTag = "home_card_collocations",
@@ -282,7 +302,7 @@ fun HomeScreen(
             onClick = onNavigateToCollocations
         ),
         StudyModuleItem(
-            number = 19,
+            number = 20,
             title = "Noun-Modifying Forms (관형형)",
             subtitle = "",
             testTag = "home_card_noun_modifying",
@@ -290,7 +310,7 @@ fun HomeScreen(
             onClick = onNavigateToNounModifying
         ),
         StudyModuleItem(
-            number = 20,
+            number = 21,
             title = "Demonstratives & Questions (지시사)",
             subtitle = "",
             testTag = "home_card_demonstratives",
@@ -298,7 +318,7 @@ fun HomeScreen(
             onClick = onNavigateToDemonstrativesQuestions
         ),
         StudyModuleItem(
-            number = 21,
+            number = 22,
             title = "Loanwords & Konglish (외래어)",
             subtitle = "",
             testTag = "home_card_loanwords",
@@ -306,7 +326,7 @@ fun HomeScreen(
             onClick = onNavigateToLoanwords
         ),
         StudyModuleItem(
-            number = 22,
+            number = 23,
             title = "Practice Time (시간 연습)",
             subtitle = "",
             testTag = "home_card_practice_time",
@@ -314,7 +334,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticeTime
         ),
         StudyModuleItem(
-            number = 23,
+            number = 24,
             title = "Practice Price (가격 연습)",
             subtitle = "",
             testTag = "home_card_practice_price",
@@ -322,7 +342,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticePrice
         ),
         StudyModuleItem(
-            number = 24,
+            number = 25,
             title = "Sentence Building (문장 만들기)",
             subtitle = "",
             testTag = "home_card_sentence_building",
@@ -330,7 +350,7 @@ fun HomeScreen(
             onClick = onNavigateToSentenceBuilding
         ),
         StudyModuleItem(
-            number = 25,
+            number = 26,
             title = "Dialogues & Passages (대화 · 읽기)",
             subtitle = "",
             testTag = "home_card_dialogues_passages",
@@ -338,7 +358,7 @@ fun HomeScreen(
             onClick = onNavigateToDialoguesPassages
         ),
         StudyModuleItem(
-            number = 26,
+            number = 27,
             title = "Grammar Quiz (문법 퀴즈)",
             subtitle = "",
             testTag = "home_card_grammar_quiz",
@@ -348,7 +368,7 @@ fun HomeScreen(
     )
 
     val libraryBooksModule = StudyModuleItem(
-        number = 27,
+        number = 28,
         title = "Books Library (도서 · PDF)",
         subtitle = "",
         testTag = "home_card_library_books",
@@ -483,7 +503,7 @@ fun HomeScreen(
                 if (useNavigationRail) {
                     MonochromeNavigationRail(
                         selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it },
+                        onSelectTab = selectHomeTab,
                         onOpenHangul = onNavigateToHangul,
                         onOpenSaved = onNavigateToSaved
                     )
@@ -507,7 +527,7 @@ fun HomeScreen(
                         // Segmented Pill Tab Selector
                         SegmentedPillBar(
                             selectedTab = selectedTab,
-                            onSelectTab = { selectedTab = it }
+                            onSelectTab = selectHomeTab
                         )
 
                         // Single Deep-Search Trigger

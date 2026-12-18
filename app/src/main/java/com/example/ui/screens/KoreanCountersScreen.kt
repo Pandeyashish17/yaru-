@@ -57,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CounterItem
 import com.example.data.CountersData
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -71,8 +73,15 @@ fun KoreanCountersScreen(
 ) {
     BackHandler { onBackClick() }
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+
+    var selectedTab by remember {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "counters_selected_tab", 0).coerceIn(0, 2))
+    }
+    var expandedId by remember {
+        mutableStateOf(StudyProgressStore.getStringOrNull(context, "counters_expanded_id"))
+    }
 
     val sinoCounters = CountersData.sinoKoreanCounters
     val nativeCounters = CountersData.nativeKoreanCounters
@@ -81,9 +90,6 @@ fun KoreanCountersScreen(
         1 -> nativeCounters
         else -> sinoCounters + nativeCounters
     }
-
-    val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
 
     Column(
         modifier = modifier
@@ -151,6 +157,8 @@ fun KoreanCountersScreen(
                     onClick = {
                         selectedTab = index
                         expandedId = null
+                        StudyProgressStore.putInt(context, "counters_selected_tab", index)
+                        StudyProgressStore.remove(context, "counters_expanded_id")
                     },
                     text = {
                         Text(
@@ -176,8 +184,15 @@ fun KoreanCountersScreen(
                 "Shorten before counter: 하나→한 · 둘→두 · 셋→세 · 넷→네 · 스물→스무"
             }
 
+            val listState = rememberPersistentLazyListState(
+                key = "counters_list_$selectedTab",
+                isReady = currentList.isNotEmpty(),
+                itemCount = 1 + currentList.size
+            )
+
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -200,7 +215,15 @@ fun KoreanCountersScreen(
                         CleanCounterRow(
                             item = item,
                             isExpanded = isExpanded,
-                            onToggle = { expandedId = if (isExpanded) null else item.id },
+                            onToggle = {
+                                val next = if (isExpanded) null else item.id
+                                expandedId = next
+                                if (next == null) {
+                                    StudyProgressStore.remove(context, "counters_expanded_id")
+                                } else {
+                                    StudyProgressStore.putString(context, "counters_expanded_id", next)
+                                }
+                            },
                             onSpeak = { viewModel.speakKorean(it) }
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
@@ -347,8 +370,14 @@ private fun QuickMapAndRulesSection(
     onSpeak: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val rulesListState = rememberPersistentLazyListState(
+        key = "counters_quick_rules",
+        isReady = true,
+        itemCount = 2 + CountersData.quickMapRules.size
+    )
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = rulesListState,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {

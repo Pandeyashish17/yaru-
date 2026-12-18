@@ -58,8 +58,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.HangulAlphabetData
 import com.example.data.HangulConsonant
 import com.example.data.HangulVowel
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -78,9 +81,15 @@ fun HangulAlphabetsScreen(
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val coroutineScope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    val listState = rememberPersistentLazyListState(
+        key = "hangul_alphabets_list",
+        isReady = true,
+        itemCount = 5
+    )
 
-    var activeQuickJump by remember { mutableStateOf("consonants") }
+    var activeQuickJump by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "hangul_quick_jump", "consonants"))
+    }
 
     val consonants = HangulAlphabetData.CONSONANTS
     val basicVowels = HangulAlphabetData.BASIC_VOWELS
@@ -212,6 +221,7 @@ fun HangulAlphabetsScreen(
                             isSelected = activeQuickJump == "consonants",
                             onClick = {
                                 activeQuickJump = "consonants"
+                                StudyProgressStore.putString(context, "hangul_quick_jump", "consonants")
                                 coroutineScope.launch { listState.animateScrollToItem(0) }
                             }
                         )
@@ -222,6 +232,7 @@ fun HangulAlphabetsScreen(
                             isSelected = activeQuickJump == "basic_vowels",
                             onClick = {
                                 activeQuickJump = "basic_vowels"
+                                StudyProgressStore.putString(context, "hangul_quick_jump", "basic_vowels")
                                 coroutineScope.launch { listState.animateScrollToItem(1) }
                             }
                         )
@@ -232,6 +243,7 @@ fun HangulAlphabetsScreen(
                             isSelected = activeQuickJump == "combined_vowels",
                             onClick = {
                                 activeQuickJump = "combined_vowels"
+                                StudyProgressStore.putString(context, "hangul_quick_jump", "combined_vowels")
                                 coroutineScope.launch { listState.animateScrollToItem(2) }
                             }
                         )
@@ -242,6 +254,7 @@ fun HangulAlphabetsScreen(
                             isSelected = activeQuickJump == "table_basic",
                             onClick = {
                                 activeQuickJump = "table_basic"
+                                StudyProgressStore.putString(context, "hangul_quick_jump", "table_basic")
                                 coroutineScope.launch { listState.animateScrollToItem(3) }
                             }
                         )
@@ -252,6 +265,7 @@ fun HangulAlphabetsScreen(
                             isSelected = activeQuickJump == "table_combined",
                             onClick = {
                                 activeQuickJump = "table_combined"
+                                StudyProgressStore.putString(context, "hangul_quick_jump", "table_combined")
                                 coroutineScope.launch { listState.animateScrollToItem(4) }
                             }
                         )
@@ -929,7 +943,7 @@ private fun HangulTableCard(
             HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
             // Horizontal Scrollable Grid Table
-            val horizontalScrollState = rememberScrollState()
+            val horizontalScrollState = rememberPersistentScrollState("hangul_table_hscroll_$isCombinedVowels")
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

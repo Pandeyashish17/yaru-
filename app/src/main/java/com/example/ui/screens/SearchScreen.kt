@@ -77,6 +77,7 @@ import com.example.R
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.SearchIntelligence
+import com.example.data.StudyProgressStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
@@ -85,21 +86,37 @@ import com.example.ui.components.SearchBasicMeaningCard
 import com.example.ui.components.SearchBatchimCard
 import com.example.ui.components.SearchBookPdfCard
 import com.example.ui.components.SearchBookWordCard
+import com.example.ui.components.SearchCollocationCard
+import com.example.ui.components.SearchConfusingGrammarCard
 import com.example.ui.components.SearchCounterCard
+import com.example.ui.components.SearchDemonstrativeCard
+import com.example.ui.components.SearchDialogueCard
 import com.example.ui.components.SearchDiscoveryContent
 import com.example.ui.components.SearchEmptyResultsView
 import com.example.ui.components.SearchEverydayWordCard
 import com.example.ui.components.SearchExtendedVerbCard
 import com.example.ui.components.SearchFilterPill
 import com.example.ui.components.SearchGrammarCard
+import com.example.ui.components.SearchGrammarQuizCard
 import com.example.ui.components.SearchHangulCard
+import com.example.ui.components.SearchHanjaRootCard
 import com.example.ui.components.SearchHomonymCard
 import com.example.ui.components.SearchIrregularCard
+import com.example.ui.components.SearchLoanwordCard
 import com.example.ui.components.SearchMultiMeaningCard
+import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
+import com.example.ui.components.SearchQuestionChapterCard
 import com.example.ui.components.SearchSectionHeader
+import com.example.ui.components.SearchSentenceBuildingCard
+import com.example.ui.components.SearchShortenedWordCard
+import com.example.ui.components.SearchSpacingRuleCard
+import com.example.ui.components.SearchSpeechLevelCard
+import com.example.ui.components.SearchStudyWordCard
 import com.example.ui.components.SearchSynonymCard
+import com.example.ui.components.SearchTenseChapterCard
 import com.example.ui.components.SearchWordCard
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -123,7 +140,23 @@ private enum class DeepFilterTab(val label: String) {
     MULTI_MEANINGS("Multi-Meaning"),
     EXT_VERBS("Ext. Verbs"),
     BASIC("Basic Meanings"),
-    HANGUL("Hangul")
+    HANGUL("Hangul"),
+    CONFUSING("Confusing"),
+    TENSE("Tense Guide"),
+    QUESTIONS("Questions"),
+    ADVERBS("Adverbs"),
+    CONNECTORS("Connectors"),
+    SPEECH_LEVELS("Speech Levels"),
+    SHORTENED("Shortened"),
+    HANJA("Hanja Roots"),
+    COLLOCATIONS("Collocations"),
+    SPACING("Spacing Rules"),
+    NOUN_MOD("Noun Mod"),
+    DEMONSTRATIVES("Demonstratives"),
+    LOANWORDS("Loanwords"),
+    SENTENCE_BUILD("Sentence Build"),
+    DIALOGUES("Dialogues"),
+    QUIZ("Grammar Quiz")
 }
 
 private enum class SearchBodyPhase {
@@ -144,6 +177,22 @@ fun SearchScreen(
     onNavigateToBatchimDetail: (String) -> Unit = {},
     onNavigateToBasicMeaningDetail: (String) -> Unit = {},
     onNavigateToCounters: () -> Unit = {},
+    onNavigateToConfusingDetail: (String) -> Unit = {},
+    onNavigateToTenseDetail: (Int) -> Unit = {},
+    onNavigateToQuestionsDetail: (Int) -> Unit = {},
+    onNavigateToAdverbDetail: (String) -> Unit = {},
+    onNavigateToConnectorDetail: (String) -> Unit = {},
+    onNavigateToSpeechLevelDetail: (String, Int) -> Unit = { _, _ -> },
+    onNavigateToShortenedDetail: (String, Int) -> Unit = { _, _ -> },
+    onNavigateToHanjaDetail: (String) -> Unit = {},
+    onNavigateToCollocationDetail: (String, Int) -> Unit = { _, _ -> },
+    onNavigateToSpacingRule: (Int) -> Unit = {},
+    onNavigateToNounModifying: (Int) -> Unit = {},
+    onNavigateToDemonstratives: (Int) -> Unit = {},
+    onNavigateToLoanwords: (String) -> Unit = {},
+    onNavigateToSentenceBuilding: (Int) -> Unit = {},
+    onNavigateToDialogueDetail: (String) -> Unit = {},
+    onNavigateToGrammarQuiz: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -166,7 +215,11 @@ fun SearchScreen(
     val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
     val savedGrammar = remember(allGrammar) { allGrammar.filter { it.isBookmarked } }
 
-    var suggestionSeed by remember { mutableIntStateOf((System.currentTimeMillis() / 60000L).toInt()) }
+    var suggestionSeed by remember {
+        mutableIntStateOf(
+            StudyProgressStore.getInt(context, "search_suggestion_seed", (System.currentTimeMillis() / 60000L).toInt())
+        )
+    }
     val dynamicSuggestions = remember(
         allWords,
         allGrammar,
@@ -186,43 +239,53 @@ fun SearchScreen(
         )
     }
 
-    var query by remember { mutableStateOf("") }
-    var committedQuery by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(StudyProgressStore.getString(context, "search_query", "")) }
+    var committedQuery by remember { mutableStateOf(StudyProgressStore.getString(context, "search_committed_query", "")) }
     var isWaitingDebounce by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(DeepSearchResults()) }
-    var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
+    var selectedTab by remember {
+        val savedTabName = StudyProgressStore.getString(context, "search_selected_tab", DeepFilterTab.ALL.name)
+        val parsedTab = DeepFilterTab.entries.firstOrNull { it.name == savedTabName } ?: DeepFilterTab.ALL
+        mutableStateOf(parsedTab)
+    }
     var isSearchFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        try {
-            focusRequester.requestFocus()
-        } catch (_: Exception) {
+        if (query.isEmpty()) {
+            try {
+                focusRequester.requestFocus()
+            } catch (_: Exception) {
+            }
         }
     }
 
     // 3-Second Debounce for full multi-file JSON & PDF Deep Research
     LaunchedEffect(query) {
+        StudyProgressStore.putString(context, "search_query", query)
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             committedQuery = ""
+            StudyProgressStore.putString(context, "search_committed_query", "")
             isWaitingDebounce = false
             isSearching = false
             results = DeepSearchResults()
             selectedTab = DeepFilterTab.ALL
+            StudyProgressStore.putString(context, "search_selected_tab", DeepFilterTab.ALL.name)
         } else if (trimmed == committedQuery) {
             isWaitingDebounce = false
         } else {
             isWaitingDebounce = true
             delay(3000L)
             committedQuery = trimmed
+            StudyProgressStore.putString(context, "search_committed_query", trimmed)
             isWaitingDebounce = false
         }
     }
 
-    // Execute full Deep Research across every JSON file, PDF, dataset & catalog when committedQuery changes
+    // Execute full Deep Research across all study datasets (excluding Library Books)
     LaunchedEffect(committedQuery, allWords.size, allGrammar.size) {
         if (committedQuery.isBlank()) {
             isSearching = false
@@ -253,6 +316,8 @@ fun SearchScreen(
             query = trimmed
             isWaitingDebounce = false
             committedQuery = trimmed
+            StudyProgressStore.putString(context, "search_query", trimmed)
+            StudyProgressStore.putString(context, "search_committed_query", trimmed)
             if (hideIme) keyboardController?.hide()
         }
     }
@@ -264,6 +329,9 @@ fun SearchScreen(
         isSearching = false
         results = DeepSearchResults()
         selectedTab = DeepFilterTab.ALL
+        StudyProgressStore.remove(context, "search_query")
+        StudyProgressStore.remove(context, "search_committed_query")
+        StudyProgressStore.remove(context, "search_selected_tab")
     }
 
     val categoryNameMap = remember(categories) {
@@ -289,12 +357,29 @@ fun SearchScreen(
             if (results.extendedVerbs.isNotEmpty()) add(DeepFilterTab.EXT_VERBS to results.extendedVerbs.size)
             if (results.basicMeanings.isNotEmpty()) add(DeepFilterTab.BASIC to results.basicMeanings.size)
             if (results.hangul.isNotEmpty()) add(DeepFilterTab.HANGUL to results.hangul.size)
+            if (results.confusingGrammar.isNotEmpty()) add(DeepFilterTab.CONFUSING to results.confusingGrammar.size)
+            if (results.tenseChapters.isNotEmpty()) add(DeepFilterTab.TENSE to results.tenseChapters.size)
+            if (results.questionChapters.isNotEmpty()) add(DeepFilterTab.QUESTIONS to results.questionChapters.size)
+            if (results.adverbs.isNotEmpty()) add(DeepFilterTab.ADVERBS to results.adverbs.size)
+            if (results.connectors.isNotEmpty()) add(DeepFilterTab.CONNECTORS to results.connectors.size)
+            if (results.speechLevels.isNotEmpty()) add(DeepFilterTab.SPEECH_LEVELS to results.speechLevels.size)
+            if (results.shortenedWords.isNotEmpty()) add(DeepFilterTab.SHORTENED to results.shortenedWords.size)
+            if (results.hanjaRoots.isNotEmpty()) add(DeepFilterTab.HANJA to results.hanjaRoots.size)
+            if (results.collocations.isNotEmpty()) add(DeepFilterTab.COLLOCATIONS to results.collocations.size)
+            if (results.spacingRules.isNotEmpty()) add(DeepFilterTab.SPACING to results.spacingRules.size)
+            if (results.nounModifying.isNotEmpty()) add(DeepFilterTab.NOUN_MOD to results.nounModifying.size)
+            if (results.demonstratives.isNotEmpty()) add(DeepFilterTab.DEMONSTRATIVES to results.demonstratives.size)
+            if (results.loanwords.isNotEmpty()) add(DeepFilterTab.LOANWORDS to results.loanwords.size)
+            if (results.sentenceBuilding.isNotEmpty()) add(DeepFilterTab.SENTENCE_BUILD to results.sentenceBuilding.size)
+            if (results.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to results.dialoguesPassages.size)
+            if (results.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to results.grammarQuiz.size)
         }
     }
 
-    LaunchedEffect(availableTabs) {
-        if (availableTabs.none { it.first == selectedTab }) {
+    LaunchedEffect(availableTabs, results.query) {
+        if (results.query.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
             selectedTab = DeepFilterTab.ALL
+            StudyProgressStore.putString(context, "search_selected_tab", DeepFilterTab.ALL.name)
         }
     }
 
@@ -498,7 +583,10 @@ fun SearchScreen(
                     SearchFilterPill(
                         label = "${tab.label} ($count)",
                         isSelected = selectedTab == tab,
-                        onClick = { selectedTab = tab }
+                        onClick = {
+                            selectedTab = tab
+                            StudyProgressStore.putString(context, "search_selected_tab", tab.name)
+                        }
                     )
                 }
             }
@@ -530,7 +618,10 @@ fun SearchScreen(
                         },
                         onRemoveRecent = { viewModel.removeRecentSearch(it) },
                         onClearRecent = { viewModel.clearRecentSearches() },
-                        onShuffleSuggestions = { suggestionSeed += 1 },
+                        onShuffleSuggestions = {
+                            suggestionSeed += 1
+                            StudyProgressStore.putInt(context, "search_suggestion_seed", suggestionSeed)
+                        },
                         onSpeak = { viewModel.speakKorean(it) },
                         onOpenGrammarDetail = { item ->
                             viewModel.recordSearchQuery(item.koreanWord)
@@ -554,7 +645,13 @@ fun SearchScreen(
                 }
 
                 SearchBodyPhase.RESULTS -> {
+                    val resultsListState = rememberPersistentLazyListState(
+                        key = "search_results_${effectiveQuery}_${selectedTab.name}",
+                        isReady = results.totalCount > 0,
+                        itemCount = results.totalCount
+                    )
                     LazyColumn(
+                        state = resultsListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
@@ -803,6 +900,228 @@ fun SearchScreen(
                                     hit = results.hangul[idx],
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.CONFUSING) && results.confusingGrammar.isNotEmpty()) {
+                            item(key = "hdr_confusing") {
+                                SearchSectionHeader("Confusing Grammar Comparisons", results.confusingGrammar.size)
+                            }
+                            items(results.confusingGrammar.indices.toList(), key = { "cfg_$it" }) { idx ->
+                                SearchConfusingGrammarCard(
+                                    hit = results.confusingGrammar[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToConfusingDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.TENSE) && results.tenseChapters.isNotEmpty()) {
+                            item(key = "hdr_tense") {
+                                SearchSectionHeader("Tense Guide (시제)", results.tenseChapters.size)
+                            }
+                            items(results.tenseChapters.indices.toList(), key = { "tns_$it" }) { idx ->
+                                SearchTenseChapterCard(
+                                    hit = results.tenseChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToTenseDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.QUESTIONS) && results.questionChapters.isNotEmpty()) {
+                            item(key = "hdr_questions") {
+                                SearchSectionHeader("How to Ask Questions", results.questionChapters.size)
+                            }
+                            items(results.questionChapters.indices.toList(), key = { "qst_$it" }) { idx ->
+                                SearchQuestionChapterCard(
+                                    hit = results.questionChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToQuestionsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.ADVERBS) && results.adverbs.isNotEmpty()) {
+                            item(key = "hdr_adverbs") {
+                                SearchSectionHeader("Adverbs (부사)", results.adverbs.size)
+                            }
+                            items(results.adverbs.indices.toList(), key = { "adv_$it" }) { idx ->
+                                SearchStudyWordCard(
+                                    hit = results.adverbs[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToAdverbDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.CONNECTORS) && results.connectors.isNotEmpty()) {
+                            item(key = "hdr_connectors") {
+                                SearchSectionHeader("Sentence Connectors (접속사)", results.connectors.size)
+                            }
+                            items(results.connectors.indices.toList(), key = { "con_$it" }) { idx ->
+                                SearchStudyWordCard(
+                                    hit = results.connectors[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToConnectorDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SPEECH_LEVELS) && results.speechLevels.isNotEmpty()) {
+                            item(key = "hdr_speech_levels") {
+                                SearchSectionHeader("Speech Levels (존댓말/반말)", results.speechLevels.size)
+                            }
+                            items(results.speechLevels.indices.toList(), key = { "spl_$it" }) { idx ->
+                                SearchSpeechLevelCard(
+                                    hit = results.speechLevels[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSpeechLevelDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SHORTENED) && results.shortenedWords.isNotEmpty()) {
+                            item(key = "hdr_shortened") {
+                                SearchSectionHeader("Shortened Words (줄임말)", results.shortenedWords.size)
+                            }
+                            items(results.shortenedWords.indices.toList(), key = { "shr_$it" }) { idx ->
+                                SearchShortenedWordCard(
+                                    hit = results.shortenedWords[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToShortenedDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.HANJA) && results.hanjaRoots.isNotEmpty()) {
+                            item(key = "hdr_hanja") {
+                                SearchSectionHeader("Hanja Roots (한자)", results.hanjaRoots.size)
+                            }
+                            items(results.hanjaRoots.indices.toList(), key = { "hnj_$it" }) { idx ->
+                                SearchHanjaRootCard(
+                                    hit = results.hanjaRoots[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToHanjaDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.COLLOCATIONS) && results.collocations.isNotEmpty()) {
+                            item(key = "hdr_collocations") {
+                                SearchSectionHeader("Verb Collocations (연어)", results.collocations.size)
+                            }
+                            items(results.collocations.indices.toList(), key = { "col_$it" }) { idx ->
+                                SearchCollocationCard(
+                                    hit = results.collocations[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToCollocationDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SPACING) && results.spacingRules.isNotEmpty()) {
+                            item(key = "hdr_spacing") {
+                                SearchSectionHeader("Spacing Rules (띄어쓰기)", results.spacingRules.size)
+                            }
+                            items(results.spacingRules.indices.toList(), key = { "spc_$it" }) { idx ->
+                                SearchSpacingRuleCard(
+                                    hit = results.spacingRules[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSpacingRule
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.NOUN_MOD) && results.nounModifying.isNotEmpty()) {
+                            item(key = "hdr_noun_mod") {
+                                SearchSectionHeader("Noun Modifying (관형형)", results.nounModifying.size)
+                            }
+                            items(results.nounModifying.indices.toList(), key = { "nmd_$it" }) { idx ->
+                                SearchNounModifyingCard(
+                                    hit = results.nounModifying[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToNounModifying
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.DEMONSTRATIVES) && results.demonstratives.isNotEmpty()) {
+                            item(key = "hdr_demonstratives") {
+                                SearchSectionHeader("Demonstratives & Questions (이/그/저)", results.demonstratives.size)
+                            }
+                            items(results.demonstratives.indices.toList(), key = { "dem_$it" }) { idx ->
+                                SearchDemonstrativeCard(
+                                    hit = results.demonstratives[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToDemonstratives
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.LOANWORDS) && results.loanwords.isNotEmpty()) {
+                            item(key = "hdr_loanwords") {
+                                SearchSectionHeader("Loanwords & Konglish (외래어)", results.loanwords.size)
+                            }
+                            items(results.loanwords.indices.toList(), key = { "lnw_$it" }) { idx ->
+                                SearchLoanwordCard(
+                                    hit = results.loanwords[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToLoanwords
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SENTENCE_BUILD) && results.sentenceBuilding.isNotEmpty()) {
+                            item(key = "hdr_sentence_build") {
+                                SearchSectionHeader("Sentence Building", results.sentenceBuilding.size)
+                            }
+                            items(results.sentenceBuilding.indices.toList(), key = { "sbd_$it" }) { idx ->
+                                SearchSentenceBuildingCard(
+                                    hit = results.sentenceBuilding[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSentenceBuilding
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.DIALOGUES) && results.dialoguesPassages.isNotEmpty()) {
+                            item(key = "hdr_dialogues") {
+                                SearchSectionHeader("Dialogues & Passages", results.dialoguesPassages.size)
+                            }
+                            items(results.dialoguesPassages.indices.toList(), key = { "dlg_$it" }) { idx ->
+                                SearchDialogueCard(
+                                    hit = results.dialoguesPassages[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToDialogueDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.QUIZ) && results.grammarQuiz.isNotEmpty()) {
+                            item(key = "hdr_quiz") {
+                                SearchSectionHeader("Grammar Quiz Questions", results.grammarQuiz.size)
+                            }
+                            items(results.grammarQuiz.indices.toList(), key = { "qiz_$it" }) { idx ->
+                                SearchGrammarQuizCard(
+                                    hit = results.grammarQuiz[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToGrammarQuiz
                                 )
                             }
                         }

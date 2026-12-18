@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -73,6 +74,11 @@ fun BookMeaningsScreen(
     BackHandler { onBackClick() }
 
     val chapters = viewModel.bookChapters
+    val listState = rememberPersistentLazyListState(
+        key = "book_meanings_list",
+        isReady = chapters.isNotEmpty(),
+        itemCount = chapters.size
+    )
 
     Column(
         modifier = modifier
@@ -154,6 +160,7 @@ fun BookMeaningsScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 10.dp),

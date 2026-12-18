@@ -67,6 +67,8 @@ import com.example.ui.screens.PhrasesDetailScreen
 import com.example.ui.screens.PhrasesFlashcardScreen
 import com.example.ui.screens.PracticePriceScreen
 import com.example.ui.screens.PracticeTimeScreen
+import com.example.ui.screens.QuestionsChaptersScreen
+import com.example.ui.screens.QuestionsDetailScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SentenceBuildingScreen
@@ -149,6 +151,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onNavigateToVerbs = { navController.navigate(Screen.ExtendedVerbs.route) },
                 onNavigateToTense = { navController.navigate(Screen.Tense.route) },
+                onNavigateToQuestions = { navController.navigate(Screen.QuestionsGuide.route) },
                 onNavigateToConfusingGrammar = { navController.navigate(Screen.ConfusingGrammar.route) },
                 onNavigateToAdverbs = { navController.navigate(Screen.Adverbs.route) },
                 onNavigateToConnectors = { navController.navigate(Screen.Connectors.route) },
@@ -416,6 +419,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
         // 4. Dedicated Global Deep-Research Search Screen
         composable(Screen.Search.route) {
+            val context = androidx.compose.ui.platform.LocalContext.current
             SearchScreen(
                 viewModel = viewModel,
                 onNavigateToGrammarDetail = {
@@ -438,6 +442,64 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 },
                 onNavigateToCounters = {
                     navController.navigate(Screen.KoreanCounters.route)
+                },
+                onNavigateToConfusingDetail = { comparisonId ->
+                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(comparisonId))
+                },
+                onNavigateToTenseDetail = { chapterIndex ->
+                    navController.navigate(Screen.TenseDetail.createRoute(chapterIndex))
+                },
+                onNavigateToQuestionsDetail = { chapterIndex ->
+                    navController.navigate(Screen.QuestionsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToAdverbDetail = { itemId ->
+                    navController.navigate(Screen.AdverbDetail.createRoute(itemId))
+                },
+                onNavigateToConnectorDetail = { itemId ->
+                    navController.navigate(Screen.ConnectorDetail.createRoute(itemId))
+                },
+                onNavigateToSpeechLevelDetail = { sectionId, itemIdx ->
+                    com.example.data.StudyProgressStore.putInt(context, "speech_idx_$sectionId", itemIdx)
+                    navController.navigate(Screen.SpeechLevelDetail.createRoute(sectionId))
+                },
+                onNavigateToShortenedDetail = { categoryId, itemIdx ->
+                    com.example.data.StudyProgressStore.putInt(context, "shortened_idx_$categoryId", itemIdx)
+                    navController.navigate(Screen.ShortenedWordsDetail.createRoute(categoryId))
+                },
+                onNavigateToHanjaDetail = { rootId ->
+                    navController.navigate(Screen.HanjaRootDetail.createRoute(rootId))
+                },
+                onNavigateToCollocationDetail = { groupId, itemIdx ->
+                    com.example.data.StudyProgressStore.putInt(context, "colloc_idx_$groupId", itemIdx)
+                    navController.navigate(Screen.CollocationDetail.createRoute(groupId))
+                },
+                onNavigateToSpacingRule = { ruleIndex ->
+                    com.example.data.StudyProgressStore.putInt(context, "spacing_selected_idx", ruleIndex)
+                    navController.navigate(Screen.SpacingRules.route)
+                },
+                onNavigateToNounModifying = { patternIndex ->
+                    com.example.data.StudyProgressStore.putInt(context, "nounmod_selected_idx", patternIndex)
+                    navController.navigate(Screen.NounModifying.route)
+                },
+                onNavigateToDemonstratives = { groupIndex ->
+                    com.example.data.StudyProgressStore.putInt(context, "dem_active_tab", groupIndex)
+                    navController.navigate(Screen.DemonstrativesQuestions.route)
+                },
+                onNavigateToLoanwords = { categoryId ->
+                    com.example.data.StudyProgressStore.putString(context, "loan_selected_cat", categoryId)
+                    navController.navigate(Screen.Loanwords.route)
+                },
+                onNavigateToSentenceBuilding = { indexAll ->
+                    com.example.data.StudyProgressStore.putString(context, "sb_level", "All")
+                    com.example.data.StudyProgressStore.putInt(context, "sb_idx_all", indexAll)
+                    navController.navigate(Screen.SentenceBuilding.route)
+                },
+                onNavigateToDialogueDetail = { itemId ->
+                    navController.navigate(Screen.DialogueDetail.createRoute(itemId))
+                },
+                onNavigateToGrammarQuiz = { questionIndex ->
+                    com.example.data.GrammarQuizRepository.saveLastQuestionIndex(context, questionIndex)
+                    navController.navigate(Screen.GrammarQuiz.route)
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -623,6 +685,31 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
         ) { backStackEntry ->
             val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
             TenseDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // How to Ask Questions Section: Overview & Reader
+        composable(Screen.QuestionsGuide.route) {
+            QuestionsChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.QuestionsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.QuestionsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            QuestionsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },

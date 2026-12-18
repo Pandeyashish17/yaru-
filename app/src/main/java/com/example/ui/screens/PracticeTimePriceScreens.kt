@@ -48,13 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.KoreanPriceHelper
 import com.example.data.KoreanTimeHelper
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -70,20 +73,51 @@ fun PracticeTimeScreen(
 ) {
     BackHandler { onBackClick() }
 
-    var includeAmPm by rememberSaveable { mutableStateOf(false) }
-    var prompt by remember { mutableStateOf(KoreanTimeHelper.randomTime(includeAmPm)) }
-    var userInput by rememberSaveable { mutableStateOf("") }
-    var checkedCorrect by remember { mutableStateOf<Boolean?>(null) }
-    var revealedAnswer by remember { mutableStateOf(false) }
-    var showHintRule by rememberSaveable { mutableStateOf(false) }
-    var correctCount by rememberSaveable { mutableIntStateOf(0) }
-    var attemptCount by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var includeAmPm by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "pt_ampm", false)) }
+    var prompt by remember {
+        val savedHour = StudyProgressStore.getInt(context, "pt_hour", -1)
+        val savedMin = StudyProgressStore.getInt(context, "pt_min", -1)
+        if (savedHour in 1..12 && savedMin in 0..59) {
+            val pKo = StudyProgressStore.getStringOrNull(context, "pt_period_ko")
+            val pEn = StudyProgressStore.getStringOrNull(context, "pt_period_en")
+            mutableStateOf(KoreanTimeHelper.TimePrompt(savedHour, savedMin, pKo, pEn))
+        } else {
+            val fresh = KoreanTimeHelper.randomTime(includeAmPm)
+            StudyProgressStore.putInt(context, "pt_hour", fresh.hour)
+            StudyProgressStore.putInt(context, "pt_min", fresh.minute)
+            if (fresh.periodKorean != null) StudyProgressStore.putString(context, "pt_period_ko", fresh.periodKorean) else StudyProgressStore.remove(context, "pt_period_ko")
+            if (fresh.periodEnglish != null) StudyProgressStore.putString(context, "pt_period_en", fresh.periodEnglish) else StudyProgressStore.remove(context, "pt_period_en")
+            mutableStateOf(fresh)
+        }
+    }
+    var userInput by remember { mutableStateOf(StudyProgressStore.getString(context, "pt_input", "")) }
+    var checkedCorrect by remember {
+        val v = StudyProgressStore.getInt(context, "pt_checked", -1)
+        mutableStateOf(when (v) { 1 -> true; 0 -> false; else -> null })
+    }
+    var revealedAnswer by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "pt_revealed", false)) }
+    var showHintRule by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "pt_hint", false)) }
+    var correctCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "pt_correct", 0)) }
+    var attemptCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "pt_attempt", 0)) }
+
+    fun savePromptState(p: KoreanTimeHelper.TimePrompt) {
+        StudyProgressStore.putInt(context, "pt_hour", p.hour)
+        StudyProgressStore.putInt(context, "pt_min", p.minute)
+        if (p.periodKorean != null) StudyProgressStore.putString(context, "pt_period_ko", p.periodKorean) else StudyProgressStore.remove(context, "pt_period_ko")
+        if (p.periodEnglish != null) StudyProgressStore.putString(context, "pt_period_en", p.periodEnglish) else StudyProgressStore.remove(context, "pt_period_en")
+    }
 
     val nextChallenge: (Boolean) -> Unit = { amPm ->
-        prompt = KoreanTimeHelper.randomTime(amPm)
+        val fresh = KoreanTimeHelper.randomTime(amPm)
+        prompt = fresh
+        savePromptState(fresh)
         userInput = ""
         checkedCorrect = null
         revealedAnswer = false
+        StudyProgressStore.putString(context, "pt_input", "")
+        StudyProgressStore.putInt(context, "pt_checked", -1)
+        StudyProgressStore.putBoolean(context, "pt_revealed", false)
     }
 
     val quickChips = remember(includeAmPm) {
@@ -115,6 +149,7 @@ fun PracticeTimeScreen(
                 onClick = {
                     val nextAmPm = !includeAmPm
                     includeAmPm = nextAmPm
+                    StudyProgressStore.putBoolean(context, "pt_ampm", nextAmPm)
                     nextChallenge(nextAmPm)
                 },
                 modifier = Modifier
@@ -130,6 +165,7 @@ fun PracticeTimeScreen(
         }
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        val timeScrollState = rememberPersistentScrollState("practice_time", isReady = true)
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
@@ -138,7 +174,7 @@ fun PracticeTimeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(timeScrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -176,7 +212,11 @@ fun PracticeTimeScreen(
                     value = userInput,
                     onValueChange = {
                         userInput = it
-                        if (checkedCorrect != null) checkedCorrect = null
+                        StudyProgressStore.putString(context, "pt_input", it)
+                        if (checkedCorrect != null) {
+                            checkedCorrect = null
+                            StudyProgressStore.putInt(context, "pt_checked", -1)
+                        }
                     },
                     label = { Text("Korean Time") },
                     placeholder = { Text("예: 세 시 반 / 네 시 이십 분") },
@@ -197,9 +237,14 @@ fun PracticeTimeScreen(
                             val ok = KoreanTimeHelper.matchesTimeAnswer(userInput, prompt)
                             if (checkedCorrect == null && !revealedAnswer) {
                                 attemptCount += 1
-                                if (ok) correctCount += 1
+                                StudyProgressStore.putInt(context, "pt_attempt", attemptCount)
+                                if (ok) {
+                                    correctCount += 1
+                                    StudyProgressStore.putInt(context, "pt_correct", correctCount)
+                                }
                             }
                             checkedCorrect = ok
+                            StudyProgressStore.putInt(context, "pt_checked", if (ok) 1 else 0)
                         },
                         enabled = userInput.isNotBlank(),
                         shape = RoundedCornerShape(12.dp),
@@ -219,6 +264,8 @@ fun PracticeTimeScreen(
                         onClick = {
                             revealedAnswer = true
                             checkedCorrect = null
+                            StudyProgressStore.putBoolean(context, "pt_revealed", true)
+                            StudyProgressStore.putInt(context, "pt_checked", -1)
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -306,21 +353,31 @@ fun PracticeTimeScreen(
                         QuickTokenChip(
                             label = token,
                             onClick = {
-                                userInput = appendKoreanToken(userInput, token)
+                                val nextVal = appendKoreanToken(userInput, token)
+                                userInput = nextVal
                                 checkedCorrect = null
+                                StudyProgressStore.putString(context, "pt_input", nextVal)
+                                StudyProgressStore.putInt(context, "pt_checked", -1)
                             }
                         )
                     }
                     QuickTokenChip(
                         label = "Space",
-                        onClick = { userInput = "$userInput " }
+                        onClick = {
+                            val nextVal = "$userInput "
+                            userInput = nextVal
+                            StudyProgressStore.putString(context, "pt_input", nextVal)
+                        }
                     )
                     QuickTokenChip(
                         label = "⌫",
                         onClick = {
                             if (userInput.isNotEmpty()) {
-                                userInput = userInput.dropLast(1)
+                                val nextVal = userInput.dropLast(1)
+                                userInput = nextVal
                                 checkedCorrect = null
+                                StudyProgressStore.putString(context, "pt_input", nextVal)
+                                StudyProgressStore.putInt(context, "pt_checked", -1)
                             }
                         }
                     )
@@ -329,13 +386,19 @@ fun PracticeTimeScreen(
                         onClick = {
                             userInput = ""
                             checkedCorrect = null
+                            StudyProgressStore.putString(context, "pt_input", "")
+                            StudyProgressStore.putInt(context, "pt_checked", -1)
                         }
                     )
                 }
 
                 // Compact Rule Helper Toggle
                 TextButton(
-                    onClick = { showHintRule = !showHintRule },
+                    onClick = {
+                        val next = !showHintRule
+                        showHintRule = next
+                        StudyProgressStore.putBoolean(context, "pt_hint", next)
+                    },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Time Rule (नेपाली)")
@@ -372,20 +435,41 @@ fun PracticePriceScreen(
 ) {
     BackHandler { onBackClick() }
 
-    var selectedRange by remember { mutableStateOf(KoreanPriceHelper.PriceRange.ALL) }
-    var currentPrice by rememberSaveable { mutableIntStateOf(KoreanPriceHelper.randomPrice(selectedRange)) }
-    var userInput by rememberSaveable { mutableStateOf("") }
-    var checkedCorrect by remember { mutableStateOf<Boolean?>(null) }
-    var revealedAnswer by remember { mutableStateOf(false) }
-    var showHintRule by rememberSaveable { mutableStateOf(false) }
-    var correctCount by rememberSaveable { mutableIntStateOf(0) }
-    var attemptCount by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var selectedRange by remember {
+        val raw = StudyProgressStore.getString(context, "pp_range", KoreanPriceHelper.PriceRange.ALL.name)
+        mutableStateOf(KoreanPriceHelper.PriceRange.entries.firstOrNull { it.name == raw } ?: KoreanPriceHelper.PriceRange.ALL)
+    }
+    var currentPrice by remember {
+        val saved = StudyProgressStore.getInt(context, "pp_price", -1)
+        if (saved > 0) {
+            mutableIntStateOf(saved)
+        } else {
+            val fresh = KoreanPriceHelper.randomPrice(selectedRange)
+            StudyProgressStore.putInt(context, "pp_price", fresh)
+            mutableIntStateOf(fresh)
+        }
+    }
+    var userInput by remember { mutableStateOf(StudyProgressStore.getString(context, "pp_input", "")) }
+    var checkedCorrect by remember {
+        val v = StudyProgressStore.getInt(context, "pp_checked", -1)
+        mutableStateOf(when (v) { 1 -> true; 0 -> false; else -> null })
+    }
+    var revealedAnswer by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "pp_revealed", false)) }
+    var showHintRule by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "pp_hint", false)) }
+    var correctCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "pp_correct", 0)) }
+    var attemptCount by remember { mutableIntStateOf(StudyProgressStore.getInt(context, "pp_attempt", 0)) }
 
     val nextPrice: (KoreanPriceHelper.PriceRange) -> Unit = { range ->
-        currentPrice = KoreanPriceHelper.randomPrice(range)
+        val fresh = KoreanPriceHelper.randomPrice(range)
+        currentPrice = fresh
+        StudyProgressStore.putInt(context, "pp_price", fresh)
         userInput = ""
         checkedCorrect = null
         revealedAnswer = false
+        StudyProgressStore.putString(context, "pp_input", "")
+        StudyProgressStore.putInt(context, "pp_checked", -1)
+        StudyProgressStore.putBoolean(context, "pp_revealed", false)
     }
 
     val quickChips = remember {
@@ -405,6 +489,7 @@ fun PracticePriceScreen(
         )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        val priceScrollState = rememberPersistentScrollState("practice_price", isReady = true)
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
@@ -413,7 +498,7 @@ fun PracticePriceScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(priceScrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -433,6 +518,7 @@ fun PracticePriceScreen(
                                 .clip(RoundedCornerShape(18.dp))
                                 .clickable {
                                     selectedRange = range
+                                    StudyProgressStore.putString(context, "pp_range", range.name)
                                     nextPrice(range)
                                 }
                                 .testTag("price_range_${range.name.lowercase()}")
@@ -479,7 +565,11 @@ fun PracticePriceScreen(
                     value = userInput,
                     onValueChange = {
                         userInput = it
-                        if (checkedCorrect != null) checkedCorrect = null
+                        StudyProgressStore.putString(context, "pp_input", it)
+                        if (checkedCorrect != null) {
+                            checkedCorrect = null
+                            StudyProgressStore.putInt(context, "pp_checked", -1)
+                        }
                     },
                     label = { Text("Korean Price") },
                     placeholder = { Text("예: 이만 사천오백 원") },
@@ -500,9 +590,14 @@ fun PracticePriceScreen(
                             val ok = KoreanPriceHelper.matchesPriceAnswer(userInput, currentPrice)
                             if (checkedCorrect == null && !revealedAnswer) {
                                 attemptCount += 1
-                                if (ok) correctCount += 1
+                                StudyProgressStore.putInt(context, "pp_attempt", attemptCount)
+                                if (ok) {
+                                    correctCount += 1
+                                    StudyProgressStore.putInt(context, "pp_correct", correctCount)
+                                }
                             }
                             checkedCorrect = ok
+                            StudyProgressStore.putInt(context, "pp_checked", if (ok) 1 else 0)
                         },
                         enabled = userInput.isNotBlank(),
                         shape = RoundedCornerShape(12.dp),
@@ -522,6 +617,8 @@ fun PracticePriceScreen(
                         onClick = {
                             revealedAnswer = true
                             checkedCorrect = null
+                            StudyProgressStore.putBoolean(context, "pp_revealed", true)
+                            StudyProgressStore.putInt(context, "pp_checked", -1)
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -609,25 +706,35 @@ fun PracticePriceScreen(
                         QuickTokenChip(
                             label = token,
                             onClick = {
-                                userInput = if (token == "원" && userInput.isNotEmpty() && !userInput.endsWith(" ")) {
+                                val nextVal = if (token == "원" && userInput.isNotEmpty() && !userInput.endsWith(" ")) {
                                     "$userInput 원"
                                 } else {
                                     "$userInput$token"
                                 }
+                                userInput = nextVal
                                 checkedCorrect = null
+                                StudyProgressStore.putString(context, "pp_input", nextVal)
+                                StudyProgressStore.putInt(context, "pp_checked", -1)
                             }
                         )
                     }
                     QuickTokenChip(
                         label = "Space",
-                        onClick = { userInput = "$userInput " }
+                        onClick = {
+                            val nextVal = "$userInput "
+                            userInput = nextVal
+                            StudyProgressStore.putString(context, "pp_input", nextVal)
+                        }
                     )
                     QuickTokenChip(
                         label = "⌫",
                         onClick = {
                             if (userInput.isNotEmpty()) {
-                                userInput = userInput.dropLast(1)
+                                val nextVal = userInput.dropLast(1)
+                                userInput = nextVal
                                 checkedCorrect = null
+                                StudyProgressStore.putString(context, "pp_input", nextVal)
+                                StudyProgressStore.putInt(context, "pp_checked", -1)
                             }
                         }
                     )
@@ -636,12 +743,18 @@ fun PracticePriceScreen(
                         onClick = {
                             userInput = ""
                             checkedCorrect = null
+                            StudyProgressStore.putString(context, "pp_input", "")
+                            StudyProgressStore.putInt(context, "pp_checked", -1)
                         }
                     )
                 }
 
                 TextButton(
-                    onClick = { showHintRule = !showHintRule },
+                    onClick = {
+                        val next = !showHintRule
+                        showHintRule = next
+                        StudyProgressStore.putBoolean(context, "pp_hint", next)
+                    },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Price Rule (नेपाली)")

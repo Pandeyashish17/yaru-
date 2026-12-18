@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,7 +39,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +52,10 @@ import com.example.data.KoreanNepaliExample
 import com.example.data.OthersContentLoader
 import com.example.data.ShortenedWordCategory
 import com.example.data.SpeechLevelSection
+import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -88,8 +89,14 @@ fun SpeechLevelsScreen(
         if (sections == null) {
             CenteredLoader(Modifier.weight(1f))
         } else {
+            val listState = rememberPersistentLazyListState(
+                key = "speech_list",
+                isReady = true,
+                itemCount = sections!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -121,8 +128,21 @@ fun SpeechLevelDetailScreen(
     }
     val section = remember(sections, sectionId) { sections?.firstOrNull { it.id == sectionId } }
 
-    var cardMode by rememberSaveable(sectionId) { mutableStateOf(true) }
-    var currentIndex by rememberSaveable(sectionId) { mutableIntStateOf(0) }
+    var cardMode by remember(sectionId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "speech_mode_$sectionId", true))
+    }
+    var currentIndex by remember(sectionId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "speech_idx_$sectionId", 0))
+    }
+
+    val updateCardMode: (Boolean) -> Unit = { next ->
+        cardMode = next
+        StudyProgressStore.putBoolean(context, "speech_mode_$sectionId", next)
+    }
+    val updateIndex: (Int) -> Unit = { next ->
+        currentIndex = next
+        StudyProgressStore.putInt(context, "speech_idx_$sectionId", next)
+    }
 
     Column(
         modifier = modifier
@@ -137,7 +157,7 @@ fun SpeechLevelDetailScreen(
         ) {
             if (section != null && section.items.isNotEmpty()) {
                 IconButton(
-                    onClick = { cardMode = !cardMode },
+                    onClick = { updateCardMode(!cardMode) },
                     modifier = Modifier.size(48.dp).testTag("speech_mode_toggle")
                 ) {
                     Icon(
@@ -171,6 +191,11 @@ fun SpeechLevelDetailScreen(
                     label = item.situation
                 )
 
+                val cardScrollState = rememberPersistentScrollState(
+                    key = "speech_card_${sectionId}_$safeIndex",
+                    isReady = true
+                )
+
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter
@@ -179,7 +204,7 @@ fun SpeechLevelDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 700.dp)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(cardScrollState)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -253,14 +278,20 @@ fun SpeechLevelDetailScreen(
                 FocusedPagerFooter(
                     currentIndex = safeIndex,
                     total = section.items.size,
-                    onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                    onNext = { if (safeIndex < section.items.lastIndex) currentIndex = safeIndex + 1 },
+                    onPrevious = { if (safeIndex > 0) updateIndex(safeIndex - 1) },
+                    onNext = { if (safeIndex < section.items.lastIndex) updateIndex(safeIndex + 1) },
                     prevTag = "speech_prev_btn",
                     nextTag = "speech_next_btn"
                 )
             } else {
+                val listState = rememberPersistentLazyListState(
+                    key = "speech_list_$sectionId",
+                    isReady = true,
+                    itemCount = section.items.size
+                )
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
@@ -270,8 +301,8 @@ fun SpeechLevelDetailScreen(
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
                                     .clickable {
-                                        currentIndex = idx
-                                        cardMode = true
+                                        updateIndex(idx)
+                                        updateCardMode(true)
                                     }
                                     .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -347,8 +378,14 @@ fun ShortenedWordsScreen(
         if (categories == null) {
             CenteredLoader(Modifier.weight(1f))
         } else {
+            val listState = rememberPersistentLazyListState(
+                key = "shortened_list",
+                isReady = true,
+                itemCount = categories!!.size
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -380,8 +417,21 @@ fun ShortenedWordsDetailScreen(
     }
     val category = remember(categories, categoryId) { categories?.firstOrNull { it.id == categoryId } }
 
-    var cardMode by rememberSaveable(categoryId) { mutableStateOf(true) }
-    var currentIndex by rememberSaveable(categoryId) { mutableIntStateOf(0) }
+    var cardMode by remember(categoryId) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "shortened_mode_$categoryId", true))
+    }
+    var currentIndex by remember(categoryId) {
+        mutableIntStateOf(StudyProgressStore.getInt(context, "shortened_idx_$categoryId", 0))
+    }
+
+    val updateCardMode: (Boolean) -> Unit = { next ->
+        cardMode = next
+        StudyProgressStore.putBoolean(context, "shortened_mode_$categoryId", next)
+    }
+    val updateIndex: (Int) -> Unit = { next ->
+        currentIndex = next
+        StudyProgressStore.putInt(context, "shortened_idx_$categoryId", next)
+    }
 
     Column(
         modifier = modifier
@@ -396,7 +446,7 @@ fun ShortenedWordsDetailScreen(
         ) {
             if (category != null && category.items.isNotEmpty()) {
                 IconButton(
-                    onClick = { cardMode = !cardMode },
+                    onClick = { updateCardMode(!cardMode) },
                     modifier = Modifier.size(48.dp).testTag("shortened_mode_toggle")
                 ) {
                     Icon(
@@ -429,6 +479,11 @@ fun ShortenedWordsDetailScreen(
                     total = category.items.size
                 )
 
+                val cardScrollState = rememberPersistentScrollState(
+                    key = "shortened_card_${categoryId}_$safeIndex",
+                    isReady = true
+                )
+
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter
@@ -437,7 +492,7 @@ fun ShortenedWordsDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 700.dp)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(cardScrollState)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -518,14 +573,20 @@ fun ShortenedWordsDetailScreen(
                 FocusedPagerFooter(
                     currentIndex = safeIndex,
                     total = category.items.size,
-                    onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                    onNext = { if (safeIndex < category.items.lastIndex) currentIndex = safeIndex + 1 },
+                    onPrevious = { if (safeIndex > 0) updateIndex(safeIndex - 1) },
+                    onNext = { if (safeIndex < category.items.lastIndex) updateIndex(safeIndex + 1) },
                     prevTag = "shortened_prev_btn",
                     nextTag = "shortened_next_btn"
                 )
             } else {
+                val listState = rememberPersistentLazyListState(
+                    key = "shortened_list_$categoryId",
+                    isReady = true,
+                    itemCount = category.items.size
+                )
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
@@ -535,8 +596,8 @@ fun ShortenedWordsDetailScreen(
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
                                     .clickable {
-                                        currentIndex = idx
-                                        cardMode = true
+                                        updateIndex(idx)
+                                        updateCardMode(true)
                                     }
                                     .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,

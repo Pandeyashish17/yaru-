@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.HomonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -63,6 +64,11 @@ fun HomonymsScreen(
     BackHandler { onBackClick() }
 
     val allHomonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
+    val listState = rememberPersistentLazyListState(
+        key = "homonyms_list",
+        isReady = allHomonyms.isNotEmpty(),
+        itemCount = 1 + allHomonyms.size
+    )
 
     Column(
         modifier = modifier
@@ -190,6 +196,7 @@ fun HomonymsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 10.dp),

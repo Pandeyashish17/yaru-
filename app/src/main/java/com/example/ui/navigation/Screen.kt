@@ -57,6 +57,10 @@ sealed class Screen(val route: String) {
     object TenseDetail : Screen("tense_detail/{chapterIndex}") {
         fun createRoute(chapterIndex: Int) = "tense_detail/$chapterIndex"
     }
+    object QuestionsGuide : Screen("questions_guide")
+    object QuestionsGuideDetail : Screen("questions_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "questions_guide_detail/$chapterIndex"
+    }
     object ConfusingGrammar : Screen("confusing_grammar")
     object ConfusingGrammarDetail : Screen("confusing_grammar_detail/{comparisonId}") {
         fun createRoute(comparisonId: String) = "confusing_grammar_detail/$comparisonId"
