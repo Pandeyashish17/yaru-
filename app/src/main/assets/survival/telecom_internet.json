@@ -1,0 +1,114 @@
+{
+  "id": "telecom_internet",
+  "badge": "통신",
+  "title": "Telecom, SIM & Internet",
+  "nepaliTitle": "सिमकार्ड, डेटा र इन्टरनेट",
+  "subtitle": "SIM · data · phone plans · Wi-Fi · repairs",
+  "scenarios": [
+    {
+      "id": "tel_sim",
+      "title": "Buying & Activating a SIM",
+      "nepaliTitle": "सिमकार्ड किन्ने र दर्ता गर्ने",
+      "items": [
+        { "r": "YOU", "k": "선불 유심 사고 싶어요.", "n": "म प्रिपेड सिमकार्ड किन्न चाहन्छु।", "e": "I'd like to buy a prepaid SIM card." },
+        { "r": "YOU", "k": "후불 요금제로 개통하고 싶어요.", "n": "पोस्टपेड सिम/प्लान खोल्न चाहन्छु।", "e": "I want to activate a postpaid plan." },
+        { "r": "YOU", "k": "알뜰폰 요금제 있나요?", "n": "सस्तो MVNO प्लान (알뜰폰) छ?", "e": "Do you have budget MVNO plans?" },
+        { "r": "YOU", "k": "외국인등록증으로 개통 돼요?", "n": "ARC कार्डबाट सिम खुल्छ?", "e": "Can I activate it with my ARC?" },
+        { "r": "YOU", "k": "본인 인증 되는 번호로 주세요.", "n": "अनलाइन भेरिफिकेसन (본인인증) मिल्ने नम्बर दिनुहोस्।", "e": "Please give me a number supporting ID verification." },
+        { "r": "YOU", "k": "데이터 무제한 요금제 얼마예요?", "n": "अनलिमिटेड डेटा प्लान कति पर्छ?", "e": "How much is an unlimited data plan?" },
+        { "r": "YOU", "k": "한 달에 3만 원짜리 있어요?", "n": "महिनाको ३०,००० वोनको प्लान छ?", "e": "Do you have a 30,000-won monthly plan?" },
+        { "r": "YOU", "k": "기존 번호 그대로 쓰고 싶어요.", "n": "पुरानै नम्बर राखेर नेटवर्क फेर्न चाहन्छु।", "e": "I want to keep my existing phone number." },
+        { "r": "YOU", "k": "eSIM 지원되나요?", "n": "eSIM सपोर्ट हुन्छ?", "e": "Do you support eSIM?" },
+        { "r": "YOU", "k": "유심 핀 좀 빌려주세요.", "n": "सिम निकाल्ने पिन दिनुहोस्।", "e": "May I borrow a SIM ejector pin?" },
+        { "r": "YOU", "k": "국제전화 요금 어떻게 돼요?", "n": "विदेश फोन गर्ने दर कति छ?", "e": "What are the international calling rates?" },
+        { "r": "YOU", "k": "선불 요금 충전하고 싶어요.", "n": "प्रिपेड ब्यालेन्स रिचार्ज गर्नु छ।", "e": "I want to top up my prepaid balance." },
+        { "r": "YOU", "k": "요금제 변경하고 싶어요.", "n": "मेरो प्लान फेर्न चाहन्छु।", "e": "I want to change my mobile plan." },
+        { "r": "YOU", "k": "회선 해지하려고 왔어요.", "n": "सिम/नम्बर बन्द गर्न आएको हुँ।", "e": "I came to cancel my phone line." },
+        { "r": "YOU", "k": "고향 가기 전에 일시정지 할게요.", "n": "घर जानुअघि नम्बर होल्डमा राख्छु।", "e": "I'd like to pause my line before flying home." }
+      ]
+    },
+    {
+      "id": "tel_trouble",
+      "title": "Data, Signal & Phone Issues",
+      "nepaliTitle": "डेटा, नेटवर्क र फोन समस्या",
+      "items": [
+        { "r": "YOU", "k": "데이터가 안 터져요.", "n": "मोबाइल डेटा चलिरहेको छैन।", "e": "My mobile data isn't working." },
+        { "r": "YOU", "k": "전화도 문자도 안 돼요.", "n": "फोन र मेसेज दुवै गइरहेको छैन।", "e": "Neither calls nor texts work." },
+        { "r": "YOU", "k": "데이터가 너무 빨리 닳아요.", "n": "डेटा साह्रै छिटो सकिँदैछ।", "e": "My data is running out too fast." },
+        { "r": "YOU", "k": "본인 인증 문자가 안 와요.", "n": "भेरिफिकेसन OTP मेसेज आइरहेको छैन।", "e": "I'm not receiving the verification SMS." },
+        { "r": "YOU", "k": "휴대폰 액정이 깨졌어요.", "n": "मोबाइलको स्क्रिन फुट्यो।", "e": "My phone screen is cracked." },
+        { "r": "YOU", "k": "배터리가 빨리 닳아요. 교체 얼마예요?", "n": "ब्याट्री छिटो सकिन्छ, फेर्न कति लाग्छ?", "e": "Battery drains fast. How much to replace?" },
+        { "r": "YOU", "k": "충전 단자가 고장 났어요.", "n": "चार्जिङ पोर्ट बिग्रियो।", "e": "The charging port is broken." },
+        { "r": "YOU", "k": "폰에 물이 들어갔어요.", "n": "फोनमा पानी पस्यो।", "e": "Water got into my phone." },
+        { "r": "YOU", "k": "수리하는 데 얼마나 걸려요?", "n": "बनाउन कति समय लाग्छ?", "e": "How long will the repair take?" },
+        { "r": "YOU", "k": "임대폰 빌릴 수 있어요?", "n": "मर्मत हुँदा अस्थायी फोन मिल्छ?", "e": "Can I borrow a loaner phone?" },
+        { "r": "YOU", "k": "데이터 백업 먼저 할게요.", "n": "पहिले डेटा ब्याकअप गर्छु।", "e": "I'll back up my data first." },
+        { "r": "YOU", "k": "핸드폰을 잃어버렸어요. 분실신고 해 주세요.", "n": "फोन हरायो, लस्ट रिपोर्ट गरिदिनुहोस्।", "e": "I lost my phone. Please suspend the line." },
+        { "r": "YOU", "k": "중고폰 개통 가능해요?", "n": "सेकेन्डह्यान्ड फोनमा सिम चल्छ?", "e": "Can I activate a used phone?" },
+        { "r": "YOU", "k": "약정 기간 얼마나 남았어요?", "n": "सम्झौता अवधि कति बाँकी छ?", "e": "How much contract time is left?" },
+        { "r": "YOU", "k": "위약금 있나요?", "n": "पहिले छोड्दा जरिवाना लाग्छ?", "e": "Is there an early cancellation fee?" }
+      ]
+    },
+    {
+      "id": "tel_wifi",
+      "title": "Home Internet & Wi-Fi",
+      "nepaliTitle": "घरको वाइफाइ र राउटर",
+      "items": [
+        { "r": "YOU", "k": "인터넷 설치 신청하고 싶어요.", "n": "म घरमा वाइफाइ जडान गर्न चाहन्छु।", "e": "I want to install home internet." },
+        { "r": "YOU", "k": "설치비 얼마예요?", "n": "जडान शुल्क कति हो?", "e": "How much is the installation fee?" },
+        { "r": "YOU", "k": "언제 설치 기사님이 오세요?", "n": "टेक्निसियन कहिले आउनुहुन्छ?", "e": "When will the technician come?" },
+        { "r": "YOU", "k": "와이파이가 자꾸 끊겨요.", "n": "वाइफाइ बारम्बार काटिन्छ।", "e": "The Wi-Fi keeps disconnecting." },
+        { "r": "YOU", "k": "인터넷 속도가 너무 느려요.", "n": "इन्टरनेट साह्रै ढिलो छ।", "e": "The internet speed is very slow." },
+        { "r": "YOU", "k": "공유기 껐다 켜 봤는데 안 돼요.", "n": "राउटर रिस्टार्ट गरेँ, तैपनि चलेन।", "e": "I restarted the router, still no luck." },
+        { "r": "YOU", "k": "이전 설치 신청할게요.", "n": "नयाँ कोठामा इन्टरनेट सार्नु छ।", "e": "I want to transfer internet to my new room." },
+        { "r": "YOU", "k": "공유기 비밀번호 바꾸고 싶어요.", "n": "वाइफाइ पासवर्ड फेर्न चाहन्छु।", "e": "I want to change my Wi-Fi password." },
+        { "r": "INFO", "k": "와이파이 / 공유기 / 모뎀", "n": "वाइफाइ / राउटर / मोडेम", "e": "Wi-Fi / Router / Modem" },
+        { "r": "INFO", "k": "SKT / KT / LG U+", "n": "कोरियाका ३ ठूला टेलिकम कम्पनी", "e": "Korea's 3 major carriers" },
+        { "r": "INFO", "k": "선불 / 후불 / 약정 / 무약정", "n": "प्रिपेड / पोस्टपेड / कन्ट्र्याक्ट / बिना कन्ट्र्याक्ट", "e": "Prepaid / Postpaid / Contract / No-contract" },
+        { "r": "INFO", "k": "본인인증", "n": "मोबाइलबाट परिचय प्रमाणित गर्ने", "e": "Phone ID verification" },
+        { "r": "INFO", "k": "통신사 고객센터 (114)", "n": "आफ्नै सिम कम्पनी हेल्पलाइन (११४)", "e": "Carrier customer service (114)" },
+        { "r": "INFO", "k": "할부원금 / 요금 할인", "n": "किस्ताको रकम / मासिक छुट", "e": "Device installment / Plan discount" },
+        { "r": "INFO", "k": "로밍 / 데이터 쉐어링", "n": "रोमिङ / डेटा सेयरिङ", "e": "Roaming / Data sharing" }
+      ]
+    },
+    {
+      "id": "tel_apps",
+      "title": "Useful Korean App Terms",
+      "nepaliTitle": "कोरियामा चल्ने एपका शब्दहरू",
+      "items": [
+        { "r": "INFO", "k": "카카오톡 (카톡)", "n": "काकाओटक (मेसेजिङ एप)", "e": "KakaoTalk messenger" },
+        { "r": "INFO", "k": "네이버 지도 / 카카오맵", "n": "नेभर म्याप / काकाओ म्याप", "e": "Naver Map / KakaoMap" },
+        { "r": "INFO", "k": "파파고 (Papago)", "n": "पापागो अनुवाद एप", "e": "Papago translator app" },
+        { "r": "INFO", "k": "카카오T", "n": "काकाओ ट्याक्सी एप", "e": "Kakao T taxi app" },
+        { "r": "INFO", "k": "코레일톡", "n": "KTX रेल टिकट एप", "e": "KorailTalk train app" },
+        { "r": "INFO", "k": "정부24 / 손택스", "n": "सरकारी कागजात / कर एप", "e": "Gov24 / Tax app" },
+        { "r": "INFO", "k": "PASS 앱 / 토스 (Toss)", "n": "भेरिफिकेसन एप / टस बैंकिङ", "e": "PASS auth / Toss banking" },
+        { "r": "SIGN", "k": "로그인 / 회원가입 / 비밀번호 찾기", "n": "लगइन / नयाँ खाता / पासवर्ड रिसेट", "e": "Login / Sign up / Forgot password" },
+        { "r": "SIGN", "k": "인증번호 받기 / 확인", "n": "OTP लिनुहोस् / प्रमाणित गर्नुहोस्", "e": "Get code / Confirm" },
+        { "r": "SIGN", "k": "동의합니다 / 전체 동의", "n": "म सहमत छु / सबैमा सहमत", "e": "I agree / Agree to all" },
+        { "r": "SIGN", "k": "알림 허용 / 위치 허용", "n": "नोटिफिकेसन / लोकेसन अनुमति", "e": "Allow notifications / location" },
+        { "r": "SIGN", "k": "다음 / 이전 / 완료 / 닫기", "n": "अर्को / अघिल्लो / समाप्त / बन्द", "e": "Next / Previous / Done / Close" },
+        { "r": "SIGN", "k": "다운로드 / 업데이트", "n": "डाउनलोड / अपडेट", "e": "Download / Update" },
+        { "r": "SIGN", "k": "저장 / 삭제 / 공유", "n": "सेभ / डिलिट / सेयर", "e": "Save / Delete / Share" },
+        { "r": "SIGN", "k": "오류 / 다시 시도", "n": "त्रुटि / फेरि प्रयास गर्नुहोस्", "e": "Error / Try again" }
+      ]
+    },
+    {
+      "id": "tel_polite_text",
+      "title": "Quick Korean Text Templates",
+      "nepaliTitle": "तयारी SMS/काकाओटक मेसेज",
+      "items": [
+        { "r": "YOU", "k": "안녕하세요, ○○입니다. 확인 부탁드립니다.", "n": "नमस्ते, म ○○। कृपया हेरिदिनुहोस्।", "e": "Hello, this is ○○. Please check." },
+        { "r": "YOU", "k": "감사합니다. 좋은 하루 보내세요!", "n": "धन्यवाद। तपाईंको दिन शुभ रहोस्!", "e": "Thank you. Have a great day!" },
+        { "r": "YOU", "k": "죄송하지만 조금 늦을 것 같습니다.", "n": "माफ गर्नुहोला, अलि ढिलो होला जस्तो छ।", "e": "Sorry, I'll be a little late." },
+        { "r": "YOU", "k": "지금 출발했어요. 15분 뒤에 도착해요.", "n": "अहिले हिँडेँ, १५ मिनेटमा पुग्छु।", "e": "Leaving now. Arriving in 15 mins." },
+        { "r": "YOU", "k": "통화 어려워서 문자로 남깁니다.", "n": "फोन गर्न नमिल्ने भएर मेसेज पठाएँ।", "e": "Can't call now, so texting you." },
+        { "r": "YOU", "k": "사진 보내 드릴게요.", "n": "फोटो पठाइदिन्छु।", "e": "I'll send you a photo." },
+        { "r": "YOU", "k": "입금했습니다. 확인해 주세요.", "n": "पैसा पठाइदिएँ, हेरिदिनुहोस्।", "e": "I sent the transfer. Please check." },
+        { "r": "YOU", "k": "내일 몇 시에 만날까요?", "n": "भोलि कति बजे भेटौँ?", "e": "What time should we meet tomorrow?" },
+        { "r": "YOU", "k": "도착했습니다!", "n": "म आइपुगेँ!", "e": "I've arrived!" },
+        { "r": "YOU", "k": "잘 들어갔어요? 조심히 가세요.", "n": "सुरक्षित पुग्नुभयो? होसियार जानुहोस्।", "e": "Did you get home safely? Take care." }
+      ]
+    }
+  ]
+}

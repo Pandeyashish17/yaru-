@@ -1,0 +1,3959 @@
+{
+  "title": "Korean Texting Shorthand",
+  "items": [
+    {
+      "id": "ts_1",
+      "number": 1,
+      "shorthand": "ㅋㅋ",
+      "fullForm": "크크",
+      "english": "Haha, LOL",
+      "nepali": "हाहा, हाँसो लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "진짜 웃겨 ㅋㅋ",
+          "english": "That's really funny lol."
+        },
+        {
+          "korean": "뭐 해? ㅋㅋ",
+          "english": "What are you doing? Haha."
+        },
+        {
+          "korean": "나 집에 있어 ㅋㅋ",
+          "english": "I'm at home lol."
+        },
+        {
+          "korean": "너 바보야 ㅋㅋ",
+          "english": "You're silly lol."
+        },
+        {
+          "korean": "아 진짜? ㅋㅋ",
+          "english": "Oh really? Haha."
+        }
+      ]
+    },
+    {
+      "id": "ts_2",
+      "number": 2,
+      "shorthand": "ㅎㅎ",
+      "fullForm": "하하 / 히히",
+      "english": "Hehe, Haha",
+      "nepali": "हेहे, हल्का हाँसो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "고마워 ㅎㅎ",
+          "english": "Thanks hehe."
+        },
+        {
+          "korean": "나도 보고 싶어 ㅎㅎ",
+          "english": "I miss you too."
+        },
+        {
+          "korean": "오늘 예쁘다 ㅎㅎ",
+          "english": "You look pretty today."
+        },
+        {
+          "korean": "잘 자 ㅎㅎ",
+          "english": "Sleep well hehe."
+        },
+        {
+          "korean": "응 좋아 ㅎㅎ",
+          "english": "Yeah, sounds good."
+        }
+      ]
+    },
+    {
+      "id": "ts_3",
+      "number": 3,
+      "shorthand": "ㅠㅠ",
+      "fullForm": "Crying emoticon",
+      "english": "Crying, I'm sad, Waaah",
+      "nepali": "रुन मन लाग्यो, दुःख लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "너무 피곤해 ㅠㅠ",
+          "english": "I'm so tired."
+        },
+        {
+          "korean": "시험 망했어 ㅠㅠ",
+          "english": "I messed up my exam."
+        },
+        {
+          "korean": "보고 싶어 ㅠㅠ",
+          "english": "I miss you."
+        },
+        {
+          "korean": "오늘 못 가 ㅠㅠ",
+          "english": "I can't go today."
+        },
+        {
+          "korean": "너무 슬퍼 ㅠㅠ",
+          "english": "I'm so sad."
+        }
+      ]
+    },
+    {
+      "id": "ts_4",
+      "number": 4,
+      "shorthand": "ㅇㅇ",
+      "fullForm": "응응",
+      "english": "Yeah, Yep, Yes",
+      "nepali": "अँ, हो, हुन्छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "밥 먹었어? / ㅇㅇ",
+          "english": "Have you eaten? / Yeah."
+        },
+        {
+          "korean": "지금 집이야? / ㅇㅇ",
+          "english": "Are you home? / Yep."
+        },
+        {
+          "korean": "내일 올 거야? / ㅇㅇ",
+          "english": "Are you coming tomorrow? / Yeah."
+        },
+        {
+          "korean": "이거 네 거야? / ㅇㅇ",
+          "english": "Is this yours? / Yes."
+        },
+        {
+          "korean": "알겠어? / ㅇㅇ",
+          "english": "Got it? / Yep."
+        }
+      ]
+    },
+    {
+      "id": "ts_5",
+      "number": 5,
+      "shorthand": "ㅋㅋㅋㅋ",
+      "fullForm": "크크크크",
+      "english": "Hahaha, LOL",
+      "nepali": "धेरै हाँसो लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "진짜 웃기다 ㅋㅋㅋㅋ",
+          "english": "That's so funny."
+        },
+        {
+          "korean": "나 넘어졌어 ㅋㅋㅋㅋ",
+          "english": "I fell lol."
+        },
+        {
+          "korean": "너 왜 그래 ㅋㅋㅋㅋ",
+          "english": "What's wrong with you? Haha."
+        },
+        {
+          "korean": "미쳤나 봐 ㅋㅋㅋㅋ",
+          "english": "I think you're crazy lol."
+        },
+        {
+          "korean": "너무 웃겨 ㅋㅋㅋㅋ",
+          "english": "That's hilarious."
+        }
+      ]
+    },
+    {
+      "id": "ts_6",
+      "number": 6,
+      "shorthand": "ㅇㅋ",
+      "fullForm": "오케이",
+      "english": "Okay, Alright",
+      "nepali": "ठीक छ, हुन्छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "7시에 만나자 / ㅇㅋ",
+          "english": "Let's meet at 7 / Okay."
+        },
+        {
+          "korean": "이거 보내 줘 / ㅇㅋ",
+          "english": "Send this / Okay."
+        },
+        {
+          "korean": "내일 연락할게 / ㅇㅋ",
+          "english": "I'll contact you tomorrow / Okay."
+        },
+        {
+          "korean": "여기서 기다려 / ㅇㅋ",
+          "english": "Wait here / Got it."
+        },
+        {
+          "korean": "조심히 와 / ㅇㅋ",
+          "english": "Come safely / Okay."
+        }
+      ]
+    },
+    {
+      "id": "ts_7",
+      "number": 7,
+      "shorthand": "ㄴㄴ",
+      "fullForm": "노노",
+      "english": "No, Nope",
+      "nepali": "होइन, अहँ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "지금 바빠? / ㄴㄴ",
+          "english": "Are you busy? / Nope."
+        },
+        {
+          "korean": "커피 마실래? / ㄴㄴ 괜찮아",
+          "english": "Want coffee? / No, I'm good."
+        },
+        {
+          "korean": "화났어? / ㄴㄴ",
+          "english": "Are you angry? / No."
+        },
+        {
+          "korean": "내일 가? / ㄴㄴ 못 가",
+          "english": "Going tomorrow? / Nope, can't."
+        },
+        {
+          "korean": "이거 네 거야? / ㄴㄴ",
+          "english": "Is this yours? / No."
+        }
+      ]
+    },
+    {
+      "id": "ts_8",
+      "number": 8,
+      "shorthand": "ㅜㅜ",
+      "fullForm": "Crying emoticon",
+      "english": "Sad, Crying",
+      "nepali": "दुःखी छु, आँसु आयो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 너무 힘들어 ㅜㅜ",
+          "english": "Today is so difficult."
+        },
+        {
+          "korean": "나 혼났어 ㅜㅜ",
+          "english": "I got scolded."
+        },
+        {
+          "korean": "못 만나서 아쉬워 ㅜㅜ",
+          "english": "Sad we can't meet."
+        },
+        {
+          "korean": "너무 추워 ㅜㅜ",
+          "english": "It's so cold."
+        },
+        {
+          "korean": "시험 떨어졌어 ㅜㅜ",
+          "english": "I failed the exam."
+        }
+      ]
+    },
+    {
+      "id": "ts_9",
+      "number": 9,
+      "shorthand": "ㄱㅊ",
+      "fullForm": "괜찮아",
+      "english": "It's okay, I'm fine",
+      "nepali": "ठीक छ, केही छैन।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "미안해 / ㄱㅊ",
+          "english": "Sorry / It's okay."
+        },
+        {
+          "korean": "아파? / ㄱㅊ",
+          "english": "Does it hurt? / I'm fine."
+        },
+        {
+          "korean": "늦어서 미안해 / ㄱㅊ",
+          "english": "Sorry I'm late / No problem."
+        },
+        {
+          "korean": "이거 괜찮아? / ㅇㅇ ㄱㅊ",
+          "english": "Is this okay? / Yeah."
+        },
+        {
+          "korean": "걱정하지 마 / ㄱㅊ",
+          "english": "Don't worry / It's okay."
+        }
+      ]
+    },
+    {
+      "id": "ts_10",
+      "number": 10,
+      "shorthand": "헐",
+      "fullForm": "헐",
+      "english": "OMG, What?!, No way!",
+      "nepali": "ए हो र!, ओहो!, के?!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 합격했어 / 헐 진짜?",
+          "english": "I passed / OMG, really?"
+        },
+        {
+          "korean": "걔 결혼한대 / 헐 대박",
+          "english": "They're getting married / No way!"
+        },
+        {
+          "korean": "나 한국 가 / 헐 언제?",
+          "english": "I'm going to Korea / OMG, when?"
+        },
+        {
+          "korean": "벌써 끝났어? / 헐",
+          "english": "It's already finished? / What?!"
+        },
+        {
+          "korean": "나 100점 받았어 / 헐 대박",
+          "english": "I got 100 / Amazing!"
+        }
+      ]
+    },
+    {
+      "id": "ts_11",
+      "number": 11,
+      "shorthand": "ㄱㅅ",
+      "fullForm": "감사",
+      "english": "Thanks",
+      "nepali": "धन्यवाद।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "사진 보내 줘서 ㄱㅅ",
+          "english": "Thanks for sending the photo."
+        },
+        {
+          "korean": "도와줘서 ㄱㅅ",
+          "english": "Thanks for helping."
+        },
+        {
+          "korean": "알려 줘서 ㄱㅅ",
+          "english": "Thanks for telling me."
+        },
+        {
+          "korean": "선물 ㄱㅅ",
+          "english": "Thanks for the gift."
+        },
+        {
+          "korean": "파일 확인했어 ㄱㅅ",
+          "english": "I checked the file, thanks."
+        }
+      ]
+    },
+    {
+      "id": "ts_12",
+      "number": 12,
+      "shorthand": "ㅈㅅ",
+      "fullForm": "죄송 / 죄송해",
+      "english": "Sorry, My bad",
+      "nepali": "माफ गर, मेरो गल्ती।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "늦어서 ㅈㅅ",
+          "english": "Sorry I'm late."
+        },
+        {
+          "korean": "답장 늦어서 ㅈㅅ",
+          "english": "Sorry for the late reply."
+        },
+        {
+          "korean": "아까는 ㅈㅅ",
+          "english": "Sorry about earlier."
+        },
+        {
+          "korean": "ㅈㅅ 까먹었어",
+          "english": "Sorry, I forgot."
+        },
+        {
+          "korean": "진짜 ㅈㅅㅈㅅ",
+          "english": "Really sorry."
+        }
+      ]
+    },
+    {
+      "id": "ts_13",
+      "number": 13,
+      "shorthand": "ㄹㅇ",
+      "fullForm": "리얼",
+      "english": "For real, Seriously, Really",
+      "nepali": "साँच्चै, वास्तवमै।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 ㄹㅇ 춥다",
+          "english": "It's seriously cold today."
+        },
+        {
+          "korean": "ㄹㅇ 맛있어",
+          "english": "It's genuinely delicious."
+        },
+        {
+          "korean": "ㄹㅇ 대박",
+          "english": "Seriously amazing."
+        },
+        {
+          "korean": "ㄹㅇ 피곤해",
+          "english": "I'm really tired."
+        },
+        {
+          "korean": "ㄹㅇ 인정",
+          "english": "Seriously, agreed."
+        }
+      ]
+    },
+    {
+      "id": "ts_14",
+      "number": 14,
+      "shorthand": "ㅇㅈ",
+      "fullForm": "인정",
+      "english": "Agreed, True, Facts",
+      "nepali": "सही हो, सहमत छु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이 영화 재밌어 / ㅇㅈ",
+          "english": "This movie is fun / Agreed."
+        },
+        {
+          "korean": "오늘 너무 덥다 / ㅇㅈ",
+          "english": "It's so hot today / True."
+        },
+        {
+          "korean": "잠이 최고야 / ㅇㅈ",
+          "english": "Sleep is the best / Facts."
+        },
+        {
+          "korean": "한국어 어렵다 / ㄹㅇ ㅇㅈ",
+          "english": "Korean is difficult / Seriously true."
+        },
+        {
+          "korean": "걔 진짜 잘생겼어 / ㅇㅈ",
+          "english": "They're really handsome / Agreed."
+        }
+      ]
+    },
+    {
+      "id": "ts_15",
+      "number": 15,
+      "shorthand": "ㅋㅋㅋ",
+      "fullForm": "크크크",
+      "english": "Hahaha",
+      "nepali": "हाहाहा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "너 진짜 웃겨 ㅋㅋㅋ",
+          "english": "You're really funny."
+        },
+        {
+          "korean": "또 잤어? ㅋㅋㅋ",
+          "english": "You slept again?"
+        },
+        {
+          "korean": "뭐 하는 거야 ㅋㅋㅋ",
+          "english": "What are you doing?"
+        },
+        {
+          "korean": "나도 몰라 ㅋㅋㅋ",
+          "english": "I don't know either."
+        },
+        {
+          "korean": "그게 뭐야 ㅋㅋㅋ",
+          "english": "What's that?"
+        }
+      ]
+    },
+    {
+      "id": "ts_16",
+      "number": 16,
+      "shorthand": "ㄱㄱ",
+      "fullForm": "고고",
+      "english": "Let's go, Let's do it",
+      "nepali": "जाऔँ, गरौँ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "영화 볼래? / ㄱㄱ",
+          "english": "Want to watch a movie? / Let's go."
+        },
+        {
+          "korean": "밥 먹으러 가자 / ㄱㄱ",
+          "english": "Let's go eat / Let's go."
+        },
+        {
+          "korean": "게임 할 사람? / 나 ㄱㄱ",
+          "english": "Anyone want to play? / I'm in."
+        },
+        {
+          "korean": "출발할까? / ㄱㄱ",
+          "english": "Shall we leave? / Let's go."
+        },
+        {
+          "korean": "카페 갈래? / ㄱㄱ",
+          "english": "Want to go to a cafe? / Sure."
+        }
+      ]
+    },
+    {
+      "id": "ts_17",
+      "number": 17,
+      "shorthand": "ㅠㅠㅠ",
+      "fullForm": "Crying emoticon",
+      "english": "Crying a lot",
+      "nepali": "धेरै दुःख लाग्यो, रुन मन लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 떨어졌어 ㅠㅠㅠ",
+          "english": "I failed."
+        },
+        {
+          "korean": "너무 보고 싶어 ㅠㅠㅠ",
+          "english": "I miss you so much."
+        },
+        {
+          "korean": "내일 시험이야 ㅠㅠㅠ",
+          "english": "My exam is tomorrow."
+        },
+        {
+          "korean": "오늘 못 만나 ㅠㅠㅠ",
+          "english": "We can't meet today."
+        },
+        {
+          "korean": "너무 슬퍼 ㅠㅠㅠ",
+          "english": "I'm so sad."
+        }
+      ]
+    },
+    {
+      "id": "ts_18",
+      "number": 18,
+      "shorthand": "ㅇㄷ",
+      "fullForm": "어디",
+      "english": "Where?",
+      "nepali": "कहाँ?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "지금 ㅇㄷ?",
+          "english": "Where are you now?"
+        },
+        {
+          "korean": "너 ㅇㄷ야?",
+          "english": "Where are you?"
+        },
+        {
+          "korean": "도착했어 / ㅇㄷ?",
+          "english": "I've arrived / Where?"
+        },
+        {
+          "korean": "ㅇㄷ로 가면 돼?",
+          "english": "Where should I go?"
+        },
+        {
+          "korean": "지금 ㅇㄷ쯤이야?",
+          "english": "Whereabouts are you now?"
+        }
+      ]
+    },
+    {
+      "id": "ts_19",
+      "number": 19,
+      "shorthand": "ㅁㄹ",
+      "fullForm": "몰라",
+      "english": "I don't know",
+      "nepali": "मलाई थाहा छैन।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "걔 어디 있어? / ㅁㄹ",
+          "english": "Where are they? / I don't know."
+        },
+        {
+          "korean": "시험 언제야? / ㅁㄹ",
+          "english": "When is the exam? / No idea."
+        },
+        {
+          "korean": "왜 화났어? / ㅁㄹ",
+          "english": "Why are they angry? / I don't know."
+        },
+        {
+          "korean": "누가 그랬어? / ㅁㄹ",
+          "english": "Who did that? / No idea."
+        },
+        {
+          "korean": "나도 ㅁㄹ",
+          "english": "I don't know either."
+        }
+      ]
+    },
+    {
+      "id": "ts_20",
+      "number": 20,
+      "shorthand": "ㅎㅎㅎ",
+      "fullForm": "하하하",
+      "english": "Hahaha, Hehehe",
+      "nepali": "हाहाहा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 재밌었어 ㅎㅎㅎ",
+          "english": "Today was fun."
+        },
+        {
+          "korean": "고마워 ㅎㅎㅎ",
+          "english": "Thanks hehe."
+        },
+        {
+          "korean": "진짜? ㅎㅎㅎ",
+          "english": "Really? Haha."
+        },
+        {
+          "korean": "나도 좋아 ㅎㅎㅎ",
+          "english": "I like it too."
+        },
+        {
+          "korean": "잘 자 ㅎㅎㅎ",
+          "english": "Sleep well."
+        }
+      ]
+    },
+    {
+      "id": "ts_21",
+      "number": 21,
+      "shorthand": "ㄷㄷ",
+      "fullForm": "덜덜",
+      "english": "Shocking, Scary, Trembling",
+      "nepali": "डर लाग्दो, अचम्मको।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "시험 범위가 책 전체야 / ㄷㄷ",
+          "english": "The entire book is on the exam / Scary."
+        },
+        {
+          "korean": "집값이 너무 비싸 / ㄷㄷ",
+          "english": "Houses are so expensive / Wow."
+        },
+        {
+          "korean": "혼자 갔다고? ㄷㄷ",
+          "english": "You went alone? Wow."
+        },
+        {
+          "korean": "100점 받았어? ㄷㄷ",
+          "english": "You got 100? Impressive."
+        },
+        {
+          "korean": "진짜 무섭다 ㄷㄷ",
+          "english": "That's really scary."
+        }
+      ]
+    },
+    {
+      "id": "ts_22",
+      "number": 22,
+      "shorthand": "ㅊㅋ",
+      "fullForm": "축하",
+      "english": "Congrats",
+      "nepali": "बधाई छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 합격했어 / ㅊㅋ",
+          "english": "I passed / Congrats."
+        },
+        {
+          "korean": "생일 축하해 / ㅊㅋ",
+          "english": "Happy birthday / Congrats."
+        },
+        {
+          "korean": "취업했어 / ㅊㅋㅊㅋ",
+          "english": "I got a job / Congratulations."
+        },
+        {
+          "korean": "1등 했어 / ㅊㅋ",
+          "english": "I came first / Congrats."
+        },
+        {
+          "korean": "나 결혼해 / 헐 ㅊㅋ",
+          "english": "I'm getting married / Wow, congratulations."
+        }
+      ]
+    },
+    {
+      "id": "ts_23",
+      "number": 23,
+      "shorthand": "ㅂㅂ",
+      "fullForm": "바이바이",
+      "english": "Bye bye",
+      "nepali": "बाइबाइ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 먼저 갈게 / ㅂㅂ",
+          "english": "I'll go first / Bye."
+        },
+        {
+          "korean": "잘 자 / ㅂㅂ",
+          "english": "Good night / Bye."
+        },
+        {
+          "korean": "내일 봐 / ㅇㅇ ㅂㅂ",
+          "english": "See you tomorrow / Okay bye."
+        },
+        {
+          "korean": "나 공부할게 / ㅂㅂ",
+          "english": "I'll study now / Bye."
+        }
+      ]
+    },
+    {
+      "id": "ts_24",
+      "number": 24,
+      "shorthand": "ㅎㅇ",
+      "fullForm": "하이",
+      "english": "Hi, Hello",
+      "nepali": "हेलो, नमस्ते।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅎㅇ 뭐 해?",
+          "english": "Hi, what are you doing?"
+        },
+        {
+          "korean": "오랜만 ㅎㅇ",
+          "english": "Long time no see, hi."
+        },
+        {
+          "korean": "ㅎㅇㅎㅇ 잘 지냈어?",
+          "english": "Hey, how have you been?"
+        },
+        {
+          "korean": "야 ㅎㅇ",
+          "english": "Hey, hi."
+        }
+      ]
+    },
+    {
+      "id": "ts_25",
+      "number": 25,
+      "shorthand": "ㄱㅊㄱㅊ",
+      "fullForm": "괜찮아 괜찮아",
+      "english": "It's okay, Don't worry",
+      "nepali": "केही छैन, ठीक छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "미안해 / ㄱㅊㄱㅊ",
+          "english": "Sorry / It's okay."
+        },
+        {
+          "korean": "내가 실수했어 / ㄱㅊㄱㅊ",
+          "english": "I made a mistake / Don't worry."
+        },
+        {
+          "korean": "늦어서 미안 / ㄱㅊㄱㅊ",
+          "english": "Sorry I'm late / No problem."
+        },
+        {
+          "korean": "괜찮아? / ㅇㅇ ㄱㅊㄱㅊ",
+          "english": "Are you okay? / Yes, I'm fine."
+        }
+      ]
+    },
+    {
+      "id": "ts_26",
+      "number": 26,
+      "shorthand": "ㅇㅇㅇ",
+      "fullForm": "응응응",
+      "english": "Yeah, yeah, yeah",
+      "nepali": "अँ अँ अँ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "알겠지? / ㅇㅇㅇ",
+          "english": "You understand, right? / Yeah."
+        },
+        {
+          "korean": "진짜 갈 거지? / ㅇㅇㅇ",
+          "english": "You're coming, right? / Yes."
+        },
+        {
+          "korean": "내일 만나자 / ㅇㅇㅇ",
+          "english": "Let's meet tomorrow / Sure."
+        },
+        {
+          "korean": "들었어? / ㅇㅇㅇ",
+          "english": "Did you hear? / Yeah."
+        }
+      ]
+    },
+    {
+      "id": "ts_27",
+      "number": 27,
+      "shorthand": "ㄱㄷ",
+      "fullForm": "기다려",
+      "english": "Wait, Hold on",
+      "nepali": "पर्ख, एकछिन पर्ख।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㄱㄷ 지금 가",
+          "english": "Wait, I'm coming."
+        },
+        {
+          "korean": "ㄱㄷ 전화할게",
+          "english": "Wait, I'll call."
+        },
+        {
+          "korean": "ㄱㄷ 사진 찾는 중",
+          "english": "Hold on, I'm finding the photo."
+        },
+        {
+          "korean": "ㄱㄷ 곧 도착해",
+          "english": "Wait, I'll arrive soon."
+        }
+      ]
+    },
+    {
+      "id": "ts_28",
+      "number": 28,
+      "shorthand": "ㅈㅂ",
+      "fullForm": "제발",
+      "english": "Please, For God's sake",
+      "nepali": "कृपया, बिन्ती।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅈㅂ 도와줘",
+          "english": "Please help me."
+        },
+        {
+          "korean": "ㅈㅂ 그만해",
+          "english": "Please stop."
+        },
+        {
+          "korean": "ㅈㅂ 한 번만",
+          "english": "Please, just once."
+        },
+        {
+          "korean": "ㅈㅂ 늦지 마",
+          "english": "Please don't be late."
+        },
+        {
+          "korean": "ㅈㅂ 믿어 줘",
+          "english": "Please believe me."
+        }
+      ]
+    },
+    {
+      "id": "ts_29",
+      "number": 29,
+      "shorthand": "ㅁㅊ",
+      "fullForm": "미친",
+      "english": "Crazy, Insane, What the heck",
+      "nepali": "पागल, अचम्मको, हत्तेरिका।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅁㅊ 진짜?",
+          "english": "What the heck, really?"
+        },
+        {
+          "korean": "ㅁㅊ 대박",
+          "english": "That's insane, amazing."
+        },
+        {
+          "korean": "ㅁㅊ 너무 비싸",
+          "english": "That's ridiculously expensive."
+        },
+        {
+          "korean": "ㅁㅊ 개잘해",
+          "english": "That's insanely good."
+        },
+        {
+          "korean": "ㅁㅊㅋㅋ",
+          "english": "That's crazy lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_30",
+      "number": 30,
+      "shorthand": "ㅊㅊ",
+      "fullForm": "추천",
+      "english": "Recommendation, Recommend",
+      "nepali": "सिफारिस, सुझाव।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "영화 ㅊㅊ 좀",
+          "english": "Recommend a movie."
+        },
+        {
+          "korean": "맛집 ㅊㅊ해 줘",
+          "english": "Recommend a good restaurant."
+        },
+        {
+          "korean": "노래 ㅊㅊ 가능?",
+          "english": "Can you recommend a song?"
+        },
+        {
+          "korean": "한국 드라마 ㅊㅊ해 줘",
+          "english": "Recommend a Korean drama."
+        }
+      ]
+    },
+    {
+      "id": "ts_31",
+      "number": 31,
+      "shorthand": "ㅇㄸ",
+      "fullForm": "어때?",
+      "english": "How is it? What do you think?",
+      "nepali": "कस्तो छ? के विचार छ?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이 옷 ㅇㄸ?",
+          "english": "How is this outfit?"
+        },
+        {
+          "korean": "이 영화 ㅇㄸ?",
+          "english": "How is this movie?"
+        },
+        {
+          "korean": "내 생각 ㅇㄸ?",
+          "english": "What do you think of my idea?"
+        },
+        {
+          "korean": "여기 ㅇㄸ?",
+          "english": "How about this place?"
+        }
+      ]
+    },
+    {
+      "id": "ts_32",
+      "number": 32,
+      "shorthand": "ㅅㄱ",
+      "fullForm": "수고",
+      "english": "Good work, Thanks for your effort",
+      "nepali": "मेहनतका लागि धन्यवाद।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘도 ㅅㄱ했어",
+          "english": "Good work today."
+        },
+        {
+          "korean": "숙제 다 했어? / ㅅㄱ",
+          "english": "Finished your homework? / Good job."
+        },
+        {
+          "korean": "먼저 갈게 / ㅇㅇ ㅅㄱ",
+          "english": "I'll go first / Okay, take care."
+        },
+        {
+          "korean": "오늘 일 끝! / ㅅㄱ",
+          "english": "Work is done! / Good work."
+        }
+      ]
+    },
+    {
+      "id": "ts_33",
+      "number": 33,
+      "shorthand": "ㄹㅇㅋㅋ",
+      "fullForm": "리얼 + 크크",
+      "english": "Seriously lol, For real haha",
+      "nepali": "साँच्चै हो हाहा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "공부하려고 했는데 잤어 / ㄹㅇㅋㅋ",
+          "english": "I planned to study but slept / Seriously lol."
+        },
+        {
+          "korean": "월급 다 썼어 / ㄹㅇㅋㅋ",
+          "english": "I spent my whole salary / Seriously lol."
+        },
+        {
+          "korean": "오늘 진짜 덥다 / ㄹㅇㅋㅋ",
+          "english": "It's so hot today / For real."
+        },
+        {
+          "korean": "나도 똑같아 ㄹㅇㅋㅋ",
+          "english": "Same here, seriously lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_34",
+      "number": 34,
+      "shorthand": "ㅋㅋㅋㅋㅋㅋ",
+      "fullForm": "Repeated 크크",
+      "english": "LMAO, Hahahahaha",
+      "nepali": "पेट मिचिमिची हाँस्नु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "진짜 미쳤어 ㅋㅋㅋㅋㅋㅋ",
+          "english": "That's absolutely crazy."
+        },
+        {
+          "korean": "나 방금 넘어졌어 ㅋㅋㅋㅋㅋㅋ",
+          "english": "I just fell."
+        },
+        {
+          "korean": "너 뭐 하는 거야 ㅋㅋㅋㅋㅋㅋ",
+          "english": "What are you doing?"
+        },
+        {
+          "korean": "너무 웃겨 ㅋㅋㅋㅋㅋㅋ",
+          "english": "That's hilarious."
+        }
+      ]
+    },
+    {
+      "id": "ts_35",
+      "number": 35,
+      "shorthand": "웅",
+      "fullForm": "응 (cute variation)",
+      "english": "Yesss, Yep",
+      "nepali": "अँ, हुन्छ नि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "밥 먹었어? / 웅",
+          "english": "Did you eat? / Yep."
+        },
+        {
+          "korean": "내일 올 거야? / 웅",
+          "english": "Are you coming tomorrow? / Yes."
+        },
+        {
+          "korean": "잘 자 / 웅 너도",
+          "english": "Sleep well / You too."
+        },
+        {
+          "korean": "보고 싶어 / 웅 나도",
+          "english": "I miss you / Me too."
+        }
+      ]
+    },
+    {
+      "id": "ts_36",
+      "number": 36,
+      "shorthand": "넵",
+      "fullForm": "네",
+      "english": "Yes, Certainly, Got it",
+      "nepali": "हुन्छ, हजुर, बुझें।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "내일까지 보내 주세요 / 넵",
+          "english": "Send it by tomorrow / Certainly."
+        },
+        {
+          "korean": "알겠어요? / 넵",
+          "english": "Understood? / Yes."
+        },
+        {
+          "korean": "9시까지 와요 / 넵 알겠습니다",
+          "english": "Come by 9 / Understood."
+        },
+        {
+          "korean": "확인해 주세요 / 넵",
+          "english": "Please check / Okay."
+        }
+      ]
+    },
+    {
+      "id": "ts_37",
+      "number": 37,
+      "shorthand": "걍",
+      "fullForm": "그냥",
+      "english": "Just, Simply, Whatever",
+      "nepali": "बस, त्यसै।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "걍 집에 있어",
+          "english": "I'm just at home."
+        },
+        {
+          "korean": "걍 몰라",
+          "english": "I just don't know."
+        },
+        {
+          "korean": "걍 해 봐",
+          "english": "Just try it."
+        },
+        {
+          "korean": "걍 그랬어",
+          "english": "It was just like that."
+        },
+        {
+          "korean": "걍 가자",
+          "english": "Let's just go."
+        }
+      ]
+    },
+    {
+      "id": "ts_38",
+      "number": 38,
+      "shorthand": "ㅂㅂ",
+      "fullForm": "바이바이",
+      "english": "Bye",
+      "nepali": "बाइ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 간다 ㅂㅂ",
+          "english": "I'm leaving, bye."
+        },
+        {
+          "korean": "내일 봐 ㅂㅂ",
+          "english": "See you tomorrow, bye."
+        },
+        {
+          "korean": "먼저 잘게 ㅂㅂ",
+          "english": "I'll sleep first, bye."
+        }
+      ]
+    },
+    {
+      "id": "ts_39",
+      "number": 39,
+      "shorthand": "읽씹",
+      "fullForm": "읽고 씹다",
+      "english": "Read a message but don't reply",
+      "nepali": "Message पढेर जवाफ नदिनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "걔 내 카톡 읽씹했어",
+          "english": "They left me on read."
+        },
+        {
+          "korean": "왜 읽씹해?",
+          "english": "Why are you leaving me on read?"
+        },
+        {
+          "korean": "어제부터 읽씹당함",
+          "english": "I've been left on read since yesterday."
+        },
+        {
+          "korean": "읽씹하지 마 ㅠㅠ",
+          "english": "Don't leave me on read."
+        }
+      ]
+    },
+    {
+      "id": "ts_40",
+      "number": 40,
+      "shorthand": "안읽씹",
+      "fullForm": "안 읽고 씹다",
+      "english": "Leave a message unread without replying",
+      "nepali": "Message नै नखोली जवाफ नदिनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "아직 안읽씹이야",
+          "english": "They still haven't opened my message."
+        },
+        {
+          "korean": "왜 안읽씹해?",
+          "english": "Why aren't you opening my messages?"
+        },
+        {
+          "korean": "하루 종일 안읽씹당했어",
+          "english": "They left my message unread all day."
+        },
+        {
+          "korean": "바빠서 안읽씹했어",
+          "english": "I didn't open it because I was busy."
+        }
+      ]
+    },
+    {
+      "id": "ts_41",
+      "number": 41,
+      "shorthand": "칼답",
+      "fullForm": "칼같이 답장",
+      "english": "Instant reply",
+      "nepali": "तुरुन्त जवाफ दिनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "너 칼답이네",
+          "english": "You reply so fast."
+        },
+        {
+          "korean": "항상 칼답해",
+          "english": "You always reply instantly."
+        },
+        {
+          "korean": "칼답 고마워",
+          "english": "Thanks for the quick reply."
+        },
+        {
+          "korean": "걔는 칼답하는 편이야",
+          "english": "They're the type who replies quickly."
+        }
+      ]
+    },
+    {
+      "id": "ts_42",
+      "number": 42,
+      "shorthand": "단톡",
+      "fullForm": "단체 채팅",
+      "english": "Group chat",
+      "nepali": "समूह chat।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "단톡 만들자",
+          "english": "Let's create a group chat."
+        },
+        {
+          "korean": "단톡에 올렸어",
+          "english": "I posted it in the group chat."
+        },
+        {
+          "korean": "단톡 확인해 봐",
+          "english": "Check the group chat."
+        },
+        {
+          "korean": "단톡에서 얘기하자",
+          "english": "Let's talk in the group chat."
+        }
+      ]
+    },
+    {
+      "id": "ts_43",
+      "number": 43,
+      "shorthand": "프사",
+      "fullForm": "프로필 사진",
+      "english": "Profile picture",
+      "nepali": "Profile photo।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "프사 바꿨어?",
+          "english": "Did you change your profile picture?"
+        },
+        {
+          "korean": "프사 예쁘다",
+          "english": "Your profile picture is pretty."
+        },
+        {
+          "korean": "프사 뭐로 할까?",
+          "english": "What should I use as my profile picture?"
+        },
+        {
+          "korean": "프사 확인해 봐",
+          "english": "Check my profile picture."
+        }
+      ]
+    },
+    {
+      "id": "ts_44",
+      "number": 44,
+      "shorthand": "갠톡",
+      "fullForm": "개인 톡",
+      "english": "Private message, DM",
+      "nepali": "व्यक्तिगत message।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "갠톡으로 보내 줘",
+          "english": "Send it privately."
+        },
+        {
+          "korean": "나한테 갠톡해",
+          "english": "DM me."
+        },
+        {
+          "korean": "갠톡 확인해 봐",
+          "english": "Check your private messages."
+        },
+        {
+          "korean": "이건 갠톡으로 얘기하자",
+          "english": "Let's discuss this privately."
+        }
+      ]
+    },
+    {
+      "id": "ts_45",
+      "number": 45,
+      "shorthand": "선톡",
+      "fullForm": "먼저 하는 톡",
+      "english": "Texting first",
+      "nepali": "पहिले message गर्नु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "걔가 선톡했어",
+          "english": "They texted me first."
+        },
+        {
+          "korean": "내가 맨날 선톡해",
+          "english": "I'm always the one who texts first."
+        },
+        {
+          "korean": "오늘은 네가 선톡해",
+          "english": "You text first today."
+        },
+        {
+          "korean": "선톡 기다리고 있어",
+          "english": "I'm waiting for you to text first."
+        }
+      ]
+    },
+    {
+      "id": "ts_46",
+      "number": 46,
+      "shorthand": "ㄹㅈㄷ",
+      "fullForm": "레전드",
+      "english": "Legendary, Unbelievable",
+      "nepali": "गज्जब, ऐतिहासिक।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 공연 ㄹㅈㄷ",
+          "english": "Today's performance was legendary."
+        },
+        {
+          "korean": "그 경기 ㄹㅈㄷ였어",
+          "english": "That match was legendary."
+        },
+        {
+          "korean": "진짜 ㄹㅈㄷ",
+          "english": "Seriously unbelievable."
+        },
+        {
+          "korean": "걔 실력 ㄹㅈㄷ",
+          "english": "Their skills are legendary."
+        }
+      ]
+    },
+    {
+      "id": "ts_47",
+      "number": 47,
+      "shorthand": "대박",
+      "fullForm": "대박",
+      "english": "Amazing, Awesome, No way!",
+      "nepali": "गज्जब, वाह!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 합격했어 / 대박!",
+          "english": "I passed / Amazing!"
+        },
+        {
+          "korean": "이거 진짜 맛있어 / 대박",
+          "english": "This is delicious / Wow."
+        },
+        {
+          "korean": "한국 가게 됐어 / 대박!",
+          "english": "I'm going to Korea / Amazing!"
+        },
+        {
+          "korean": "진짜 예쁘다 대박",
+          "english": "So beautiful, wow."
+        }
+      ]
+    },
+    {
+      "id": "ts_48",
+      "number": 48,
+      "shorthand": "노잼",
+      "fullForm": "노 + 재미",
+      "english": "Boring, Not fun",
+      "nepali": "पट्यारलाग्दो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이 영화 노잼이야",
+          "english": "This movie is boring."
+        },
+        {
+          "korean": "오늘 수업 노잼",
+          "english": "Today's class is boring."
+        },
+        {
+          "korean": "게임 노잼이네",
+          "english": "This game isn't fun."
+        },
+        {
+          "korean": "진짜 노잼 ㅋㅋ",
+          "english": "Seriously boring lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_49",
+      "number": 49,
+      "shorthand": "꿀잼",
+      "fullForm": "꿀 + 재미",
+      "english": "Super fun, Really entertaining",
+      "nepali": "अत्यन्तै रमाइलो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이 영화 꿀잼이야",
+          "english": "This movie is super fun."
+        },
+        {
+          "korean": "어제 파티 꿀잼",
+          "english": "Yesterday's party was awesome."
+        },
+        {
+          "korean": "게임 진짜 꿀잼",
+          "english": "The game is really fun."
+        },
+        {
+          "korean": "완전 꿀잼이었어",
+          "english": "It was extremely fun."
+        }
+      ]
+    },
+    {
+      "id": "ts_50",
+      "number": 50,
+      "shorthand": "ㅁㅊㅋㅋ",
+      "fullForm": "미친 + 크크",
+      "english": "That's crazy lol",
+      "nepali": "हत्तेरिका, पागलपन छ हाहा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅁㅊㅋㅋ 진짜야?",
+          "english": "That's crazy lol, really?"
+        },
+        {
+          "korean": "너 ㅁㅊㅋㅋ",
+          "english": "You're crazy lol."
+        },
+        {
+          "korean": "ㅁㅊ 너무 웃겨",
+          "english": "That's crazy, so funny."
+        },
+        {
+          "korean": "ㅁㅊㅋㅋ 대박",
+          "english": "Insane lol, amazing."
+        }
+      ]
+    },
+    {
+      "id": "ts_51",
+      "number": 51,
+      "shorthand": "ㅇㅋㅇㅋ",
+      "fullForm": "오케이 오케이",
+      "english": "Okay okay",
+      "nepali": "हुन्छ हुन्छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "늦지 마 / ㅇㅋㅇㅋ",
+          "english": "Don't be late / Okay."
+        },
+        {
+          "korean": "사진 보내 줘 / ㅇㅋㅇㅋ",
+          "english": "Send the photo / Sure."
+        },
+        {
+          "korean": "내일 만나자 / ㅇㅋㅇㅋ",
+          "english": "Let's meet tomorrow / Okay."
+        },
+        {
+          "korean": "알겠지? / ㅇㅋㅇㅋ",
+          "english": "Got it? / Yep."
+        }
+      ]
+    },
+    {
+      "id": "ts_52",
+      "number": 52,
+      "shorthand": "ㅈㅁ",
+      "fullForm": "잠만",
+      "english": "Wait a second",
+      "nepali": "एकछिन पर्ख।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅈㅁ 전화할게",
+          "english": "Wait, I'll call."
+        },
+        {
+          "korean": "ㅈㅁ 지금 가는 중",
+          "english": "Hold on, I'm coming."
+        },
+        {
+          "korean": "ㅈㅁ 사진 찾고 있어",
+          "english": "Wait, I'm finding the photo."
+        },
+        {
+          "korean": "ㅈㅁ 뭐라고?",
+          "english": "Wait, what did you say?"
+        }
+      ]
+    },
+    {
+      "id": "ts_53",
+      "number": 53,
+      "shorthand": "ㅎㅇㅎㅇ",
+      "fullForm": "하이하이",
+      "english": "Hi hi",
+      "nepali": "हेलो हेलो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅎㅇㅎㅇ 뭐 해?",
+          "english": "Hey, what are you doing?"
+        },
+        {
+          "korean": "오랜만 ㅎㅇㅎㅇ",
+          "english": "Long time no see."
+        },
+        {
+          "korean": "ㅎㅇㅎㅇ 잘 지냈어?",
+          "english": "Hey, how have you been?"
+        },
+        {
+          "korean": "ㅎㅇㅎㅇ ㅋㅋ",
+          "english": "Hey hey lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_54",
+      "number": 54,
+      "shorthand": "ㅃㅃ",
+      "fullForm": "빠이빠이",
+      "english": "Bye bye",
+      "nepali": "बाइबाइ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 먼저 간다 ㅃㅃ",
+          "english": "I'm leaving first, bye."
+        },
+        {
+          "korean": "잘 자 ㅃㅃ",
+          "english": "Good night, bye."
+        },
+        {
+          "korean": "내일 봐 ㅃㅃ",
+          "english": "See you tomorrow."
+        },
+        {
+          "korean": "ㅇㅇ ㅃㅃ",
+          "english": "Yeah, bye."
+        }
+      ]
+    },
+    {
+      "id": "ts_55",
+      "number": 55,
+      "shorthand": "ㅇㄱㄹㅇ",
+      "fullForm": "이거 레알",
+      "english": "This is so true",
+      "nepali": "यो त साँच्चै सही हो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "월요일 너무 싫어 / ㅇㄱㄹㅇ",
+          "english": "I hate Mondays / So true."
+        },
+        {
+          "korean": "잠이 최고야 / ㅇㄱㄹㅇ",
+          "english": "Sleep is the best / Facts."
+        },
+        {
+          "korean": "시험 끝나면 행복해 / ㅇㄱㄹㅇ",
+          "english": "Finishing exams is happiness / True."
+        },
+        {
+          "korean": "한국어 어려워 / ㅇㄱㄹㅇ",
+          "english": "Korean is difficult / So true."
+        }
+      ]
+    },
+    {
+      "id": "ts_56",
+      "number": 56,
+      "shorthand": "현타",
+      "fullForm": "현실 자각 타임",
+      "english": "Reality check, Sudden realization",
+      "nepali": "वास्तविकता अचानक महसुस हुनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "통장 잔액 보고 현타 왔어",
+          "english": "I checked my bank balance and reality hit me."
+        },
+        {
+          "korean": "공부 안 한 거 생각하니 현타 와",
+          "english": "Reality hits when I think about not studying."
+        },
+        {
+          "korean": "쇼핑하고 현타 왔어",
+          "english": "I shopped and then regretted it."
+        },
+        {
+          "korean": "갑자기 현타 오네",
+          "english": "Reality suddenly hit me."
+        }
+      ]
+    },
+    {
+      "id": "ts_57",
+      "number": 57,
+      "shorthand": "TMI",
+      "fullForm": "Too Much Information",
+      "english": "Unnecessary extra information",
+      "nepali": "आवश्यकताभन्दा बढी जानकारी।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "갑자기 TMI네",
+          "english": "That's random unnecessary information."
+        },
+        {
+          "korean": "TMI인데 나 어제 라면 먹었어",
+          "english": "TMI, but I ate ramen yesterday."
+        },
+        {
+          "korean": "너무 TMI야 ㅋㅋ",
+          "english": "That's too much information lol."
+        },
+        {
+          "korean": "TMI 하나 알려 줄게",
+          "english": "Let me tell you a random detail."
+        }
+      ]
+    },
+    {
+      "id": "ts_58",
+      "number": 58,
+      "shorthand": "갑분싸",
+      "fullForm": "갑자기 분위기 싸해짐",
+      "english": "Suddenly awkward atmosphere",
+      "nepali": "अचानक वातावरण असहज हुनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "갑분싸 됐어",
+          "english": "Things suddenly got awkward."
+        },
+        {
+          "korean": "그 말 때문에 갑분싸",
+          "english": "That comment made things awkward."
+        },
+        {
+          "korean": "아무도 안 웃어서 갑분싸",
+          "english": "Nobody laughed, so it got awkward."
+        },
+        {
+          "korean": "완전 갑분싸였어",
+          "english": "It was extremely awkward."
+        }
+      ]
+    },
+    {
+      "id": "ts_59",
+      "number": 59,
+      "shorthand": "킹받네",
+      "fullForm": "킹 + 열받네",
+      "english": "That's so annoying, I'm triggered",
+      "nepali": "साह्रै झर्को लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "아 진짜 킹받네",
+          "english": "Ah, seriously annoying."
+        },
+        {
+          "korean": "일부러 그러는 거야? 킹받네",
+          "english": "Are you doing that on purpose? So annoying."
+        },
+        {
+          "korean": "또 졌어? 킹받네",
+          "english": "Lost again? Annoying."
+        },
+        {
+          "korean": "진짜 킹받아 ㅋㅋ",
+          "english": "I'm so annoyed lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_60",
+      "number": 60,
+      "shorthand": "찐",
+      "fullForm": "진짜",
+      "english": "Real, Genuine, Legit",
+      "nepali": "वास्तविक, साँच्चिकै।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이거 찐이야?",
+          "english": "Is this real?"
+        },
+        {
+          "korean": "찐 맛집이네",
+          "english": "This is genuinely a great restaurant."
+        },
+        {
+          "korean": "찐친이야",
+          "english": "They're a true friend."
+        },
+        {
+          "korean": "찐으로 좋아해",
+          "english": "I genuinely like it."
+        }
+      ]
+    },
+    {
+      "id": "ts_61",
+      "number": 61,
+      "shorthand": "찐친",
+      "fullForm": "진짜 친구",
+      "english": "True friend, Best friend",
+      "nepali": "साँचो साथी, मिल्ने साथी।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "우리 찐친이야",
+          "english": "We're best friends."
+        },
+        {
+          "korean": "찐친이랑 여행 가",
+          "english": "I'm travelling with my best friend."
+        },
+        {
+          "korean": "걔 내 찐친이야",
+          "english": "They're my real close friend."
+        },
+        {
+          "korean": "찐친 맞지?",
+          "english": "We're true friends, right?"
+        }
+      ]
+    },
+    {
+      "id": "ts_62",
+      "number": 62,
+      "shorthand": "웅웅",
+      "fullForm": "응응",
+      "english": "Yeah yeah, Yesss",
+      "nepali": "अँ अँ, हुन्छ हुन्छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "알겠어? / 웅웅",
+          "english": "Understand? / Yes."
+        },
+        {
+          "korean": "내일 만날래? / 웅웅",
+          "english": "Want to meet tomorrow? / Sure."
+        },
+        {
+          "korean": "잘 자 / 웅웅 너도",
+          "english": "Sleep well / You too."
+        },
+        {
+          "korean": "조심히 가 / 웅웅",
+          "english": "Go safely / Okay."
+        }
+      ]
+    },
+    {
+      "id": "ts_63",
+      "number": 63,
+      "shorthand": "넹",
+      "fullForm": "네",
+      "english": "Yes, Okay",
+      "nepali": "हुन्छ, हजुर।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "내일 봐요 / 넹",
+          "english": "See you tomorrow / Okay."
+        },
+        {
+          "korean": "확인해 주세요 / 넹",
+          "english": "Please check / Sure."
+        },
+        {
+          "korean": "알겠어요? / 넹",
+          "english": "Understand? / Yes."
+        },
+        {
+          "korean": "감사합니다 / 넹 ㅎㅎ",
+          "english": "Thank you / You're welcome."
+        }
+      ]
+    },
+    {
+      "id": "ts_64",
+      "number": 64,
+      "shorthand": "머해",
+      "fullForm": "뭐 해",
+      "english": "What are you doing?",
+      "nepali": "के गर्दैछौ?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "머해?",
+          "english": "What are you doing?"
+        },
+        {
+          "korean": "지금 머해?",
+          "english": "What are you doing now?"
+        },
+        {
+          "korean": "머해 ㅋㅋ",
+          "english": "What are you up to lol."
+        },
+        {
+          "korean": "집에서 머해?",
+          "english": "What are you doing at home?"
+        }
+      ]
+    },
+    {
+      "id": "ts_65",
+      "number": 65,
+      "shorthand": "모해",
+      "fullForm": "뭐 해",
+      "english": "Whatcha doing?",
+      "nepali": "के गर्दैछौ?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "모해~",
+          "english": "What are you doing?"
+        },
+        {
+          "korean": "지금 모해?",
+          "english": "What are you doing now?"
+        },
+        {
+          "korean": "모해 ㅎㅎ",
+          "english": "Whatcha doing hehe."
+        },
+        {
+          "korean": "모해 보고 싶어",
+          "english": "What are you doing? I miss you."
+        }
+      ]
+    },
+    {
+      "id": "ts_66",
+      "number": 66,
+      "shorthand": "안뇽",
+      "fullForm": "안녕",
+      "english": "Hiii, Bye",
+      "nepali": "हेलो, बाइ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "안뇽~",
+          "english": "Hiii."
+        },
+        {
+          "korean": "안뇽 잘 자",
+          "english": "Bye, sleep well."
+        },
+        {
+          "korean": "오랜만 안뇽",
+          "english": "Long time no see, hi."
+        },
+        {
+          "korean": "웅 안뇽 ㅎㅎ",
+          "english": "Okay, bye hehe."
+        }
+      ]
+    },
+    {
+      "id": "ts_67",
+      "number": 67,
+      "shorthand": "고마웡",
+      "fullForm": "고마워",
+      "english": "Thank youuu",
+      "nepali": "धन्यवाद नि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "고마웡 ㅎㅎ",
+          "english": "Thank you hehe."
+        },
+        {
+          "korean": "선물 고마웡",
+          "english": "Thanks for the gift."
+        },
+        {
+          "korean": "도와줘서 고마웡",
+          "english": "Thanks for helping."
+        },
+        {
+          "korean": "진짜 고마웡!!",
+          "english": "Thank you so much!"
+        }
+      ]
+    },
+    {
+      "id": "ts_68",
+      "number": 68,
+      "shorthand": "미안행",
+      "fullForm": "미안해",
+      "english": "Sorryyy",
+      "nepali": "माफ गर है।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "미안행 ㅠㅠ",
+          "english": "I'm sorry."
+        },
+        {
+          "korean": "답장 늦어서 미안행",
+          "english": "Sorry for replying late."
+        },
+        {
+          "korean": "진짜 미안행",
+          "english": "I'm really sorry."
+        },
+        {
+          "korean": "오늘 못 가서 미안행",
+          "english": "Sorry I can't come today."
+        }
+      ]
+    },
+    {
+      "id": "ts_69",
+      "number": 69,
+      "shorthand": "조아",
+      "fullForm": "좋아",
+      "english": "Good, I like it",
+      "nepali": "राम्रो, मन पर्छ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "조아!!",
+          "english": "Sounds good!"
+        },
+        {
+          "korean": "나도 조아",
+          "english": "I like it too."
+        },
+        {
+          "korean": "완전 조아",
+          "english": "I really like it."
+        },
+        {
+          "korean": "그거 조아 ㅎㅎ",
+          "english": "That's good hehe."
+        }
+      ]
+    },
+    {
+      "id": "ts_70",
+      "number": 70,
+      "shorthand": "아놔",
+      "fullForm": "아, 놔",
+      "english": "Oh come on, Seriously!",
+      "nepali": "हत्तेरिका, के हो यो!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "아놔 또 늦었어",
+          "english": "Oh come on, late again."
+        },
+        {
+          "korean": "아놔 진짜",
+          "english": "Oh, seriously."
+        },
+        {
+          "korean": "아놔 핸드폰 잃어버렸어",
+          "english": "Oh no, I lost my phone."
+        },
+        {
+          "korean": "아놔 ㅋㅋ",
+          "english": "Oh come on lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_71",
+      "number": 71,
+      "shorthand": "ㅎㄷㄷ",
+      "fullForm": "후덜덜",
+      "english": "Extremely shocking, Terrifying",
+      "nepali": "अत्यन्तै अचम्मको, डर लाग्दो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "시험 범위가 너무 많아 ㅎㄷㄷ",
+          "english": "The exam covers so much."
+        },
+        {
+          "korean": "집값이 10억이래 ㅎㄷㄷ",
+          "english": "Apparently the house costs a billion won."
+        },
+        {
+          "korean": "혼자 갔다고? ㅎㄷㄷ",
+          "english": "You went alone?"
+        },
+        {
+          "korean": "진짜 무섭다 ㅎㄷㄷ",
+          "english": "That's really scary."
+        }
+      ]
+    },
+    {
+      "id": "ts_72",
+      "number": 72,
+      "shorthand": "ㅅㅂ",
+      "fullForm": "씨발",
+      "english": "Fuck, Damn",
+      "nepali": "अत्यन्तै अशिष्ट गाली।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅅㅂ 시험 망했어",
+          "english": "Fuck, I messed up the exam."
+        },
+        {
+          "korean": "아 ㅅㅂ 진짜",
+          "english": "Ah, fuck, seriously."
+        },
+        {
+          "korean": "ㅅㅂ 너무 비싸",
+          "english": "Fuck, it's too expensive."
+        },
+        {
+          "korean": "ㅅㅂ 뭐야",
+          "english": "What the fuck?"
+        }
+      ]
+    },
+    {
+      "id": "ts_73",
+      "number": 73,
+      "shorthand": "ㅈㄴ",
+      "fullForm": "존나",
+      "english": "Freaking, Extremely, Very",
+      "nepali": "एकदमै, साह्रै।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅈㄴ 피곤해",
+          "english": "I'm freaking tired."
+        },
+        {
+          "korean": "오늘 ㅈㄴ 추워",
+          "english": "It's freaking cold today."
+        },
+        {
+          "korean": "이거 ㅈㄴ 맛있어",
+          "english": "This is freaking delicious."
+        },
+        {
+          "korean": "ㅈㄴ 웃겨",
+          "english": "That's freaking funny."
+        }
+      ]
+    },
+    {
+      "id": "ts_74",
+      "number": 74,
+      "shorthand": "개꿀",
+      "fullForm": "개 + 꿀",
+      "english": "Awesome deal, So good",
+      "nepali": "एकदम फाइदाजनक, मज्जाको कुरा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 휴강이야 / 개꿀",
+          "english": "No class today / Awesome."
+        },
+        {
+          "korean": "이거 공짜야 / 개꿀",
+          "english": "It's free / Amazing."
+        },
+        {
+          "korean": "할인 70%래 / 개꿀",
+          "english": "It's 70% off / Great."
+        },
+        {
+          "korean": "완전 개꿀이네",
+          "english": "That's such a good deal."
+        }
+      ]
+    },
+    {
+      "id": "ts_75",
+      "number": 75,
+      "shorthand": "심쿵",
+      "fullForm": "심장이 쿵",
+      "english": "Heart-fluttering",
+      "nepali": "मुटु ढुकढुक हुनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "걔가 웃어 줬어 / 심쿵",
+          "english": "They smiled at me / My heart skipped a beat."
+        },
+        {
+          "korean": "너무 귀여워 심쿵",
+          "english": "So cute, my heart melted."
+        },
+        {
+          "korean": "그 말 듣고 심쿵했어",
+          "english": "My heart fluttered hearing that."
+        },
+        {
+          "korean": "완전 심쿵했잖아",
+          "english": "That made my heart flutter."
+        }
+      ]
+    },
+    {
+      "id": "ts_76",
+      "number": 76,
+      "shorthand": "굿밤",
+      "fullForm": "Good night",
+      "english": "Good night",
+      "nepali": "शुभरात्रि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 잘게 / 굿밤",
+          "english": "I'm going to sleep / Good night."
+        },
+        {
+          "korean": "너도 굿밤",
+          "english": "Good night to you too."
+        },
+        {
+          "korean": "굿밤~ 내일 봐",
+          "english": "Good night, see you tomorrow."
+        },
+        {
+          "korean": "오늘도 굿밤",
+          "english": "Good night again."
+        }
+      ]
+    },
+    {
+      "id": "ts_77",
+      "number": 77,
+      "shorthand": "ㅇㅈ?",
+      "fullForm": "인정?",
+      "english": "Agree? Right?",
+      "nepali": "सहमत छौ? सही हो नि?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "잠이 최고야 ㅇㅈ?",
+          "english": "Sleep is the best, right?"
+        },
+        {
+          "korean": "이게 더 예쁘지 ㅇㅈ?",
+          "english": "This is prettier, right?"
+        },
+        {
+          "korean": "오늘 너무 덥지 ㅇㅈ?",
+          "english": "It's really hot today, right?"
+        },
+        {
+          "korean": "내가 맞지 ㅇㅈ?",
+          "english": "I'm right, aren't I?"
+        }
+      ]
+    },
+    {
+      "id": "ts_78",
+      "number": 78,
+      "shorthand": "ㄹㅇㄷ",
+      "fullForm": "Not a standard universal abbreviation",
+      "english": "Context-dependent",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Avoid treating this as a standard equivalent of ㄹㅇ.",
+      "examples": []
+    },
+    {
+      "id": "ts_79",
+      "number": 79,
+      "shorthand": "글고",
+      "fullForm": "그리고",
+      "english": "And, Also",
+      "nepali": "अनि, साथै।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "글고 뭐 했어?",
+          "english": "And what did you do?"
+        },
+        {
+          "korean": "글고 내일 시간 있어?",
+          "english": "Also, are you free tomorrow?"
+        },
+        {
+          "korean": "나도 글고 너도",
+          "english": "Me and you too."
+        },
+        {
+          "korean": "글고 하나 더 있어",
+          "english": "And there's one more thing."
+        }
+      ]
+    },
+    {
+      "id": "ts_80",
+      "number": 80,
+      "shorthand": "근데",
+      "fullForm": "그런데",
+      "english": "But, By the way",
+      "nepali": "तर, अनि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "근데 어디야?",
+          "english": "By the way, where are you?"
+        },
+        {
+          "korean": "근데 그거 진짜야?",
+          "english": "But is that true?"
+        },
+        {
+          "korean": "근데 왜?",
+          "english": "But why?"
+        },
+        {
+          "korean": "근데 나 할 말 있어",
+          "english": "By the way, I have something to tell you."
+        }
+      ]
+    },
+    {
+      "id": "ts_81",
+      "number": 81,
+      "shorthand": "암튼",
+      "fullForm": "아무튼",
+      "english": "Anyway",
+      "nepali": "जे भए पनि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "암튼 내일 보자",
+          "english": "Anyway, see you tomorrow."
+        },
+        {
+          "korean": "암튼 고마워",
+          "english": "Anyway, thanks."
+        },
+        {
+          "korean": "암튼 잘됐네",
+          "english": "Anyway, that's good."
+        },
+        {
+          "korean": "암튼 가자",
+          "english": "Anyway, let's go."
+        }
+      ]
+    },
+    {
+      "id": "ts_82",
+      "number": 82,
+      "shorthand": "ㄱㅅㄱㅅ",
+      "fullForm": "감사 감사",
+      "english": "Thanks a lot",
+      "nepali": "धेरै धन्यवाद।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "알려 줘서 ㄱㅅㄱㅅ",
+          "english": "Thanks for telling me."
+        },
+        {
+          "korean": "도와줘서 ㄱㅅㄱㅅ",
+          "english": "Thanks for helping."
+        },
+        {
+          "korean": "선물 ㄱㅅㄱㅅ",
+          "english": "Thanks for the gift."
+        },
+        {
+          "korean": "진짜 ㄱㅅㄱㅅ",
+          "english": "Thanks so much."
+        }
+      ]
+    },
+    {
+      "id": "ts_83",
+      "number": 83,
+      "shorthand": "ㅊㅋㅊㅋ",
+      "fullForm": "축하 축하",
+      "english": "Congratulations!",
+      "nepali": "धेरै धेरै बधाई!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "합격 ㅊㅋㅊㅋ",
+          "english": "Congrats on passing."
+        },
+        {
+          "korean": "생일 ㅊㅋㅊㅋ",
+          "english": "Happy birthday!"
+        },
+        {
+          "korean": "취업 ㅊㅋㅊㅋ",
+          "english": "Congrats on getting a job."
+        },
+        {
+          "korean": "와 1등? ㅊㅋㅊㅋ",
+          "english": "Wow, first place? Congrats!"
+        }
+      ]
+    },
+    {
+      "id": "ts_84",
+      "number": 84,
+      "shorthand": "굿",
+      "fullForm": "Good",
+      "english": "Good, Nice",
+      "nepali": "राम्रो, गज्जब।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "생각보다 굿",
+          "english": "Better than expected."
+        },
+        {
+          "korean": "오늘 컨디션 굿",
+          "english": "I'm feeling good today."
+        },
+        {
+          "korean": "완전 굿",
+          "english": "Really good."
+        },
+        {
+          "korean": "굿 아이디어",
+          "english": "Good idea."
+        }
+      ]
+    },
+    {
+      "id": "ts_85",
+      "number": 85,
+      "shorthand": "ㄱㅂ",
+      "fullForm": "Context-dependent; not a reliable standard abbreviation",
+      "english": "Depends on context",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Don't assume this means good night. 굿밤 is clearer.",
+      "examples": []
+    },
+    {
+      "id": "ts_86",
+      "number": 86,
+      "shorthand": "ㅇㅁㅇ",
+      "fullForm": "Facial emoticon",
+      "english": "Surprised face",
+      "nepali": "अचम्म परेको अनुहार।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "진짜야? ㅇㅁㅇ",
+          "english": "Really?"
+        },
+        {
+          "korean": "나 1등 했어 / ㅇㅁㅇ",
+          "english": "I came first / Wow!"
+        },
+        {
+          "korean": "오늘 온다고? ㅇㅁㅇ",
+          "english": "You're coming today?"
+        },
+        {
+          "korean": "헐 ㅇㅁㅇ",
+          "english": "OMG!"
+        }
+      ]
+    },
+    {
+      "id": "ts_87",
+      "number": 87,
+      "shorthand": ";;",
+      "fullForm": "Korean text emoticon",
+      "english": "Awkward, Embarrassed, Uncomfortable",
+      "nepali": "अप्ठ्यारो, लाज, असहज।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 이름 까먹었어 ;;",
+          "english": "I forgot their name."
+        },
+        {
+          "korean": "오늘 지각했어 ;;",
+          "english": "I was late today."
+        },
+        {
+          "korean": "그게 무슨 말이야 ;;",
+          "english": "What do you mean?"
+        },
+        {
+          "korean": "아 몰라 ;;",
+          "english": "Ah, I don't know."
+        }
+      ]
+    },
+    {
+      "id": "ts_88",
+      "number": 88,
+      "shorthand": "ㅡㅡ",
+      "fullForm": "Facial emoticon",
+      "english": "Annoyed, Unimpressed",
+      "nepali": "झर्को लाग्यो, दिक्क लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "또 늦었어? ㅡㅡ",
+          "english": "Late again?"
+        },
+        {
+          "korean": "진짜 왜 그래 ㅡㅡ",
+          "english": "Seriously, what's wrong with you?"
+        },
+        {
+          "korean": "또 장난이야? ㅡㅡ",
+          "english": "Are you joking again?"
+        },
+        {
+          "korean": "하지 마 ㅡㅡ",
+          "english": "Don't do that."
+        }
+      ]
+    },
+    {
+      "id": "ts_89",
+      "number": 89,
+      "shorthand": "^^",
+      "fullForm": "Smiling face",
+      "english": "Smile, Happy",
+      "nepali": "मुस्कान, खुशी।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "고마워요 ^^",
+          "english": "Thank you."
+        },
+        {
+          "korean": "내일 봐요 ^^",
+          "english": "See you tomorrow."
+        },
+        {
+          "korean": "잘 지내요 ^^",
+          "english": "I'm doing well."
+        },
+        {
+          "korean": "네 알겠어요 ^^",
+          "english": "Yes, understood."
+        }
+      ]
+    },
+    {
+      "id": "ts_90",
+      "number": 90,
+      "shorthand": ":)",
+      "fullForm": "Smiling face",
+      "english": "Smile",
+      "nepali": "मुस्कान।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "고마워 :)",
+          "english": "Thank you."
+        },
+        {
+          "korean": "내일 봐 :)",
+          "english": "See you tomorrow."
+        },
+        {
+          "korean": "잘 지내? :)",
+          "english": "How are you?"
+        },
+        {
+          "korean": "좋은 하루 보내 :)",
+          "english": "Have a nice day."
+        }
+      ]
+    },
+    {
+      "id": "ts_91",
+      "number": 91,
+      "shorthand": "ㅍㅎㅎ",
+      "fullForm": "푸하하",
+      "english": "Burst of laughter",
+      "nepali": "जोडले हाँस्नु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "그 영상 봤어? ㅍㅎㅎ",
+          "english": "Did you see that video?"
+        },
+        {
+          "korean": "진짜 웃겨 ㅍㅎㅎ",
+          "english": "That's hilarious."
+        },
+        {
+          "korean": "뭐야 ㅍㅎㅎ",
+          "english": "What is that? Haha."
+        },
+        {
+          "korean": "ㅍㅎㅎ 너무 웃겨",
+          "english": "Hahaha, so funny."
+        }
+      ]
+    },
+    {
+      "id": "ts_92",
+      "number": 92,
+      "shorthand": "ㅇㅋㄷㅋ",
+      "fullForm": "Not a standard texting shorthand",
+      "english": "No reliable standard meaning",
+      "nepali": "निश्चित सामान्य अर्थ छैन।",
+      "note": "Use ㅇㅋ for Okay.",
+      "examples": []
+    },
+    {
+      "id": "ts_93",
+      "number": 93,
+      "shorthand": "아싸",
+      "fullForm": "아싸",
+      "english": "Yay!, Yes!",
+      "nepali": "ये!, खुसीको कुरा!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 휴강이야 / 아싸!",
+          "english": "No class today / Yay!"
+        },
+        {
+          "korean": "나 합격했어 / 아싸!",
+          "english": "I passed / Yes!"
+        },
+        {
+          "korean": "선물 받았어 / 아싸",
+          "english": "I got a gift / Yay."
+        },
+        {
+          "korean": "드디어 끝났어 / 아싸",
+          "english": "Finally finished / Yay."
+        }
+      ]
+    },
+    {
+      "id": "ts_94",
+      "number": 94,
+      "shorthand": "헉",
+      "fullForm": "헉",
+      "english": "Gasp, Oh!",
+      "nepali": "ओहो!, आम्मै!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "헉 진짜?",
+          "english": "Oh, really?"
+        },
+        {
+          "korean": "헉 벌써 10시야?",
+          "english": "Oh, it's already 10?"
+        },
+        {
+          "korean": "헉 너무 비싸",
+          "english": "Oh, that's expensive."
+        },
+        {
+          "korean": "헉 괜찮아?",
+          "english": "Oh, are you okay?"
+        }
+      ]
+    },
+    {
+      "id": "ts_95",
+      "number": 95,
+      "shorthand": "엥",
+      "fullForm": "엥",
+      "english": "Huh?, What?",
+      "nepali": "हँ?, के?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "엥 왜?",
+          "english": "Huh, why?"
+        },
+        {
+          "korean": "엥 진짜야?",
+          "english": "Huh, really?"
+        },
+        {
+          "korean": "엥 내 거 아니야",
+          "english": "Huh, it's not mine."
+        },
+        {
+          "korean": "엥 언제?",
+          "english": "Huh, when?"
+        }
+      ]
+    },
+    {
+      "id": "ts_96",
+      "number": 96,
+      "shorthand": "흠",
+      "fullForm": "흠",
+      "english": "Hmm",
+      "nepali": "हम्म।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "흠 잘 모르겠어",
+          "english": "Hmm, I'm not sure."
+        },
+        {
+          "korean": "흠 괜찮은데?",
+          "english": "Hmm, it's pretty good."
+        },
+        {
+          "korean": "흠 생각해 볼게",
+          "english": "Hmm, I'll think about it."
+        },
+        {
+          "korean": "흠 글쎄",
+          "english": "Hmm, well."
+        }
+      ]
+    },
+    {
+      "id": "ts_97",
+      "number": 97,
+      "shorthand": "음",
+      "fullForm": "음",
+      "english": "Hmm",
+      "nepali": "हम्म, सोच्दै छु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "음 글쎄",
+          "english": "Hmm, well."
+        },
+        {
+          "korean": "음 괜찮아",
+          "english": "Hmm, it's okay."
+        },
+        {
+          "korean": "음 잘 모르겠어",
+          "english": "Hmm, I'm not sure."
+        },
+        {
+          "korean": "음 생각해 볼게",
+          "english": "Hmm, I'll think about it."
+        }
+      ]
+    },
+    {
+      "id": "ts_98",
+      "number": 98,
+      "shorthand": "아하",
+      "fullForm": "아하",
+      "english": "Aha, I see",
+      "nepali": "ए, बुझें।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "아하 알겠어",
+          "english": "Aha, got it."
+        },
+        {
+          "korean": "아하 그래서 그랬구나",
+          "english": "Aha, so that's why."
+        },
+        {
+          "korean": "아하 이해했어",
+          "english": "Aha, I understand."
+        },
+        {
+          "korean": "아하 그렇구나",
+          "english": "Oh, I see."
+        }
+      ]
+    },
+    {
+      "id": "ts_99",
+      "number": 99,
+      "shorthand": "우와",
+      "fullForm": "우와",
+      "english": "Wow",
+      "nepali": "वाह!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "우와 진짜 예쁘다",
+          "english": "Wow, really pretty."
+        },
+        {
+          "korean": "우와 대단해",
+          "english": "Wow, amazing."
+        },
+        {
+          "korean": "우와 잘한다",
+          "english": "Wow, you're good."
+        },
+        {
+          "korean": "우와 신기하다",
+          "english": "Wow, that's fascinating."
+        }
+      ]
+    },
+    {
+      "id": "ts_100",
+      "number": 100,
+      "shorthand": "와우",
+      "fullForm": "Wow",
+      "english": "Wow",
+      "nepali": "वाह।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "와우 진짜?",
+          "english": "Wow, really?"
+        },
+        {
+          "korean": "와우 멋있다",
+          "english": "Wow, cool."
+        },
+        {
+          "korean": "와우 대박",
+          "english": "Wow, amazing."
+        },
+        {
+          "korean": "와우 잘했네",
+          "english": "Wow, well done."
+        }
+      ]
+    },
+    {
+      "id": "ts_101",
+      "number": 101,
+      "shorthand": "설렘",
+      "fullForm": "설레다",
+      "english": "Excitement, Butterflies",
+      "nepali": "मनमा उत्साह, रोमाञ्च।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "내일 데이트라 설렘",
+          "english": "I'm excited for tomorrow's date."
+        },
+        {
+          "korean": "첫 만남이라 설레",
+          "english": "I'm excited about our first meeting."
+        },
+        {
+          "korean": "여행 생각하니까 설렘",
+          "english": "I'm excited thinking about the trip."
+        },
+        {
+          "korean": "완전 설렘",
+          "english": "So excited."
+        }
+      ]
+    },
+    {
+      "id": "ts_102",
+      "number": 102,
+      "shorthand": "두근두근",
+      "fullForm": "Sound of a beating heart",
+      "english": "Heart pounding",
+      "nepali": "मुटु ढुकढुक हुनु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "시험 결과 기다리는 중 두근두근",
+          "english": "Waiting for exam results, heart pounding."
+        },
+        {
+          "korean": "내일 만나서 두근두근",
+          "english": "Excited to meet tomorrow."
+        },
+        {
+          "korean": "고백하기 전 두근두근",
+          "english": "Heart pounding before confessing."
+        },
+        {
+          "korean": "너무 설레서 두근두근",
+          "english": "My heart is pounding from excitement."
+        }
+      ]
+    },
+    {
+      "id": "ts_103",
+      "number": 103,
+      "shorthand": "오운완",
+      "fullForm": "오늘 운동 완료",
+      "english": "Today's workout completed",
+      "nepali": "आजको exercise पूरा भयो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "헬스 끝! 오운완",
+          "english": "Gym finished! Workout complete."
+        },
+        {
+          "korean": "오늘도 오운완",
+          "english": "Workout done today too."
+        },
+        {
+          "korean": "오운완 인증",
+          "english": "Workout completion proof."
+        },
+        {
+          "korean": "드디어 오운완",
+          "english": "Finally finished today's workout."
+        }
+      ]
+    },
+    {
+      "id": "ts_104",
+      "number": 104,
+      "shorthand": "내돈내산",
+      "fullForm": "내 돈으로 내가 산 것",
+      "english": "Bought with my own money",
+      "nepali": "आफ्नै पैसाले आफैँ किनेको।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "이거 내돈내산이야",
+          "english": "I bought this with my own money."
+        },
+        {
+          "korean": "내돈내산 후기",
+          "english": "Review of something I bought myself."
+        },
+        {
+          "korean": "협찬 아니고 내돈내산",
+          "english": "Not sponsored, bought with my own money."
+        },
+        {
+          "korean": "내돈내산 추천",
+          "english": "My personal purchase recommendation."
+        }
+      ]
+    },
+    {
+      "id": "ts_105",
+      "number": 105,
+      "shorthand": "갓생",
+      "fullForm": "God + 인생",
+      "english": "Productive, disciplined life",
+      "nepali": "अनुशासित र productive जीवन।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "아침 6시에 운동했어",
+          "english": "I exercised at 6 AM."
+        },
+        {
+          "korean": "완전 갓생이네",
+          "english": "That's such a productive life."
+        },
+        {
+          "korean": "오늘 공부 5시간 했어",
+          "english": "I studied for five hours."
+        },
+        {
+          "korean": "갓생 사는 중",
+          "english": "I'm living a productive life."
+        }
+      ]
+    },
+    {
+      "id": "ts_106",
+      "number": 106,
+      "shorthand": "꾸안꾸",
+      "fullForm": "꾸민 듯 안 꾸민 듯",
+      "english": "Effortlessly stylish",
+      "nepali": "धेरै सजिएको जस्तो नदेखिए पनि stylish।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 스타일 꾸안꾸네",
+          "english": "Your style is effortlessly chic today."
+        },
+        {
+          "korean": "꾸안꾸 느낌 좋아",
+          "english": "I like that natural style."
+        },
+        {
+          "korean": "이 옷 꾸안꾸 스타일이야",
+          "english": "This outfit is effortlessly stylish."
+        },
+        {
+          "korean": "꾸안꾸가 예뻐",
+          "english": "Effortless styling looks pretty."
+        }
+      ]
+    },
+    {
+      "id": "ts_107",
+      "number": 107,
+      "shorthand": "얼죽아",
+      "fullForm": "얼어 죽어도 아이스 아메리카노",
+      "english": "Iced Americano even if I freeze",
+      "nepali": "जाडोमा पनि iced coffee नै पिउने व्यक्ति।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "오늘 추워도 얼죽아",
+          "english": "Even though it's cold, iced Americano."
+        },
+        {
+          "korean": "난 얼죽아야",
+          "english": "I'm an iced-Americano-even-in-winter person."
+        },
+        {
+          "korean": "따뜻한 거 말고 얼죽아",
+          "english": "Not hot coffee, iced Americano."
+        },
+        {
+          "korean": "영하인데도 얼죽아",
+          "english": "Iced Americano even below zero."
+        }
+      ]
+    },
+    {
+      "id": "ts_108",
+      "number": 108,
+      "shorthand": "만반잘부",
+      "fullForm": "만나서 반가워 잘 부탁해",
+      "english": "Nice to meet you, looking forward to getting along",
+      "nepali": "भेटेर खुसी लाग्यो, राम्रो सम्बन्धको आशा गर्छु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "처음 뵙겠습니다 / 만반잘부!",
+          "english": "Nice to meet you / Looking forward to getting along."
+        },
+        {
+          "korean": "새로 들어왔어요 / 만반잘부ㅎㅎ",
+          "english": "I just joined / Nice to meet you."
+        },
+        {
+          "korean": "다들 만반잘부!",
+          "english": "Nice to meet everyone!"
+        }
+      ]
+    },
+    {
+      "id": "ts_109",
+      "number": 109,
+      "shorthand": "알잘딱깔센",
+      "fullForm": "알아서 잘 딱 깔끔하고 센스 있게",
+      "english": "Handle it neatly and sensibly on your own",
+      "nepali": "आफैँ बुझेर राम्रो र समझदारीपूर्वक काम गर्नु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "알잘딱깔센으로 해 줘",
+          "english": "Handle it neatly and sensibly."
+        },
+        {
+          "korean": "너 믿고 맡길게 알잘딱깔센",
+          "english": "I'll trust you to handle it."
+        },
+        {
+          "korean": "이번에도 알잘딱깔센 부탁해",
+          "english": "Please handle it well again."
+        }
+      ]
+    },
+    {
+      "id": "ts_110",
+      "number": 110,
+      "shorthand": "스불재",
+      "fullForm": "스스로 불러온 재앙",
+      "english": "A disaster you brought upon yourself",
+      "nepali": "आफ्नै कारणले आफैँमाथि ल्याएको समस्या।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "시험 전날까지 안 공부했어 / 스불재네",
+          "english": "I didn't study until the day before the exam / Your own fault."
+        },
+        {
+          "korean": "돈 다 써 버렸어 / 스불재",
+          "english": "I spent all my money / Self-inflicted disaster."
+        },
+        {
+          "korean": "늦게 자서 늦잠 잤어 / 스불재 ㅋㅋ",
+          "english": "I slept late and overslept / That's on you."
+        }
+      ]
+    },
+    {
+      "id": "ts_111",
+      "number": 111,
+      "shorthand": "어쩔티비",
+      "fullForm": "어쩌라고 + TV",
+      "english": "So what? Whatever!",
+      "nepali": "मलाई के मतलब? अनि के भयो त?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "또 게임해? / 어쩔티비",
+          "english": "Gaming again? / So what?"
+        },
+        {
+          "korean": "공부 안 하네 / 어쩔티비ㅋㅋ",
+          "english": "You're not studying / Whatever lol."
+        },
+        {
+          "korean": "너 진짜 이상해 / 어쩔티비",
+          "english": "You're weird / So what?"
+        }
+      ]
+    },
+    {
+      "id": "ts_112",
+      "number": 112,
+      "shorthand": "킹정",
+      "fullForm": "킹 + 인정",
+      "english": "Absolutely agree, Totally true",
+      "nepali": "पूर्ण सहमत छु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "잠이 최고야 / 킹정",
+          "english": "Sleep is the best / Absolutely."
+        },
+        {
+          "korean": "그 말 맞아 / 킹정",
+          "english": "That's right / Totally agree."
+        },
+        {
+          "korean": "한국어는 연습이 중요해 / 킹정",
+          "english": "Practice is important in Korean / Absolutely."
+        }
+      ]
+    },
+    {
+      "id": "ts_113",
+      "number": 113,
+      "shorthand": "핵꿀잼",
+      "fullForm": "핵 + 꿀잼",
+      "english": "Extremely fun",
+      "nepali": "असाध्यै रमाइलो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "그 드라마 핵꿀잼",
+          "english": "That drama is extremely fun."
+        },
+        {
+          "korean": "어제 파티 핵꿀잼이었어",
+          "english": "Yesterday's party was amazing."
+        },
+        {
+          "korean": "게임 핵꿀잼",
+          "english": "The game is so fun."
+        }
+      ]
+    },
+    {
+      "id": "ts_114",
+      "number": 114,
+      "shorthand": "핵노잼",
+      "fullForm": "핵 + 노잼",
+      "english": "Extremely boring",
+      "nepali": "साह्रै पट्यारलाग्दो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "영화 핵노잼이야",
+          "english": "The movie is extremely boring."
+        },
+        {
+          "korean": "수업 핵노잼",
+          "english": "Class is incredibly boring."
+        },
+        {
+          "korean": "이 게임 핵노잼",
+          "english": "This game is so boring."
+        }
+      ]
+    },
+    {
+      "id": "ts_115",
+      "number": 115,
+      "shorthand": "ㅁㅊㄴ",
+      "fullForm": "미친놈",
+      "english": "Crazy bastard, Crazy guy",
+      "nepali": "पागल मान्छे (अपमानजनक)।",
+      "note": "Insulting, use carefully.",
+      "examples": [
+        {
+          "korean": "쟤 진짜 ㅁㅊㄴ이야",
+          "english": "That guy is crazy."
+        },
+        {
+          "korean": "ㅁㅊㄴㅋㅋ",
+          "english": "You're crazy lol."
+        },
+        {
+          "korean": "진짜 미친놈이네",
+          "english": "What a crazy guy."
+        }
+      ]
+    },
+    {
+      "id": "ts_116",
+      "number": 116,
+      "shorthand": "ㅇㅈㄹ",
+      "fullForm": "이 지랄",
+      "english": "This nonsense, This crap",
+      "nepali": "यस्तो बकवास।",
+      "note": "Vulgar expression.",
+      "examples": [
+        {
+          "korean": "왜 맨날 ㅇㅈㄹ이야?",
+          "english": "Why is it always this nonsense?"
+        },
+        {
+          "korean": "또 ㅇㅈㄹ하네",
+          "english": "Here we go again with this crap."
+        }
+      ]
+    },
+    {
+      "id": "ts_117",
+      "number": 117,
+      "shorthand": "ㅍㅌ",
+      "fullForm": "파이팅 (nonstandard abbreviation)",
+      "english": "Fighting, Good luck",
+      "nepali": "शुभकामना, हिम्मत गर।",
+      "note": "ㅎㅇㅌ or 화이팅 are more recognizable.",
+      "examples": [
+        {
+          "korean": "시험 ㅍㅌ!",
+          "english": "Good luck on your exam!"
+        },
+        {
+          "korean": "오늘도 ㅍㅌ",
+          "english": "Good luck today too."
+        },
+        {
+          "korean": "면접 잘 봐 ㅎㅇㅌ",
+          "english": "Good luck with your interview."
+        }
+      ]
+    },
+    {
+      "id": "ts_118",
+      "number": 118,
+      "shorthand": "ㅂ2",
+      "fullForm": "바이 (number 2 represents 이)",
+      "english": "Bye",
+      "nepali": "बाइ।",
+      "note": "Playful, less common spelling.",
+      "examples": [
+        {
+          "korean": "나 간다 ㅂ2",
+          "english": "I'm leaving, bye."
+        },
+        {
+          "korean": "잘 있어 ㅂ2",
+          "english": "Take care, bye."
+        },
+        {
+          "korean": "ㅋㅋ ㅂ2",
+          "english": "Haha, bye."
+        }
+      ]
+    },
+    {
+      "id": "ts_119",
+      "number": 119,
+      "shorthand": "글쿤",
+      "fullForm": "그렇군",
+      "english": "I see, Oh, I understand",
+      "nepali": "ए त्यसो पो रहेछ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 한국 가",
+          "english": "I'm going to Korea."
+        },
+        {
+          "korean": "글쿤",
+          "english": "Oh, I see."
+        },
+        {
+          "korean": "어제 시험 봤어",
+          "english": "I took the exam yesterday."
+        },
+        {
+          "korean": "글쿤 수고했어",
+          "english": "I see, good work."
+        }
+      ]
+    },
+    {
+      "id": "ts_120",
+      "number": 120,
+      "shorthand": "암거나",
+      "fullForm": "아무거나",
+      "english": "Anything, Whatever",
+      "nepali": "जे भए पनि, जे पनि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "뭐 먹을래? / 암거나",
+          "english": "What do you want to eat? / Anything."
+        },
+        {
+          "korean": "뭐 볼까? / 암거나 괜찮아",
+          "english": "What should we watch? / Anything is fine."
+        },
+        {
+          "korean": "아무거나 골라 / 암거나",
+          "english": "Choose anything / Whatever."
+        },
+        {
+          "korean": "난 암거나 좋아",
+          "english": "I like anything."
+        }
+      ]
+    },
+    {
+      "id": "ts_121",
+      "number": 121,
+      "shorthand": "몰겠어",
+      "fullForm": "모르겠어",
+      "english": "I don't know, I'm not sure",
+      "nepali": "मलाई थाहा छैन।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나도 몰겠어",
+          "english": "I don't know either."
+        },
+        {
+          "korean": "왜 그런지 몰겠어",
+          "english": "I don't know why."
+        },
+        {
+          "korean": "정답 몰겠어",
+          "english": "I don't know the answer."
+        },
+        {
+          "korean": "아직 몰겠어",
+          "english": "I'm not sure yet."
+        }
+      ]
+    },
+    {
+      "id": "ts_122",
+      "number": 122,
+      "shorthand": "알겠음",
+      "fullForm": "알겠어 / 알겠습니다",
+      "english": "Understood, Got it",
+      "nepali": "बुझें, ठीक छ।",
+      "note": "Can sound blunt or dry.",
+      "examples": [
+        {
+          "korean": "내일까지 보내 줘 / 알겠음",
+          "english": "Send it by tomorrow / Got it."
+        },
+        {
+          "korean": "늦지 마 / 알겠음",
+          "english": "Don't be late / Understood."
+        },
+        {
+          "korean": "확인해 줘 / 알겠음",
+          "english": "Check it / Okay."
+        }
+      ]
+    },
+    {
+      "id": "ts_123",
+      "number": 123,
+      "shorthand": "굿굿",
+      "fullForm": "Good good",
+      "english": "Good, Great",
+      "nepali": "राम्रो, गज्जब।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "완전 굿굿",
+          "english": "Really good."
+        },
+        {
+          "korean": "생각보다 굿굿",
+          "english": "Better than expected."
+        },
+        {
+          "korean": "좋아 굿굿",
+          "english": "Nice, great."
+        },
+        {
+          "korean": "굿굿 잘했어",
+          "english": "Good job."
+        }
+      ]
+    },
+    {
+      "id": "ts_124",
+      "number": 124,
+      "shorthand": "ㅇㅂ",
+      "fullForm": "Context-dependent",
+      "english": "Depends on context",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Not a universal abbreviation. Avoid guessing its meaning.",
+      "examples": []
+    },
+    {
+      "id": "ts_125",
+      "number": 125,
+      "shorthand": "ㄷㅈ",
+      "fullForm": "Context-dependent",
+      "english": "Depends on context",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Can have different meanings in different online communities. Don't assume one universal definition.",
+      "examples": []
+    },
+    {
+      "id": "ts_126",
+      "number": 126,
+      "shorthand": "ㅁㅂ",
+      "fullForm": "Context-dependent",
+      "english": "Depends on context",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Not a standard everyday KakaoTalk shorthand.",
+      "examples": []
+    },
+    {
+      "id": "ts_127",
+      "number": 127,
+      "shorthand": "ㅇㄱ",
+      "fullForm": "이거",
+      "english": "This",
+      "nepali": "यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅇㄱ 뭐야?",
+          "english": "What's this?"
+        },
+        {
+          "korean": "ㅇㄱ 네 거야?",
+          "english": "Is this yours?"
+        },
+        {
+          "korean": "ㅇㄱ 봐 봐",
+          "english": "Look at this."
+        },
+        {
+          "korean": "ㅇㄱ 진짜 맛있어",
+          "english": "This is really delicious."
+        }
+      ]
+    },
+    {
+      "id": "ts_128",
+      "number": 128,
+      "shorthand": "ㄴㄱ",
+      "fullForm": "누구",
+      "english": "Who?",
+      "nepali": "को?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㄴㄱ?",
+          "english": "Who?"
+        },
+        {
+          "korean": "ㄴㄱ 왔어?",
+          "english": "Who came?"
+        },
+        {
+          "korean": "ㄴㄱ 말했어?",
+          "english": "Who said that?"
+        },
+        {
+          "korean": "ㄴㄱ 친구야?",
+          "english": "Who's your friend?"
+        }
+      ]
+    },
+    {
+      "id": "ts_129",
+      "number": 129,
+      "shorthand": "ㅅㄹㅎ",
+      "fullForm": "사랑해",
+      "english": "I love you",
+      "nepali": "म तिमीलाई माया गर्छु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅅㄹㅎ",
+          "english": "I love you."
+        },
+        {
+          "korean": "나도 ㅅㄹㅎ",
+          "english": "I love you too."
+        },
+        {
+          "korean": "진짜 ㅅㄹㅎ",
+          "english": "I really love you."
+        },
+        {
+          "korean": "ㅅㄹㅎ ㅎㅎ",
+          "english": "Love you hehe."
+        }
+      ]
+    },
+    {
+      "id": "ts_130",
+      "number": 130,
+      "shorthand": "ㄱㅇㅇ",
+      "fullForm": "귀여워",
+      "english": "Cute",
+      "nepali": "प्यारो, क्युट।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "너 ㄱㅇㅇ",
+          "english": "You're cute."
+        },
+        {
+          "korean": "강아지 ㄱㅇㅇ",
+          "english": "The puppy is cute."
+        },
+        {
+          "korean": "너무 ㄱㅇㅇ ㅠㅠ",
+          "english": "So cute."
+        },
+        {
+          "korean": "진짜 ㄱㅇㅇㅋㅋ",
+          "english": "Really cute lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_131",
+      "number": 131,
+      "shorthand": "ㅁㅈ",
+      "fullForm": "맞아",
+      "english": "That's right, Exactly",
+      "nepali": "सही हो, हो नि।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅁㅈㅁㅈ",
+          "english": "Exactly."
+        },
+        {
+          "korean": "그거 ㅁㅈ",
+          "english": "That's right."
+        },
+        {
+          "korean": "나도 ㅁㅈ",
+          "english": "I agree too."
+        },
+        {
+          "korean": "ㅇㅇ ㅁㅈ",
+          "english": "Yeah, that's right."
+        }
+      ]
+    },
+    {
+      "id": "ts_132",
+      "number": 132,
+      "shorthand": "ㅇㄴ",
+      "fullForm": "아니",
+      "english": "No, Wait, Seriously?",
+      "nepali": "होइन, हत्तेरिका।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅇㄴ 진짜?",
+          "english": "Wait, really?"
+        },
+        {
+          "korean": "ㅇㄴ 왜 그래?",
+          "english": "Seriously, what's wrong?"
+        },
+        {
+          "korean": "ㅇㄴ 그게 아니고",
+          "english": "No, that's not what I mean."
+        },
+        {
+          "korean": "ㅇㄴㅋㅋ",
+          "english": "Oh come on lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_133",
+      "number": 133,
+      "shorthand": "ㅁㅈㅁㅈ",
+      "fullForm": "맞아 맞아",
+      "english": "Exactly, That's right",
+      "nepali": "हो हो, एकदम सही।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅁㅈㅁㅈ 나도 그렇게 생각해",
+          "english": "Exactly, I think so too."
+        },
+        {
+          "korean": "그거 ㅁㅈㅁㅈ",
+          "english": "That's right."
+        },
+        {
+          "korean": "ㅇㅇ ㅁㅈㅁㅈ",
+          "english": "Yeah, exactly."
+        },
+        {
+          "korean": "완전 ㅁㅈㅁㅈ",
+          "english": "Absolutely right."
+        }
+      ]
+    },
+    {
+      "id": "ts_134",
+      "number": 134,
+      "shorthand": "ㅂㄹ",
+      "fullForm": "별로",
+      "english": "Not really, Not particularly",
+      "nepali": "खासै होइन, त्यति राम्रो छैन।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "영화 어땠어? / ㅂㄹ",
+          "english": "How was the movie? / Not that good."
+        },
+        {
+          "korean": "맛있어? / ㅂㄹ",
+          "english": "Is it delicious? / Not really."
+        },
+        {
+          "korean": "마음에 들어? / ㅂㄹ",
+          "english": "Do you like it? / Not particularly."
+        },
+        {
+          "korean": "별로야",
+          "english": "It's not that great."
+        }
+      ]
+    },
+    {
+      "id": "ts_135",
+      "number": 135,
+      "shorthand": "ㅈㅈ",
+      "fullForm": "GG / 지지",
+      "english": "GG, Game over",
+      "nepali": "खेल सकियो, हार स्वीकार गरेँ।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "졌다 ㅈㅈ",
+          "english": "We lost, GG."
+        },
+        {
+          "korean": "더 못 하겠어 ㅈㅈ",
+          "english": "I can't do any more, GG."
+        },
+        {
+          "korean": "한 판 더? / ㄴㄴ ㅈㅈ",
+          "english": "One more round? / No, I'm done."
+        },
+        {
+          "korean": "오늘 게임 ㅈㅈ",
+          "english": "Game over for today."
+        }
+      ]
+    },
+    {
+      "id": "ts_136",
+      "number": 136,
+      "shorthand": "ㄴㅇㅅ",
+      "fullForm": "나이스 (Nice)",
+      "english": "Nice, Great",
+      "nepali": "राम्रो, वाह!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 이겼어 / ㄴㅇㅅ",
+          "english": "I won / Nice."
+        },
+        {
+          "korean": "골 넣었어 / ㄴㅇㅅ",
+          "english": "I scored / Nice."
+        },
+        {
+          "korean": "시험 잘 봤어 / ㄴㅇㅅ",
+          "english": "I did well on the exam / Great."
+        },
+        {
+          "korean": "ㄴㅇㅅㅋㅋ",
+          "english": "Nice lol."
+        }
+      ]
+    },
+    {
+      "id": "ts_137",
+      "number": 137,
+      "shorthand": "ㅎㅇㅌ",
+      "fullForm": "화이팅",
+      "english": "Good luck, You can do it",
+      "nepali": "शुभकामना, हिम्मत गर।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "시험 잘 봐 ㅎㅇㅌ",
+          "english": "Good luck on your exam."
+        },
+        {
+          "korean": "오늘도 ㅎㅇㅌ",
+          "english": "Good luck today too."
+        },
+        {
+          "korean": "면접 ㅎㅇㅌ",
+          "english": "Good luck with the interview."
+        },
+        {
+          "korean": "우리 같이 ㅎㅇㅌ",
+          "english": "Let's do our best together."
+        }
+      ]
+    },
+    {
+      "id": "ts_138",
+      "number": 138,
+      "shorthand": "ㄱㅅㅎ",
+      "fullForm": "Not a standard fixed abbreviation",
+      "english": "Context-dependent",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Don't automatically interpret this as 수고. Use ㅅㄱ or 수고했어 for that meaning.",
+      "examples": []
+    },
+    {
+      "id": "ts_139",
+      "number": 139,
+      "shorthand": "ㅇㅋ?",
+      "fullForm": "오케이?",
+      "english": "Okay?",
+      "nepali": "ठीक छ?",
+      "note": "",
+      "examples": [
+        {
+          "korean": "7시에 만나자 ㅇㅋ?",
+          "english": "Let's meet at 7, okay?"
+        },
+        {
+          "korean": "여기서 기다려 ㅇㅋ?",
+          "english": "Wait here, okay?"
+        },
+        {
+          "korean": "내일 연락할게 ㅇㅋ?",
+          "english": "I'll contact you tomorrow, okay?"
+        },
+        {
+          "korean": "이렇게 하면 돼 ㅇㅋ?",
+          "english": "Do it like this, okay?"
+        }
+      ]
+    },
+    {
+      "id": "ts_140",
+      "number": 140,
+      "shorthand": "ㄱㄱㄱ",
+      "fullForm": "고고고",
+      "english": "Let's go, Go go go!",
+      "nepali": "जाऔँ जाऔँ!",
+      "note": "",
+      "examples": [
+        {
+          "korean": "출발하자 ㄱㄱㄱ",
+          "english": "Let's leave!"
+        },
+        {
+          "korean": "게임 시작 ㄱㄱㄱ",
+          "english": "Start the game!"
+        },
+        {
+          "korean": "밥 먹으러 ㄱㄱㄱ",
+          "english": "Let's go eat!"
+        },
+        {
+          "korean": "지금 ㄱㄱㄱ",
+          "english": "Let's go now!"
+        }
+      ]
+    },
+    {
+      "id": "ts_141",
+      "number": 141,
+      "shorthand": "ㅈㅅㅈㅅ",
+      "fullForm": "죄송 죄송",
+      "english": "Sorry, So sorry",
+      "nepali": "धेरै माफ गर।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "늦어서 ㅈㅅㅈㅅ",
+          "english": "Sorry I'm late."
+        },
+        {
+          "korean": "답장 못 해서 ㅈㅅㅈㅅ",
+          "english": "Sorry I couldn't reply."
+        },
+        {
+          "korean": "진짜 ㅈㅅㅈㅅ",
+          "english": "Really sorry."
+        },
+        {
+          "korean": "아까는 ㅈㅅㅈㅅ",
+          "english": "Sorry about earlier."
+        }
+      ]
+    },
+    {
+      "id": "ts_142",
+      "number": 142,
+      "shorthand": "ㅎㅎㅎㅎ",
+      "fullForm": "하하하하",
+      "english": "Hahaha",
+      "nepali": "हाहाहा।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "진짜 웃겨 ㅎㅎㅎㅎ",
+          "english": "That's really funny."
+        },
+        {
+          "korean": "고마워 ㅎㅎㅎㅎ",
+          "english": "Thanks hehe."
+        },
+        {
+          "korean": "오늘 재밌었어 ㅎㅎㅎㅎ",
+          "english": "Today was fun."
+        },
+        {
+          "korean": "나도 좋아 ㅎㅎㅎㅎ",
+          "english": "I like it too."
+        }
+      ]
+    },
+    {
+      "id": "ts_143",
+      "number": 143,
+      "shorthand": "ㅋㅋㅋㅋㅋㅋㅋㅋ",
+      "fullForm": "Repeated 크크",
+      "english": "Laughing really hard",
+      "nepali": "पेट मिचिमिची हाँस्नु।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅋㅋㅋㅋㅋㅋㅋㅋ 진짜?",
+          "english": "Hahahaha, really?"
+        },
+        {
+          "korean": "너무 웃겨 ㅋㅋㅋㅋㅋㅋㅋㅋ",
+          "english": "That's hilarious."
+        },
+        {
+          "korean": "너 왜 그래 ㅋㅋㅋㅋㅋㅋㅋㅋ",
+          "english": "What's wrong with you? Haha."
+        },
+        {
+          "korean": "아 진짜 ㅋㅋㅋㅋㅋㅋㅋㅋ",
+          "english": "Oh seriously, hahaha."
+        }
+      ]
+    },
+    {
+      "id": "ts_144",
+      "number": 144,
+      "shorthand": "ㅠㅠㅠㅠ",
+      "fullForm": "Crying emoticon",
+      "english": "Crying really hard",
+      "nepali": "धेरै रोएको, धेरै दुःखी।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "나 너무 슬퍼 ㅠㅠㅠㅠ",
+          "english": "I'm so sad."
+        },
+        {
+          "korean": "오늘 못 만나 ㅠㅠㅠㅠ",
+          "english": "We can't meet today."
+        },
+        {
+          "korean": "보고 싶어 ㅠㅠㅠㅠ",
+          "english": "I miss you so much."
+        },
+        {
+          "korean": "시험 망했어 ㅠㅠㅠㅠ",
+          "english": "I messed up my exam."
+        }
+      ]
+    },
+    {
+      "id": "ts_145",
+      "number": 145,
+      "shorthand": "ㅜㅜㅜㅜ",
+      "fullForm": "Crying emoticon",
+      "english": "Crying really hard",
+      "nepali": "धेरै दुःख लाग्यो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "너무 힘들어 ㅜㅜㅜㅜ",
+          "english": "This is so hard."
+        },
+        {
+          "korean": "나 떨어졌어 ㅜㅜㅜㅜ",
+          "english": "I failed."
+        },
+        {
+          "korean": "오늘 못 가 ㅜㅜㅜㅜ",
+          "english": "I can't go today."
+        },
+        {
+          "korean": "너무 보고 싶어 ㅜㅜㅜㅜ",
+          "english": "I miss you so much."
+        }
+      ]
+    },
+    {
+      "id": "ts_146",
+      "number": 146,
+      "shorthand": "ㅋ",
+      "fullForm": "크",
+      "english": "Heh, LOL, K",
+      "nepali": "हल्का हाँसो वा व्यंग्य।",
+      "note": "One ㅋ can sound cold or sarcastic.",
+      "examples": [
+        {
+          "korean": "A: 웃기지? / B: ㅋ",
+          "english": "Funny, right? / Heh."
+        },
+        {
+          "korean": "A: 진짜 미안해 / B: ㅋ",
+          "english": "I'm really sorry / Heh."
+        },
+        {
+          "korean": "A: 나 잘했지? / B: ㅋ",
+          "english": "I did well, right? / Heh."
+        }
+      ]
+    },
+    {
+      "id": "ts_147",
+      "number": 147,
+      "shorthand": "ㅎ",
+      "fullForm": "하 / 히",
+      "english": "Heh, Small laugh",
+      "nepali": "हल्का हाँसो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "그래 ㅎ",
+          "english": "Okay, heh."
+        },
+        {
+          "korean": "고마워 ㅎ",
+          "english": "Thanks."
+        },
+        {
+          "korean": "그렇구나 ㅎ",
+          "english": "I see."
+        },
+        {
+          "korean": "응 ㅎ",
+          "english": "Yeah."
+        }
+      ]
+    },
+    {
+      "id": "ts_148",
+      "number": 148,
+      "shorthand": "-_-",
+      "fullForm": "Facial emoticon",
+      "english": "Annoyed, Unimpressed",
+      "nepali": "दिक्क, झर्को।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "또 늦었어? -_-",
+          "english": "Late again?"
+        },
+        {
+          "korean": "진짜야? -_-",
+          "english": "Seriously?"
+        },
+        {
+          "korean": "하지 마 -_-",
+          "english": "Don't do that."
+        },
+        {
+          "korean": "아 피곤해 -_-",
+          "english": "Ugh, I'm tired."
+        }
+      ]
+    },
+    {
+      "id": "ts_149",
+      "number": 149,
+      "shorthand": "ㅃㄹ",
+      "fullForm": "빨리",
+      "english": "Quickly, Hurry up",
+      "nepali": "छिटो, चाँडो।",
+      "note": "",
+      "examples": [
+        {
+          "korean": "ㅃㄹ 와",
+          "english": "Come quickly."
+        },
+        {
+          "korean": "ㅃㄹ 답장해",
+          "english": "Reply quickly."
+        },
+        {
+          "korean": "ㅃㄹ 준비해",
+          "english": "Get ready quickly."
+        },
+        {
+          "korean": "ㅃㄹ 보고 싶어",
+          "english": "I want to see you soon."
+        }
+      ]
+    },
+    {
+      "id": "ts_150",
+      "number": 150,
+      "shorthand": "ㅈㅅㅎ",
+      "fullForm": "Context-dependent",
+      "english": "No universal fixed meaning",
+      "nepali": "सन्दर्भअनुसार।",
+      "note": "Not a standard general-purpose apology shorthand. Use ㅈㅅ or 미안해.",
+      "examples": []
+    }
+  ]
+}

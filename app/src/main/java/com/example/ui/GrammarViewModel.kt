@@ -231,6 +231,10 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         tts.speak(text)
     }
 
+    fun speakKoreanAtSpeed(text: String, speed: Float) {
+        tts.speakAtSpeed(text, speed)
+    }
+
     // ==========================================
     // 2. GRAMMAR & PATTERNS STATE
     // ==========================================

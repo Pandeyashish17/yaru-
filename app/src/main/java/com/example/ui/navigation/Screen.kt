@@ -61,18 +61,58 @@ sealed class Screen(val route: String) {
     object QuestionsGuideDetail : Screen("questions_guide_detail/{chapterIndex}") {
         fun createRoute(chapterIndex: Int) = "questions_guide_detail/$chapterIndex"
     }
+    object ParticlesGuide : Screen("particles_guide")
+    object ParticlesGuideDetail : Screen("particles_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "particles_guide_detail/$chapterIndex"
+    }
     object ConfusingGrammar : Screen("confusing_grammar")
-    object ConfusingGrammarDetail : Screen("confusing_grammar_detail/{comparisonId}") {
-        fun createRoute(comparisonId: String) = "confusing_grammar_detail/$comparisonId"
+    object ConfusingGrammarDetail : Screen("confusing_grammar_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "confusing_grammar_detail/$chapterIndex"
+    }
+    object NegationGuide : Screen("negation_guide")
+    object NegationGuideDetail : Screen("negation_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "negation_guide_detail/$chapterIndex"
+    }
+    object HonorificsGuide : Screen("honorifics_guide")
+    object HonorificsGuideDetail : Screen("honorifics_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "honorifics_guide_detail/$chapterIndex"
+    }
+    object SpokenFillersGuide : Screen("spoken_fillers_guide")
+    object SpokenFillersGuideDetail : Screen("spoken_fillers_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "spoken_fillers_guide_detail/$chapterIndex"
+    }
+    object MimeticIdiomsGuide : Screen("mimetic_idioms_guide")
+    object MimeticIdiomsGuideDetail : Screen("mimetic_idioms_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "mimetic_idioms_guide_detail/$chapterIndex"
+    }
+    object IndirectSpeechGuide : Screen("indirect_speech_guide")
+    object IndirectSpeechGuideDetail : Screen("indirect_speech_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "indirect_speech_guide_detail/$chapterIndex"
+    }
+    object NuanceEndingsGuide : Screen("nuance_endings_guide")
+    object NuanceEndingsGuideDetail : Screen("nuance_endings_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "nuance_endings_guide_detail/$chapterIndex"
+    }
+    object AuxiliaryVerbsGuide : Screen("auxiliary_verbs_guide")
+    object AuxiliaryVerbsGuideDetail : Screen("auxiliary_verbs_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "auxiliary_verbs_guide_detail/$chapterIndex"
+    }
+    object AddressTermsGuide : Screen("address_terms_guide")
+    object AddressTermsGuideDetail : Screen("address_terms_guide_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "address_terms_guide_detail/$chapterIndex"
+    }
+    object PassiveCausativeList : Screen("passive_causative_list")
+    object PassiveCausativeDetail : Screen("passive_causative_detail/{itemIndex}") {
+        fun createRoute(itemIndex: Int) = "passive_causative_detail/$itemIndex"
+    }
+    object SurvivalGuidesList : Screen("survival_guides_list")
+    object SurvivalGuideDetail : Screen("survival_guide_detail/{categoryIndex}") {
+        fun createRoute(categoryIndex: Int) = "survival_guide_detail/$categoryIndex"
     }
     object Adverbs : Screen("adverbs")
-    object AdverbDetail : Screen("adverb_detail/{itemId}") {
-        fun createRoute(itemId: String) = "adverb_detail/$itemId"
-    }
     object Connectors : Screen("connectors")
-    object ConnectorDetail : Screen("connector_detail/{itemId}") {
-        fun createRoute(itemId: String) = "connector_detail/$itemId"
-    }
+    object TextingShorthand : Screen("texting_shorthand")
+    object Proverbs : Screen("proverbs")
     object LibraryBooks : Screen("library_books")
     object LibraryPdfViewer : Screen("library_pdf_viewer/{bookId}") {
         fun createRoute(bookId: String) = "library_pdf_viewer/$bookId"
@@ -83,6 +123,7 @@ sealed class Screen(val route: String) {
     object Loanwords : Screen("loanwords")
     object PracticeTime : Screen("practice_time")
     object PracticePrice : Screen("practice_price")
+    object EarTraining : Screen("ear_training")
     object SentenceBuilding : Screen("sentence_building")
     object DialoguesPassages : Screen("dialogues_passages")
     object DialogueDetail : Screen("dialogue_detail/{itemId}") {

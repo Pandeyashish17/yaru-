@@ -1,0 +1,123 @@
+{
+  "id": "housing_utilities",
+  "badge": "집",
+  "title": "Housing & Daily Living",
+  "nepaliTitle": "कोठा, बिल र फोहोर",
+  "subtitle": "rent · landlord · bills · recycling · repairs",
+  "scenarios": [
+    {
+      "id": "house_rent",
+      "title": "Renting a Room & Contract",
+      "nepaliTitle": "कोठा भाडा र सम्झौता",
+      "items": [
+        { "r": "YOU", "k": "원룸 구하고 있어요.", "n": "म वन-रुम (एककोठे) खोजिरहेको छु।", "e": "I'm looking for a studio apartment." },
+        { "r": "YOU", "k": "보증금이랑 월세 얼마예요?", "n": "डिपोजिट र मासिक भाडा कति हो?", "e": "How much are the deposit and monthly rent?" },
+        { "r": "YOU", "k": "관리비에 뭐가 포함돼요?", "n": "मेन्टेनेन्स शुल्कमा के-के पर्छ?", "e": "What's included in the maintenance fee?" },
+        { "r": "YOU", "k": "방 한 번 볼 수 있을까요?", "n": "कोठा एकपटक हेर्न मिल्छ?", "e": "Can I take a look at the room?" },
+        { "r": "YOU", "k": "언제부터 입주 가능해요?", "n": "कहिलेदेखि सर्न मिल्छ?", "e": "When is it available to move in?" },
+        { "r": "YOU", "k": "에어컨이랑 세탁기 옵션 있나요?", "n": "AC र वाशिङ मेसिन छ?", "e": "Are AC and a washer included?" },
+        { "r": "YOU", "k": "인터넷 설치돼 있어요?", "n": "इन्टरनेट जडान छ?", "e": "Is internet already installed?" },
+        { "r": "YOU", "k": "월세 입금했어요.", "n": "मैले मासिक भाडा पठाइदिएँ।", "e": "I transferred the monthly rent." },
+        { "r": "YOU", "k": "계약 연장하고 싶어요.", "n": "सम्झौता थप्न चाहन्छु।", "e": "I'd like to extend the lease." },
+        { "r": "YOU", "k": "다음 달에 이사 갈 예정이에요.", "n": "अर्को महिना कोठा सर्ने योजना छ।", "e": "I plan to move out next month." },
+        { "r": "YOU", "k": "보증금 언제 돌려받을 수 있어요?", "n": "डिपोजिट कहिले फिर्ता पाउँछु?", "e": "When can I get my deposit back?" },
+        { "r": "YOU", "k": "집주인분 연락처 알려 주세요.", "n": "घरबेटीको फोन नम्बर दिनुहोस्।", "e": "Please give me the landlord's contact." },
+        { "r": "YOU", "k": "현관 비밀번호 바꾸고 싶어요.", "n": "ढोकाको पासवर्ड फेर्न चाहन्छु।", "e": "I want to change the door lock code." },
+        { "r": "YOU", "k": "주차 공간 있나요?", "n": "पार्किङ गर्ने ठाउँ छ?", "e": "Is there parking space?" },
+        { "r": "YOU", "k": "방음이 잘 되나요?", "n": "आवाज बाहिर/भित्र नसुनिएर शान्त छ?", "e": "Is the soundproofing good?" },
+        { "r": "INFO", "k": "보증금 / 월세 / 전세", "n": "डिपोजिट / मासिक भाडा / जेनसे", "e": "Deposit / Monthly rent / Jeonse" },
+        { "r": "INFO", "k": "부동산 / 공인중개사", "n": "घरजग्गा ब्रोकर कार्यालय", "e": "Real estate agency" },
+        { "r": "INFO", "k": "임대인 / 임차인", "n": "घरबेटी / बहालवाला", "e": "Landlord / Tenant" }
+      ]
+    },
+    {
+      "id": "house_repairs",
+      "title": "Maintenance & Repairs",
+      "nepaliTitle": "कोठा मर्मत र समस्या",
+      "items": [
+        { "r": "YOU", "k": "화장실 물이 안 내려가요.", "n": "ट्वाइलेट फ्लस चलिरहेको छैन।", "e": "The toilet won't flush." },
+        { "r": "YOU", "k": "싱크대가 막혔어요.", "n": "किचन सिङ्क थुनियो।", "e": "The sink is clogged." },
+        { "r": "YOU", "k": "천장에서 물이 새요.", "n": "छतबाट पानी चुहिरहेको छ।", "e": "Water is leaking from the ceiling." },
+        { "r": "YOU", "k": "보일러 에러가 떠요.", "n": "बोइलर/हिटरमा एरर देखायो।", "e": "The boiler shows an error code." },
+        { "r": "YOU", "k": "온수가 안 나와요.", "n": "तातो पानी आइरहेको छैन।", "e": "There's no hot water." },
+        { "r": "YOU", "k": "전등이 나갔어요.", "n": "बत्ती फ्युज भयो/बलिरहेको छैन।", "e": "The light bulb went out." },
+        { "r": "YOU", "k": "콘센트가 작동 안 돼요.", "n": "प्लग सकेट चलिरहेको छैन।", "e": "The power outlet isn't working." },
+        { "r": "YOU", "k": "두꺼비집이 내려갔어요.", "n": "मेन स्विच/ब्रेकर झर्यो।", "e": "The circuit breaker tripped." },
+        { "r": "YOU", "k": "도어락 배터리가 다 됐어요.", "n": "डिजिटल ढोकाको ब्याट्री सकियो।", "e": "The door lock battery died." },
+        { "r": "YOU", "k": "방충망이 찢어졌어요.", "n": "झ्यालको जाली च्यातिएको छ।", "e": "The window screen is torn." },
+        { "r": "YOU", "k": "벽에 곰팡이가 피었어요.", "n": "भित्तामा ढुसी लागेको छ।", "e": "There is mold on the wall." },
+        { "r": "YOU", "k": "냉장고가 안 시원해요.", "n": "फ्रिज चिसो भइरहेको छैन।", "e": "The fridge isn't cooling." },
+        { "r": "YOU", "k": "수리 기사님 언제 오세요?", "n": "मर्मत गर्ने मिस्त्री कहिले आउनुहुन्छ?", "e": "When will the repair technician come?" },
+        { "r": "YOU", "k": "수리비는 누가 내나요?", "n": "मर्मत खर्च कसले तिर्ने हो?", "e": "Who pays for the repair cost?" },
+        { "r": "YOU", "k": "열쇠를 안에 두고 잠겼어요.", "n": "चाबी भित्रै राखेर ढोका लक भयो।", "e": "I locked myself out with keys inside." },
+        { "r": "YOU", "k": "윗집이 너무 시끄러워요.", "n": "माथिल्लो तलाबाट धेरै हल्ला आउँछ।", "e": "The upstairs neighbors are too noisy." }
+      ]
+    },
+    {
+      "id": "house_trash",
+      "title": "Trash & Recycling (분리수거)",
+      "nepaliTitle": "फोहोर छुट्याउने नियम",
+      "items": [
+        { "r": "YOU", "k": "종량제 봉투 주세요.", "n": "फोहोर फाल्ने सरकारी झोला (종량제) दिनुहोस्।", "e": "Please give me official garbage bags." },
+        { "r": "YOU", "k": "음식물 쓰레기 봉투 있어요?", "n": "जुठो खाना फाल्ने झोला छ?", "e": "Do you have food-waste bags?" },
+        { "r": "YOU", "k": "쓰레기 어디에 버려요?", "n": "फोहोर कहाँ फाल्ने हो?", "e": "Where do I throw away the trash?" },
+        { "r": "YOU", "k": "재활용품은 무슨 요일에 버려요?", "n": "रिसाइकल फोहोर कुन बार फाल्ने हो?", "e": "What day is recycling collection?" },
+        { "r": "YOU", "k": "대형폐기물 스티커 어디서 사요?", "n": "ठूलो फोहोरको स्टिकर कहाँ किन्ने?", "e": "Where do I buy bulky-waste stickers?" },
+        { "r": "INFO", "k": "일반 쓰레기", "n": "सामान्य फोहोर", "e": "General waste" },
+        { "r": "INFO", "k": "음식물 쓰레기", "n": "कुहिने/खानाको फोहोर", "e": "Food waste" },
+        { "r": "INFO", "k": "재활용 (플라스틱 / 캔 / 유리 / 종이)", "n": "रिसाइकल (प्लास्टिक/क्यान/सिसा/कागज)", "e": "Recycling (plastic/can/glass/paper)" },
+        { "r": "INFO", "k": "페트병 라벨 떼고 찌그러뜨리세요.", "n": "बोतलको लेबल फालेर च्याप्टो पार्नुहोस्।", "e": "Remove labels and crush PET bottles." },
+        { "r": "INFO", "k": "뼈, 조개껍데기, 달걀껍데기는 일반 쓰레기예요.", "n": "हड्डी, सिपी, अण्डाको बोक्रा सामान्य फोहोर हो।", "e": "Bones, shells, and eggshells go in general trash." },
+        { "r": "INFO", "k": "비닐류 따로 모아 주세요.", "n": "प्लास्टिक झोला छुट्टै जम्मा गर्नुहोस्।", "e": "Separate vinyl/plastic films." },
+        { "r": "INFO", "k": "폐건전지 / 형광등 수거함", "n": "ब्याट्री / ट्युबलाइट फाल्ने बाकस", "e": "Used battery / bulb bin" },
+        { "r": "INFO", "k": "의류수거함", "n": "पुराना लुगा हाल्ने बाकस", "e": "Clothing donation bin" },
+        { "r": "SIGN", "k": "무단투기 금지 (과태료 부과)", "n": "जथाभावी फोहोर फाल्न मनाही (जरिवाना)", "e": "No illegal dumping (fine applies)" },
+        { "r": "INFO", "k": "스티로폼은 깨끗이 씻어서 버리세요.", "n": "थर्मोकोल सफा गरेर फाल्नुहोस्।", "e": "Rinse styrofoam clean before recycling." }
+      ]
+    },
+    {
+      "id": "house_bills",
+      "title": "Utility Bills (공과금)",
+      "nepaliTitle": "बिजुली, ग्यास, पानीको बिल",
+      "items": [
+        { "r": "YOU", "k": "전기세 납부하려고요.", "n": "बिजुलीको बिल तिर्न आएको हुँ।", "e": "I'd like to pay the electricity bill." },
+        { "r": "YOU", "k": "가스 요금이 너무 많이 나왔어요.", "n": "ग्यास बिल धेरै आएछ।", "e": "My gas bill is really high." },
+        { "r": "YOU", "k": "수도 요금은 어디서 내요?", "n": "पानीको बिल कहाँ तिर्ने हो?", "e": "Where do I pay the water bill?" },
+        { "r": "YOU", "k": "편의점에서도 공과금 낼 수 있어요?", "n": "कन्भिनियन्स स्टोरमा बिल तिर्न मिल्छ?", "e": "Can I pay utility bills at a convenience store?" },
+        { "r": "YOU", "k": "가스 계량기 어디 있어요?", "n": "ग्यास मिटर कहाँ छ?", "e": "Where is the gas meter?" },
+        { "r": "YOU", "k": "가스 밸브 열어 주세요.", "n": "ग्यासको भल्भ खोलिदिनुहोस्।", "e": "Please turn on the gas supply." },
+        { "r": "YOU", "k": "가스 점검 받으러 오시나요?", "n": "ग्यास जाँच गर्न आउनुहुन्छ?", "e": "Are you coming for the gas inspection?" },
+        { "r": "YOU", "k": "청구서 우편함에 있어요.", "n": "बिल मेलबक्समा छ।", "e": "The bill is in the mailbox." },
+        { "r": "YOU", "k": "연체료 붙나요?", "n": "ढिलो तिरेमा जरिवाना लाग्छ?", "e": "Is there a late fee?" },
+        { "r": "INFO", "k": "전기요금 / 수도요금 / 도시가스", "n": "बिजुली / पानी / सिटी ग्यास", "e": "Electricity / Water / City gas" },
+        { "r": "INFO", "k": "난방 / 냉방 / 외출 모드", "n": "हिटिङ / कुलिङ / अवे मोड", "e": "Heating / Cooling / Away mode" },
+        { "r": "INFO", "k": "관리비 / 납부 기한", "n": "मर्मत शुल्क / तिर्ने अन्तिम मिति", "e": "Maintenance fee / Due date" },
+        { "r": "INFO", "k": "가상계좌", "n": "बिल तिर्ने भर्चुअल खाता", "e": "Virtual payment account" },
+        { "r": "INFO", "k": "자동이체 신청", "n": "अटो-पेमेन्ट आवेदन", "e": "Auto-pay enrollment" },
+        { "r": "INFO", "k": "검침일", "n": "मिटर रिडिङ गर्ने दिन", "e": "Meter reading day" }
+      ]
+    },
+    {
+      "id": "house_laundry",
+      "title": "Laundry, Haircut & Neighborhood",
+      "nepaliTitle": "लन्ड्री, सैलुन र टोल",
+      "items": [
+        { "r": "YOU", "k": "세탁물 맡기러 왔어요.", "n": "लुगा धुन (ड्राई क्लिन) दिन आएको हुँ।", "e": "I came to drop off laundry." },
+        { "r": "YOU", "k": "얼룩 좀 빼 주실 수 있어요?", "n": "यो दाग हटाइदिनुहुन्छ?", "e": "Could you remove this stain?" },
+        { "r": "YOU", "k": "바지 기장 좀 줄여 주세요.", "n": "प्यान्टको लम्बाइ अलि छोटो बनाइदिनुहोस्।", "e": "Please shorten these pants." },
+        { "r": "YOU", "k": "지퍼 고쳐 주세요.", "n": "चेन (जिपर) बनाइदिनुहोस्।", "e": "Please fix this zipper." },
+        { "r": "YOU", "k": "언제 찾으러 오면 돼요?", "n": "कहिले लिन आऊँ?", "e": "When can I pick it up?" },
+        { "r": "YOU", "k": "머리 짧게 잘라 주세요.", "n": "कपाल छोटो काटिदिनुहोस्।", "e": "Please cut my hair short." },
+        { "r": "YOU", "k": "옆이랑 뒤는 깔끔하게 밀어 주세요.", "n": "छेउ र पछाडि सफासँग मिलाइदिनुहोस्।", "e": "Trim the sides and back neatly." },
+        { "r": "YOU", "k": "조금만 다듬어 주세요.", "n": "अलि-अलि मात्र मिलाइदिनुहोस्।", "e": "Just a light trim, please." },
+        { "r": "YOU", "k": "이 사진처럼 해 주세요.", "n": "यो फोटोमा जस्तै काटिदिनुहोस्।", "e": "Please do it like this photo." },
+        { "r": "YOU", "k": "머리는 안 감아도 돼요.", "n": "कपाल नधोए पनि हुन्छ।", "e": "No need to wash my hair." },
+        { "r": "YOU", "k": "코인세탁방 어디 있어요?", "n": "क्वाइन लन्ड्री कहाँ छ?", "e": "Where is the coin laundromat?" },
+        { "r": "YOU", "k": "건조기 몇 분 돌려야 돼요?", "n": "ड्रायर कति मिनेट चलाउनुपर्छ?", "e": "How many minutes for the dryer?" },
+        { "r": "YOU", "k": "세제 어디서 사요?", "n": "सर्फ/डिटर्जेन्ट कहाँ किन्ने?", "e": "Where can I buy detergent?" },
+        { "r": "YOU", "k": "이 근처에 헬스장 있어요?", "n": "नजिकै जिम हल छ?", "e": "Is there a gym nearby?" },
+        { "r": "YOU", "k": "이불 빨래 가능해요?", "n": "सिरक/कम्बल धुन मिल्छ?", "e": "Can I wash blankets here?" }
+      ]
+    }
+  ]
+}

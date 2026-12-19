@@ -40,6 +40,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,6 +107,18 @@ fun HomeScreen(
     onNavigateToTense: () -> Unit = {},
     onNavigateToQuestions: () -> Unit = {},
     onNavigateToConfusingGrammar: () -> Unit = {},
+    onNavigateToNegation: () -> Unit = {},
+    onNavigateToHonorifics: () -> Unit = {},
+    onNavigateToSpokenFillers: () -> Unit = {},
+    onNavigateToMimeticIdioms: () -> Unit = {},
+    onNavigateToIndirectSpeech: () -> Unit = {},
+    onNavigateToNuanceEndings: () -> Unit = {},
+    onNavigateToAuxiliaryVerbs: () -> Unit = {},
+    onNavigateToPassiveCausative: () -> Unit = {},
+    onNavigateToSurvivalGuides: () -> Unit = {},
+    onNavigateToTextingShorthand: () -> Unit = {},
+    onNavigateToProverbs: () -> Unit = {},
+    onNavigateToAddressTerms: () -> Unit = {},
     onNavigateToAdverbs: () -> Unit = {},
     onNavigateToConnectors: () -> Unit = {},
     onNavigateToLibraryBooks: () -> Unit = {},
@@ -114,6 +128,7 @@ fun HomeScreen(
     onNavigateToLoanwords: () -> Unit = {},
     onNavigateToPracticeTime: () -> Unit = {},
     onNavigateToPracticePrice: () -> Unit = {},
+    onNavigateToEarTraining: () -> Unit = {},
     onNavigateToSentenceBuilding: () -> Unit = {},
     onNavigateToDialoguesPassages: () -> Unit = {},
     onNavigateToGrammarQuiz: () -> Unit = {},
@@ -142,8 +157,8 @@ fun HomeScreen(
     val foundationsModules = listOf(
         StudyModuleItem(
             number = 1,
-            title = "Batchim Rules (받침 발음)",
-            subtitle = "7 final consonant rules · examples · audio",
+            title = "Batchim Rules (받침 · 발음)",
+            subtitle = "7 batchim · double · liaison · nasal · tense · 12 rules",
             testTag = "home_card_batchim",
             section = HomeSectionTab.BASICS,
             onClick = onNavigateToBatchim
@@ -204,6 +219,14 @@ fun HomeScreen(
         ),
         StudyModuleItem(
             number = 8,
+            title = "Negation & Refusals (부정 표현)",
+            subtitle = "안 · 못 · -지 않다 · -지 말다 · 20 parts",
+            testTag = "home_card_negation",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToNegation
+        ),
+        StudyModuleItem(
+            number = 9,
             title = "How to Ask Questions",
             subtitle = "question words · endings · 36 parts",
             testTag = "home_card_questions",
@@ -211,31 +234,15 @@ fun HomeScreen(
             onClick = onNavigateToQuestions
         ),
         StudyModuleItem(
-            number = 9,
-            title = "Confusing Grammar (헷갈리는 문법)",
-            subtitle = "noun · verb · future · 면서 vs 다가",
-            testTag = "home_card_confusing_grammar",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToConfusingGrammar
-        ),
-        StudyModuleItem(
             number = 10,
-            title = "Adverbs (부사)",
-            subtitle = "아주, 빨리, 잘, 아직, 벌써",
-            testTag = "home_card_adverbs",
+            title = "Auxiliary Verbs (보조 용언)",
+            subtitle = "-아/어 보다 · -고 싶다 · -아/어 버리다 · 20 parts",
+            testTag = "home_card_auxiliary_verbs",
             section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToAdverbs
+            onClick = onNavigateToAuxiliaryVerbs
         ),
         StudyModuleItem(
             number = 11,
-            title = "Connectors (접속사)",
-            subtitle = "그리고, 그래서, 그런데, 근데, 하지만",
-            testTag = "home_card_connectors",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToConnectors
-        ),
-        StudyModuleItem(
-            number = 12,
             title = "Irregular Verbs (불규칙 동사)",
             subtitle = "7 irregular verb patterns",
             testTag = "home_card_irregular_verbs",
@@ -243,34 +250,58 @@ fun HomeScreen(
             onClick = onNavigateToIrregularVerbs
         ),
         StudyModuleItem(
-            number = 13,
-            title = "Phrases (वाक्यांशहरू)",
-            subtitle = "everyday conversation phrases",
-            testTag = "home_card_phrases",
+            number = 12,
+            title = "Connectors (접속사)",
+            subtitle = "그리고, 그래서, 그런데, 근데, 하지만",
+            testTag = "home_card_connectors",
             section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToPhrases
+            onClick = onNavigateToConnectors
+        ),
+        StudyModuleItem(
+            number = 13,
+            title = "Adverbs (부사)",
+            subtitle = "아주, 빨리, 잘, 아직, 벌써",
+            testTag = "home_card_adverbs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToAdverbs
+        ),
+        StudyModuleItem(
+            number = 14,
+            title = "Indirect Speech (간접화법)",
+            subtitle = "-다고 · -(으)라고 · -자고 · -냐고 · 32 parts",
+            testTag = "home_card_indirect_speech",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToIndirectSpeech
+        ),
+        StudyModuleItem(
+            number = 15,
+            title = "Nuance & Emotion Endings (종결어미)",
+            subtitle = "-네요 · -거든요 · -잖아요 · -더라고요 · 11 parts",
+            testTag = "home_card_nuance_endings",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToNuanceEndings
+        ),
+        StudyModuleItem(
+            number = 16,
+            title = "Confusing Grammar (헷갈리는 문법)",
+            subtitle = "noun · verb · future · 면서 vs 다가",
+            testTag = "home_card_confusing_grammar",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToConfusingGrammar
         )
     )
 
     val othersModules = listOf(
         StudyModuleItem(
-            number = 14,
-            title = "Counters (단위 명사)",
-            subtitle = "",
-            testTag = "home_card_counters",
+            number = 17,
+            title = "Korean Phrases",
+            subtitle = "situations · topics · flashcards",
+            testTag = "home_card_phrases",
             section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToCounters
+            onClick = onNavigateToPhrases
         ),
         StudyModuleItem(
-            number = 15,
-            title = "Spacing Rules (띄어쓰기)",
-            subtitle = "",
-            testTag = "home_card_spacing_rules",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToSpacingRules
-        ),
-        StudyModuleItem(
-            number = 16,
+            number = 18,
             title = "Speech Levels (높임말 · 말투)",
             subtitle = "",
             testTag = "home_card_speech_levels",
@@ -278,31 +309,31 @@ fun HomeScreen(
             onClick = onNavigateToSpeechLevels
         ),
         StudyModuleItem(
-            number = 17,
-            title = "Shortened Words (줄임말)",
-            subtitle = "",
-            testTag = "home_card_shortened_words",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToShortenedWords
-        ),
-        StudyModuleItem(
-            number = 18,
-            title = "Hanja Word Roots (한자어)",
-            subtitle = "",
-            testTag = "home_card_hanja_roots",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToHanjaRoots
-        ),
-        StudyModuleItem(
             number = 19,
-            title = "Verb-Noun Pairs (표현 짝)",
-            subtitle = "",
-            testTag = "home_card_collocations",
+            title = "Address Terms & Ranks (호칭)",
+            subtitle = "형 · 오빠 · 누나 · 언니 · 님 · 직장 서열",
+            testTag = "home_card_address_terms",
             section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToCollocations
+            onClick = onNavigateToAddressTerms
         ),
         StudyModuleItem(
             number = 20,
+            title = "Special Honorifics (특수 높임말)",
+            subtitle = "드시다 · 주무시다 · 계시다 · 40 entries",
+            testTag = "home_card_honorifics",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToHonorifics
+        ),
+        StudyModuleItem(
+            number = 21,
+            title = "Counters (단위 명사)",
+            subtitle = "",
+            testTag = "home_card_counters",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToCounters
+        ),
+        StudyModuleItem(
+            number = 22,
             title = "Noun-Modifying Forms (관형형)",
             subtitle = "",
             testTag = "home_card_noun_modifying",
@@ -310,7 +341,7 @@ fun HomeScreen(
             onClick = onNavigateToNounModifying
         ),
         StudyModuleItem(
-            number = 21,
+            number = 23,
             title = "Demonstratives & Questions (지시사)",
             subtitle = "",
             testTag = "home_card_demonstratives",
@@ -318,7 +349,55 @@ fun HomeScreen(
             onClick = onNavigateToDemonstrativesQuestions
         ),
         StudyModuleItem(
-            number = 22,
+            number = 24,
+            title = "Passive & Causative (피동 · 사동)",
+            subtitle = "열리다 · 보이다 · 먹이다 · 68 entries",
+            testTag = "home_card_passive_causative",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToPassiveCausative
+        ),
+        StudyModuleItem(
+            number = 25,
+            title = "Spacing Rules (띄어쓰기)",
+            subtitle = "",
+            testTag = "home_card_spacing_rules",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSpacingRules
+        ),
+        StudyModuleItem(
+            number = 26,
+            title = "Verb-Noun Pairs (표현 짝)",
+            subtitle = "",
+            testTag = "home_card_collocations",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToCollocations
+        ),
+        StudyModuleItem(
+            number = 27,
+            title = "Fillers & Spoken Words (추임새)",
+            subtitle = "fillers · reactions · softeners · endings",
+            testTag = "home_card_spoken_fillers",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSpokenFillers
+        ),
+        StudyModuleItem(
+            number = 28,
+            title = "Texting Shorthand (카톡 줄임말)",
+            subtitle = "",
+            testTag = "home_card_texting_shorthand",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToTextingShorthand
+        ),
+        StudyModuleItem(
+            number = 29,
+            title = "Shortened Words (줄임말)",
+            subtitle = "",
+            testTag = "home_card_shortened_words",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToShortenedWords
+        ),
+        StudyModuleItem(
+            number = 30,
             title = "Loanwords & Konglish (외래어)",
             subtitle = "",
             testTag = "home_card_loanwords",
@@ -326,7 +405,31 @@ fun HomeScreen(
             onClick = onNavigateToLoanwords
         ),
         StudyModuleItem(
-            number = 23,
+            number = 31,
+            title = "Hanja Word Roots (한자어)",
+            subtitle = "",
+            testTag = "home_card_hanja_roots",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToHanjaRoots
+        ),
+        StudyModuleItem(
+            number = 32,
+            title = "Mimetic & Body Idioms (의성어)",
+            subtitle = "두근두근 · 반짝반짝 · 눈이 높다 · 45 entries",
+            testTag = "home_card_mimetic_idioms",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToMimeticIdioms
+        ),
+        StudyModuleItem(
+            number = 33,
+            title = "Proverbs & Idioms (속담 · 관용어)",
+            subtitle = "100 proverbs · 50 idioms · meaning & examples",
+            testTag = "home_card_proverbs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToProverbs
+        ),
+        StudyModuleItem(
+            number = 34,
             title = "Practice Time (시간 연습)",
             subtitle = "",
             testTag = "home_card_practice_time",
@@ -334,7 +437,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticeTime
         ),
         StudyModuleItem(
-            number = 24,
+            number = 35,
             title = "Practice Price (가격 연습)",
             subtitle = "",
             testTag = "home_card_practice_price",
@@ -342,7 +445,15 @@ fun HomeScreen(
             onClick = onNavigateToPracticePrice
         ),
         StudyModuleItem(
-            number = 25,
+            number = 36,
+            title = "Ear-Training & Dictation (받아쓰기)",
+            subtitle = "minimal pairs · sound traps · blind dictation · 1,170 words",
+            testTag = "home_card_ear_training",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToEarTraining
+        ),
+        StudyModuleItem(
+            number = 37,
             title = "Sentence Building (문장 만들기)",
             subtitle = "",
             testTag = "home_card_sentence_building",
@@ -350,7 +461,7 @@ fun HomeScreen(
             onClick = onNavigateToSentenceBuilding
         ),
         StudyModuleItem(
-            number = 26,
+            number = 38,
             title = "Dialogues & Passages (대화 · 읽기)",
             subtitle = "",
             testTag = "home_card_dialogues_passages",
@@ -358,22 +469,13 @@ fun HomeScreen(
             onClick = onNavigateToDialoguesPassages
         ),
         StudyModuleItem(
-            number = 27,
+            number = 39,
             title = "Grammar Quiz (문법 퀴즈)",
             subtitle = "",
             testTag = "home_card_grammar_quiz",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToGrammarQuiz
         )
-    )
-
-    val libraryBooksModule = StudyModuleItem(
-        number = 28,
-        title = "Books Library (도서 · PDF)",
-        subtitle = "",
-        testTag = "home_card_library_books",
-        section = HomeSectionTab.BOOKS,
-        onClick = onNavigateToLibraryBooks
     )
 
     BoxWithConstraints(
@@ -571,7 +673,7 @@ fun HomeScreen(
                             }
                         }
 
-                        // Section 4: Others (right above Books Library)
+                        // Section 4: Others
                         if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.GRAMMAR) {
                             SectionHeaderTitle("Others")
                             othersModules.forEach { item ->
@@ -579,17 +681,34 @@ fun HomeScreen(
                             }
                         }
 
-                        // Section 5: Books Library
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BOOKS) {
-                            SectionHeaderTitle("Books Library")
-                            NumberedStudyCard(item = libraryBooksModule)
-                        }
-
                         Spacer(modifier = Modifier.height(6.dp))
                         AppFooter()
+                        Spacer(modifier = Modifier.height(76.dp))
                     }
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = onNavigateToLibraryBooks,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 4.dp,
+                pressedElevation = 6.dp
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 20.dp)
+                .testTag("home_fab_books_library")
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoStories,
+                contentDescription = "Open Books Library",
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

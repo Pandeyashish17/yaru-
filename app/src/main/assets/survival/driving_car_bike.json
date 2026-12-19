@@ -1,0 +1,114 @@
+{
+  "id": "driving_car_bike",
+  "badge": "운전",
+  "title": "Driving, Parking & Gas",
+  "nepaliTitle": "ड्राइभिङ, पेट्रोल र पार्किङ",
+  "subtitle": "gas station · parking · repairs · bike · traffic",
+  "scenarios": [
+    {
+      "id": "drv_gas",
+      "title": "Gas Station & EV Charging",
+      "nepaliTitle": "पेट्रोल पम्प र चार्जिङ",
+      "items": [
+        { "r": "YOU", "k": "휘발유 가득 넣어 주세요.", "n": "पेट्रोल फुल ट्याङ्क हालिदिनुहोस्।", "e": "Fill it up with gasoline, please." },
+        { "r": "YOU", "k": "경유 5만 원어치 넣어 주세요.", "n": "डिजेल ५०,००० वोनको हालिदिनुहोस्।", "e": "50,000 won worth of diesel, please." },
+        { "r": "YOU", "k": "고급 휘발유로 넣어 주세요.", "n": "प्रिमियम पेट्रोल हालिदिनुहोस्।", "e": "Premium gasoline, please." },
+        { "r": "YOU", "k": "셀프 주유소예요?", "n": "यो सेल्फ-सर्भिस पेट्रोल पम्प हो?", "e": "Is this a self-service gas station?" },
+        { "r": "YOU", "k": "주유구 버튼 어디 있어요?", "n": "फ्युल लिड खोल्ने बटन कहाँ छ?", "e": "Where is the fuel cap button?" },
+        { "r": "YOU", "k": "전기차 충전기 어디 있어요?", "n": "इलेक्ट्रिक गाडी चार्ज गर्ने ठाउँ कहाँ छ?", "e": "Where is the EV charger?" },
+        { "r": "YOU", "k": "자동세차도 할 수 있어요?", "n": "अटो कार-वास पनि मिल्छ?", "e": "Can I get a car wash too?" },
+        { "r": "YOU", "k": "타이어 공기압 좀 봐 주세요.", "n": "टायरको हावा चेक गरिदिनुहोस्।", "e": "Please check the tire pressure." },
+        { "r": "YOU", "k": "워셔액 하나 주세요.", "n": "विन्डसिल्ड वासर लिक्विड दिनुहोस्।", "e": "One bottle of washer fluid, please." },
+        { "r": "SIGN", "k": "휘발유 / 경유 / LPG", "n": "पेट्रोल / डिजेल / LPG ग्यास", "e": "Gasoline / Diesel / LPG" },
+        { "r": "SIGN", "k": "주유 중 시동 정지", "n": "तेल हाल्दा इन्जिन बन्द गर्नुहोस्", "e": "Turn off engine while fueling" },
+        { "r": "SIGN", "k": "가득 / 정액 / 정량", "n": "फुल / निश्चित रकम / निश्चित लिटर", "e": "Full / By amount / By volume" },
+        { "r": "SIGN", "k": "급속 충전 / 완속 충전", "n": "फास्ट चार्ज / नर्मल चार्ज", "e": "Fast charging / Slow charging" },
+        { "r": "SIGN", "k": "노란색 = 경유, 빨간색 = 휘발유", "n": "पहेँलो = डिजेल, रातो = पेट्रोल", "e": "Yellow = Diesel, Red = Gasoline" },
+        { "r": "INFO", "k": "주유소", "n": "पेट्रोल पम्प", "e": "Gas station" }
+      ]
+    },
+    {
+      "id": "drv_parking",
+      "title": "Parking & Tolls",
+      "nepaliTitle": "पार्किङ र टोल शुल्क",
+      "items": [
+        { "r": "YOU", "k": "여기 주차해도 돼요?", "n": "यहाँ पार्किङ गर्दा ठीक हुन्छ?", "e": "Is it okay to park here?" },
+        { "r": "YOU", "k": "주차장 입구 어디예요?", "n": "पार्किङको प्रवेशद्वार कहाँ छ?", "e": "Where is the parking garage entrance?" },
+        { "r": "YOU", "k": "주차 요금 얼마예요?", "n": "पार्किङ शुल्क कति हो?", "e": "How much is the parking fee?" },
+        { "r": "YOU", "k": "1시간 무료 주차 되나요?", "n": "१ घण्टा फ्री पार्किङ मिल्छ?", "e": "Is 1-hour free parking included?" },
+        { "r": "YOU", "k": "차량 번호 등록해 주세요.", "n": "मेरो गाडी नम्बर दर्ता गरिदिनुहोस्।", "e": "Please register my license plate." },
+        { "r": "YOU", "k": "사전 정산기 어디 있어요?", "n": "पार्किङ तिर्ने मेसिन कहाँ छ?", "e": "Where is the payment kiosk?" },
+        { "r": "YOU", "k": "차 좀 빼 주실 수 있어요?", "n": "तपाईंको गाडी अलि सारिदिनुहुन्छ?", "e": "Could you move your car?" },
+        { "r": "YOU", "k": "이중주차라서 밀어도 돼요?", "n": "डबल पार्क छ, ठेलेर सारूँ?", "e": "It's double-parked; may I push it?" },
+        { "r": "YOU", "k": "하이패스 차로 잘못 들어갔어요.", "n": "गलतीले हाइ-पास लेनमा पसेछु।", "e": "I accidentally entered the Hi-pass lane." },
+        { "r": "YOU", "k": "견인됐어요. 어디로 가야 돼요?", "n": "गाडी टो (तानेर) लगियो, कहाँ जाने?", "e": "My car was towed. Where do I go?" },
+        { "r": "SIGN", "k": "만차 / 공차", "n": "पार्किङ भरियो / खाली छ", "e": "Full / Available" },
+        { "r": "SIGN", "k": "주정차 금지 (견인 구역)", "n": "पार्किङ निषेध (तानेर लगिने क्षेत्र)", "e": "No parking (Tow zone)" },
+        { "r": "SIGN", "k": "장애인 전용 주차구역", "n": "अपाङ्गता भएका व्यक्तिका लागि मात्र", "e": "Disabled parking only" },
+        { "r": "SIGN", "k": "전면 주차", "n": "अगाडि फर्काएर पार्किङ गर्नुहोस्", "e": "Front-in parking" },
+        { "r": "SIGN", "k": "출차 주의", "n": "गाडी निस्कँदैछ, सावधान", "e": "Watch for exiting vehicles" }
+      ]
+    },
+    {
+      "id": "drv_repair",
+      "title": "Car Repairs & Flat Tire",
+      "nepaliTitle": "गाडी मर्मत र समस्या",
+      "items": [
+        { "r": "YOU", "k": "타이어가 펑크 났어요.", "n": "टायर पन्चर भयो।", "e": "I have a flat tire." },
+        { "r": "YOU", "k": "배터리가 방전됐어요.", "n": "गाडीको ब्याट्री सकियो।", "e": "My car battery is dead." },
+        { "r": "YOU", "k": "엔진 경고등이 켜졌어요.", "n": "इन्जिन वार्निङ लाइट बल्यो।", "e": "The check engine light turned on." },
+        { "r": "YOU", "k": "엔진오일 교환하려고 왔어요.", "n": "इन्जिन आयल फेर्न आएको हुँ।", "e": "I came for an oil change." },
+        { "r": "YOU", "k": "브레이크에서 소리가 나요.", "n": "ब्रेक लगाउँदा आवाज आउँछ।", "e": "The brakes are making a noise." },
+        { "r": "YOU", "k": "와이퍼 교체해 주세요.", "n": "वाइपर फेरिदिनुहोस्।", "e": "Please replace the wipers." },
+        { "r": "YOU", "k": "에어컨이 안 시원해요.", "n": "गाडीको AC चिसो छैन।", "e": "The car AC isn't blowing cold." },
+        { "r": "YOU", "k": "견인차 불러 주세요.", "n": "टो ट्रक बोलाइदिनुहोस्।", "e": "Please call a tow truck." },
+        { "r": "YOU", "k": "보험사 출동 서비스 불렀어요.", "n": "बीमाको रोडसाइड हेल्प बोलाएको छु।", "e": "I called insurance roadside assistance." },
+        { "r": "YOU", "k": "정비 견적 먼저 알려 주세요.", "n": "पहिले मर्मत खर्च अनुमान बताइदिनुहोस्।", "e": "Please give me a repair estimate first." },
+        { "r": "YOU", "k": "자동차 검사 받으러 왔어요.", "n": "गाडीको सरकारी जाँच गराउन आएको हुँ।", "e": "I'm here for a vehicle inspection." },
+        { "r": "YOU", "k": "부품 주문하면 며칠 걸려요?", "n": "पार्ट्स मगाउँदा कति दिन लाग्छ?", "e": "How many days to order the part?" },
+        { "r": "INFO", "k": "카센터 / 정비소", "n": "ग्यारेज / अटो मर्मत केन्द्र", "e": "Auto repair shop" },
+        { "r": "INFO", "k": "자동차 보험 / 긴급출동", "n": "गाडी बीमा / आकस्मिक रोडसाइड सेवा", "e": "Car insurance / Roadside help" },
+        { "r": "INFO", "k": "대리운전", "n": "राति गाडी चलाइदिने चालक सेवा", "e": "Designated driver service" }
+      ]
+    },
+    {
+      "id": "drv_bike",
+      "title": "Bicycle, Scooter & Rental",
+      "nepaliTitle": "साइकल, स्कुटर र रेन्टल कार",
+      "items": [
+        { "r": "YOU", "k": "자전거 빌리고 싶어요.", "n": "साइकल भाडामा लिन चाहन्छु।", "e": "I'd like to rent a bicycle." },
+        { "r": "YOU", "k": "따릉이 어떻게 타요?", "n": "सार्वजनिक साइकल (따릉이) कसरी चलाउने?", "e": "How do I use Seoul's public bike?" },
+        { "r": "YOU", "k": "헬멧 꼭 써야 돼요?", "n": "हेलमेट अनिवार्य लगाउनुपर्छ?", "e": "Is a helmet required?" },
+        { "r": "YOU", "k": "브레이크 점검해 주세요.", "n": "ब्रेक चेक गरिदिनुहोस्।", "e": "Please check the brakes." },
+        { "r": "YOU", "k": "오토바이 면허가 있어요.", "n": "मसँग मोटरसाइकल लाइसेन्स छ।", "e": "I have a motorcycle license." },
+        { "r": "YOU", "k": "국제운전면허증으로 렌트 돼요?", "n": "अन्तर्राष्ट्रिय लाइसेन्सबाट कार रेन्ट मिल्छ?", "e": "Can I rent a car with an IDP?" },
+        { "r": "YOU", "k": "한국 면허증으로 교환하고 싶어요.", "n": "कोरियन लाइसेन्समा साट्न चाहन्छु।", "e": "I want to convert to a Korean license." },
+        { "r": "YOU", "k": "완전 자차 보험 포함해 주세요.", "n": "फुल कभरेज बीमा राख्नुहोस्।", "e": "Please include full damage insurance." },
+        { "r": "YOU", "k": "반납할 때 기름 가득 채워야 돼요?", "n": "फिर्ता गर्दा फुल ट्याङ्क हुनुपर्छ?", "e": "Do I return it with a full tank?" },
+        { "r": "YOU", "k": "여기 흠집 미리 사진 찍어 둘게요.", "n": "यहाँको स्क्र्याच पहिले नै फोटो खिचिरहन्छु।", "e": "I'll take a photo of this scratch first." },
+        { "r": "SIGN", "k": "자전거 도로 / 보행자 우선", "n": "साइकल लेन / पैदलयात्री प्राथमिकता", "e": "Bike lane / Pedestrians first" },
+        { "r": "SIGN", "k": "어린이 보호구역 (30km/h)", "n": "स्कूल जोन (३० किमी/घण्टा सीमा)", "e": "School zone (30 km/h limit)" },
+        { "r": "SIGN", "k": "일방통행 / 진입 금지", "n": "एकतर्फी बाटो / प्रवेश निषेध", "e": "One way / Do not enter" },
+        { "r": "SIGN", "k": "속도위반 단속 중", "n": "गति सीमा क्यामेरा निगरानी", "e": "Speed camera enforcement" },
+        { "r": "SIGN", "k": "음주운전 금지", "n": "मापसे गरी गाडी चलाउन मनाही", "e": "No drunk driving" }
+      ]
+    },
+    {
+      "id": "drv_accident",
+      "title": "Minor Fender-Bender Phrases",
+      "nepaliTitle": "सामान्य ठक्कर/दुर्घटना हुँदा",
+      "items": [
+        { "r": "YOU", "k": "괜찮으세요? 다친 데 없으세요?", "n": "ठीक हुनुहुन्छ? कतै चोट त लागेन?", "e": "Are you okay? Are you hurt?" },
+        { "r": "YOU", "k": "비상등 켜고 차를 갓길로 빼요.", "n": "ह्याजार्ड लाइट बालेर गाडी छेउ लगाऔँ।", "e": "Turn on hazards and pull to the shoulder." },
+        { "r": "YOU", "k": "사진 먼저 찍어 놓을게요.", "n": "पहिले फोटो खिचेर राख्छु।", "e": "I'll take photos first." },
+        { "r": "YOU", "k": "보험 접수해 주세요.", "n": "बीमामा रिपोर्ट गर्नुहोस्।", "e": "Please file an insurance claim." },
+        { "r": "YOU", "k": "연락처 교환해요.", "n": "फोन नम्बर साटौँ।", "e": "Let's exchange contact numbers." },
+        { "r": "YOU", "k": "블랙박스 확인해 봐요.", "n": "ड्यासक्याम हेरौँ।", "e": "Let's check the dashcam." },
+        { "r": "YOU", "k": "제가 잘못한 부분 인정해요.", "n": "मेरो गल्ती भएको भाग स्वीकार गर्छु।", "e": "I acknowledge my share of fault." },
+        { "r": "YOU", "k": "경찰에 신고할까요?", "n": "प्रहरीमा खबर गरौँ?", "e": "Should we report it to the police?" },
+        { "r": "YOU", "k": "과속하지 않았어요.", "n": "म तीव्र गतिमा थिइनँ।", "e": "I was not speeding." },
+        { "r": "YOU", "k": "신호 지켰어요.", "n": "मैले ट्राफिक लाइट पालना गरेको थिएँ।", "e": "I obeyed the traffic signal." }
+      ]
+    }
+  ]
+}

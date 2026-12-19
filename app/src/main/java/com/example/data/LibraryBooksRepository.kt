@@ -27,12 +27,41 @@ data class LibraryBook(
     }
 }
 
+data class QuestionsPracticeLink(
+    val id: String,
+    val title: String,
+    val url: String
+)
+
 @JsonClass(generateAdapter = true)
 internal data class LibraryBooksRoot(
     val books: List<LibraryBook> = emptyList()
 )
 
 object LibraryBooksRepository {
+
+    val questionsPracticeLinks: List<QuestionsPracticeLink> = listOf(
+        QuestionsPracticeLink(
+            id = "ashish",
+            title = "Ashish language institute",
+            url = "https://drive.google.com/drive/folders/12C0IQZSmib9DHHr55xnWNyT1yl7QB7qJ"
+        ),
+        QuestionsPracticeLink(
+            id = "ganada",
+            title = "Ganada language institute",
+            url = "https://drive.google.com/drive/folders/1269mwYyhSoGGrWAe21Favgfh3v9Ri3WB"
+        ),
+        QuestionsPracticeLink(
+            id = "lotus",
+            title = "Lotus institute",
+            url = "https://drive.google.com/drive/folders/16f-oJs81osZ3Uvq60L4dfOIzgzLUr_-u"
+        ),
+        QuestionsPracticeLink(
+            id = "sets",
+            title = "Sets",
+            url = "https://drive.google.com/drive/folders/17E2xcAsN9EyXJHRVVWIXvMiKWpnEIuus"
+        )
+    )
 
     @Volatile
     private var cachedBooks: List<LibraryBook>? = null
@@ -48,7 +77,7 @@ object LibraryBooksRepository {
             .build()
     }
 
-    private val coverCache = object : LruCache<String, Bitmap>(80) {}
+    private val coverCache = object : LruCache<String, Bitmap>(128) {}
 
     fun loadBooks(context: Context): List<LibraryBook> {
         cachedBooks?.let { return it }

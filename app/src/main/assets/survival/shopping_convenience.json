@@ -1,0 +1,123 @@
+{
+  "id": "shopping_convenience",
+  "badge": "쇼핑",
+  "title": "Shopping & Convenience Store",
+  "nepaliTitle": "सपिङ र कन्भिनियन्स स्टोर",
+  "subtitle": "mart · sizes · refunds · GS25/CU · deals",
+  "scenarios": [
+    {
+      "id": "shop_conv",
+      "title": "Convenience Store (CU / GS25 / 7-Eleven)",
+      "nepaliTitle": "कन्भिनियन्स स्टोरमा",
+      "items": [
+        { "r": "YOU", "k": "봉투 하나 주세요.", "n": "एउटा प्लास्टिक झोला दिनुहोस्।", "e": "One bag, please." },
+        { "r": "YOU", "k": "봉투 괜찮아요.", "n": "झोला पर्दैन।", "e": "No bag, thanks." },
+        { "r": "YOU", "k": "이거 전자레인지에 데워 주세요.", "n": "यो माइक्रोवेभमा तताइदिनुहोस्।", "e": "Please heat this in the microwave." },
+        { "r": "YOU", "k": "젓가락하고 숟가락 주세요.", "n": "चपस्टिक र चम्चा दिनुहोस्।", "e": "Chopsticks and a spoon, please." },
+        { "r": "YOU", "k": "뜨거운 물 어디 있어요?", "n": "तातो पानी कहाँ छ?", "e": "Where is the hot water?" },
+        { "r": "YOU", "k": "얼음컵 주세요.", "n": "बरफको कप दिनुहोस्।", "e": "One ice cup, please." },
+        { "r": "YOU", "k": "빨대 하나 주세요.", "n": "स्ट्र (पाइप) एउटा दिनुहोस्।", "e": "One straw, please." },
+        { "r": "YOU", "k": "1+1 행사 맞아요?", "n": "१ किन्दा १ फ्री (1+1) हो?", "e": "Is this buy-one-get-one-free?" },
+        { "r": "YOU", "k": "2+1이면 하나 더 가져올게요.", "n": "2+1 हो भने म अर्को एउटा ल्याउँछु।", "e": "If it's 2+1, I'll grab one more." },
+        { "r": "YOU", "k": "카드/삼성페이/카카오페이 돼요?", "n": "कार्ड/सामसुङ पे/काकाओ पे चल्छ?", "e": "Do you accept card/Samsung Pay/KakaoPay?" },
+        { "r": "YOU", "k": "통신사 할인 되나요?", "n": "सिम/टेलिकम छुट मिल्छ?", "e": "Is telecom membership discount available?" },
+        { "r": "YOU", "k": "영수증 버려 주세요.", "n": "रसिद फालिदिनुहोस्।", "e": "You can throw away the receipt." },
+        { "r": "YOU", "k": "보조배터리 대여 돼요?", "n": "पावर बैंक भाडामा मिल्छ?", "e": "Do you rent power banks?" },
+        { "r": "YOU", "k": "우산 있어요?", "n": "छाता छ?", "e": "Do you sell umbrellas?" },
+        { "r": "STAFF", "k": "봉투 필요하세요?", "n": "झोला चाहिन्छ?", "e": "Do you need a bag?" },
+        { "r": "STAFF", "k": "데워 드릴까요?", "n": "तताइदिऊँ?", "e": "Would you like me to heat it up?" },
+        { "r": "STAFF", "k": "영수증 드릴까요?", "n": "रसिद दिऊँ?", "e": "Would you like your receipt?" },
+        { "r": "STAFF", "k": "현금영수증 하실래요?", "n": "नगद रसिद (करको लागि) लिनुहुन्छ?", "e": "Would you like a cash receipt?" }
+      ]
+    },
+    {
+      "id": "shop_mart",
+      "title": "Supermarket & Grocery",
+      "nepaliTitle": "मार्ट र किराना पसल",
+      "items": [
+        { "r": "YOU", "k": "이거 얼마예요?", "n": "यो कति पर्छ?", "e": "How much is this?" },
+        { "r": "YOU", "k": "좀 깎아 주세요.", "n": "अलि घटाइदिनुहोस् न।", "e": "Can you give a little discount?" },
+        { "r": "YOU", "k": "쌀 어디 있어요?", "n": "चामल कहाँ छ?", "e": "Where is the rice?" },
+        { "r": "YOU", "k": "향신료 코너 어디예요?", "n": "मसलाको सेक्सन कहाँ छ?", "e": "Where is the spice aisle?" },
+        { "r": "YOU", "k": "할랄 고기 있나요?", "n": "हलाल मासु छ?", "e": "Do you have halal meat?" },
+        { "r": "YOU", "k": "닭가슴살 1kg 주세요.", "n": "कुखुराको छाती १ किलो दिनुहोस्।", "e": "1 kg of chicken breast, please." },
+        { "r": "YOU", "k": "유통기한 언제까지예요?", "n": "म्याद (एक्सपायरी) कहिलेसम्म छ?", "e": "When does this expire?" },
+        { "r": "YOU", "k": "덜 익은 걸로 주세요.", "n": "अलि काँचो/कम्ती पाकेको दिनुहोस्।", "e": "Please give me less ripe ones." },
+        { "r": "YOU", "k": "계산대 어디예요?", "n": "बिल तिर्ने काउन्टर कहाँ छ?", "e": "Where is the checkout counter?" },
+        { "r": "YOU", "k": "장바구니 빌릴 수 있어요?", "n": "टोकरी पाउन मिल्छ?", "e": "Can I grab a basket?" },
+        { "r": "YOU", "k": "박스로 포장해도 돼요?", "n": "कार्टुनमा प्याक गरौँ?", "e": "Can I pack this in a box?" },
+        { "r": "YOU", "k": "무료 배송 돼요?", "n": "निःशुल्क डेलिभरी हुन्छ?", "e": "Is delivery free?" },
+        { "r": "YOU", "k": "마감 세일 몇 시부터예요?", "n": "बेलुकाको छुट सेल कति बजे सुरु हुन्छ?", "e": "What time do evening markdowns start?" },
+        { "r": "INFO", "k": "소비기한 / 유통기한", "n": "उपभोग म्याद / बिक्री म्याद", "e": "Use-by / Sell-by date" },
+        { "r": "INFO", "k": "원산지 / 국내산 / 수입산", "n": "उत्पादन देश / कोरियन / आयातित", "e": "Origin / Domestic / Imported" },
+        { "r": "INFO", "k": "냉장 / 냉동 / 실온", "n": "फ्रिज / फ्रिजर / कोठाको तापक्रम", "e": "Chilled / Frozen / Room temp" }
+      ]
+    },
+    {
+      "id": "shop_clothes",
+      "title": "Clothes, Shoes & Fitting",
+      "nepaliTitle": "लुगा, जुत्ता र साइज",
+      "items": [
+        { "r": "YOU", "k": "그냥 둘러보고 있어요.", "n": "म यत्तिकै हेर्दैछु।", "e": "I'm just looking around." },
+        { "r": "YOU", "k": "이거 입어 봐도 돼요?", "n": "यो लगाएर हेर्न मिल्छ?", "e": "Can I try this on?" },
+        { "r": "YOU", "k": "신어 봐도 될까요?", "n": "यो जुत्ता लगाएर हेरूँ?", "e": "May I try these shoes on?" },
+        { "r": "YOU", "k": "탈의실 어디 있어요?", "n": "चेन्जिङ रुम कहाँ छ?", "e": "Where is the fitting room?" },
+        { "r": "YOU", "k": "한 치수 큰 거 있어요?", "n": "एक साइज ठूलो छ?", "e": "Do you have one size bigger?" },
+        { "r": "YOU", "k": "작은 사이즈로 주세요.", "n": "सानो साइज दिनुहोस्।", "e": "Please give me a smaller size." },
+        { "r": "YOU", "k": "270 사이즈 주세요.", "n": "२७० (EUR 42 जति) साइज दिनुहोस्।", "e": "Size 270, please." },
+        { "r": "YOU", "k": "다른 색깔 있어요?", "n": "अरू रङ छ?", "e": "Do you have other colors?" },
+        { "r": "YOU", "k": "검은색 / 흰색 / 회색 / 네이비", "n": "कालो / सेतो / खैरो / नेभी निलो", "e": "Black / White / Gray / Navy" },
+        { "r": "YOU", "k": "새 상품으로 주세요.", "n": "नयाँ प्याक गरेको दिनुहोस्।", "e": "Please give me a brand-new one." },
+        { "r": "YOU", "k": "너무 꽉 껴요.", "n": "धेरै कसिलो भयो।", "e": "It's too tight." },
+        { "r": "YOU", "k": "좀 넉넉한 게 좋아요.", "n": "अलि खुकुलो भए राम्रो।", "e": "I prefer a looser fit." },
+        { "r": "YOU", "k": "할인하는 상품이에요?", "n": "यो छुटमा छ?", "e": "Is this on sale?" },
+        { "r": "YOU", "k": "선물용으로 포장해 주세요.", "n": "उपहारको लागि प्याक गरिदिनुहोस्।", "e": "Please gift-wrap this." },
+        { "r": "YOU", "k": "수선 가능해요?", "n": "अल्टरेसन/सिलाइ मिल्छ?", "e": "Can you alter this?" }
+      ]
+    },
+    {
+      "id": "shop_refund",
+      "title": "Returns, Exchanges & Warranty",
+      "nepaliTitle": "फिर्ता, साटफेर र वारेन्टी",
+      "items": [
+        { "r": "YOU", "k": "환불하고 싶어요.", "n": "पैसा फिर्ता (रिफन्ड) चाहन्छु।", "e": "I'd like a refund." },
+        { "r": "YOU", "k": "교환하고 싶어요.", "n": "यो साट्न चाहन्छु।", "e": "I'd like to exchange this." },
+        { "r": "YOU", "k": "영수증 여기 있어요.", "n": "रसिद यहाँ छ।", "e": "Here is my receipt." },
+        { "r": "YOU", "k": "사이즈가 안 맞아요.", "n": "साइज मिलेन।", "e": "The size doesn't fit." },
+        { "r": "YOU", "k": "제품에 하자가 있어요.", "n": "सामानमा खराबी/त्रुटि छ।", "e": "The product is defective." },
+        { "r": "YOU", "k": "작동이 안 돼요.", "n": "यो चलिरहेको छैन।", "e": "It doesn't work." },
+        { "r": "YOU", "k": "며칠 안에 교환 가능해요?", "n": "कति दिनभित्र साट्न मिल्छ?", "e": "How many days do I have to exchange?" },
+        { "r": "YOU", "k": "A/S 받을 수 있어요?", "n": "मर्मत/वारेन्टी सेवा मिल्छ?", "e": "Is repair/warranty service available?" },
+        { "r": "YOU", "k": "보증 기간 남았나요?", "n": "वारेन्टी अवधि बाँकी छ?", "e": "Is it still under warranty?" },
+        { "r": "YOU", "k": "택(가격표) 안 뗐어요.", "n": "मैले ट्याग निकालेको छैन।", "e": "I haven't removed the tag." },
+        { "r": "STAFF", "k": "결제하신 카드 주세요.", "n": "तिरेको त्यही कार्ड दिनुहोस्।", "e": "Please show the card you paid with." },
+        { "r": "STAFF", "k": "세일 상품은 환불이 안 됩니다.", "n": "सेलको सामान फिर्ता हुँदैन।", "e": "Sale items are non-refundable." },
+        { "r": "STAFF", "k": "영수증 없으면 교환 어렵습니다.", "n": "रसिद बिना साट्न गाह्रो छ।", "e": "Exchanges are hard without a receipt." },
+        { "r": "STAFF", "k": "취소 처리됐습니다. 3~5일 걸려요.", "n": "रद्द भयो, ३–५ दिनमा पैसा फिर्ता आउँछ।", "e": "Refund processed. Takes 3–5 business days." },
+        { "r": "SIGN", "k": "교환/환불 7일 이내", "n": "७ दिनभित्र साटफेर/फिर्ता", "e": "Exchange/refund within 7 days" }
+      ]
+    },
+    {
+      "id": "shop_daiso",
+      "title": "Daiso, Pharmacy & Hardware",
+      "nepaliTitle": "डाइसो र घरायसी सामान",
+      "items": [
+        { "r": "YOU", "k": "멀티탭 어디 있어요?", "n": "एक्सटेन्सन बोर्ड (मल्टि-प्लग) कहाँ छ?", "e": "Where are the power strips?" },
+        { "r": "YOU", "k": "충전기 케이블 있어요?", "n": "चार्जर केबल छ?", "e": "Do you have charging cables?" },
+        { "r": "YOU", "k": "건전지 AA 사이즈 주세요.", "n": "AA ब्याट्री दिनुहोस्।", "e": "AA batteries, please." },
+        { "r": "YOU", "k": "변환 플러그(돼지코) 있어요?", "n": "प्लग एड्याप्टर छ?", "e": "Do you have a plug adapter?" },
+        { "r": "YOU", "k": "물티슈 / 휴지 어디 있어요?", "n": "वेट वाइप्स / टिस्यु कहाँ छ?", "e": "Where are wet wipes / toilet paper?" },
+        { "r": "YOU", "k": "빨래 건조대 찾고 있어요.", "n": "लुगा सुकाउने स्ट्यान्ड खोज्दैछु।", "e": "I'm looking for a drying rack." },
+        { "r": "YOU", "k": "옷걸이 몇 개 필요해요.", "n": "ह्याङ्गर केही चाहियो।", "e": "I need some clothes hangers." },
+        { "r": "YOU", "k": "주방 세제 / 수세미", "n": "भाँडा धुने झोल / स्क्रबर", "e": "Dish soap / Sponge" },
+        { "r": "YOU", "k": "모기약 / 벌레 퇴치제", "n": "लामखुट्टे औषधि / किरा मार्ने स्प्रे", "e": "Mosquito / Bug repellent" },
+        { "r": "YOU", "k": "자물쇠 하나 주세요.", "n": "एउटा ताल्चा दिनुहोस्।", "e": "One padlock, please." },
+        { "r": "YOU", "k": "가위 / 칼 / 테이프", "n": "कैंची / कटर / टेप", "e": "Scissors / Cutter / Tape" },
+        { "r": "YOU", "k": "수건 / 칫솔 / 치약", "n": "तौलिया / ब्रस / मन्जन", "e": "Towel / Toothbrush / Toothpaste" },
+        { "r": "YOU", "k": "샴푸 / 바디워시 / 린스", "n": "स्याम्पु / बडीवास / कन्डिसनर", "e": "Shampoo / Body wash / Conditioner" },
+        { "r": "YOU", "k": "슬리퍼 어디 있어요?", "n": "चप्पल कहाँ छ?", "e": "Where are the slippers?" },
+        { "r": "YOU", "k": "고무장갑 주세요.", "n": "रबर पञ्जा दिनुहोस्।", "e": "Rubber gloves, please." }
+      ]
+    }
+  ]
+}

@@ -78,8 +78,8 @@ data class BasicMeaningSearchHit(
 )
 
 data class ConfusingGrammarSearchHit(
-    val comparison: ConfusingGrammarComparison,
-    val matchedSubtitle: String
+    val chapter: TenseChapter,
+    val snippet: String
 )
 
 data class TenseChapterSearchHit(
@@ -90,6 +90,67 @@ data class TenseChapterSearchHit(
 data class QuestionChapterSearchHit(
     val chapter: TenseChapter,
     val snippet: String
+)
+
+data class ParticleChapterSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class NegationChapterSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class HonorificChapterSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class SpokenFillersSearchHit(
+    val item: SpokenFillerItem
+)
+
+data class MimeticIdiomsChapterSearchHit(
+    val item: MimeticIdiomItem
+)
+
+data class IndirectSpeechSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class NuanceEndingsSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class AuxiliaryVerbsSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class AddressTermsSearchHit(
+    val chapter: TenseChapter,
+    val snippet: String
+)
+
+data class PassiveCausativeSearchHit(
+    val item: PassiveCausativeItem
+)
+
+data class SurvivalGuideSearchHit(
+    val category: SurvivalGuideCategory,
+    val scenarioTitle: String,
+    val phrase: SurvivalPhrase
+)
+
+data class TextingShorthandSearchHit(
+    val entry: TextingShorthandEntry
+)
+
+data class ProverbSearchHit(
+    val entry: ProverbEntry
 )
 
 data class StudyWordSearchHit(
@@ -159,6 +220,11 @@ data class GrammarQuizSearchHit(
     val question: GrammarQuizQuestion
 )
 
+data class EarTrainingSearchHit(
+    val group: EarPairGroup,
+    val matchedItem: EarPairItem
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -180,6 +246,19 @@ data class DeepSearchResults(
     val confusingGrammar: List<ConfusingGrammarSearchHit> = emptyList(),
     val tenseChapters: List<TenseChapterSearchHit> = emptyList(),
     val questionChapters: List<QuestionChapterSearchHit> = emptyList(),
+    val particleChapters: List<ParticleChapterSearchHit> = emptyList(),
+    val negationChapters: List<NegationChapterSearchHit> = emptyList(),
+    val honorificChapters: List<HonorificChapterSearchHit> = emptyList(),
+    val spokenFillersChapters: List<SpokenFillersSearchHit> = emptyList(),
+    val mimeticIdiomsChapters: List<MimeticIdiomsChapterSearchHit> = emptyList(),
+    val indirectSpeechChapters: List<IndirectSpeechSearchHit> = emptyList(),
+    val nuanceEndingsChapters: List<NuanceEndingsSearchHit> = emptyList(),
+    val auxiliaryVerbsChapters: List<AuxiliaryVerbsSearchHit> = emptyList(),
+    val addressTermsChapters: List<AddressTermsSearchHit> = emptyList(),
+    val passiveCausativeItems: List<PassiveCausativeSearchHit> = emptyList(),
+    val survivalGuides: List<SurvivalGuideSearchHit> = emptyList(),
+    val textingShorthand: List<TextingShorthandSearchHit> = emptyList(),
+    val proverbs: List<ProverbSearchHit> = emptyList(),
     val adverbs: List<StudyWordSearchHit> = emptyList(),
     val connectors: List<StudyWordSearchHit> = emptyList(),
     val speechLevels: List<SpeechLevelSearchHit> = emptyList(),
@@ -193,6 +272,7 @@ data class DeepSearchResults(
     val sentenceBuilding: List<SentenceBuildingSearchHit> = emptyList(),
     val dialoguesPassages: List<DialogueSearchHit> = emptyList(),
     val grammarQuiz: List<GrammarQuizSearchHit> = emptyList(),
+    val earTraining: List<EarTrainingSearchHit> = emptyList(),
     val scannedSourcesCount: Int = 0
 ) {
     val totalCount: Int
@@ -215,6 +295,19 @@ data class DeepSearchResults(
             confusingGrammar.size +
             tenseChapters.size +
             questionChapters.size +
+            particleChapters.size +
+            negationChapters.size +
+            honorificChapters.size +
+            spokenFillersChapters.size +
+            mimeticIdiomsChapters.size +
+            indirectSpeechChapters.size +
+            nuanceEndingsChapters.size +
+            auxiliaryVerbsChapters.size +
+            addressTermsChapters.size +
+            passiveCausativeItems.size +
+            survivalGuides.size +
+            textingShorthand.size +
+            proverbs.size +
             adverbs.size +
             connectors.size +
             speechLevels.size +
@@ -227,7 +320,8 @@ data class DeepSearchResults(
             loanwords.size +
             sentenceBuilding.size +
             dialoguesPassages.size +
-            grammarQuiz.size
+            grammarQuiz.size +
+            earTraining.size
 }
 
 object DeepSearchEngine {
@@ -578,13 +672,13 @@ object DeepSearchEngine {
         }
         sourcesScanned++
 
-        // 9. Batchim Rules & Example Words
+        // 9. Batchim & Pronunciation Rules & Example Words
         val batchimMatches = mutableListOf<BatchimSearchHit>()
         for (rule in BatchimData.rules) {
             var matchedWordInRule = false
             for (group in rule.consonantGroups) {
                 for (word in group.words) {
-                    if (match(word.korean, word.english, word.nepali, group.consonant, group.nepaliSound)) {
+                    if (match(word.korean, word.pronounced, word.english, word.nepali, word.note, group.consonant, group.nepaliSound)) {
                         batchimMatches.add(
                             BatchimSearchHit(
                                 rule = rule,
@@ -597,7 +691,8 @@ object DeepSearchEngine {
                 }
             }
             val ruleMetaMatched = match(
-                rule.title, rule.summary, rule.fullExplanation, rule.notes,
+                rule.koreanBadge, rule.title, rule.nepaliTitle, rule.summary, rule.formula,
+                rule.fullExplanation, rule.englishExplanation, rule.notes,
                 rule.soundMappings.joinToString(" ") { "${it.first} ${it.second}" }
             )
             if (ruleMetaMatched && !matchedWordInRule) {
@@ -648,28 +743,14 @@ object DeepSearchEngine {
         }
         sourcesScanned++
 
-        // 12. Confusing Grammar Comparisons
-        onProgress("Scanning confusing grammar comparisons...")
+        // 12. Confusing Grammar Guide Parts
+        onProgress("Scanning confusing grammar guide...")
         val confusingMatches = mutableListOf<ConfusingGrammarSearchHit>()
-        for (comp in ConfusingGrammarLoader.loadComparisons(context)) {
-            val itemText = comp.items.joinToString(" ") { p ->
-                "${p.pattern} ${p.meaningNepali} ${p.whenToUseNepali} " +
-                    p.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
-            }
-            val mistakeText = comp.commonMistake?.let {
-                "${it.wrongKorean} ${it.rightKorean} ${it.explanationNepali}"
-            }.orEmpty()
-            if (match(
-                    comp.title, comp.category, comp.nepaliSubtitle, comp.summaryRule,
-                    itemText, comp.keyDifferences.joinToString(" "), mistakeText
-                )
-            ) {
-                val matchedPattern = comp.items.firstOrNull { p ->
-                    match(p.pattern, p.meaningNepali, p.whenToUseNepali)
-                }?.pattern
-                val subtitle = matchedPattern?.let { "$it • ${comp.nepaliSubtitle}" }
-                    ?: comp.nepaliSubtitle.ifBlank { comp.summaryRule }
-                confusingMatches.add(ConfusingGrammarSearchHit(comparison = comp, matchedSubtitle = subtitle))
+        val confusingGuide = ConfusingGrammarLoader.loadGuide(context)
+        for (ch in confusingGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                confusingMatches.add(ConfusingGrammarSearchHit(chapter = ch, snippet = snippet))
             }
         }
         sourcesScanned++
@@ -694,6 +775,164 @@ object DeepSearchEngine {
             if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
                 val snippet = extractSnippet(ch.rawText, qLower, tokens)
                 questionMatches.add(QuestionChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13c. Korean Particles (조사) Guide Parts
+        onProgress("Scanning Korean particles guide...")
+        val particleMatches = mutableListOf<ParticleChapterSearchHit>()
+        val particlesGuide = ParticlesGuideLoader.loadGuide(context)
+        for (ch in particlesGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                particleMatches.add(ParticleChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13d. Negation & Polite Refusals Guide Parts
+        onProgress("Scanning negation & polite refusals guide...")
+        val negationMatches = mutableListOf<NegationChapterSearchHit>()
+        val negationGuide = NegationGuideLoader.loadGuide(context)
+        for (ch in negationGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                negationMatches.add(NegationChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13e. Korean Special Honorific Vocabulary Guide
+        onProgress("Scanning special honorifics guide...")
+        val honorificMatches = mutableListOf<HonorificChapterSearchHit>()
+        val honorificsGuide = HonorificsGuideLoader.loadGuide(context)
+        for (ch in honorificsGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                honorificMatches.add(HonorificChapterSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13f. Korean Spoken Expressions (Fillers, Reactions, Softeners, Endings)
+        onProgress("Scanning fillers & spoken expressions...")
+        val spokenFillersMatches = mutableListOf<SpokenFillersSearchHit>()
+        for (item in SpokenFillersGuideLoader.loadItems(context)) {
+            if (match(item.expression, item.category, item.nepali, item.english, item.searchableText)) {
+                spokenFillersMatches.add(SpokenFillersSearchHit(item = item))
+            }
+        }
+        sourcesScanned++
+
+        // 13g. Korean Mimetic Words & Body Idioms Guide (item-level direct jump)
+        onProgress("Scanning mimetic words & body idioms...")
+        val mimeticIdiomsMatches = mutableListOf<MimeticIdiomsChapterSearchHit>()
+        for (item in MimeticIdiomsGuideLoader.loadItems(context)) {
+            val exText = item.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
+            if (match(item.expression, item.category, item.english, item.nepali, item.situation, exText)) {
+                mimeticIdiomsMatches.add(MimeticIdiomsChapterSearchHit(item = item))
+            }
+        }
+        sourcesScanned++
+
+        // 13h. Indirect / Reported Speech Guide (32 parts)
+        onProgress("Scanning indirect speech guide...")
+        val indirectSpeechMatches = mutableListOf<IndirectSpeechSearchHit>()
+        val indirectSpeechGuide = IndirectSpeechGuideLoader.loadGuide(context)
+        for (ch in indirectSpeechGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                indirectSpeechMatches.add(IndirectSpeechSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13h1b. Nuance & Emotion Endings Guide (11 parts)
+        onProgress("Scanning nuance & emotion endings guide...")
+        val nuanceEndingsMatches = mutableListOf<NuanceEndingsSearchHit>()
+        val nuanceEndingsGuide = NuanceEndingsGuideLoader.loadGuide(context)
+        for (ch in nuanceEndingsGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                nuanceEndingsMatches.add(NuanceEndingsSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13h1c. Auxiliary Verbs Guide (20 parts)
+        onProgress("Scanning auxiliary verbs guide...")
+        val auxiliaryVerbsMatches = mutableListOf<AuxiliaryVerbsSearchHit>()
+        val auxiliaryVerbsGuide = AuxiliaryVerbsGuideLoader.loadGuide(context)
+        for (ch in auxiliaryVerbsGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                auxiliaryVerbsMatches.add(AuxiliaryVerbsSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13h2. Korean Address Terms & Hierarchy Guide (17 parts)
+        onProgress("Scanning address terms & hierarchy guide...")
+        val addressTermsMatches = mutableListOf<AddressTermsSearchHit>()
+        val addressTermsGuide = AddressTermsGuideLoader.loadGuide(context)
+        for (ch in addressTermsGuide.chapters) {
+            if (match(ch.title, ch.badge, ch.preview, ch.rawText)) {
+                val snippet = extractSnippet(ch.rawText, qLower, tokens)
+                addressTermsMatches.add(AddressTermsSearchHit(chapter = ch, snippet = snippet))
+            }
+        }
+        sourcesScanned++
+
+        // 13i. Passive & Causative Verbs (68 entries)
+        onProgress("Scanning passive & causative verbs...")
+        val passiveCausativeMatches = mutableListOf<PassiveCausativeSearchHit>()
+        for (item in PassiveCausativeGuideLoader.loadItems(context)) {
+            val exText = item.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
+            if (match(item.displayTitle, item.type, item.baseVerb, item.derivedVerb, item.baseNepali, item.baseEnglish, item.derivedNepali, item.derivedEnglish, exText)) {
+                passiveCausativeMatches.add(PassiveCausativeSearchHit(item = item))
+            }
+        }
+        sourcesScanned++
+
+        // 13k. Real-Life Survival Guides (14 guides, 1,124 phrases)
+        onProgress("Scanning real-life survival guides...")
+        val survivalMatches = mutableListOf<SurvivalGuideSearchHit>()
+        for (cat in SurvivalGuidesRepository.loadCategories(context)) {
+            for (scen in cat.scenarios) {
+                for (phrase in scen.items) {
+                    if (match(phrase.korean, phrase.nepali, phrase.english, phrase.tip, scen.title, cat.title, cat.badge)) {
+                        survivalMatches.add(
+                            SurvivalGuideSearchHit(
+                                category = cat,
+                                scenarioTitle = scen.title,
+                                phrase = phrase
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        sourcesScanned++
+
+        // 13l. Korean Texting Shorthand Dictionary (150 entries)
+        onProgress("Scanning texting shorthand...")
+        val textingShorthandMatches = mutableListOf<TextingShorthandSearchHit>()
+        for (entry in TextingShorthandRepository.loadEntries(context)) {
+            val exText = entry.examples.joinToString(" ") { "${it.korean} ${it.english}" }
+            if (match(entry.shorthand, entry.fullForm, entry.english, entry.nepali, entry.note, exText)) {
+                textingShorthandMatches.add(TextingShorthandSearchHit(entry = entry))
+            }
+        }
+        sourcesScanned++
+
+        // 13m. Korean Proverbs & Idioms (150 entries)
+        onProgress("Scanning Korean proverbs & idioms...")
+        val proverbMatches = mutableListOf<ProverbSearchHit>()
+        for (entry in ProverbsRepository.loadEntries(context)) {
+            val exText = entry.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
+            if (match(entry.korean, entry.literalMeaning, entry.nepaliMeaning, entry.nepaliMessage, entry.englishMeaning, entry.category.label, exText)) {
+                proverbMatches.add(ProverbSearchHit(entry = entry))
             }
         }
         sourcesScanned++
@@ -883,6 +1122,27 @@ object DeepSearchEngine {
         }
         sourcesScanned++
 
+        // 27. Active Ear-Training & Minimal Pairs (1,170 words & listening examples)
+        onProgress("Scanning ear-training minimal pairs...")
+        val earTrainingMatches = mutableListOf<EarTrainingSearchHit>()
+        for (group in EarTrainingRepository.loadGroups(context)) {
+            var matchedAnyItem = false
+            for (item in group.items) {
+                if (match(
+                        item.korean, item.spoken, item.roman, item.english, item.nepali,
+                        item.exampleKo, item.exampleEn, item.exampleNe, group.title, group.contrastLabel
+                    )
+                ) {
+                    earTrainingMatches.add(EarTrainingSearchHit(group = group, matchedItem = item))
+                    matchedAnyItem = true
+                }
+            }
+            if (!matchedAnyItem && match(group.title, group.contrastLabel, group.tipEnglish, group.tipNepali)) {
+                earTrainingMatches.add(EarTrainingSearchHit(group = group, matchedItem = group.items.first()))
+            }
+        }
+        sourcesScanned++
+
         DeepSearchResults(
             query = q,
             vocabularyWords = vocabMatches,
@@ -904,6 +1164,19 @@ object DeepSearchEngine {
             confusingGrammar = confusingMatches,
             tenseChapters = tenseMatches,
             questionChapters = questionMatches,
+            particleChapters = particleMatches,
+            negationChapters = negationMatches,
+            honorificChapters = honorificMatches,
+            spokenFillersChapters = spokenFillersMatches,
+            mimeticIdiomsChapters = mimeticIdiomsMatches,
+            indirectSpeechChapters = indirectSpeechMatches,
+            nuanceEndingsChapters = nuanceEndingsMatches,
+            auxiliaryVerbsChapters = auxiliaryVerbsMatches,
+            addressTermsChapters = addressTermsMatches,
+            passiveCausativeItems = passiveCausativeMatches,
+            survivalGuides = survivalMatches,
+            textingShorthand = textingShorthandMatches,
+            proverbs = proverbMatches,
             adverbs = adverbMatches,
             connectors = connectorMatches,
             speechLevels = speechLevelMatches,
@@ -917,6 +1190,7 @@ object DeepSearchEngine {
             sentenceBuilding = sentenceBuildingMatches,
             dialoguesPassages = dialogueMatches,
             grammarQuiz = quizMatches,
+            earTraining = earTrainingMatches,
             scannedSourcesCount = sourcesScanned
         )
     }

@@ -17,6 +17,10 @@ class KoreanTTS(context: Context) {
         KoreanVoiceRuntime.speak(appContext, text)
     }
 
+    fun speakAtSpeed(text: String, speed: Float) {
+        KoreanVoiceRuntime.speakAtSpeed(appContext, text, speedOverride = speed)
+    }
+
     fun shutdown() {
         KoreanVoiceRuntime.stopAudio()
     }

@@ -55,7 +55,7 @@
       "title": "Talk To Me In Korean Level 2",
       "sizeLabel": "7.6 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cxhENWG4Tg507ysAYkFvctXzKlOJpaV6ewoSQ",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_75_talk_to_me_in_korean_level_2.jpg",
       "format": "pdf"
     },
     {
@@ -64,7 +64,7 @@
       "title": "Talk To Me In Korean Level 4",
       "sizeLabel": "7.9 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cL61MkuQ8BAPb5vXp0ONMqmltcr2hs97YiH1S",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_76_talk_to_me_in_korean_level_4.jpg",
       "format": "pdf"
     },
     {
@@ -73,7 +73,7 @@
       "title": "Talk To Me In Korean Level 5",
       "sizeLabel": "7.0 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cTzKScn71cGCV4itvLHmZANIS0FPJyrdDEpgW",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_77_talk_to_me_in_korean_level_5.jpg",
       "format": "pdf"
     },
     {
@@ -82,7 +82,7 @@
       "title": "Talk To Me In Korean Level 8",
       "sizeLabel": "11.6 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cQ9p4y6qZkrLPSKgV7eIn8fCR6jzFA49Xwyih",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_78_talk_to_me_in_korean_level_8.jpg",
       "format": "pdf"
     },
     {
@@ -211,6 +211,15 @@
       "coverAsset": "books/covers/book_15_how_to_study_korean_unit_1_lesson_5.jpg"
     },
     {
+      "id": "book_105_how_to_study_korean_unit_1_to_5_wb",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "How to Study Korean Unit 1 to 5 Workbook",
+      "sizeLabel": "6.0 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c8xCNSTYUcmVw6EoxN71ZRPsDWJftThrdKnz5",
+      "coverAsset": "books/covers/book_105_how_to_study_korean_unit_1_to_5_wb.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_16_korean_language_guide",
       "category": "2. Beginner Textbooks and Courses",
       "title": "Korean Language Guide",
@@ -246,12 +255,21 @@
       "format": "pdf"
     },
     {
+      "id": "book_104_hello_korean_vol_1",
+      "category": "2. Beginner Textbooks and Courses",
+      "title": "Hello Korean Volume 1 The Language Study Guide for K-Pop and K-Drama Fans",
+      "sizeLabel": "24.0 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cXubEEZWpiG56fZ8NE9RWBFv1nuzKDgVqOpQc",
+      "coverAsset": "books/covers/book_104_hello_korean_vol_1.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_79_learning_korean",
       "category": "2. Beginner Textbooks and Courses",
       "title": "Learning Korean",
       "sizeLabel": "8.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cqHiU93D4eNIyirXULmncYG1R7plfFkT2OAwE",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_79_learning_korean.jpg",
       "format": "pdf"
     },
     {
@@ -325,7 +343,7 @@
       "title": "The Korean Verbs Guide Vol 1",
       "sizeLabel": "1.5 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cbLh4psuzleacrTFQo3yk4pKqG698RnuIE2vC",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_80_the_korean_verbs_guide_vol_1.jpg",
       "format": "pdf"
     },
     {
@@ -334,7 +352,7 @@
       "title": "The Korean Verbs Guide Vol 2",
       "sizeLabel": "1.4 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1czjevTfRLpVIojx92O8fRmslUe7hSAb1BJNaw",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_81_the_korean_verbs_guide_vol_2.jpg",
       "format": "pdf"
     },
     {
@@ -351,7 +369,7 @@
       "title": "Korean QA Sentence Patterns",
       "sizeLabel": "10.7 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cQ9c6pybZkrLPSKgV7eIn8fCR6jzFA49Xwyih",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_82_korean_qa_sentence_patterns.jpg",
       "format": "pdf"
     },
     {
@@ -368,7 +386,7 @@
       "title": "Talk To Me In Korean Level 10 Korean Grammar Textbook",
       "sizeLabel": "5.8 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1ciiTzmiGmjSx9UfTVoiX7PdbvF5EsKlw2eRIn",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_83_talk_to_me_in_korean_level_10_gramm.jpg",
       "format": "pdf"
     },
     {
@@ -377,7 +395,25 @@
       "title": "Common Mistakes Korean Learners Make 100 Ways to Sound More Natural in Korean",
       "sizeLabel": "2.1 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cX4khfcpiG56fZ8NE9RWBFv1nuzKDgVqOpQc2",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_84_common_mistakes_korean_learners_make.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_106_korean_grammar_language_study_card",
+      "category": "3. Grammar",
+      "title": "Korean Grammar Language Study Card",
+      "sizeLabel": "11.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c3RcnKcfWb0CdD9tm7pYlw15fhRVFgzS2jvQe",
+      "coverAsset": "books/covers/book_106_korean_grammar_language_study_card.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_107_lets_study_korean_complete_workboo",
+      "category": "3. Grammar",
+      "title": "Lets Study Korean Complete Practice Work Book for Grammar, Spelling, Vocabulary and Reading Comprehension",
+      "sizeLabel": "30.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c9ekIIUMqPrQdFAe6wnlZER4S3WgsfzpvTuib",
+      "coverAsset": "books/covers/book_107_lets_study_korean_complete_workboo.jpg",
       "format": "pdf"
     },
     {
@@ -418,7 +454,25 @@
       "title": "TOPIK Korean Language Learning Book for Beginners",
       "sizeLabel": "7.0 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cY01j3JvNXW1puxatLAMFm4kQz8C75jEdGZsy",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_85_topik_korean_language_learning_beg.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_108_topik_korean_vocabulary_40_beginne",
+      "category": "5. Vocabulary and Word Lists",
+      "title": "TOPIK Korean Vocabulary 40 for Beginner Hangul Study Book",
+      "sizeLabel": "22.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cC0Vc6ays72VbcQoW6vY8zeSs59Uq1fXgDIMi",
+      "coverAsset": "books/covers/book_108_topik_korean_vocabulary_40_beginne.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_109_korean_vocabulary_study_card",
+      "category": "5. Vocabulary and Word Lists",
+      "title": "Korean Vocabulary Language Study Card",
+      "sizeLabel": "7.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c4sQUYaXTBrGzXpgF6WH1fAOa5DcyZEkUmPVC",
+      "coverAsset": "books/covers/book_109_korean_vocabulary_study_card.jpg",
       "format": "pdf"
     },
     {
@@ -460,7 +514,7 @@
       "title": "Fun and Easy Korean English Picture Dictionary",
       "sizeLabel": "26.7 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cqMeI7rD4eNIyirXULmncYG1R7plfFkT2OAwE",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_86_fun_and_easy_korean_english_picture.jpg",
       "format": "pdf"
     },
     {
@@ -469,7 +523,7 @@
       "title": "Korean Flash Cards Kit Ebook Learn 1000 Basic Korean Words and Phrases",
       "sizeLabel": "8.7 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cJdKToUr36k8yMiChxcJwZzHaV5OnBKjUT7tR",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_87_korean_flash_cards_kit_ebook_1000.jpg",
       "format": "pdf"
     },
     {
@@ -478,7 +532,7 @@
       "title": "Korean Flashcards 720 Everyday Words in 31 Days",
       "sizeLabel": "1.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cJWimYMUr36k8yMiChxcJwZzHaV5OnBKjUT7t",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_88_korean_flashcards_720_everyday_words.jpg",
       "format": "pdf"
     },
     {
@@ -487,7 +541,7 @@
       "title": "Tuttle More Korean for Kids Flash Cards Kit",
       "sizeLabel": "11.9 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cLPpPDEMQ8BAPb5vXp0ONMqmltcr2hs97YiH1",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_89_tuttle_more_korean_for_kids_flash_ca.jpg",
       "format": "pdf"
     },
     {
@@ -504,7 +558,7 @@
       "title": "Learn Korean Words",
       "sizeLabel": "11.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cpUisZ1bhkjanptbF5Quvcg1VLxNROf8zBZMH",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_90_learn_korean_words.jpg",
       "format": "pdf"
     },
     {
@@ -513,7 +567,7 @@
       "title": "My Weekly Korean Vocabulary Book 1",
       "sizeLabel": "22.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cC0vDcaWs72VbcQoW6vY8zeSs59Uq1fXgDIMi",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_91_my_weekly_korean_vocabulary_book_1.jpg",
       "format": "pdf"
     },
     {
@@ -588,7 +642,7 @@
       "title": "Lets Speak Korean Learn Over 1400 Expressions Quickly and Easily",
       "sizeLabel": "10.1 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cyZeeT8gYMQsHj6OBqg4CNSonLXme8RWvIK2F",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_92_lets_speak_korean_learn_over_1400.jpg",
       "format": "pdf"
     },
     {
@@ -613,7 +667,7 @@
       "title": "Real Life Korean Conversations for Beginners",
       "sizeLabel": "4.8 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cOhGba71ZpNSaDIlPGVn9Cm4owj5T10vWci3q",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_93_real_life_korean_conversations_for_b2.jpg",
       "format": "pdf"
     },
     {
@@ -676,7 +730,7 @@
       "title": "Real Life Korean Conversations Intermediate",
       "sizeLabel": "5.7 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cHNHJGhiBUGku52H9XWsZRgqPNajyQerATp1i",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_94_real_life_korean_conversations_inter.jpg",
       "format": "pdf"
     },
     {
@@ -709,7 +763,7 @@
       "title": "Learn with One Book Korean Dictionary",
       "sizeLabel": "8.8 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1ckBaSkWFIRMsD3UHlcGrJZWhSNEx745joVu8n",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_95_learn_with_one_book_korean_dictionar.jpg",
       "format": "pdf"
     },
     {
@@ -727,7 +781,7 @@
       "title": "Easy Korean Reading for Beginners",
       "sizeLabel": "6.5 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cipymlmGmjSx9UfTVoiX7PdbvF5EsKlw2eRIn",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_96_easy_korean_reading_for_beginners.jpg",
       "format": "pdf"
     },
     {
@@ -736,7 +790,7 @@
       "title": "Reading Korean for Beginners",
       "sizeLabel": "38.9 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1coXPEjyxOARf7CeW8VDzPobTQ1YNZBt90k6Xm",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_97_reading_korean_for_beginners.jpg",
       "format": "pdf"
     },
     {
@@ -781,7 +835,7 @@
       "title": "Learn Korean Parallel Text Easy Stories",
       "sizeLabel": "264 KB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cvRcHG9LJyQj0Ta8mbNME1S3zRxDZqY42kwUc",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_98_learn_korean_parallel_text_easy_stor.jpg",
       "format": "pdf"
     },
     {
@@ -798,7 +852,7 @@
       "title": "Yonsei Korean Reading Vol 1",
       "sizeLabel": "41.0 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cvaSOlHLJyQj0Ta8mbNME1S3zRxDZqY42kwUc",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_99_yonsei_korean_reading_vol_1.jpg",
       "format": "pdf"
     },
     {
@@ -807,7 +861,7 @@
       "title": "Yonsei Korean Reading 2",
       "sizeLabel": "8.5 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1ccLFu4Dqh7MCrOGaqebKjBLDNVWYHgA8kxITu",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_100_yonsei_korean_reading_2.jpg",
       "format": "pdf"
     },
     {
@@ -819,6 +873,15 @@
       "coverAsset": "books/covers/book_46_1000_key_korean_idioms_and_proverbs.jpg"
     },
     {
+      "id": "book_110_100_korean_idioms_and_slang",
+      "category": "8. Reading Practice and Culture",
+      "title": "100 Korean Idioms and Slang",
+      "sizeLabel": "35.5 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cceQSdoqh7MCrOGaqebKjBLDNVWYHgA8kxITu",
+      "coverAsset": "books/covers/book_110_100_korean_idioms_and_slang.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_74_korean_slang_as_much_as_a_rats_tail",
       "category": "8. Reading Practice and Culture",
       "title": "Korean Slang As Much as a Rats Tail",
@@ -828,12 +891,48 @@
       "format": "pdf"
     },
     {
+      "id": "book_111_as_much_as_a_rats_tail_bilingual",
+      "category": "8. Reading Practice and Culture",
+      "title": "As Much as a Rats Tail Korean Slang (Bilingual Edition)",
+      "sizeLabel": "6.8 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cgfHIhPqE358h2lMvsjxrFYWAB1zdR7tm49Ub",
+      "coverAsset": "books/covers/book_111_as_much_as_a_rats_tail_bilingual.jpg",
+      "format": "pdf"
+    },
+    {
       "id": "book_101_korean_slang_expressions",
       "category": "8. Reading Practice and Culture",
       "title": "Korean Slang Expressions",
       "sizeLabel": "5.4 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cYBc12AvNXW1puxatLAMFm4kQz8C75jEdGZsy",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_101_korean_slang_expressions.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_112_korean_slang_expressions_vol_2",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Slang Expressions Vol 2",
+      "sizeLabel": "825 KB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cFN4kQidGNyvRIgAODciEVJq63BShuM95WYP7",
+      "coverAsset": "books/covers/book_112_korean_slang_expressions_vol_2.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_113_korean_slang_colloquial_exp",
+      "category": "8. Reading Practice and Culture",
+      "title": "Korean Slang and Colloquial Expressions",
+      "sizeLabel": "43.5 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cTldiY671cGCV4itvLHmZANIS0FPJyrdDEpgW",
+      "coverAsset": "books/covers/book_113_korean_slang_colloquial_exp.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_114_dirty_korean_everyday_slang",
+      "category": "8. Reading Practice and Culture",
+      "title": "Dirty Korean Everyday Slang from Whats Up to F Off",
+      "sizeLabel": "3.5 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cyAtNxVgYMQsHj6OBqg4CNSonLXme8RWvIK2F",
+      "coverAsset": "books/covers/book_114_dirty_korean_everyday_slang.jpg",
       "format": "pdf"
     },
     {
@@ -842,7 +941,7 @@
       "title": "Korean Honorifics and Politeness in Second Language Learning",
       "sizeLabel": "30.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1caqkAfG0oNS2Ms6LeHXO0wPRJcW9blzyBYjTt",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_102_korean_honorifics_and_politeness.jpg",
       "format": "pdf"
     },
     {
@@ -851,12 +950,66 @@
       "title": "Learning Easy Korean by the Culture 2",
       "sizeLabel": "54.5 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cGThodlhWRX1JWS2VhKqZpMlk6oLcE87jbCBy",
-      "coverAsset": "",
+      "coverAsset": "books/covers/book_103_learning_easy_korean_by_culture_2.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_115_eps_topik_1_revised_textbook",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK 1 Revised Edition Textbook",
+      "sizeLabel": "98.2 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cGeba7BWRX1JWS2VhKqZpMlk6oLcE87jbCByF",
+      "coverAsset": "books/covers/book_115_eps_topik_1_revised_textbook.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_116_eps_topik_2_revised_textbook",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK 2 Revised Edition Textbook",
+      "sizeLabel": "118.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cOfleIn1ZpNSaDIlPGVn9Cm4owj5T10vWci3q",
+      "coverAsset": "books/covers/book_116_eps_topik_2_revised_textbook.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_117_eps_topik_reading_1",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK Reading 1 Korean Language Test",
+      "sizeLabel": "7.9 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cPA8HNb96CuS8OQKhWziE4DRbajNf517pU2Pg",
+      "coverAsset": "books/covers/book_117_eps_topik_reading_1.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_118_eps_topik_reading_2",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK Reading 2 Korean Language Test",
+      "sizeLabel": "14.6 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cFNacq8dGNyvRIgAODciEVJq63BShuM95WYP7",
+      "coverAsset": "books/covers/book_118_eps_topik_reading_2.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_119_eps_topik_listening_1",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK Listening 1 Korean Language Test",
+      "sizeLabel": "18.1 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cBlwpK9VePi1cosQvbGAFhTmn2tZ6a9xUfdgR",
+      "coverAsset": "books/covers/book_119_eps_topik_listening_1.jpg",
+      "format": "pdf"
+    },
+    {
+      "id": "book_120_eps_topik_listening_2",
+      "category": "9. EPS TOPIK Exam Preparation",
+      "title": "EPS TOPIK Listening 2 Korean Language Test",
+      "sizeLabel": "6.2 MB",
+      "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c0HSUYVkPdXwIz1SWTUsuc6pBnAqfbv4hgF8e",
+      "coverAsset": "books/covers/book_120_eps_topik_listening_2.jpg",
       "format": "pdf"
     },
     {
       "id": "book_47_the_raven",
-      "category": "9. English Books",
+      "category": "10. Not Korean (English Books)",
       "title": "The Raven",
       "sizeLabel": "219 KB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cq4MzQLD4eNIyirXULmncYG1R7plfFkT2OAwE",
@@ -864,7 +1017,7 @@
     },
     {
       "id": "book_48_the_little_prince",
-      "category": "9. English Books",
+      "category": "10. Not Korean (English Books)",
       "title": "The Little Prince",
       "sizeLabel": "1.2 MB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1cTHuUGy71cGCV4itvLHmZANIS0FPJyrdDEpgW",
@@ -872,7 +1025,7 @@
     },
     {
       "id": "book_49_tao_te_ching",
-      "category": "9. English Books",
+      "category": "10. Not Korean (English Books)",
       "title": "Tao Te Ching",
       "sizeLabel": "502 KB",
       "url": "https://nz68z6wi9s.ufs.sh/f/DUeRw9zmHA1c2cs6e8OZ41oXiLtfSKVzRDQhbvUkFcBwsdml",

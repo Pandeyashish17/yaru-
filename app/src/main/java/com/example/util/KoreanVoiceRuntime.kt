@@ -38,6 +38,9 @@ object KoreanVoiceRuntime {
     @Volatile
     private var pendingPhoneTtsText: String? = null
 
+    @Volatile
+    private var pendingPhoneTtsSpeed: Float? = null
+
     private val _uiState = MutableStateFlow(VoiceSettingsUiState())
     val uiState: StateFlow<VoiceSettingsUiState> = _uiState.asStateFlow()
 
@@ -85,9 +88,11 @@ object KoreanVoiceRuntime {
                     })
                     phoneTtsReady = true
                     val queued = pendingPhoneTtsText
+                    val queuedSpeed = pendingPhoneTtsSpeed
                     pendingPhoneTtsText = null
+                    pendingPhoneTtsSpeed = null
                     if (!queued.isNullOrBlank()) {
-                        val speed = repository?.getSpeakingSpeed() ?: 1.0f
+                        val speed = queuedSpeed ?: repository?.getSpeakingSpeed() ?: 1.0f
                         speakWithPhoneVoice(queued, speed)
                     }
                 }
@@ -104,10 +109,14 @@ object KoreanVoiceRuntime {
     }
 
     fun speak(context: Context, text: String) {
+        speakAtSpeed(context, text, speedOverride = null)
+    }
+
+    fun speakAtSpeed(context: Context, text: String, speedOverride: Float? = null) {
         init(context)
         val cleanText = KoreanTextNormalizer.normalizeKoreanForSpeech(text)
         if (cleanText.isEmpty()) return
-        val speed = repository?.getSpeakingSpeed() ?: _uiState.value.speakingSpeed
+        val speed = speedOverride ?: repository?.getSpeakingSpeed() ?: _uiState.value.speakingSpeed
         speakWithPhoneVoice(cleanText, speed)
     }
 
@@ -125,6 +134,7 @@ object KoreanVoiceRuntime {
         val tts = phoneTts
         if (!phoneTtsReady || tts == null) {
             pendingPhoneTtsText = cleanText
+            pendingPhoneTtsSpeed = speed
             return
         }
         try {
@@ -153,6 +163,7 @@ object KoreanVoiceRuntime {
 
     fun stopAudio() {
         pendingPhoneTtsText = null
+        pendingPhoneTtsSpeed = null
         try {
             phoneTts?.stop()
         } catch (_: Exception) {

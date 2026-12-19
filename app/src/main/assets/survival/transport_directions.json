@@ -1,0 +1,125 @@
+{
+  "id": "transport_directions",
+  "badge": "교통",
+  "title": "Transport & Directions",
+  "nepaliTitle": "यातायात र बाटो सोध्ने",
+  "subtitle": "subway · bus · taxi · KTX · asking directions",
+  "scenarios": [
+    {
+      "id": "tr_subway",
+      "title": "Subway & Transit Card",
+      "nepaliTitle": "मेट्रो (सबवे) र ट्राभल कार्ड",
+      "items": [
+        { "r": "YOU", "k": "교통카드 충전하고 싶어요.", "n": "म ट्राभल कार्ड रिचार्ज गर्न चाहन्छु।", "e": "I want to top up my transit card." },
+        { "r": "YOU", "k": "티머니 카드 하나 주세요.", "n": "एउटा टी-मनी (T-money) कार्ड दिनुहोस्।", "e": "One T-money card, please." },
+        { "r": "YOU", "k": "이 열차 서울역 가나요?", "n": "यो रेल सोल स्टेशन जान्छ?", "e": "Does this train go to Seoul Station?" },
+        { "r": "YOU", "k": "몇 호선으로 갈아타야 돼요?", "n": "कुन लाइनमा फेर्नुपर्छ?", "e": "Which line should I transfer to?" },
+        { "r": "YOU", "k": "출구가 몇 번이에요?", "n": "कति नम्बर गेटबाट निस्किने हो?", "e": "Which exit number is it?" },
+        { "r": "YOU", "k": "막차가 몇 시예요?", "n": "अन्तिम रेल कति बजे छुट्छ?", "e": "What time is the last train?" },
+        { "r": "YOU", "k": "첫차는 몇 시예요?", "n": "पहिलो रेल कति बजे छुट्छ?", "e": "What time is the first train?" },
+        { "r": "YOU", "k": "카드가 안 찍혀요.", "n": "मेरो कार्ड ट्याप हुँदैन/चल्दैन।", "e": "My card won't scan." },
+        { "r": "YOU", "k": "반대 방향으로 잘못 탔어요.", "n": "म उल्टो दिशाको रेलमा चढेछु।", "e": "I got on the train going the wrong way." },
+        { "r": "YOU", "k": "엘리베이터 어디 있어요?", "n": "लिफ्ट कहाँ छ?", "e": "Where is the elevator?" },
+        { "r": "YOU", "k": "물품보관함 어디 있어요?", "n": "सामान राख्ने लकर कहाँ छ?", "e": "Where are the storage lockers?" },
+        { "r": "YOU", "k": "여기 내릴게요. 잠시만요.", "n": "म यहाँ ओर्लिन्छु, अलि बाटो दिनुहोस्।", "e": "Getting off here. Excuse me." },
+        { "r": "STAFF", "k": "이번 역은 환승역입니다.", "n": "यो स्टेशन ट्रान्सफर स्टेशन हो।", "e": "This station is a transfer station." },
+        { "r": "STAFF", "k": "내리실 문은 오른쪽입니다.", "n": "ओर्लिने ढोका दायाँपट्टि छ।", "e": "The exit doors are on the right." },
+        { "r": "SIGN", "k": "환승 / 타는 곳 / 나가는 곳", "n": "लाइन फेर्ने / चढ्ने ठाउँ / बाहिर निस्कने", "e": "Transfer / Platform / Exit" },
+        { "r": "SIGN", "k": "급행 / 일반", "n": "फास्ट/एक्सप्रेस / सामान्य लोकल", "e": "Express / Local" },
+        { "r": "SIGN", "k": "노약자석 / 임산부 배려석", "n": "वृद्ध/अपाङ्ग सिट / गर्भवती महिला सिट", "e": "Priority seat / Pregnant seat" },
+        { "r": "SIGN", "k": "현금 충전만 가능", "n": "नगदबाट मात्र रिचार्ज मिल्छ", "e": "Cash top-up only" }
+      ]
+    },
+    {
+      "id": "tr_bus",
+      "title": "Taking the Bus",
+      "nepaliTitle": "बसमा यात्रा गर्दा",
+      "items": [
+        { "r": "YOU", "k": "이 버스 시청 가요?", "n": "यो बस सिटी हल जान्छ?", "e": "Does this bus go to City Hall?" },
+        { "r": "YOU", "k": "내릴 때 카드 찍어야 돼요?", "n": "ओर्लिने बेला कार्ड ट्याप गर्नुपर्छ?", "e": "Do I tap my card when getting off?" },
+        { "r": "YOU", "k": "몇 정거장 남았어요?", "n": "अझै कति स्टप बाँकी छ?", "e": "How many stops are left?" },
+        { "r": "YOU", "k": "○○역 도착하면 알려 주세요.", "n": "○○ स्टेशन आइपुगेपछि भनिदिनुहोस्।", "e": "Please let me know when we reach ○○." },
+        { "r": "YOU", "k": "잠깐만요! 내릴게요!", "n": "पर्खनुहोस्! म ओर्लिन्छु!", "e": "Wait! I'm getting off!" },
+        { "r": "YOU", "k": "뒷문 열어 주세요.", "n": "पछाडिको ढोका खोलिदिनुहोस्।", "e": "Please open the back door." },
+        { "r": "YOU", "k": "현금으로 내면 얼마예요?", "n": "नगद तिर्दा कति भाडा लाग्छ?", "e": "How much is the fare in cash?" },
+        { "r": "YOU", "k": "환승 할인 되나요?", "n": "ट्रान्सफर छुट मिल्छ?", "e": "Is transfer discount available?" },
+        { "r": "YOU", "k": "다음 버스 몇 분 뒤에 와요?", "n": "अर्को बस कति मिनेटपछि आउँछ?", "e": "How many minutes until the next bus?" },
+        { "r": "STAFF", "k": "버스 안에서는 손잡이 잡으세요.", "n": "बसभित्र ह्यान्डल समातेर बस्नुहोस्।", "e": "Please hold the handrail on the bus." },
+        { "r": "STAFF", "k": "하차 벨 미리 눌러 주세요.", "n": "ओर्लिने बेल पहिले नै थिच्नुहोस्।", "e": "Please press the stop button in advance." },
+        { "r": "STAFF", "k": "현금 안 받습니다. 카드만 됩니다.", "n": "नगद चल्दैन, कार्ड मात्र।", "e": "No cash accepted. Card only." },
+        { "r": "INFO", "k": "광역버스 / 시내버스 / 마을버스", "n": "लामो रुट बस / सिटी बस / टोल बस", "e": "Express / City / Village bus" },
+        { "r": "INFO", "k": "고속버스터미널 / 시외버스", "n": "एक्सप्रेस बस टर्मिनल / इन्टरसिटी बस", "e": "Express terminal / Intercity bus" },
+        { "r": "YOU", "k": "버스를 놓쳤어요.", "n": "मैले बस छुटाएँ।", "e": "I missed the bus." },
+        { "r": "YOU", "k": "버스에 가방을 두고 내렸어요.", "n": "मेरो झोला बसमै छुटेछ।", "e": "I left my bag on the bus." }
+      ]
+    },
+    {
+      "id": "tr_taxi",
+      "title": "Taking a Taxi",
+      "nepaliTitle": "ट्याक्सी चढ्दा र भाडा",
+      "items": [
+        { "r": "YOU", "k": "○○역으로 가 주세요.", "n": "कृपया ○○ स्टेशन लगिदिनुहोस्।", "e": "Please take me to ○○ Station." },
+        { "r": "YOU", "k": "이 주소로 가 주세요.", "n": "यो ठेगानामा लगिदिनुहोस्।", "e": "Please go to this address." },
+        { "r": "YOU", "k": "시간이 좀 급해요. 빨리 가 주세요.", "n": "अलि हतार छ, छिटो लगिदिनुहोस्।", "e": "I'm in a hurry. Please go quickly." },
+        { "r": "YOU", "k": "천천히 가 주셔도 돼요.", "n": "बिस्तारै जानुभए पनि हुन्छ।", "e": "You can drive slowly, no rush." },
+        { "r": "YOU", "k": "여기서 세워 주세요.", "n": "यहीँ रोकिदिनुहोस्।", "e": "Please stop right here." },
+        { "r": "YOU", "k": "저기 모퉁이에서 내려 주세요.", "n": "उ त्यो मोडमा ओरालिदिनुहोस्।", "e": "Please drop me off at the corner." },
+        { "r": "YOU", "k": "우회전 / 좌회전 / 직진하세요.", "n": "दायाँ / बायाँ / सिधा जानुहोस्।", "e": "Turn right / Turn left / Go straight." },
+        { "r": "YOU", "k": "카드 결제 되나요?", "n": "कार्डबाट तिर्न मिल्छ?", "e": "Can I pay by card?" },
+        { "r": "YOU", "k": "영수증 주세요.", "n": "रसिद दिनुहोस्।", "e": "Please give me a receipt." },
+        { "r": "YOU", "k": "트렁크 좀 열어 주세요.", "n": "डिक्की (ट्रङ्क) खोलिदिनुहोस्।", "e": "Please open the trunk." },
+        { "r": "YOU", "k": "에어컨 좀 켜 주세요.", "n": "AC अन गरिदिनुहोस्।", "e": "Please turn on the air conditioning." },
+        { "r": "YOU", "k": "창문 좀 열어도 될까요?", "n": "झ्याल अलि खोलौँ?", "e": "May I open the window?" },
+        { "r": "YOU", "k": "여기서 ○○까지 얼마쯤 나와요?", "n": "यहाँबाट ○○ सम्म भाडा कति आउँछ?", "e": "About how much is the fare to ○○?" },
+        { "r": "YOU", "k": "택시에 휴대폰을 두고 내렸어요.", "n": "ट्याक्सीमा फोन छुटेछ।", "e": "I left my phone in the taxi." },
+        { "r": "STAFF", "k": "안전벨트 매 주세요.", "n": "सिटबेल्ट बाँध्नुहोस्।", "e": "Please fasten your seatbelt." },
+        { "r": "STAFF", "k": "어디로 모실까요?", "n": "कहाँ जानुहुन्छ?", "e": "Where would you like to go?" }
+      ]
+    },
+    {
+      "id": "tr_ktx",
+      "title": "KTX, Airport & Long Trips",
+      "nepaliTitle": "KTX रेल र एयरपोर्ट",
+      "items": [
+        { "r": "YOU", "k": "부산행 KTX 표 한 장 주세요.", "n": "बुसान जाने KTX टिकट एउटा दिनुहोस्।", "e": "One KTX ticket to Busan, please." },
+        { "r": "YOU", "k": "왕복 / 편도 표 주세요.", "n": "जाने-आउने / एकतर्फी टिकट दिनुहोस्।", "e": "Round-trip / One-way ticket, please." },
+        { "r": "YOU", "k": "창가 자리로 주세요.", "n": "झ्यालपट्टिको सिट दिनुहोस्।", "e": "A window seat, please." },
+        { "r": "YOU", "k": "통로 자리 주세요.", "n": "बाहिरपट्टि (aisle) को सिट दिनुहोस्।", "e": "An aisle seat, please." },
+        { "r": "YOU", "k": "입석 표도 있나요?", "n": "उभिएर जाने (standing) टिकट छ?", "e": "Are standing tickets available?" },
+        { "r": "YOU", "k": "시간 변경하고 싶어요.", "n": "टिकटको समय फेर्न चाहन्छु।", "e": "I'd like to change the departure time." },
+        { "r": "YOU", "k": "예매 취소하고 싶어요.", "n": "टिकट रद्द गर्न चाहन्छु।", "e": "I want to cancel my reservation." },
+        { "r": "YOU", "k": "인천공항 가는 리무진 버스 어디서 타요?", "n": "इन्चोन एयरपोर्ट जाने बस कहाँबाट चढ्ने?", "e": "Where do I catch the Incheon Airport bus?" },
+        { "r": "YOU", "k": "수하물 무게 초과됐나요?", "n": "सामानको तौल बढी भयो कि?", "e": "Is my baggage overweight?" },
+        { "r": "YOU", "k": "탑승구 몇 번이에요?", "n": "बोर्डिङ गेट कति नम्बर हो?", "e": "Which boarding gate is it?" },
+        { "r": "YOU", "k": "제1터미널 / 제2터미널", "n": "टर्मिनल १ / टर्मिनल २", "e": "Terminal 1 / Terminal 2" },
+        { "r": "YOU", "k": "여기 제 자리 맞아요?", "n": "यो मेरो सिट ठीक हो नि?", "e": "Is this my seat?" },
+        { "r": "YOU", "k": "여권이랑 탑승권 여기 있어요.", "n": "पासपोर्ट र बोर्डिङ पास यहाँ छ।", "e": "Here are my passport and boarding pass." },
+        { "r": "YOU", "k": "면세점 어디 있어요?", "n": "ड्युटी-फ्री पसल कहाँ छ?", "e": "Where is the duty-free shop?" },
+        { "r": "YOU", "k": "와이파이 비밀번호 뭐예요?", "n": "वाइफाइ पासवर्ड के हो?", "e": "What is the Wi-Fi password?" }
+      ]
+    },
+    {
+      "id": "tr_directions",
+      "title": "Asking & Understanding Directions",
+      "nepaliTitle": "बाटो सोध्ने र बुझ्ने",
+      "items": [
+        { "r": "YOU", "k": "실례합니다, 길 좀 여쭤볼게요.", "n": "माफ गर्नुहोस्, एउटा बाटो सोध्न मिल्छ?", "e": "Excuse me, may I ask for directions?" },
+        { "r": "YOU", "k": "가까운 지하철역 어디예요?", "n": "नजिकैको सबवे स्टेशन कहाँ छ?", "e": "Where is the nearest subway station?" },
+        { "r": "YOU", "k": "걸어서 몇 분 걸려요?", "n": "हिँडेर कति मिनेट लाग्छ?", "e": "How many minutes on foot?" },
+        { "r": "YOU", "k": "지도로 보여 주실 수 있어요?", "n": "नक्सामा देखाइदिनुहुन्छ?", "e": "Could you show me on the map?" },
+        { "r": "YOU", "k": "이 근처에 약국 있어요?", "n": "यहाँ नजिक फार्मेसी छ?", "e": "Is there a pharmacy nearby?" },
+        { "r": "YOU", "k": "여기 화장실 어디 있어요?", "n": "यहाँ शौचालय कहाँ छ?", "e": "Where is the restroom?" },
+        { "r": "YOU", "k": "ATM 어디 있는지 아세요?", "n": "ATM कहाँ छ थाहा छ?", "e": "Do you know where an ATM is?" },
+        { "r": "INFO", "k": "쭉 직진하세요.", "n": "सिधै अगाडि जानुहोस्।", "e": "Go straight ahead." },
+        { "r": "INFO", "k": "사거리에서 오른쪽으로 도세요.", "n": "चौबाटोबाट दायाँ मोडिनुहोस्।", "e": "Turn right at the intersection." },
+        { "r": "INFO", "k": "횡단보도 건너세요.", "n": "जेब्रा क्रसिङ पार गर्नुहोस्।", "e": "Cross the crosswalk." },
+        { "r": "INFO", "k": "건너편에 있어요.", "n": "अर्कोपट्टि/पारीपट्टि छ।", "e": "It's across the street." },
+        { "r": "INFO", "k": "건물 옆 골목으로 들어가세요.", "n": "भवनको छेउको गल्लीमा पस्नुहोस्।", "e": "Go into the alley beside the building." },
+        { "r": "INFO", "k": "신호등 두 개 지나서 왼쪽이에요.", "n": "दुईवटा ट्राफिक लाइट कटेपछि बायाँपट्टि छ।", "e": "It's on the left after two traffic lights." },
+        { "r": "INFO", "k": "지하 1층 / 지상 3층", "n": "बेसमेन्ट १ / तेस्रो तला", "e": "Basement 1 / 3rd floor" },
+        { "r": "INFO", "k": "도보 5분 거리예요.", "n": "हिँडेर ५ मिनेटको दूरीमा छ।", "e": "It's a 5-minute walk away." },
+        { "r": "YOU", "k": "길을 잃었어요.", "n": "मैले बाटो हराएँ।", "e": "I'm lost." }
+      ]
+    }
+  ]
+}

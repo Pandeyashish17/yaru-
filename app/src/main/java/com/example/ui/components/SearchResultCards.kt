@@ -644,8 +644,13 @@ fun SearchBatchimCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 if (word != null) {
+                    val heading = if (word.pronounced.isNotBlank()) {
+                        "${word.korean} → [${word.pronounced}]"
+                    } else {
+                        word.korean
+                    }
                     HighlightedText(
-                        text = word.korean,
+                        text = heading,
                         query = query,
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -660,8 +665,13 @@ fun SearchBatchimCard(
                         highlightColor = SearchYellowHighlight
                     )
                 } else {
+                    val heading = if (hit.rule.koreanBadge.isNotBlank()) {
+                        "${hit.rule.title} (${hit.rule.koreanBadge})"
+                    } else {
+                        hit.rule.title
+                    }
                     HighlightedText(
-                        text = hit.rule.title,
+                        text = heading,
                         query = query,
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,

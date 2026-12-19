@@ -4,46 +4,36 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,25 +43,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
 import com.example.data.StudyProgressStore
-import com.example.model.BatchimConsonantGroup
-import com.example.model.BatchimRule
 import com.example.model.BatchimWord
-import com.example.ui.components.GlobalSearchBarTrigger
-import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
+import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
-import com.example.util.KoreanTTS
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BatchimRuleDetailScreen(
     ruleId: String,
-    onNavigateToSearch: () -> Unit = {},
+    viewModel: GrammarViewModel,
+    onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -79,503 +68,314 @@ fun BatchimRuleDetailScreen(
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
-    val tts = remember { KoreanTTS(context) }
-    DisposableEffect(Unit) {
-        onDispose { tts.shutdown() }
+    val rules = BatchimData.rules
+    val initialIndex = rules.indexOfFirst { it.id == ruleId }.coerceAtLeast(0)
+
+    var currentIndex by rememberSaveable(ruleId) {
+        mutableIntStateOf(initialIndex)
+    }
+    val safeIndex = currentIndex.coerceIn(0, (rules.size - 1).coerceAtLeast(0))
+    val currentRule = rules[safeIndex]
+
+    LaunchedEffect(currentRule.id) {
+        StudyProgressStore.putString(context, "batchim_last_rule_id", currentRule.id)
     }
 
-    var currentRuleId by remember(ruleId) {
-        mutableStateOf(StudyProgressStore.getString(context, "batchim_active_rule_$ruleId", ruleId))
-    }
-    val rule = remember(currentRuleId) {
-        BatchimData.getRuleById(currentRuleId) ?: BatchimData.rules.first()
-    }
-
-    val ruleIndex = remember(rule) { BatchimData.rules.indexOfFirst { it.id == rule.id } }
-    val prevRule = remember(ruleIndex) { if (ruleIndex > 0) BatchimData.rules[ruleIndex - 1] else null }
-    val nextRule = remember(ruleIndex) { if (ruleIndex >= 0 && ruleIndex < BatchimData.rules.size - 1) BatchimData.rules[ruleIndex + 1] else null }
-
-    // All consonant groups shown continuously in one unified list (NO TABS!)
-    val activeGroups: List<BatchimConsonantGroup> = rule.consonantGroups
-    val totalWordsCount = remember(activeGroups) {
-        activeGroups.sumOf { it.words.size }
-    }
-    val totalItemCount = 3 + (if (rule.notes.isNotBlank()) 1 else 0) + activeGroups.sumOf { 1 + it.words.size }
-    val listState = rememberPersistentLazyListState(
-        key = "batchim_detail_${rule.id}",
-        isReady = true,
-        itemCount = totalItemCount
-    )
+    val totalExamples = currentRule.consonantGroups.sumOf { it.words.size }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
-        // Top Bar
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MinimalBorderSubtle)
+        MinimalOthersTopBar(
+            title = currentRule.title,
+            onBackClick = onBackClick,
+            backTestTag = "batchim_detail_back_btn"
         ) {
-            Row(
+            IconButton(
+                onClick = {
+                    clipboardManager.setText(AnnotatedString(currentRule.toRawText()))
+                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .size(48.dp)
+                    .testTag("batchim_copy_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = "Copy rule",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            IconButton(
+                onClick = onNavigateToSearch,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("batchim_detail_search_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+        CleanProgressHeader(
+            currentIndex = safeIndex,
+            total = rules.size,
+            label = currentRule.koreanBadge.ifBlank { "Rule ${currentRule.ruleNumber}" }
+        )
+
+        val scrollState = rememberPersistentScrollState(
+            key = "batchim_detail_${currentRule.id}",
+            isReady = true
+        )
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Single crisp rule explanation card
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MinimalBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                            ) {
+                                Text(
+                                    text = currentRule.koreanBadge.ifBlank { "Rule ${currentRule.ruleNumber}" },
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            if (currentRule.nepaliTitle.isNotBlank()) {
+                                Text(
+                                    text = currentRule.nepaliTitle,
+                                    fontSize = 13.sp,
+                                    color = MinimalTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        if (currentRule.formula.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = currentRule.formula,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = currentRule.fullExplanation,
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        if (currentRule.englishExplanation.isNotBlank()) {
+                            Text(
+                                text = currentRule.englishExplanation,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = MinimalTextMuted
+                            )
+                        }
+
+                        if (currentRule.notes.isNotBlank()) {
+                            Text(
+                                text = currentRule.notes,
+                                fontSize = 12.5.sp,
+                                lineHeight = 18.sp,
+                                color = MinimalTextSecondary
+                            )
+                        }
+                    }
+                }
+
+                if (currentRule.consonantGroups.size == 1) {
+                    Text(
+                        text = "Examples ($totalExamples)",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    currentRule.consonantGroups.first().words.forEach { word ->
+                        BatchimExampleCard(
+                            word = word,
+                            onSpeak = { viewModel.speakKorean(word.korean) }
+                        )
+                    }
+                } else {
+                    currentRule.consonantGroups.forEach { group ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${group.consonant} · ${group.nepaliSound}",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "(${group.words.size})",
+                                    fontSize = 12.5.sp,
+                                    color = MinimalTextMuted
+                                )
+                            }
+                            if (group.explanation.isNotBlank()) {
+                                Text(
+                                    text = group.explanation,
+                                    fontSize = 12.5.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+                        }
+                        group.words.forEach { word ->
+                            BatchimExampleCard(
+                                word = word,
+                                onSpeak = { viewModel.speakKorean(word.korean) }
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+
+        FocusedPagerFooter(
+            currentIndex = safeIndex,
+            total = rules.size,
+            onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
+            onNext = { if (safeIndex < rules.lastIndex) currentIndex = safeIndex + 1 },
+            prevTag = "batchim_prev_btn",
+            nextTag = "batchim_next_btn"
+        )
+    }
+}
+
+@Composable
+private fun BatchimExampleCard(
+    word: BatchimWord,
+    onSpeak: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MinimalBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onSpeak)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.testTag("batchim_detail_back_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    Column {
-                        Text(
-                            text = "नियम ${rule.ruleNumber}: ${rule.title}",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "उच्चारण नियम (Batchim Rules)",
-                            fontSize = 11.5.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Copy Button
-                    IconButton(
-                        onClick = {
-                            val text = formatBatchimRuleForClipboard(rule)
-                            clipboardManager.setText(AnnotatedString(text))
-                            Toast.makeText(context, "Copied rule to clipboard!", Toast.LENGTH_SHORT).show()
-                        },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .testTag("batchim_copy_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Copy rule words",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // ONE UNIFIED SCROLLABLE VIEW (NO TABS!)
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 1. Rule Title Card
-            item(key = "rule_title_card_${rule.id}") {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MinimalBorder),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "नियम ${rule.ruleNumber}: ${rule.title}",
-                                fontSize = 16.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { tts.speak(rule.title) },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = "Speak title",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        if (rule.fullExplanation.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = rule.fullExplanation,
-                                fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 19.sp
-                            )
-                        }
-
-                        // Sound Mapping Badges if provided
-                        if (rule.soundMappings.isNotEmpty() && rule.ruleNumber != 2) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                rule.soundMappings.forEach { (consonant, sound) ->
-                                    PronunciationBadge(consonant, sound)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. Important Notes Card (if present)
-            if (rule.notes.isNotBlank()) {
-                item(key = "rule_notes_${rule.id}") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                        border = BorderStroke(1.dp, MinimalBorder),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .padding(top = 2.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = rule.notes,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 3. Single Search Trigger -> Navigate to Deep Search Page
-            item(key = "search_field_${rule.id}") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GlobalSearchBarTrigger(
-                        onClick = onNavigateToSearch,
-                        placeholder = "Search all batchim rules & words...",
-                        testTag = "batchim_search_input"
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "सबै उदाहरण शब्दहरू ($totalWordsCount)",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            // 4. Word Groups Listed Continuously (NO TABS!)
-            activeGroups.forEach { grp ->
-                item(key = "group_header_${rule.id}_${grp.consonant}") {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MinimalBorder)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = grp.consonant,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    if (grp.nepaliSound.isNotBlank()) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "(उच्चारण: ${grp.nepaliSound})",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                ) {
-                                    Text(
-                                        text = "${grp.words.size} शब्दहरू",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-
-                            if (grp.explanation.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = grp.explanation,
-                                    fontSize = 12.5.sp,
-                                    color = MinimalTextSecondary,
-                                    lineHeight = 17.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                items(grp.words, key = { "${rule.id}_${grp.consonant}_${it.korean}" }) { word ->
-                    BatchimWordCard(
-                        word = word,
-                        consonant = grp.nepaliSound.ifBlank { grp.consonant },
-                        onSpeak = { tts.speak(word.korean) }
-                    )
-                }
-            }
-
-            // 5. Bottom Navigation: Next / Previous Rule Buttons (Smooth continuous reading)
-            item(key = "bottom_rule_nav_${rule.id}") {
-                Column(modifier = Modifier.padding(top = 16.dp)) {
-                    HorizontalDivider(color = MinimalBorderSubtle)
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (prevRule != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    currentRuleId = prevRule.id
-                                    StudyProgressStore.putString(context, "batchim_active_rule_$ruleId", prevRule.id)
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, MinimalBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("नियम ${prevRule.ruleNumber}", fontSize = 12.5.sp)
-                            }
-                        } else {
-                            Spacer(modifier = Modifier.width(10.dp))
-                        }
-
-                        if (nextRule != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    currentRuleId = nextRule.id
-                                    StudyProgressStore.putString(context, "batchim_active_rule_$ruleId", nextRule.id)
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, MinimalBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            ) {
-                                Text("नियम ${nextRule.ruleNumber}", fontSize = 12.5.sp)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PronunciationBadge(consonant: String, sound: String) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, MinimalBorder)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = consonant,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "→",
-                fontSize = 12.sp,
-                color = MinimalTextSecondary
-            )
-            Text(
-                text = sound,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-@Composable
-private fun BatchimWordCard(
-    word: BatchimWord,
-    consonant: String,
-    onSpeak: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("batchim_word_${word.korean}"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = word.korean,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                    ) {
+                    if (word.pronounced.isNotBlank()) {
                         Text(
-                            text = consonant,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            text = "→",
+                            fontSize = 15.sp,
+                            color = MinimalTextMuted
+                        )
+                        Text(
+                            text = "[${word.pronounced}]",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(3.dp))
-
-                val meaningText = if (word.english.isNotBlank() && word.nepali.isNotBlank()) {
-                    "${word.english}  •  ${word.nepali}"
-                } else {
-                    word.nepali.ifBlank { word.english }
-                }
-
                 Text(
-                    text = meaningText,
+                    text = "${word.nepali} · ${word.english}",
                     fontSize = 13.sp,
                     color = MinimalTextSecondary
                 )
+                if (word.note.isNotBlank()) {
+                    Text(
+                        text = word.note,
+                        fontSize = 11.5.sp,
+                        color = MinimalTextMuted
+                    )
+                }
             }
-
             IconButton(
                 onClick = onSpeak,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Speak",
+                    contentDescription = "Listen to ${word.korean}",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
     }
-}
-
-private fun formatBatchimRuleForClipboard(rule: BatchimRule): String {
-    val sb = StringBuilder()
-    sb.append("=== नियम ${rule.ruleNumber}: ${rule.title} ===\n")
-    if (rule.summary.isNotBlank()) {
-        sb.append("सारांश: ${rule.summary}\n")
-    }
-    if (rule.fullExplanation.isNotBlank()) {
-        sb.append("\n${rule.fullExplanation}\n")
-    }
-    sb.append("\n--- उदाहरण शब्दहरू ---\n")
-    rule.consonantGroups.forEach { grp ->
-        sb.append("\n[${grp.consonant} - ${grp.nepaliSound}]\n")
-        grp.words.forEach { w ->
-            sb.append("${w.korean} - ${w.english} - ${w.nepali}\n")
-        }
-    }
-    return sb.toString().trimEnd()
 }

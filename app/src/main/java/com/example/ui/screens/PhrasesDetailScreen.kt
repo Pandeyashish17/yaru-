@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,49 +8,55 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
+import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
 @Composable
@@ -63,296 +70,233 @@ fun PhrasesDetailScreen(
 ) {
     BackHandler { onBackClick() }
 
-    val allPhrases = remember(filename) {
-        viewModel.getPhrasesForCategory(filename)
-    }
-
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val allPhrases = remember(filename) { viewModel.getPhrasesForCategory(filename) }
     val category = remember(filename) {
         viewModel.getPhraseCategories().firstOrNull { it.filename == filename }
     }
-
     val title = category?.title ?: filename.removeSuffix(".json").replace("_", " ").titlecaseWords()
+
+    var showFilterBox by rememberSaveable(filename) { mutableStateOf(false) }
+    var filterQuery by rememberSaveable(filename) { mutableStateOf("") }
+
+    val visiblePhrases = remember(allPhrases, filterQuery) {
+        val q = filterQuery.trim().lowercase()
+        if (q.isEmpty()) allPhrases
+        else allPhrases.filter {
+            it.korean.lowercase().contains(q) || it.english.lowercase().contains(q)
+        }
+    }
+
     val listState = rememberPersistentLazyListState(
         key = "phrases_detail_$filename",
-        isReady = allPhrases.isNotEmpty(),
-        itemCount = 1 + allPhrases.size
+        isReady = visiblePhrases.isNotEmpty(),
+        itemCount = visiblePhrases.size
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
-        // Top Bar
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
+        MinimalOthersTopBar(
+            title = title,
+            onBackClick = onBackClick,
+            backTestTag = "phrases_detail_back_btn"
         ) {
-            Column(
+            IconButton(
+                onClick = { onNavigateToFlashcard(filename) },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)
+                    .size(48.dp)
+                    .testTag("phrases_detail_flashcard_btn")
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.testTag("phrases_detail_back_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = title,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "${allPhrases.size} phrases • कोरियन वाक्यहरू",
-                            fontSize = 12.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-
-                    // Flashcard Button for this specific category
-                    IconButton(
-                        onClick = { onNavigateToFlashcard(filename) },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Style,
-                            contentDescription = "Category Flashcard",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Single Search Trigger -> Navigate to Deep Search Page
-                GlobalSearchBarTrigger(
-                    onClick = onNavigateToSearch,
-                    placeholder = "Search everywhere in phrases & app...",
-                    testTag = "phrases_detail_search_trigger"
+                Icon(
+                    imageVector = Icons.Default.Style,
+                    contentDescription = "Practice flashcards",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(
+                onClick = {
+                    showFilterBox = !showFilterBox
+                    if (!showFilterBox) filterQuery = ""
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("phrases_detail_filter_toggle_btn")
+            ) {
+                Icon(
+                    imageVector = if (showFilterBox) Icons.Default.Close else Icons.Default.Search,
+                    contentDescription = if (showFilterBox) "Close filter" else "Filter phrases",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        // Flashcard Pill Banner
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-        ) {
-            Row(
+        if (showFilterBox) {
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = { filterQuery = it },
+                placeholder = { Text("Filter in $title...", fontSize = 13.5.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MinimalBorder
+                ),
+                trailingIcon = {
+                    if (filterQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { filterQuery = "" },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Clear filter",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onNavigateToFlashcard(filename) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Style,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .testTag("phrases_detail_filter_input")
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            if (visiblePhrases.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "Practice with Flashcard (फ्ल्यासकार्ड)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "No matching phrases found.",
+                        fontSize = 14.5.sp,
+                        color = MinimalTextSecondary
                     )
                 }
-
-                Button(
-                    onClick = { onNavigateToFlashcard(filename) },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 720.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Start", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    item(key = "count_lbl") {
+                        Text(
+                            text = "${visiblePhrases.size} phrases",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MinimalTextMuted,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                        )
+                    }
+
+                    itemsIndexed(visiblePhrases, key = { idx, item -> "${item.id}_$idx" }) { _, item ->
+                        CleanTopicPhraseCard(
+                            item = item,
+                            onSpeak = { viewModel.speakKorean(item.korean) },
+                            onCopy = {
+                                clipboardManager.setText(
+                                    AnnotatedString("${item.korean}\n${item.english}")
+                                )
+                                Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+
+                    item(key = "bottom_spacer") {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
         }
+    }
+}
 
-        // Sentence-by-sentence list instead of table
-        LazyColumn(
-            state = listState,
+@Composable
+private fun CleanTopicPhraseCard(
+    item: PhraseItem,
+    onSpeak: () -> Unit,
+    onCopy: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MinimalBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onSpeak)
+    ) {
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 2.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            itemsIndexed(allPhrases, key = { _, item -> item.id }) { index, item ->
-                PhraseSentenceCard(
-                    item = item,
-                    searchQuery = "",
-                    itemNumber = index + 1,
-                    onSpeak = { viewModel.speakKorean(it) }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = item.korean,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = item.english,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
+                    color = MinimalTextSecondary
                 )
             }
 
-            item {
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PhraseSentenceCard(
-    item: PhraseItem,
-    searchQuery: String,
-    itemNumber: Int,
-    onSpeak: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorderSubtle),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            // Korean Sentence + Speaker Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "$itemNumber.",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    PhraseHighlightedText(
-                        text = item.korean,
-                        query = searchQuery,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        defaultColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(
-                    onClick = { onSpeak(item.korean) },
-                    modifier = Modifier.size(36.dp)
+                    onClick = onSpeak,
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.VolumeUp,
-                        contentDescription = "Speak",
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = "Listen to ${item.korean}",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // English Meaning
-            PhraseHighlightedText(
-                text = item.english,
-                query = searchQuery,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
-                defaultColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun PhraseHighlightedText(
-    text: String,
-    query: String,
-    fontSize: androidx.compose.ui.unit.TextUnit,
-    fontWeight: FontWeight,
-    defaultColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val q = query.trim()
-    if (q.isEmpty() || !text.contains(q, ignoreCase = true)) {
-        Text(
-            text = text,
-            fontSize = fontSize,
-            fontWeight = fontWeight,
-            color = defaultColor,
-            lineHeight = (fontSize.value * 1.3f).sp,
-            modifier = modifier
-        )
-        return
-    }
-
-    val annotated = buildAnnotatedString {
-        val lowerText = text.lowercase()
-        val lowerQuery = q.lowercase()
-        var startIndex = 0
-
-        while (startIndex < text.length) {
-            val matchIndex = lowerText.indexOf(lowerQuery, startIndex)
-            if (matchIndex == -1) {
-                append(text.substring(startIndex))
-                break
-            } else {
-                if (matchIndex > startIndex) {
-                    append(text.substring(startIndex, matchIndex))
-                }
-                val extColors = com.example.ui.theme.LocalExtendedColors.current
-                withStyle(
-                    SpanStyle(
-                        background = extColors.highlightBg,
-                        color = extColors.highlightText,
-                        fontWeight = FontWeight.Bold
-                    )
+                IconButton(
+                    onClick = onCopy,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    append(text.substring(matchIndex, matchIndex + q.length))
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = "Copy phrase",
+                        tint = MinimalTextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
-                startIndex = matchIndex + q.length
             }
         }
     }
-
-    Text(
-        text = annotated,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        color = defaultColor,
-        lineHeight = (fontSize.value * 1.3f).sp,
-        modifier = modifier
-    )
 }
 
 private fun String.titlecaseWords(): String {

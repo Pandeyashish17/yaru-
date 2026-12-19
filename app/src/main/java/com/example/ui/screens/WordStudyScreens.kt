@@ -2,6 +2,11 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -63,16 +71,14 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AdverbsScreen(
     viewModel: GrammarViewModel,
-    onOpenDetail: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WordStudyListScreen(
+    WordStudyAccordionScreen(
         studyType = "adverbs",
         title = "Adverbs",
         searchPlaceholder = "Search e.g. 아주, 빨리, 아직",
         viewModel = viewModel,
-        onOpenDetail = onOpenDetail,
         onBackClick = onBackClick,
         modifier = modifier
     )
@@ -81,28 +87,25 @@ fun AdverbsScreen(
 @Composable
 fun ConnectorsScreen(
     viewModel: GrammarViewModel,
-    onOpenDetail: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WordStudyListScreen(
+    WordStudyAccordionScreen(
         studyType = "connectors",
         title = "Connectors",
         searchPlaceholder = "Search e.g. 그리고, 그래서, 근데, 하지만",
         viewModel = viewModel,
-        onOpenDetail = onOpenDetail,
         onBackClick = onBackClick,
         modifier = modifier
     )
 }
 
 @Composable
-private fun WordStudyListScreen(
+private fun WordStudyAccordionScreen(
     studyType: String,
     title: String,
     searchPlaceholder: String,
     viewModel: GrammarViewModel,
-    onOpenDetail: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -125,6 +128,12 @@ private fun WordStudyListScreen(
     var searchQuery by remember(studyType) {
         mutableStateOf(StudyProgressStore.getString(context, "${studyType}_query", ""))
     }
+    var expandedId by remember(studyType) {
+        mutableStateOf(StudyProgressStore.getString(context, "${studyType}_expanded_id", ""))
+    }
+    var pendingScrollId by remember(studyType) {
+        mutableStateOf(StudyProgressStore.getString(context, "${studyType}_scroll_target_id", ""))
+    }
 
     val allItems = entries.orEmpty()
     val filteredItems = remember(allItems, searchQuery) {
@@ -135,7 +144,11 @@ private fun WordStudyListScreen(
             allItems.filter { item ->
                 item.korean.contains(q, ignoreCase = true) ||
                     item.nepaliMeaning.contains(q, ignoreCase = true) ||
-                    item.explanationNepali.contains(q, ignoreCase = true)
+                    item.explanationNepali.contains(q, ignoreCase = true) ||
+                    item.examples.any { ex ->
+                        ex.korean.contains(q, ignoreCase = true) ||
+                            ex.nepali.contains(q, ignoreCase = true)
+                    }
             }
         }
     }
@@ -145,6 +158,21 @@ private fun WordStudyListScreen(
         isReady = entries != null,
         itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
     )
+
+    // When arriving from Search with a specific target word, expand and scroll to it once loaded
+    LaunchedEffect(filteredItems, pendingScrollId) {
+        val target = pendingScrollId
+        if (target.isNotEmpty() && filteredItems.isNotEmpty()) {
+            val targetIdx = filteredItems.indexOfFirst { it.id == target }
+            if (targetIdx >= 0) {
+                expandedId = target
+                StudyProgressStore.putString(context, "${studyType}_expanded_id", target)
+                listState.scrollToItem(targetIdx)
+            }
+            pendingScrollId = ""
+            StudyProgressStore.putString(context, "${studyType}_scroll_target_id", "")
+        }
+    }
 
     Column(
         modifier = modifier
@@ -181,14 +209,24 @@ private fun WordStudyListScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = title,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Column {
+                            Text(
+                                text = title,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (allItems.isNotEmpty()) {
+                                Text(
+                                    text = "${filteredItems.size} words · Tap to expand",
+                                    fontSize = 11.5.sp,
+                                    color = MinimalTextSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
 
                     IconButton(
@@ -225,10 +263,13 @@ private fun WordStudyListScreen(
                         singleLine = true,
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = {
-                                    searchQuery = ""
-                                    StudyProgressStore.putString(context, "${studyType}_query", "")
-                                }) {
+                                IconButton(
+                                    onClick = {
+                                        searchQuery = ""
+                                        StudyProgressStore.putString(context, "${studyType}_query", "")
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(Icons.Default.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -265,7 +306,7 @@ private fun WordStudyListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     if (filteredItems.isEmpty()) {
                         item(key = "${studyType}_empty") {
@@ -278,47 +319,18 @@ private fun WordStudyListScreen(
                         }
                     } else {
                         items(filteredItems, key = { it.id }) { item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable { onOpenDetail(item.id) }
-                                    .padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 16.dp)
-                                    .testTag("${studyType}_row_${item.id}"),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.korean,
-                                        fontSize = 19.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(3.dp))
-                                    Text(
-                                        text = item.nepaliMeaning,
-                                        fontSize = 14.sp,
-                                        color = MinimalTextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = { viewModel.speakKorean(item.korean) },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("${studyType}_speak_${item.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "Speak ${item.korean}",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
+                            val isExpanded = expandedId == item.id
+                            WordStudyAccordionItem(
+                                studyType = studyType,
+                                item = item,
+                                isExpanded = isExpanded,
+                                onToggle = {
+                                    val nextId = if (isExpanded) "" else item.id
+                                    expandedId = nextId
+                                    StudyProgressStore.putString(context, "${studyType}_expanded_id", nextId)
+                                },
+                                onSpeak = { viewModel.speakKorean(it) }
+                            )
                             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         }
                     }
@@ -329,224 +341,173 @@ private fun WordStudyListScreen(
 }
 
 @Composable
-fun WordStudyDetailScreen(
+private fun WordStudyAccordionItem(
     studyType: String,
-    itemId: String,
-    viewModel: GrammarViewModel,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    item: StudyWordEntry,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onSpeak: (String) -> Unit
 ) {
-    BackHandler { onBackClick() }
-
-    val context = LocalContext.current
-    val entries by produceState<List<StudyWordEntry>?>(initialValue = null, context, studyType) {
-        value = withContext(Dispatchers.IO) {
-            if (studyType == "connectors") {
-                WordStudyLoader.loadConnectors(context)
-            } else {
-                WordStudyLoader.loadAdverbs(context)
-            }
-        }
-    }
-
-    val item = remember(entries, itemId) {
-        entries?.firstOrNull { it.id == itemId }
-    }
+    val chevronAngle by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        label = "accordion_chevron"
+    )
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (isExpanded) {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            )
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(start = 20.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                .testTag("${studyType}_row_${item.id}"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.korean,
+                    fontSize = 18.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = item.nepaliMeaning,
+                    fontSize = 14.sp,
+                    color = MinimalTextSecondary,
+                    maxLines = if (isExpanded) 3 else 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
-                    onClick = onBackClick,
+                    onClick = { onSpeak(item.korean) },
                     modifier = Modifier
                         .size(48.dp)
-                        .testTag("${studyType}_detail_back_btn")
+                        .testTag("${studyType}_speak_${item.id}")
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = "Speak ${item.korean}",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = item?.korean ?: if (studyType == "connectors") "Connector" else "Adverb",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .padding(end = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (isExpanded) "Collapse ${item.korean}" else "Expand ${item.korean}",
+                        tint = MinimalTextMuted,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .rotate(chevronAngle)
+                    )
+                }
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, bottom = 14.dp)
+            ) {
+                HorizontalDivider(
+                    color = MinimalBorderSubtle,
+                    thickness = 0.8.dp,
+                    modifier = Modifier.padding(end = 8.dp, bottom = 10.dp)
+                )
 
-        if (entries == null) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        } else if (item == null) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "शब्द भेटिएन।",
-                    fontSize = 15.sp,
-                    color = MinimalTextSecondary
-                )
-            }
-        } else {
-            val detailListState = rememberPersistentLazyListState(
-                key = "${studyType}_detail_$itemId",
-                isReady = true,
-                itemCount = 2 + item.examples.size
-            )
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                LazyColumn(
-                    state = detailListState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 760.dp),
-                    contentPadding = PaddingValues(bottom = 32.dp)
-                ) {
-                    item(key = "word_header") {
-                        Column(
+                if (item.explanationNepali.isNotBlank()) {
+                    Text(
+                        text = item.explanationNepali,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                        modifier = Modifier.padding(end = 8.dp, bottom = if (item.examples.isNotEmpty()) 10.dp else 0.dp)
+                    )
+                }
+
+                if (item.examples.isNotEmpty()) {
+                    Text(
+                        text = "उदाहरणहरू",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MinimalTextMuted,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+
+                    item.examples.forEachIndexed { idx, ex ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 20.dp, vertical = 22.dp)
+                                .padding(vertical = 3.dp)
+                                .clickable { onSpeak(ex.korean) }
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.korean,
-                                    fontSize = 30.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = { viewModel.speakKorean(item.korean) },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("${studyType}_detail_speak_word")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "Speak ${item.korean}",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Text(
-                                text = item.nepaliMeaning,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            if (item.explanationNepali.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = item.explanationNepali,
-                                    fontSize = 15.sp,
-                                    lineHeight = 23.sp,
-                                    color = MinimalTextSecondary
-                                )
-                            }
-                        }
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-                    }
-
-                    if (item.examples.isNotEmpty()) {
-                        item(key = "examples_label") {
-                            Text(
-                                text = "उदाहरणहरू (Examples)",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MinimalTextMuted,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-                        }
-
-                        items(item.examples, key = { it.korean }) { ex ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable { viewModel.speakKorean(ex.korean) }
-                                    .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = ex.korean,
-                                        fontSize = 16.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium,
-                                        lineHeight = 23.sp,
+                                        lineHeight = 21.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     if (ex.nepali.isNotBlank()) {
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = ex.nepali,
-                                            fontSize = 13.5.sp,
-                                            lineHeight = 20.sp,
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp,
                                             color = MinimalTextSecondary
                                         )
                                     }
                                 }
 
                                 IconButton(
-                                    onClick = { viewModel.speakKorean(ex.korean) },
+                                    onClick = { onSpeak(ex.korean) },
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                         contentDescription = "Speak ${ex.korean}",
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
+                        if (idx == item.examples.lastIndex) {
+                            Spacer(modifier = Modifier.height(2.dp))
                         }
                     }
                 }

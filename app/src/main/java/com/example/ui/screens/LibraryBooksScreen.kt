@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,9 +36,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -80,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
+import com.example.data.QuestionsPracticeLink
 import com.example.data.StudyProgressStore
 import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.theme.LocalExtendedColors
@@ -147,6 +153,19 @@ fun LibraryBooksScreen(
     }
 
     val allBooks = books.orEmpty()
+    val filteredPracticeLinks = remember(searchQuery) {
+        val q = searchQuery.trim()
+        val allLinks = LibraryBooksRepository.questionsPracticeLinks
+        if (q.isEmpty()) {
+            allLinks
+        } else if ("Questions Practice".contains(q, ignoreCase = true) ||
+            "EPS".contains(q, ignoreCase = true)
+        ) {
+            allLinks
+        } else {
+            allLinks.filter { it.title.contains(q, ignoreCase = true) }
+        }
+    }
     val groupedBooks = remember(allBooks, searchQuery) {
         val q = searchQuery.trim()
         val filtered = if (q.isEmpty()) {
@@ -279,7 +298,9 @@ fun LibraryBooksScreen(
                     else -> 2
                 }
 
-                val gridTotalCount = if (groupedBooks.isEmpty()) 1 else groupedBooks.size + groupedBooks.values.sumOf { it.size }
+                val practiceItemCount = if (filteredPracticeLinks.isNotEmpty()) 2 else 0
+                val booksItemCount = if (groupedBooks.isEmpty()) 0 else groupedBooks.size + groupedBooks.values.sumOf { it.size }
+                val gridTotalCount = (practiceItemCount + booksItemCount).coerceAtLeast(1)
                 val gridState = rememberPersistentLazyGridState(
                     key = "library_books_grid",
                     isReady = books != null,
@@ -296,7 +317,58 @@ fun LibraryBooksScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    if (groupedBooks.isEmpty()) {
+                    if (filteredPracticeLinks.isNotEmpty()) {
+                        item(
+                            key = "questions_practice_header",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Questions Practice",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "EPS · Google Drive",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+                        }
+
+                        item(
+                            key = "questions_practice_card",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            QuestionsPracticeLinksCard(
+                                links = filteredPracticeLinks,
+                                onLinkClick = { link ->
+                                    try {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            "No app available to open link.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    if (groupedBooks.isEmpty() && filteredPracticeLinks.isEmpty()) {
                         item(
                             key = "books_empty",
                             span = { GridItemSpan(maxLineSpan) }
@@ -383,6 +455,75 @@ fun LibraryBooksScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun QuestionsPracticeLinksCard(
+    links: List<QuestionsPracticeLink>,
+    onLinkClick: (QuestionsPracticeLink) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("questions_practice_section"),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MinimalBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            links.forEachIndexed { index, link ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clickable { onLinkClick(link) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("questions_practice_link_${link.id}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FolderOpen,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = link.title,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "Open ${link.title}",
+                        tint = MinimalTextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                if (index < links.lastIndex) {
+                    HorizontalDivider(
+                        color = MinimalBorderSubtle,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 14.dp)
+                    )
+                }
+            }
+        }
     }
 }
 

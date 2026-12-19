@@ -21,27 +21,32 @@ class GrammarExtrasLoaderTest {
     }
 
     @Test
-    fun parseConfusingGrammar_loadsAllNounVerbAndFutureComparisons() {
-        val raw = assetFile("grammar/confusing_grammar.json").readText(Charsets.UTF_8)
-        val comparisons = ConfusingGrammarLoader.parseJson(raw)
+    fun parseConfusingGrammar_loadsAll34PartsAndClosingSectionsCleanly() {
+        val raw = assetFile("grammar/confusing_grammar_guide.txt").readText(Charsets.UTF_8)
+        val guide = ConfusingGrammarLoader.parseGuide(raw)
 
-        assertEquals(42, comparisons.size)
-        val ids = comparisons.map { it.id }.toSet()
-        assertTrue(ids.contains("cg_eun_neun_vs_i_ga"))
-        assertTrue(ids.contains("cg_e_vs_eseo"))
-        assertTrue(ids.contains("cg_myeonseo_vs_daga_vs_atdaga"))
-        assertTrue(ids.contains("cg_go_itda_vs_ao_itda_vs_neun_jung"))
-        assertTrue(ids.contains("cg_all_future_forms"))
-        assertTrue(ids.contains("cg_aseo_vs_eunikka_vs_gi_ttaemune"))
-        assertTrue(ids.contains("cg_noun_modifiers_deon"))
+        assertEquals(37, guide.chapters.size)
+        assertEquals("Part 1", guide.chapters.first().badge)
+        assertTrue(guide.chapters.first().title.contains("에 vs 에서"))
+        assertEquals("Part 34", guide.chapters[33].badge)
+        assertEquals("Summary", guide.chapters.last().badge)
 
-        comparisons.forEach { item ->
-            assertTrue("Missing subtitle for ${item.id}", item.nepaliSubtitle.isNotBlank())
-            assertTrue("Missing summaryRule for ${item.id}", item.summaryRule.isNotBlank())
-            assertTrue("Missing items for ${item.id}", item.items.size >= 2)
-            assertTrue("Missing keyDifferences for ${item.id}", item.keyDifferences.isNotEmpty())
-            item.items.forEach { pattern ->
-                assertTrue("Missing examples for ${item.id}/${pattern.pattern}", pattern.examples.isNotEmpty())
+        guide.chapters.forEach { ch ->
+            assertTrue("Blank title for ${ch.badge}", ch.title.isNotBlank())
+            assertTrue("Empty blocks for ${ch.badge}", ch.blocks.isNotEmpty())
+            assertTrue("Empty rawText for ${ch.badge}", ch.rawText.isNotBlank())
+            ch.blocks.forEach { block ->
+                if (block is com.example.data.TenseBlock.SubHeading) {
+                    assertFalse("Markdown hash leaked into SubHeading: ${block.text}", block.text.startsWith("#"))
+                }
+                if (block is com.example.data.TenseBlock.TableBlock) {
+                    block.rows.forEach { row ->
+                        assertFalse(
+                            "Table separator row leaked into ${ch.badge}: $row",
+                            row.all { cell -> cell.matches(Regex("^[:\\-\\s]+$")) }
+                        )
+                    }
+                }
             }
         }
     }
@@ -110,13 +115,13 @@ class GrammarExtrasLoaderTest {
     }
 
     @Test
-    fun parseLibraryBooks_loadsAll103BooksWithValidUrlsAndCovers() {
+    fun parseLibraryBooks_loadsAll120BooksWithValidUrlsCoversAndPracticeLinks() {
         val raw = assetFile("books/library_books.json").readText(Charsets.UTF_8)
         val books = LibraryBooksRepository.parseJson(raw)
 
-        assertEquals(103, books.size)
-        assertEquals(103, books.map { it.id }.toSet().size)
-        assertEquals(103, books.map { it.url }.toSet().size)
+        assertEquals(120, books.size)
+        assertEquals(120, books.map { it.id }.toSet().size)
+        assertEquals(120, books.map { it.url }.toSet().size)
 
         val epubTitles = books.filter { it.isEpub() }.map { it.title }.toSet()
         assertEquals(
@@ -131,6 +136,23 @@ class GrammarExtrasLoaderTest {
 
         assertTrue(books.none { it.category.contains("Intermediate", ignoreCase = true) })
 
+        val categories = books.map { it.category }.distinct()
+        assertEquals(
+            listOf(
+                "1. Start Here: Hangul (Korean Alphabet)",
+                "2. Beginner Textbooks and Courses",
+                "3. Grammar",
+                "4. Numbers and Counters",
+                "5. Vocabulary and Word Lists",
+                "6. Phrases and Conversation",
+                "7. Dictionaries",
+                "8. Reading Practice and Culture",
+                "9. EPS TOPIK Exam Preparation",
+                "10. Not Korean (English Books)"
+            ),
+            categories
+        )
+
         val titles = books.map { it.title }
         assertEquals(
             titles.indexOf("Learn to Read Korean in 60 Minutes") + 1,
@@ -141,8 +163,32 @@ class GrammarExtrasLoaderTest {
             titles.indexOf("Korean Made Simple (epub, same book as the PDF)")
         )
         assertEquals(
+            titles.indexOf("Fluent Korean from K-Pop and K-Drama") + 1,
+            titles.indexOf("Hello Korean Volume 1 The Language Study Guide for K-Pop and K-Drama Fans")
+        )
+        assertEquals(
+            titles.indexOf("How to Study Korean Unit 1 Lesson 5") + 1,
+            titles.indexOf("How to Study Korean Unit 1 to 5 Workbook")
+        )
+        assertEquals(
             titles.indexOf("Changing Action Verbs to Adjectives") + 1,
             titles.indexOf("Verbs Conjugation")
+        )
+        assertEquals(
+            titles.indexOf("Common Mistakes Korean Learners Make 100 Ways to Sound More Natural in Korean") + 1,
+            titles.indexOf("Korean Grammar Language Study Card")
+        )
+        assertEquals(
+            titles.indexOf("Korean Grammar Language Study Card") + 1,
+            titles.indexOf("Lets Study Korean Complete Practice Work Book for Grammar, Spelling, Vocabulary and Reading Comprehension")
+        )
+        assertEquals(
+            titles.indexOf("TOPIK Korean Language Learning Book for Beginners") + 1,
+            titles.indexOf("TOPIK Korean Vocabulary 40 for Beginner Hangul Study Book")
+        )
+        assertEquals(
+            titles.indexOf("TOPIK Korean Vocabulary 40 for Beginner Hangul Study Book") + 1,
+            titles.indexOf("Korean Vocabulary Language Study Card")
         )
         assertEquals(
             titles.indexOf("Learn Korean with 10 Best Tales of Korea (epub)") + 1,
@@ -154,17 +200,53 @@ class GrammarExtrasLoaderTest {
         )
         assertEquals(
             titles.indexOf("1000 Key Korean Idioms and Proverbs") + 1,
-            titles.indexOf("Korean Slang As Much as a Rats Tail")
+            titles.indexOf("100 Korean Idioms and Slang")
+        )
+        assertEquals(
+            titles.indexOf("Korean Slang As Much as a Rats Tail") + 1,
+            titles.indexOf("As Much as a Rats Tail Korean Slang (Bilingual Edition)")
+        )
+        assertEquals(
+            titles.indexOf("Korean Slang Expressions") + 1,
+            titles.indexOf("Korean Slang Expressions Vol 2")
+        )
+        assertEquals(
+            titles.indexOf("Korean Slang Expressions Vol 2") + 1,
+            titles.indexOf("Korean Slang and Colloquial Expressions")
+        )
+        assertEquals(
+            titles.indexOf("Korean Slang and Colloquial Expressions") + 1,
+            titles.indexOf("Dirty Korean Everyday Slang from Whats Up to F Off")
+        )
+
+        val epsBooks = books.filter { it.category == "9. EPS TOPIK Exam Preparation" }
+        assertEquals(
+            listOf(
+                "EPS TOPIK 1 Revised Edition Textbook",
+                "EPS TOPIK 2 Revised Edition Textbook",
+                "EPS TOPIK Reading 1 Korean Language Test",
+                "EPS TOPIK Reading 2 Korean Language Test",
+                "EPS TOPIK Listening 1 Korean Language Test",
+                "EPS TOPIK Listening 2 Korean Language Test"
+            ),
+            epsBooks.map { it.title }
         )
 
         books.forEach { book ->
             assertTrue("Blank title for ${book.id}", book.title.isNotBlank())
             assertTrue("Blank url for ${book.id}", book.url.startsWith("https://"))
-            if (book.coverAsset.isNotBlank()) {
-                val coverFile = assetFile(book.coverAsset)
-                assertTrue("Missing cover image ${book.coverAsset}", coverFile.exists() && coverFile.length() > 500L)
-            }
+            assertTrue("Missing coverAsset for ${book.id}", book.coverAsset.isNotBlank())
+            val coverFile = assetFile(book.coverAsset)
+            assertTrue("Missing cover image ${book.coverAsset}", coverFile.exists() && coverFile.length() > 500L)
         }
+
+        val practiceLinks = LibraryBooksRepository.questionsPracticeLinks
+        assertEquals(4, practiceLinks.size)
+        assertEquals(
+            listOf("Ashish language institute", "Ganada language institute", "Lotus institute", "Sets"),
+            practiceLinks.map { it.title }
+        )
+        assertTrue(practiceLinks.all { it.url.startsWith("https://drive.google.com/drive/folders/") })
     }
 
     @Suppress("UNCHECKED_CAST")

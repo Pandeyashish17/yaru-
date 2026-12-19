@@ -19,21 +19,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.AddressTermsSearchHit
+import com.example.data.AuxiliaryVerbsSearchHit
 import com.example.data.CollocationSearchHit
 import com.example.data.ConfusingGrammarSearchHit
 import com.example.data.DemonstrativeSearchHit
 import com.example.data.DialogueSearchHit
+import com.example.data.EarTrainingSearchHit
 import com.example.data.GrammarQuizSearchHit
 import com.example.data.HanjaRootSearchHit
+import com.example.data.HonorificChapterSearchHit
+import com.example.data.IndirectSpeechSearchHit
 import com.example.data.LoanwordSearchHit
+import com.example.data.MimeticIdiomsChapterSearchHit
+import com.example.data.NegationChapterSearchHit
 import com.example.data.NounModifyingSearchHit
+import com.example.data.NuanceEndingsSearchHit
+import com.example.data.ParticleChapterSearchHit
+import com.example.data.PassiveCausativeSearchHit
+import com.example.data.ProverbSearchHit
 import com.example.data.QuestionChapterSearchHit
 import com.example.data.SentenceBuildingSearchHit
 import com.example.data.ShortenedWordSearchHit
 import com.example.data.SpacingRuleSearchHit
 import com.example.data.SpeechLevelSearchHit
+import com.example.data.SpokenFillersSearchHit
 import com.example.data.StudyWordSearchHit
+import com.example.data.SurvivalGuideSearchHit
 import com.example.data.TenseChapterSearchHit
+import com.example.data.TextingShorthandSearchHit
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -111,18 +125,15 @@ private fun ExtendedCardShell(
 fun SearchConfusingGrammarCard(
     hit: ConfusingGrammarSearchHit,
     query: String,
-    onSpeak: (String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (Int) -> Unit
 ) {
-    val comp = hit.comparison
     ExtendedCardShell(
-        title = comp.title,
-        subtitle = hit.matchedSubtitle,
-        extraLine = comp.summaryRule,
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
         query = query,
-        speakText = comp.items.firstOrNull()?.examples?.firstOrNull()?.korean,
-        onSpeak = onSpeak,
-        onOpen = { onOpen(comp.id) }
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
     )
 }
 
@@ -155,6 +166,199 @@ fun SearchQuestionChapterCard(
         speakText = null,
         onSpeak = {},
         onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchParticleChapterCard(
+    hit: ParticleChapterSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchNegationChapterCard(
+    hit: NegationChapterSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchHonorificChapterCard(
+    hit: HonorificChapterSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchSpokenFillersChapterCard(
+    hit: SpokenFillersSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int) -> Unit
+) {
+    val item = hit.item
+    ExtendedCardShell(
+        title = "${item.expression} (${item.category})",
+        subtitle = item.nepali,
+        extraLine = item.english.takeIf { it.isNotBlank() },
+        query = query,
+        speakText = item.expression,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(item.index) }
+    )
+}
+
+@Composable
+fun SearchMimeticIdiomsChapterCard(
+    hit: MimeticIdiomsChapterSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int) -> Unit
+) {
+    val item = hit.item
+    ExtendedCardShell(
+        title = "${item.expression} (${item.category})",
+        subtitle = item.nepali,
+        extraLine = item.english.takeIf { it.isNotBlank() },
+        query = query,
+        speakText = item.expression,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(item.index) }
+    )
+}
+
+@Composable
+fun SearchIndirectSpeechChapterCard(
+    hit: IndirectSpeechSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchNuanceEndingsChapterCard(
+    hit: NuanceEndingsSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchAuxiliaryVerbsChapterCard(
+    hit: AuxiliaryVerbsSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchAddressTermsChapterCard(
+    hit: AddressTermsSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.chapter.badge}: ${hit.chapter.title}",
+        subtitle = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapter.index) }
+    )
+}
+
+@Composable
+fun SearchPassiveCausativeCard(
+    hit: PassiveCausativeSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int) -> Unit
+) {
+    val item = hit.item
+    val subtitle = if (item.baseNepali.isNotBlank() && item.derivedNepali.isNotBlank()) {
+        "${item.baseNepali} → ${item.derivedNepali}"
+    } else {
+        item.derivedNepali
+    }
+    ExtendedCardShell(
+        title = "${item.displayTitle} (${item.type})",
+        subtitle = subtitle,
+        extraLine = item.derivedEnglish.takeIf { it.isNotBlank() },
+        query = query,
+        speakText = item.derivedVerb,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(item.index) }
+    )
+}
+
+@Composable
+fun SearchSurvivalGuideCard(
+    hit: SurvivalGuideSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int) -> Unit
+) {
+    val p = hit.phrase
+    ExtendedCardShell(
+        title = p.korean,
+        subtitle = p.nepali,
+        extraLine = "${p.english} · ${hit.category.badge} (${hit.scenarioTitle})",
+        query = query,
+        speakText = p.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(hit.category.index) }
     )
 }
 
@@ -398,5 +602,67 @@ fun SearchGrammarQuizCard(
         speakText = q.questionKorean.replace("___", ""),
         onSpeak = onSpeak,
         onOpen = { onOpen(hit.questionIndex) }
+    )
+}
+
+@Composable
+fun SearchTextingShorthandCard(
+    hit: TextingShorthandSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit,
+    onOpen: (String) -> Unit
+) {
+    val item = hit.entry
+    val header = if (item.hasSpeakableKoreanFullForm) {
+        "${item.shorthand} (${item.fullForm})"
+    } else {
+        item.shorthand
+    }
+    ExtendedCardShell(
+        title = header,
+        subtitle = item.english,
+        extraLine = item.nepali.takeIf { it.isNotBlank() },
+        query = query,
+        speakText = item.speakableText,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(item.id) }
+    )
+}
+
+@Composable
+fun SearchProverbCard(
+    hit: ProverbSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit,
+    onOpen: (String) -> Unit
+) {
+    val item = hit.entry
+    ExtendedCardShell(
+        title = "${item.number}. ${item.korean} (${item.category.label})",
+        subtitle = item.englishMeaning.ifBlank { item.nepaliMeaning },
+        extraLine = item.nepaliMeaning.takeIf { it.isNotBlank() && item.englishMeaning.isNotBlank() },
+        query = query,
+        speakText = item.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(item.id) }
+    )
+}
+
+@Composable
+fun SearchEarTrainingCard(
+    hit: EarTrainingSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit,
+    onOpen: (String) -> Unit
+) {
+    val item = hit.matchedItem
+    ExtendedCardShell(
+        title = "${item.korean} ${item.spoken} · (${hit.group.title})",
+        subtitle = "${item.english} — ${item.nepali}",
+        extraLine = item.exampleKo.takeIf { it.isNotBlank() }?.let { "$it (${item.exampleEn})" },
+        query = query,
+        speakText = item.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(hit.group.id) }
     )
 }

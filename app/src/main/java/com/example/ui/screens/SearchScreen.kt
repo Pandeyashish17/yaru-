@@ -82,6 +82,7 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
 import com.example.ui.components.SearchAntonymCard
+import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
 import com.example.ui.components.SearchBasicMeaningCard
 import com.example.ui.components.SearchBatchimCard
 import com.example.ui.components.SearchBookPdfCard
@@ -92,12 +93,23 @@ import com.example.ui.components.SearchCounterCard
 import com.example.ui.components.SearchDemonstrativeCard
 import com.example.ui.components.SearchDialogueCard
 import com.example.ui.components.SearchDiscoveryContent
+import com.example.ui.components.SearchEarTrainingCard
 import com.example.ui.components.SearchEmptyResultsView
 import com.example.ui.components.SearchEverydayWordCard
 import com.example.ui.components.SearchExtendedVerbCard
 import com.example.ui.components.SearchFilterPill
 import com.example.ui.components.SearchGrammarCard
 import com.example.ui.components.SearchGrammarQuizCard
+import com.example.ui.components.SearchAddressTermsChapterCard
+import com.example.ui.components.SearchHonorificChapterCard
+import com.example.ui.components.SearchIndirectSpeechChapterCard
+import com.example.ui.components.SearchMimeticIdiomsChapterCard
+import com.example.ui.components.SearchNegationChapterCard
+import com.example.ui.components.SearchNounModifyingCard
+import com.example.ui.components.SearchNuanceEndingsChapterCard
+import com.example.ui.components.SearchParticleChapterCard
+import com.example.ui.components.SearchPassiveCausativeCard
+import com.example.ui.components.SearchSpokenFillersChapterCard
 import com.example.ui.components.SearchHangulCard
 import com.example.ui.components.SearchHanjaRootCard
 import com.example.ui.components.SearchHomonymCard
@@ -106,6 +118,7 @@ import com.example.ui.components.SearchLoanwordCard
 import com.example.ui.components.SearchMultiMeaningCard
 import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
+import com.example.ui.components.SearchProverbCard
 import com.example.ui.components.SearchQuestionChapterCard
 import com.example.ui.components.SearchSectionHeader
 import com.example.ui.components.SearchSentenceBuildingCard
@@ -113,8 +126,10 @@ import com.example.ui.components.SearchShortenedWordCard
 import com.example.ui.components.SearchSpacingRuleCard
 import com.example.ui.components.SearchSpeechLevelCard
 import com.example.ui.components.SearchStudyWordCard
+import com.example.ui.components.SearchSurvivalGuideCard
 import com.example.ui.components.SearchSynonymCard
 import com.example.ui.components.SearchTenseChapterCard
+import com.example.ui.components.SearchTextingShorthandCard
 import com.example.ui.components.SearchWordCard
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
@@ -144,6 +159,19 @@ private enum class DeepFilterTab(val label: String) {
     CONFUSING("Confusing"),
     TENSE("Tense Guide"),
     QUESTIONS("Questions"),
+    PARTICLES("Particles"),
+    NEGATION("Negation"),
+    HONORIFICS("Honorifics"),
+    FILLERS("Fillers"),
+    MIMETIC("Mimetic"),
+    INDIRECT_SPEECH("Indirect Speech"),
+    NUANCE_ENDINGS("Nuance Endings"),
+    AUXILIARY_VERBS("Auxiliary Verbs"),
+    ADDRESS_TERMS("Address Terms"),
+    PASSIVE_CAUSATIVE("Passive/Causative"),
+    SURVIVAL("Situations"),
+    TEXTING_SHORTHAND("Texting Slang"),
+    PROVERBS("Proverbs & Idioms"),
     ADVERBS("Adverbs"),
     CONNECTORS("Connectors"),
     SPEECH_LEVELS("Speech Levels"),
@@ -156,7 +184,8 @@ private enum class DeepFilterTab(val label: String) {
     LOANWORDS("Loanwords"),
     SENTENCE_BUILD("Sentence Build"),
     DIALOGUES("Dialogues"),
-    QUIZ("Grammar Quiz")
+    QUIZ("Grammar Quiz"),
+    EAR_TRAINING("Ear-Training")
 }
 
 private enum class SearchBodyPhase {
@@ -177,9 +206,22 @@ fun SearchScreen(
     onNavigateToBatchimDetail: (String) -> Unit = {},
     onNavigateToBasicMeaningDetail: (String) -> Unit = {},
     onNavigateToCounters: () -> Unit = {},
-    onNavigateToConfusingDetail: (String) -> Unit = {},
+    onNavigateToConfusingDetail: (Int) -> Unit = {},
     onNavigateToTenseDetail: (Int) -> Unit = {},
     onNavigateToQuestionsDetail: (Int) -> Unit = {},
+    onNavigateToParticlesDetail: (Int) -> Unit = {},
+    onNavigateToNegationDetail: (Int) -> Unit = {},
+    onNavigateToHonorificsDetail: (Int) -> Unit = {},
+    onNavigateToSpokenFillersDetail: (Int) -> Unit = {},
+    onNavigateToMimeticIdiomsDetail: (Int) -> Unit = {},
+    onNavigateToIndirectSpeechDetail: (Int) -> Unit = {},
+    onNavigateToNuanceEndingsDetail: (Int) -> Unit = {},
+    onNavigateToAuxiliaryVerbsDetail: (Int) -> Unit = {},
+    onNavigateToAddressTermsDetail: (Int) -> Unit = {},
+    onNavigateToPassiveCausativeDetail: (Int) -> Unit = {},
+    onNavigateToSurvivalGuideDetail: (Int) -> Unit = {},
+    onNavigateToTextingShorthand: (String) -> Unit = {},
+    onNavigateToProverb: (String) -> Unit = {},
     onNavigateToAdverbDetail: (String) -> Unit = {},
     onNavigateToConnectorDetail: (String) -> Unit = {},
     onNavigateToSpeechLevelDetail: (String, Int) -> Unit = { _, _ -> },
@@ -193,6 +235,7 @@ fun SearchScreen(
     onNavigateToSentenceBuilding: (Int) -> Unit = {},
     onNavigateToDialogueDetail: (String) -> Unit = {},
     onNavigateToGrammarQuiz: (Int) -> Unit = {},
+    onNavigateToEarTraining: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -360,6 +403,19 @@ fun SearchScreen(
             if (results.confusingGrammar.isNotEmpty()) add(DeepFilterTab.CONFUSING to results.confusingGrammar.size)
             if (results.tenseChapters.isNotEmpty()) add(DeepFilterTab.TENSE to results.tenseChapters.size)
             if (results.questionChapters.isNotEmpty()) add(DeepFilterTab.QUESTIONS to results.questionChapters.size)
+            if (results.particleChapters.isNotEmpty()) add(DeepFilterTab.PARTICLES to results.particleChapters.size)
+            if (results.negationChapters.isNotEmpty()) add(DeepFilterTab.NEGATION to results.negationChapters.size)
+            if (results.honorificChapters.isNotEmpty()) add(DeepFilterTab.HONORIFICS to results.honorificChapters.size)
+            if (results.spokenFillersChapters.isNotEmpty()) add(DeepFilterTab.FILLERS to results.spokenFillersChapters.size)
+            if (results.mimeticIdiomsChapters.isNotEmpty()) add(DeepFilterTab.MIMETIC to results.mimeticIdiomsChapters.size)
+            if (results.indirectSpeechChapters.isNotEmpty()) add(DeepFilterTab.INDIRECT_SPEECH to results.indirectSpeechChapters.size)
+            if (results.nuanceEndingsChapters.isNotEmpty()) add(DeepFilterTab.NUANCE_ENDINGS to results.nuanceEndingsChapters.size)
+            if (results.auxiliaryVerbsChapters.isNotEmpty()) add(DeepFilterTab.AUXILIARY_VERBS to results.auxiliaryVerbsChapters.size)
+            if (results.addressTermsChapters.isNotEmpty()) add(DeepFilterTab.ADDRESS_TERMS to results.addressTermsChapters.size)
+            if (results.passiveCausativeItems.isNotEmpty()) add(DeepFilterTab.PASSIVE_CAUSATIVE to results.passiveCausativeItems.size)
+            if (results.survivalGuides.isNotEmpty()) add(DeepFilterTab.SURVIVAL to results.survivalGuides.size)
+            if (results.textingShorthand.isNotEmpty()) add(DeepFilterTab.TEXTING_SHORTHAND to results.textingShorthand.size)
+            if (results.proverbs.isNotEmpty()) add(DeepFilterTab.PROVERBS to results.proverbs.size)
             if (results.adverbs.isNotEmpty()) add(DeepFilterTab.ADVERBS to results.adverbs.size)
             if (results.connectors.isNotEmpty()) add(DeepFilterTab.CONNECTORS to results.connectors.size)
             if (results.speechLevels.isNotEmpty()) add(DeepFilterTab.SPEECH_LEVELS to results.speechLevels.size)
@@ -373,6 +429,7 @@ fun SearchScreen(
             if (results.sentenceBuilding.isNotEmpty()) add(DeepFilterTab.SENTENCE_BUILD to results.sentenceBuilding.size)
             if (results.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to results.dialoguesPassages.size)
             if (results.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to results.grammarQuiz.size)
+            if (results.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to results.earTraining.size)
         }
     }
 
@@ -727,7 +784,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
                             item(key = "hdr_phrases") {
-                                SearchSectionHeader("Phrases (दैनिक संवाद)", results.phrases.size)
+                                SearchSectionHeader("Korean Phrases · Topics", results.phrases.size)
                             }
                             items(
                                 results.phrases,
@@ -777,7 +834,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.BATCHIM) && results.batchim.isNotEmpty()) {
                             item(key = "hdr_batchim") {
-                                SearchSectionHeader("Batchim Rules (받침)", results.batchim.size)
+                                SearchSectionHeader("Batchim Rules (받침 · 발음)", results.batchim.size)
                             }
                             items(
                                 results.batchim.indices.toList(),
@@ -906,13 +963,12 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.CONFUSING) && results.confusingGrammar.isNotEmpty()) {
                             item(key = "hdr_confusing") {
-                                SearchSectionHeader("Confusing Grammar Comparisons", results.confusingGrammar.size)
+                                SearchSectionHeader("Confusing Grammar Guide", results.confusingGrammar.size)
                             }
                             items(results.confusingGrammar.indices.toList(), key = { "cfg_$it" }) { idx ->
                                 SearchConfusingGrammarCard(
                                     hit = results.confusingGrammar[idx],
                                     query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToConfusingDetail
                                 )
                             }
@@ -940,6 +996,181 @@ fun SearchScreen(
                                     hit = results.questionChapters[idx],
                                     query = effectiveQuery,
                                     onOpen = onNavigateToQuestionsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.PARTICLES) && results.particleChapters.isNotEmpty()) {
+                            item(key = "hdr_particles") {
+                                SearchSectionHeader("Particles (조사)", results.particleChapters.size)
+                            }
+                            items(results.particleChapters.indices.toList(), key = { "prt_$it" }) { idx ->
+                                SearchParticleChapterCard(
+                                    hit = results.particleChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToParticlesDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.NEGATION) && results.negationChapters.isNotEmpty()) {
+                            item(key = "hdr_negation") {
+                                SearchSectionHeader("Negation & Refusals", results.negationChapters.size)
+                            }
+                            items(results.negationChapters.indices.toList(), key = { "neg_$it" }) { idx ->
+                                SearchNegationChapterCard(
+                                    hit = results.negationChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToNegationDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.HONORIFICS) && results.honorificChapters.isNotEmpty()) {
+                            item(key = "hdr_honorifics") {
+                                SearchSectionHeader("Special Honorifics (특수 높임말)", results.honorificChapters.size)
+                            }
+                            items(results.honorificChapters.indices.toList(), key = { "hon_$it" }) { idx ->
+                                SearchHonorificChapterCard(
+                                    hit = results.honorificChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToHonorificsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.FILLERS) && results.spokenFillersChapters.isNotEmpty()) {
+                            item(key = "hdr_spoken_fillers") {
+                                SearchSectionHeader("Fillers & Spoken Words", results.spokenFillersChapters.size)
+                            }
+                            items(results.spokenFillersChapters.indices.toList(), key = { "spk_$it" }) { idx ->
+                                SearchSpokenFillersChapterCard(
+                                    hit = results.spokenFillersChapters[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSpokenFillersDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.MIMETIC) && results.mimeticIdiomsChapters.isNotEmpty()) {
+                            item(key = "hdr_mimetic_idioms") {
+                                SearchSectionHeader("Mimetic Words & Body Idioms", results.mimeticIdiomsChapters.size)
+                            }
+                            items(results.mimeticIdiomsChapters.indices.toList(), key = { "mim_$it" }) { idx ->
+                                SearchMimeticIdiomsChapterCard(
+                                    hit = results.mimeticIdiomsChapters[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToMimeticIdiomsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.INDIRECT_SPEECH) && results.indirectSpeechChapters.isNotEmpty()) {
+                            item(key = "hdr_indirect_speech") {
+                                SearchSectionHeader("Indirect Speech (간접화법)", results.indirectSpeechChapters.size)
+                            }
+                            items(results.indirectSpeechChapters.indices.toList(), key = { "ind_$it" }) { idx ->
+                                SearchIndirectSpeechChapterCard(
+                                    hit = results.indirectSpeechChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToIndirectSpeechDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.NUANCE_ENDINGS) && results.nuanceEndingsChapters.isNotEmpty()) {
+                            item(key = "hdr_nuance_endings") {
+                                SearchSectionHeader("Nuance & Emotion Endings (종결어미)", results.nuanceEndingsChapters.size)
+                            }
+                            items(results.nuanceEndingsChapters.indices.toList(), key = { "nue_$it" }) { idx ->
+                                SearchNuanceEndingsChapterCard(
+                                    hit = results.nuanceEndingsChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToNuanceEndingsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.AUXILIARY_VERBS) && results.auxiliaryVerbsChapters.isNotEmpty()) {
+                            item(key = "hdr_auxiliary_verbs") {
+                                SearchSectionHeader("Auxiliary Verbs (보조 용언)", results.auxiliaryVerbsChapters.size)
+                            }
+                            items(results.auxiliaryVerbsChapters.indices.toList(), key = { "aux_$it" }) { idx ->
+                                SearchAuxiliaryVerbsChapterCard(
+                                    hit = results.auxiliaryVerbsChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToAuxiliaryVerbsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.ADDRESS_TERMS) && results.addressTermsChapters.isNotEmpty()) {
+                            item(key = "hdr_address_terms") {
+                                SearchSectionHeader("Address Terms & Ranks (호칭)", results.addressTermsChapters.size)
+                            }
+                            items(results.addressTermsChapters.indices.toList(), key = { "adr_$it" }) { idx ->
+                                SearchAddressTermsChapterCard(
+                                    hit = results.addressTermsChapters[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToAddressTermsDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.PASSIVE_CAUSATIVE) && results.passiveCausativeItems.isNotEmpty()) {
+                            item(key = "hdr_passive_causative") {
+                                SearchSectionHeader("Passive & Causative (피동 · 사동)", results.passiveCausativeItems.size)
+                            }
+                            items(results.passiveCausativeItems.indices.toList(), key = { "pc_$it" }) { idx ->
+                                SearchPassiveCausativeCard(
+                                    hit = results.passiveCausativeItems[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToPassiveCausativeDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SURVIVAL) && results.survivalGuides.isNotEmpty()) {
+                            item(key = "hdr_survival") {
+                                SearchSectionHeader("Korean Phrases · Situations", results.survivalGuides.size)
+                            }
+                            items(results.survivalGuides.indices.toList(), key = { "sv_$it" }) { idx ->
+                                SearchSurvivalGuideCard(
+                                    hit = results.survivalGuides[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSurvivalGuideDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.TEXTING_SHORTHAND) && results.textingShorthand.isNotEmpty()) {
+                            item(key = "hdr_texting_shorthand") {
+                                SearchSectionHeader("Texting Shorthand (카톡 줄임말)", results.textingShorthand.size)
+                            }
+                            items(results.textingShorthand.indices.toList(), key = { "ts_$it" }) { idx ->
+                                SearchTextingShorthandCard(
+                                    hit = results.textingShorthand[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToTextingShorthand
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.PROVERBS) && results.proverbs.isNotEmpty()) {
+                            item(key = "hdr_proverbs") {
+                                SearchSectionHeader("Proverbs & Idioms (속담 · 관용어)", results.proverbs.size)
+                            }
+                            items(results.proverbs.indices.toList(), key = { "prv_$it" }) { idx ->
+                                SearchProverbCard(
+                                    hit = results.proverbs[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToProverb
                                 )
                             }
                         }
@@ -1122,6 +1353,20 @@ fun SearchScreen(
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToGrammarQuiz
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.EAR_TRAINING) && results.earTraining.isNotEmpty()) {
+                            item(key = "hdr_ear_training") {
+                                SearchSectionHeader("Ear-Training & Minimal Pairs (받아쓰기)", results.earTraining.size)
+                            }
+                            items(results.earTraining.indices.toList(), key = { "ear_$it" }) { idx ->
+                                SearchEarTrainingCard(
+                                    hit = results.earTraining[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToEarTraining
                                 )
                             }
                         }

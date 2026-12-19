@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StudyProgressStore
+import com.example.data.SurvivalGuidesRepository
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.theme.MinimalBorderSubtle
@@ -79,20 +80,56 @@ fun PhrasesFlashcardScreen(
 
     val context = LocalContext.current
     val isAllMode = filename.equals("all", ignoreCase = true)
+    val isSurvivalAllMode = filename.equals("survival_all", ignoreCase = true)
+    val survivalCategoryIdx = if (filename.startsWith("survival_") && !isSurvivalAllMode) {
+        filename.removePrefix("survival_").toIntOrNull()
+    } else null
 
     val phrasesList: List<PhraseItem> = remember(filename) {
-        if (isAllMode) {
-            viewModel.getAllPhrases(includeBadWords = false)
-        } else {
-            viewModel.getPhrasesForCategory(filename)
+        when {
+            isSurvivalAllMode -> {
+                var counter = 1
+                SurvivalGuidesRepository.loadCategories(context).flatMap { cat ->
+                    cat.scenarios.flatMap { scen ->
+                        scen.items.map { p ->
+                            PhraseItem(
+                                id = counter++,
+                                korean = p.korean,
+                                english = p.english,
+                                nepali = p.nepali
+                            )
+                        }
+                    }
+                }
+            }
+            survivalCategoryIdx != null -> {
+                val cat = SurvivalGuidesRepository.loadCategories(context).getOrNull(survivalCategoryIdx)
+                var counter = 1
+                cat?.scenarios?.flatMap { scen ->
+                    scen.items.map { p ->
+                        PhraseItem(
+                            id = counter++,
+                            korean = p.korean,
+                            english = p.english,
+                            nepali = p.nepali
+                        )
+                    }
+                } ?: emptyList()
+            }
+            isAllMode -> viewModel.getAllPhrases(includeBadWords = false)
+            else -> viewModel.getPhrasesForCategory(filename)
         }
     }
 
     val categoryTitle = remember(filename) {
-        if (isAllMode) {
-            "All Phrases (सबै क्याटोगरी)"
-        } else {
-            viewModel.getPhraseCategories().firstOrNull { it.filename == filename }?.title
+        when {
+            isSurvivalAllMode -> "All Situations"
+            survivalCategoryIdx != null -> {
+                SurvivalGuidesRepository.loadCategories(context).getOrNull(survivalCategoryIdx)?.title
+                    ?: "Situation"
+            }
+            isAllMode -> "All Topics"
+            else -> viewModel.getPhraseCategories().firstOrNull { it.filename == filename }?.title
                 ?: filename.removeSuffix(".json").replace("_", " ")
         }
     }
@@ -417,9 +454,23 @@ fun PhrasesFlashcardScreen(
                                         color = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                                         lineHeight = 28.sp
                                     )
+                                    val nepaliMeaning = currentPhrase?.nepali.orEmpty()
+                                    if (nepaliMeaning.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = nepaliMeaning,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            textAlign = TextAlign.Center,
+                                            color = MinimalTextSecondary,
+                                            lineHeight = 21.sp
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) "English Meaning" else "Korean Sentence",
+                                        text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                            if (nepaliMeaning.isNotBlank()) "English & Nepali Meaning" else "English Meaning"
+                                        } else "Korean Sentence",
                                         fontSize = 11.sp,
                                         color = MinimalTextSecondary
                                     )

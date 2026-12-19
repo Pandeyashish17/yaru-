@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -51,6 +53,7 @@ import com.example.ui.theme.MinimalTextSecondary
 fun GrammarHubScreen(
     viewModel: GrammarViewModel,
     onNavigateToNounList: () -> Unit,
+    onNavigateToParticles: () -> Unit = {},
     onNavigateToVerbList: () -> Unit,
     onNavigateToDetail: (GrammarItem) -> Unit,
     onNavigateToSearch: () -> Unit,
@@ -122,7 +125,7 @@ fun GrammarHubScreen(
                 IconButton(
                     onClick = onNavigateToSearch,
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(48.dp)
                         .testTag("grammar_hub_search_btn")
                 ) {
                     Icon(
@@ -137,10 +140,11 @@ fun GrammarHubScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        // Main Content Area: Search trigger + 2 big cards + Footer
+        // Main Content Area: Search trigger + Noun, Particles, and Verb cards
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -162,6 +166,16 @@ fun GrammarHubScreen(
                 testTag = "grammar_card_noun"
             )
 
+            // Particles Card (directly after Noun)
+            GrammarCategoryCard(
+                title = "Particles (조사)",
+                subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
+                countText = "41 parts",
+                savedHint = "",
+                onClick = onNavigateToParticles,
+                testTag = "grammar_card_particles"
+            )
+
             // Verb Card
             val verbSaved = verbItems.count { it.isBookmarked }
             GrammarCategoryCard(
@@ -173,7 +187,7 @@ fun GrammarHubScreen(
                 testTag = "grammar_card_verb"
             )
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

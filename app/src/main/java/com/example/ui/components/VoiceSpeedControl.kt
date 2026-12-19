@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -39,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,10 +56,10 @@ private val SPEED_PRESETS = listOf(0.6f, 0.75f, 0.9f, 1.0f, 1.2f, 1.4f)
 
 internal fun formatVoiceSpeedLabel(speed: Float): String {
     val hundredths = (speed * 100f).roundToInt()
-    return if (hundredths % 10 == 0) {
-        String.format(Locale.US, "%.1f×", hundredths / 100f)
-    } else {
-        String.format(Locale.US, "%.2f×", hundredths / 100f)
+    return when {
+        hundredths % 100 == 0 -> "${hundredths / 100}x"
+        hundredths % 10 == 0 -> String.format(Locale.US, "%.1fx", hundredths / 100f)
+        else -> String.format(Locale.US, "%.2fx", hundredths / 100f)
     }
 }
 
@@ -81,33 +82,17 @@ fun VoiceSpeedTopButton(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable { showDialog = true }
+            .semantics { contentDescription = "Voice speed $label" }
+            .padding(horizontal = 6.dp)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Speed,
-                    contentDescription = "Voice speed $label",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = label,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
     }
 
     if (showDialog) {

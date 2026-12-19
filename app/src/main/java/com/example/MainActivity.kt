@@ -22,8 +22,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
 import com.example.ui.navigation.Screen
+import com.example.ui.screens.AddressTermsChaptersScreen
+import com.example.ui.screens.AddressTermsDetailScreen
 import com.example.ui.screens.AdverbsScreen
 import com.example.ui.screens.AntonymsScreen
+import com.example.ui.screens.AuxiliaryVerbsChaptersScreen
+import com.example.ui.screens.AuxiliaryVerbsDetailScreen
 import com.example.ui.screens.BasicMeaningDetailScreen
 import com.example.ui.screens.BasicMeaningsCategoriesScreen
 import com.example.ui.screens.BasicMeaningsScreen
@@ -41,6 +45,7 @@ import com.example.ui.screens.ConnectorsScreen
 import com.example.ui.screens.DemonstrativesQuestionsScreen
 import com.example.ui.screens.DialogueDetailScreen
 import com.example.ui.screens.DialoguesPassagesListScreen
+import com.example.ui.screens.EarTrainingScreen
 import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarDetailScreen
@@ -51,7 +56,11 @@ import com.example.ui.screens.HangulAlphabetsScreen
 import com.example.ui.screens.HanjaRootDetailScreen
 import com.example.ui.screens.HanjaRootsScreen
 import com.example.ui.screens.HomonymsScreen
+import com.example.ui.screens.HonorificsChaptersScreen
+import com.example.ui.screens.HonorificsDetailScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.IndirectSpeechChaptersScreen
+import com.example.ui.screens.IndirectSpeechDetailScreen
 import com.example.ui.screens.IrregularVerbDetailScreen
 import com.example.ui.screens.IrregularVerbsAndPhrasesScreen
 import com.example.ui.screens.IrregularVerbsScreen
@@ -59,14 +68,25 @@ import com.example.ui.screens.KoreanCountersScreen
 import com.example.ui.screens.LibraryBooksScreen
 import com.example.ui.screens.LibraryPdfViewerScreen
 import com.example.ui.screens.LoanwordsScreen
+import com.example.ui.screens.MimeticIdiomDetailScreen
+import com.example.ui.screens.MimeticIdiomsListScreen
 import com.example.ui.screens.MultiMeaningsScreen
+import com.example.ui.screens.NegationChaptersScreen
+import com.example.ui.screens.NegationDetailScreen
 import com.example.ui.screens.NounModifyingScreen
+import com.example.ui.screens.NuanceEndingsChaptersScreen
+import com.example.ui.screens.NuanceEndingsDetailScreen
+import com.example.ui.screens.ParticlesChaptersScreen
+import com.example.ui.screens.ParticlesDetailScreen
+import com.example.ui.screens.PassiveCausativeDetailScreen
+import com.example.ui.screens.PassiveCausativeListScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.PhrasesCategoriesScreen
 import com.example.ui.screens.PhrasesDetailScreen
 import com.example.ui.screens.PhrasesFlashcardScreen
 import com.example.ui.screens.PracticePriceScreen
 import com.example.ui.screens.PracticeTimeScreen
+import com.example.ui.screens.ProverbsScreen
 import com.example.ui.screens.QuestionsChaptersScreen
 import com.example.ui.screens.QuestionsDetailScreen
 import com.example.ui.screens.SavedScreen
@@ -77,13 +97,16 @@ import com.example.ui.screens.ShortenedWordsScreen
 import com.example.ui.screens.SpacingRulesScreen
 import com.example.ui.screens.SpeechLevelDetailScreen
 import com.example.ui.screens.SpeechLevelsScreen
+import com.example.ui.screens.SpokenFillerDetailScreen
+import com.example.ui.screens.SpokenFillersListScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.SurvivalGuideDetailScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
 import com.example.ui.screens.TenseDetailScreen
+import com.example.ui.screens.TextingShorthandScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
-import com.example.ui.screens.WordStudyDetailScreen
 import com.example.ui.theme.KoreanGrammarTheme
 
 class MainActivity : ComponentActivity() {
@@ -153,6 +176,18 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToTense = { navController.navigate(Screen.Tense.route) },
                 onNavigateToQuestions = { navController.navigate(Screen.QuestionsGuide.route) },
                 onNavigateToConfusingGrammar = { navController.navigate(Screen.ConfusingGrammar.route) },
+                onNavigateToNegation = { navController.navigate(Screen.NegationGuide.route) },
+                onNavigateToHonorifics = { navController.navigate(Screen.HonorificsGuide.route) },
+                onNavigateToSpokenFillers = { navController.navigate(Screen.SpokenFillersGuide.route) },
+                onNavigateToMimeticIdioms = { navController.navigate(Screen.MimeticIdiomsGuide.route) },
+                onNavigateToIndirectSpeech = { navController.navigate(Screen.IndirectSpeechGuide.route) },
+                onNavigateToNuanceEndings = { navController.navigate(Screen.NuanceEndingsGuide.route) },
+                onNavigateToAuxiliaryVerbs = { navController.navigate(Screen.AuxiliaryVerbsGuide.route) },
+                onNavigateToPassiveCausative = { navController.navigate(Screen.PassiveCausativeList.route) },
+                onNavigateToSurvivalGuides = { navController.navigate(Screen.PhrasesCategories.route) },
+                onNavigateToTextingShorthand = { navController.navigate(Screen.TextingShorthand.route) },
+                onNavigateToProverbs = { navController.navigate(Screen.Proverbs.route) },
+                onNavigateToAddressTerms = { navController.navigate(Screen.AddressTermsGuide.route) },
                 onNavigateToAdverbs = { navController.navigate(Screen.Adverbs.route) },
                 onNavigateToConnectors = { navController.navigate(Screen.Connectors.route) },
                 onNavigateToLibraryBooks = { navController.navigate(Screen.LibraryBooks.route) },
@@ -162,6 +197,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToLoanwords = { navController.navigate(Screen.Loanwords.route) },
                 onNavigateToPracticeTime = { navController.navigate(Screen.PracticeTime.route) },
                 onNavigateToPracticePrice = { navController.navigate(Screen.PracticePrice.route) },
+                onNavigateToEarTraining = { navController.navigate(Screen.EarTraining.route) },
                 onNavigateToSentenceBuilding = { navController.navigate(Screen.SentenceBuilding.route) },
                 onNavigateToDialoguesPassages = { navController.navigate(Screen.DialoguesPassages.route) },
                 onNavigateToGrammarQuiz = { navController.navigate(Screen.GrammarQuiz.route) },
@@ -370,6 +406,9 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToNounList = {
                     navController.navigate(Screen.GrammarList.createRoute("noun"))
                 },
+                onNavigateToParticles = {
+                    navController.navigate(Screen.ParticlesGuide.route)
+                },
                 onNavigateToVerbList = {
                     navController.navigate(Screen.GrammarList.createRoute("verb"))
                 },
@@ -443,8 +482,8 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToCounters = {
                     navController.navigate(Screen.KoreanCounters.route)
                 },
-                onNavigateToConfusingDetail = { comparisonId ->
-                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(comparisonId))
+                onNavigateToConfusingDetail = { chapterIndex ->
+                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(chapterIndex))
                 },
                 onNavigateToTenseDetail = { chapterIndex ->
                     navController.navigate(Screen.TenseDetail.createRoute(chapterIndex))
@@ -452,11 +491,58 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToQuestionsDetail = { chapterIndex ->
                     navController.navigate(Screen.QuestionsGuideDetail.createRoute(chapterIndex))
                 },
+                onNavigateToParticlesDetail = { chapterIndex ->
+                    navController.navigate(Screen.ParticlesGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToNegationDetail = { chapterIndex ->
+                    navController.navigate(Screen.NegationGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToHonorificsDetail = { chapterIndex ->
+                    navController.navigate(Screen.HonorificsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSpokenFillersDetail = { chapterIndex ->
+                    navController.navigate(Screen.SpokenFillersGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToMimeticIdiomsDetail = { itemIndex ->
+                    navController.navigate(Screen.MimeticIdiomsGuideDetail.createRoute(itemIndex))
+                },
+                onNavigateToIndirectSpeechDetail = { chapterIndex ->
+                    navController.navigate(Screen.IndirectSpeechGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToNuanceEndingsDetail = { chapterIndex ->
+                    navController.navigate(Screen.NuanceEndingsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToAuxiliaryVerbsDetail = { chapterIndex ->
+                    navController.navigate(Screen.AuxiliaryVerbsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToAddressTermsDetail = { chapterIndex ->
+                    navController.navigate(Screen.AddressTermsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToPassiveCausativeDetail = { itemIndex ->
+                    navController.navigate(Screen.PassiveCausativeDetail.createRoute(itemIndex))
+                },
+                onNavigateToSurvivalGuideDetail = { categoryIndex ->
+                    navController.navigate(Screen.SurvivalGuideDetail.createRoute(categoryIndex))
+                },
+                onNavigateToTextingShorthand = { itemId ->
+                    com.example.data.StudyProgressStore.putString(context, "texting_shorthand_scroll_target_id", itemId)
+                    com.example.data.StudyProgressStore.putString(context, "texting_shorthand_expanded_id", itemId)
+                    navController.navigate(Screen.TextingShorthand.route)
+                },
+                onNavigateToProverb = { itemId ->
+                    com.example.data.StudyProgressStore.putString(context, "proverbs_scroll_target_id", itemId)
+                    com.example.data.StudyProgressStore.putString(context, "proverbs_expanded_id", itemId)
+                    navController.navigate(Screen.Proverbs.route)
+                },
                 onNavigateToAdverbDetail = { itemId ->
-                    navController.navigate(Screen.AdverbDetail.createRoute(itemId))
+                    com.example.data.StudyProgressStore.putString(context, "adverbs_scroll_target_id", itemId)
+                    com.example.data.StudyProgressStore.putString(context, "adverbs_expanded_id", itemId)
+                    navController.navigate(Screen.Adverbs.route)
                 },
                 onNavigateToConnectorDetail = { itemId ->
-                    navController.navigate(Screen.ConnectorDetail.createRoute(itemId))
+                    com.example.data.StudyProgressStore.putString(context, "connectors_scroll_target_id", itemId)
+                    com.example.data.StudyProgressStore.putString(context, "connectors_expanded_id", itemId)
+                    navController.navigate(Screen.Connectors.route)
                 },
                 onNavigateToSpeechLevelDetail = { sectionId, itemIdx ->
                     com.example.data.StudyProgressStore.putInt(context, "speech_idx_$sectionId", itemIdx)
@@ -500,6 +586,11 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToGrammarQuiz = { questionIndex ->
                     com.example.data.GrammarQuizRepository.saveLastQuestionIndex(context, questionIndex)
                     navController.navigate(Screen.GrammarQuiz.route)
+                },
+                onNavigateToEarTraining = { groupId ->
+                    com.example.data.StudyProgressStore.putString(context, "ear_training_scroll_target_id", groupId)
+                    com.example.data.StudyProgressStore.putString(context, "ear_training_expanded_id", groupId)
+                    navController.navigate(Screen.EarTraining.route)
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -556,15 +647,21 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // 7. Phrases Flow: 57 Categories
+        // 7. Korean Phrases Hub: 14 Real-Life Situations + 57 Classic Topics
         composable(Screen.PhrasesCategories.route) {
             PhrasesCategoriesScreen(
                 viewModel = viewModel,
                 onSelectCategory = { filename ->
                     navController.navigate(Screen.PhrasesDetail.createRoute(filename))
                 },
+                onSelectSurvivalCategory = { categoryIndex ->
+                    navController.navigate(Screen.SurvivalGuideDetail.createRoute(categoryIndex))
+                },
                 onStartAllFlashcards = {
                     navController.navigate(Screen.PhrasesFlashcard.createRoute("all"))
+                },
+                onStartSurvivalFlashcards = {
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_all"))
                 },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
@@ -662,6 +759,7 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             val ruleId = backStackEntry.arguments?.getString("ruleId") ?: "rule_1"
             BatchimRuleDetailScreen(
                 ruleId = ruleId,
+                viewModel = viewModel,
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
@@ -717,11 +815,36 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
             )
         }
 
-        // Confusing Grammar Comparisons
+        // Particles Guide (inside Grammar Hub after Noun)
+        composable(Screen.ParticlesGuide.route) {
+            ParticlesChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.ParticlesGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.ParticlesGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            ParticlesDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Confusing Grammar Markdown Guide (34 parts + 3 closing sections)
         composable(Screen.ConfusingGrammar.route) {
             ConfusingGrammarScreen(
-                onOpenComparison = { comparisonId ->
-                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(comparisonId))
+                onOpenChapter = { chapterIndex ->
+                    navController.navigate(Screen.ConfusingGrammarDetail.createRoute(chapterIndex))
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -729,59 +852,306 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
         composable(
             route = Screen.ConfusingGrammarDetail.route,
-            arguments = listOf(navArgument("comparisonId") { type = NavType.StringType })
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
         ) { backStackEntry ->
-            val comparisonId = backStackEntry.arguments?.getString("comparisonId") ?: ""
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
             ConfusingGrammarDetailScreen(
-                comparisonId = comparisonId,
+                initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        // Adverbs (separate)
+        // Negation & Polite Refusals Markdown Guide (20 parts)
+        composable(Screen.NegationGuide.route) {
+            NegationChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.NegationGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.NegationGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            NegationDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Korean Special Honorific Vocabulary Guide (40 entries)
+        composable(Screen.HonorificsGuide.route) {
+            HonorificsChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.HonorificsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.HonorificsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            HonorificsDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Korean Spoken Expressions (Fillers, Reactions, Softeners, Endings) — browsable list + detail page
+        composable(Screen.SpokenFillersGuide.route) {
+            SpokenFillersListScreen(
+                viewModel = viewModel,
+                onSelectItem = { itemIndex ->
+                    navController.navigate(Screen.SpokenFillersGuideDetail.createRoute(itemIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.SpokenFillersGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val itemIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            SpokenFillerDetailScreen(
+                initialItemIndex = itemIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Korean Mimetic Words & Body Idioms — browsable list + detail page (45 entries)
+        composable(Screen.MimeticIdiomsGuide.route) {
+            MimeticIdiomsListScreen(
+                viewModel = viewModel,
+                onSelectItem = { itemIndex ->
+                    navController.navigate(Screen.MimeticIdiomsGuideDetail.createRoute(itemIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.MimeticIdiomsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val itemIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            MimeticIdiomDetailScreen(
+                initialItemIndex = itemIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Indirect / Reported Speech (32 parts)
+        composable(Screen.IndirectSpeechGuide.route) {
+            IndirectSpeechChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.IndirectSpeechGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.IndirectSpeechGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            IndirectSpeechDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Nuance & Emotion Sentence Endings (11 parts)
+        composable(Screen.NuanceEndingsGuide.route) {
+            NuanceEndingsChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.NuanceEndingsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.NuanceEndingsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            NuanceEndingsDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Auxiliary Verbs (보조 용언) — 20 parts
+        composable(Screen.AuxiliaryVerbsGuide.route) {
+            AuxiliaryVerbsChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.AuxiliaryVerbsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.AuxiliaryVerbsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            AuxiliaryVerbsDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Address Terms & Workplace Hierarchy (17 parts)
+        composable(Screen.AddressTermsGuide.route) {
+            AddressTermsChaptersScreen(
+                viewModel = viewModel,
+                onSelectChapter = { chapterIndex ->
+                    navController.navigate(Screen.AddressTermsGuideDetail.createRoute(chapterIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.AddressTermsGuideDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            AddressTermsDetailScreen(
+                initialChapterIndex = chapterIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Passive & Causative Verbs — browsable list + detail page (68 entries)
+        composable(Screen.PassiveCausativeList.route) {
+            PassiveCausativeListScreen(
+                viewModel = viewModel,
+                onSelectItem = { itemIndex ->
+                    navController.navigate(Screen.PassiveCausativeDetail.createRoute(itemIndex))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.PassiveCausativeDetail.route,
+            arguments = listOf(navArgument("itemIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val itemIndex = backStackEntry.arguments?.getInt("itemIndex") ?: 0
+            PassiveCausativeDetailScreen(
+                initialItemIndex = itemIndex,
+                viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Redirect legacy Survival Guides list route to unified Korean Phrases hub
+        composable(Screen.SurvivalGuidesList.route) {
+            PhrasesCategoriesScreen(
+                viewModel = viewModel,
+                onSelectCategory = { filename ->
+                    navController.navigate(Screen.PhrasesDetail.createRoute(filename))
+                },
+                onSelectSurvivalCategory = { categoryIndex ->
+                    navController.navigate(Screen.SurvivalGuideDetail.createRoute(categoryIndex))
+                },
+                onStartAllFlashcards = {
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("all"))
+                },
+                onStartSurvivalFlashcards = {
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_all"))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.SurvivalGuideDetail.route,
+            arguments = listOf(navArgument("categoryIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val categoryIndex = backStackEntry.arguments?.getInt("categoryIndex") ?: 0
+            SurvivalGuideDetailScreen(
+                initialCategoryIndex = categoryIndex,
+                viewModel = viewModel,
+                onOpenFlashcard = { catIdx ->
+                    navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_$catIdx"))
+                },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Adverbs (inline accordion)
         composable(Screen.Adverbs.route) {
             AdverbsScreen(
                 viewModel = viewModel,
-                onOpenDetail = { itemId ->
-                    navController.navigate(Screen.AdverbDetail.createRoute(itemId))
-                },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        composable(
-            route = Screen.AdverbDetail.route,
-            arguments = listOf(navArgument("itemId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
-            WordStudyDetailScreen(
-                studyType = "adverbs",
-                itemId = itemId,
-                viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // Sentence Connectors (separate)
+        // Sentence Connectors (inline accordion)
         composable(Screen.Connectors.route) {
             ConnectorsScreen(
                 viewModel = viewModel,
-                onOpenDetail = { itemId ->
-                    navController.navigate(Screen.ConnectorDetail.createRoute(itemId))
-                },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        composable(
-            route = Screen.ConnectorDetail.route,
-            arguments = listOf(navArgument("itemId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
-            WordStudyDetailScreen(
-                studyType = "connectors",
-                itemId = itemId,
+        // Korean Texting Shorthand (inline accordion)
+        composable(Screen.TextingShorthand.route) {
+            TextingShorthandScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Korean Proverbs (inline accordion list)
+        composable(Screen.Proverbs.route) {
+            ProverbsScreen(
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
@@ -846,6 +1216,13 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
 
         composable(Screen.PracticePrice.route) {
             PracticePriceScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.EarTraining.route) {
+            EarTrainingScreen(
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )

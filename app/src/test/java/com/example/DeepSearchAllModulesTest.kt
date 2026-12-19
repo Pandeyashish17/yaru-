@@ -6,8 +6,12 @@ import com.example.data.ConfusingGrammarLoader
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.GrammarQuizRepository
+import com.example.data.HonorificsGuideLoader
 import com.example.data.LibraryBooksRepository
+import com.example.data.NegationGuideLoader
 import com.example.data.OthersContentLoader
+import com.example.data.ParticlesGuideLoader
+import com.example.data.ProverbCategory
 import com.example.data.QuestionsGuideLoader
 import com.example.data.TenseDataLoader
 import com.example.data.WordStudyLoader
@@ -50,6 +54,12 @@ class DeepSearchAllModulesTest {
 
         val results = runDeepSearch(uniqueTitle)
         assertEquals(0, results.totalCount)
+
+        val epsTitle = "EPS TOPIK 1 Revised Edition Textbook"
+        assertTrue(books.any { it.title == epsTitle })
+        assertEquals(0, runDeepSearch(epsTitle).totalCount)
+
+        assertEquals(0, runDeepSearch("Ashish language institute").totalCount)
     }
 
     @Test
@@ -64,7 +74,7 @@ class DeepSearchAllModulesTest {
 
     @Test
     fun deepSearchFindsHitsAcrossAllStudyModules() {
-        val confusingQuery = ConfusingGrammarLoader.loadComparisons(context).first().title
+        val confusingQuery = ConfusingGrammarLoader.loadGuide(context).chapters.first().title
         assertTrue(
             "Confusing grammar hit expected",
             runDeepSearch(confusingQuery).confusingGrammar.isNotEmpty()
@@ -80,6 +90,90 @@ class DeepSearchAllModulesTest {
         assertTrue(
             "Questions guide chapter hit expected",
             runDeepSearch(questionsQuery).questionChapters.isNotEmpty()
+        )
+
+        val particlesQuery = ParticlesGuideLoader.loadGuide(context).chapters[2].title
+        assertTrue(
+            "Particles guide chapter hit expected",
+            runDeepSearch(particlesQuery).particleChapters.isNotEmpty()
+        )
+
+        val negationQuery = NegationGuideLoader.loadGuide(context).chapters.first().title
+        assertTrue(
+            "Negation guide chapter hit expected",
+            runDeepSearch(negationQuery).negationChapters.isNotEmpty()
+        )
+
+        val honorificsQuery = "잡수시다"
+        assertTrue(
+            "Special honorifics guide hit expected",
+            runDeepSearch(honorificsQuery).honorificChapters.isNotEmpty()
+        )
+
+        val fillersQuery = "그니까"
+        assertTrue(
+            "Spoken fillers guide hit expected",
+            runDeepSearch(fillersQuery).spokenFillersChapters.isNotEmpty()
+        )
+
+        val mimeticQuery = "두근두근"
+        val mimeticHits = runDeepSearch(mimeticQuery).mimeticIdiomsChapters
+        assertTrue("Mimetic words guide hit expected", mimeticHits.isNotEmpty())
+        assertEquals("두근두근", mimeticHits.first().item.expression)
+
+        val indirectSpeechQuery = "먹는다고"
+        assertTrue(
+            "Indirect speech hit expected",
+            runDeepSearch(indirectSpeechQuery).indirectSpeechChapters.isNotEmpty()
+        )
+
+        val nuanceEndingsQuery = "맛있더라고요"
+        val nuanceHits = runDeepSearch(nuanceEndingsQuery).nuanceEndingsChapters
+        assertTrue("Nuance endings hit expected", nuanceHits.isNotEmpty())
+
+        val auxiliaryQuery = "먹어 봤어요"
+        val auxiliaryHits = runDeepSearch(auxiliaryQuery).auxiliaryVerbsChapters
+        assertTrue("Auxiliary verbs hit expected", auxiliaryHits.isNotEmpty())
+
+        val passiveCausativeQuery = "잠재우다"
+        assertTrue(
+            "Passive & Causative hit expected",
+            runDeepSearch(passiveCausativeQuery).passiveCausativeItems.isNotEmpty()
+        )
+
+        val pronunciationQuery = "국물"
+        assertTrue(
+            "Unified Batchim & pronunciation rule hit expected",
+            runDeepSearch(pronunciationQuery).batchim.isNotEmpty()
+        )
+
+        val survivalQuery = "처방전"
+        assertTrue(
+            "Survival guide hit expected",
+            runDeepSearch(survivalQuery).survivalGuides.isNotEmpty()
+        )
+
+        val textingQuery = "읽씹"
+        assertTrue(
+            "Texting shorthand hit expected",
+            runDeepSearch(textingQuery).textingShorthand.isNotEmpty()
+        )
+
+        val addressTermsQuery = "작업반장님"
+        val addressHits = runDeepSearch(addressTermsQuery).addressTermsChapters
+        assertTrue("Address terms hit expected", addressHits.isNotEmpty())
+        assertTrue("Address terms hit includes Part 6", addressHits.any { it.chapter.badge == "Part 6" })
+
+        val proverbQuery = "장님 코끼리 만지기"
+        val proverbHits = runDeepSearch(proverbQuery).proverbs
+        assertTrue("Proverbs hit expected", proverbHits.isNotEmpty())
+        assertEquals(1, proverbHits.first().entry.number)
+
+        val idiomQuery = "고진감래"
+        val idiomHits = runDeepSearch(idiomQuery).proverbs
+        assertTrue(
+            "Korean idiom hit expected inside Proverbs & Idioms",
+            idiomHits.any { it.entry.category == ProverbCategory.IDIOM && it.entry.korean == "고진감래" }
         )
 
         val adverbQuery = WordStudyLoader.loadAdverbs(context).first().korean
@@ -158,6 +252,12 @@ class DeepSearchAllModulesTest {
         assertTrue(
             "Grammar quiz hit expected",
             runDeepSearch(quizQuery).grammarQuiz.isNotEmpty()
+        )
+
+        val earTrainingResults = runDeepSearch("십육")
+        assertTrue(
+            "Ear-Training minimal pair hit expected",
+            earTrainingResults.earTraining.isNotEmpty()
         )
     }
 }

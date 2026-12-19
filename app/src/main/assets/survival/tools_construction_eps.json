@@ -1,0 +1,124 @@
+{
+  "id": "tools_construction_eps",
+  "badge": "현장",
+  "title": "Tools, Site & Job Interview",
+  "nepaliTitle": "औजार, कार्यस्थल र अन्तर्वार्ता",
+  "subtitle": "tools · farming · shipping · construction · interview",
+  "scenarios": [
+    {
+      "id": "site_tools",
+      "title": "Common Factory & Construction Tools",
+      "nepaliTitle": "कारखाना र निर्माणका औजार",
+      "items": [
+        { "r": "INFO", "k": "드라이버 (십자 / 일자)", "n": "स्क्रुड्राइभर (प्लस / फ्ल्याट)", "e": "Screwdriver (Phillips / Flat)" },
+        { "r": "INFO", "k": "망치 / 고무망치", "n": "हथौडा / रबर हथौडा", "e": "Hammer / Rubber mallet" },
+        { "r": "INFO", "k": "스패너 / 렌치 / 육각렌치", "n": "रेन्च / एलेन की", "e": "Spanner / Wrench / Hex key" },
+        { "r": "INFO", "k": "펜치 / 니퍼 / 롱노즈", "n": "प्लास / वायर कटर / नोज प्लास", "e": "Pliers / Wire cutter / Long-nose" },
+        { "r": "INFO", "k": "전동드릴 / 드라이버 비트", "n": "इलेक्ट्रिक ड्रिल / बिट", "e": "Power drill / Drill bit" },
+        { "r": "INFO", "k": "줄자 / 수평계", "n": "फित्ता / लेभल स्केल", "e": "Tape measure / Spirit level" },
+        { "r": "INFO", "k": "톱 / 쇠톱 / 그라인더", "n": "आरा / ह्याक्स / ग्राइन्डर", "e": "Saw / Hacksaw / Grinder" },
+        { "r": "INFO", "k": "커터칼 / 가위 / 사포", "n": "पेपर कटर / कैंची / स्यान्डपेपर", "e": "Utility knife / Scissors / Sandpaper" },
+        { "r": "INFO", "k": "볼트 / 너트 / 와셔 / 나사", "n": "बोल्ट / नट / वासर / पेच", "e": "Bolt / Nut / Washer / Screw" },
+        { "r": "INFO", "k": "못 / 실리콘 / 절연테이프", "n": "काँटी / सिलिकन / बिजुली टेप", "e": "Nail / Silicone / Electrical tape" },
+        { "r": "INFO", "k": "용접기 / 용접면 / 가죽장갑", "n": "वेल्डिङ मेसिन / हेलमेट / छाला पञ्जा", "e": "Welder / Welding mask / Leather gloves" },
+        { "r": "INFO", "k": "파레트 / 핸드자키 / 대차", "n": "प्यालेट / ह्यान्ड ज्याक / ट्रली", "e": "Pallet / Pallet jack / Hand cart" },
+        { "r": "INFO", "k": "지게차 / 크레인 / 호이스트", "n": "फोर्कलिफ्ट / क्रेन / होइस्ट", "e": "Forklift / Crane / Hoist" },
+        { "r": "INFO", "k": "사다리 / 비계 / 안전고리", "n": "भर्याङ / स्काफोल्ड / सेफ्टी हार्नेस", "e": "Ladder / Scaffolding / Safety hook" },
+        { "r": "INFO", "k": "케이블타이 / 랩 / 박스 테이프", "n": "जिप-टाई / र्याप / प्याकिङ टेप", "e": "Cable tie / Shrink wrap / Packing tape" },
+        { "r": "YOU", "k": "십자 드라이버 좀 건네주세요.", "n": "प्लस स्क्रुड्राइभर पास गरिदिनुहोस्।", "e": "Please hand me the Phillips screwdriver." },
+        { "r": "YOU", "k": "배터리 충전 좀 시켜 놓을게요.", "n": "म ब्याट्री चार्जमा राखिदिन्छु।", "e": "I'll put the battery on charge." },
+        { "r": "YOU", "k": "볼트를 꽉 조여 주세요.", "n": "बोल्ट दरो गरी कस्नुहोस्।", "e": "Tighten the bolt firmly." },
+        { "r": "YOU", "k": "이건 풀고 다시 끼워야 돼요.", "n": "यो खोलेर फेरि हाल्नुपर्छ।", "e": "We need to loosen and reattach this." },
+        { "r": "YOU", "k": "사이즈 재 보고 자르세요.", "n": "नाप हेरेर अनि मात्र काट्नुहोस्।", "e": "Measure the size before cutting." }
+      ]
+    },
+    {
+      "id": "site_agri_fish",
+      "title": "Agriculture & Livestock Terms",
+      "nepaliTitle": "कृषि र पशुपालन शब्दहरू",
+      "items": [
+        { "r": "INFO", "k": "비닐하우스", "n": "ग्रिनहाउस / टनेल", "e": "Greenhouse" },
+        { "r": "INFO", "k": "경운기 / 트랙터 / 이앙기", "n": "हाते ट्याक्टर / ट्याक्टर / धान रोप्ने मेसिन", "e": "Cultivator / Tractor / Transplanter" },
+        { "r": "INFO", "k": "호스 / 스프링클러 / 분무기", "n": "पाइप / स्प्रिङ्कलर / स्प्रेयर", "e": "Hose / Sprinkler / Sprayer" },
+        { "r": "INFO", "k": "모종 / 씨앗 / 비료 / 농약", "n": "बेर्ना / बीउ / मल / विषादी", "e": "Seedling / Seed / Fertilizer / Pesticide" },
+        { "r": "INFO", "k": "삽 / 괭이 / 낫 / 호미", "n": "बेल्चा / कोदालो / हँसिया / कुटो", "e": "Shovel / Hoe / Sickle / Hand plow" },
+        { "r": "INFO", "k": "물 주기 / 잡초 뽑기 / 수확", "n": "पानी हाल्ने / झार उखेल्ने / बाली भित्र्याउने", "e": "Watering / Weeding / Harvesting" },
+        { "r": "INFO", "k": "선별 / 포장 / 상자 적재", "n": "छान्ने / प्याक गर्ने / बक्स राख्ने", "e": "Sorting / Packing / Stacking boxes" },
+        { "r": "INFO", "k": "축사 / 사료 / 물통", "n": "गोठ / दाना / पानीको भाँडो", "e": "Livestock barn / Feed / Water trough" },
+        { "r": "INFO", "k": "배설물 청소 / 소독", "n": "मलमूत्र सफाइ / किटाणुरहित बनाउने", "e": "Waste cleaning / Disinfection" },
+        { "r": "INFO", "k": "양식장 / 그물 / 어망", "n": "माछा फार्म / जाल / माछा जाल", "e": "Fish farm / Net / Fishing net" },
+        { "r": "STAFF", "k": "오늘 하우스 환기창 열어 주세요.", "n": "आज ग्रिनहाउसको भेन्टिलेसन झ्याल खोल्नुहोस्।", "e": "Open the greenhouse vents today." },
+        { "r": "STAFF", "k": "상한 것만 골라서 버리세요.", "n": "बिग्रिएको मात्र छानेर फाल्नुहोस्।", "e": "Sort out and discard only the spoiled ones." },
+        { "r": "STAFF", "k": "농약 칠 때 마스크랑 장갑 꼭 끼세요.", "n": "औषधि छर्दा मास्क र पञ्जा अनिवार्य लगाउनुहोस्।", "e": "Always wear a mask and gloves when spraying." },
+        { "r": "STAFF", "k": "오전 7시까지 밭으로 나오세요.", "n": "बिहान ७ बजेसम्म खेतमा आउनुहोस्।", "e": "Come out to the field by 7 AM." },
+        { "r": "STAFF", "k": "바구니 가득 차면 트럭에 실으세요.", "n": "टोकरी भरिएपछि ट्रकमा लोड गर्नुहोस्।", "e": "Load the baskets onto the truck once full." }
+      ]
+    },
+    {
+      "id": "site_logistics",
+      "title": "Warehouse & Shipping Phrases",
+      "nepaliTitle": "गोदाम र लोडिङ/अनलोडिङ",
+      "items": [
+        { "r": "STAFF", "k": "상차 / 하차 작업 시작합시다.", "n": "सामान लोड/अनलोड गर्ने काम सुरु गरौँ।", "e": "Let's start loading / unloading." },
+        { "r": "STAFF", "k": "바코드 스캔하고 적재하세요.", "n": "बारकोड स्क्यान गरेर राख्नुहोस्।", "e": "Scan the barcode before stacking." },
+        { "r": "STAFF", "k": "위아래 바뀌지 않게 놓으세요.", "n": "उल्टो नहुने गरी ठीक राख्नुहोस्।", "e": "Keep it right-side up." },
+        { "r": "STAFF", "k": "랩 꼼꼼히 감아 주세요.", "n": "र्याप बलियो गरी बेर्नुहोस्।", "e": "Wrap it tightly with shrink wrap." },
+        { "r": "STAFF", "k": "재고 파악 먼저 해 주세요.", "n": "पहिले स्टक गनेर हेर्नुहोस्।", "e": "Do an inventory count first." },
+        { "r": "STAFF", "k": "입고된 물건 창고 B 구역에 두세요.", "n": "आएको सामान गोदाम B जोनमा राख्नुहोस्।", "e": "Put incoming stock in Zone B." },
+        { "r": "STAFF", "k": "송장 붙였는지 확인하세요.", "n": "इनभ्वाइस/लेबल टाँसेको छ कि हेर्नुहोस्।", "e": "Check that the shipping label is attached." },
+        { "r": "STAFF", "k": "통로 막지 마세요.", "n": "हिँड्ने बाटो नछेक्नुहोस्।", "e": "Don't block the aisle." },
+        { "r": "STAFF", "k": "무거운 건 아래, 가벼운 건 위에!", "n": "गह्रौँ तल, हलुका माथि राख्नुहोस्!", "e": "Heavy on the bottom, light on top!" },
+        { "r": "YOU", "k": "이 파레트 어디로 옮길까요?", "n": "यो प्यालेट कहाँ सारूँ?", "e": "Where should I move this pallet?" },
+        { "r": "YOU", "k": "박스 몇 개씩 쌓을까요?", "n": "कति-कति बक्सको थुप्रो लगाऊँ?", "e": "How many boxes high should I stack?" },
+        { "r": "YOU", "k": "수량 하나가 모자라요.", "n": "एउटा सामान कम छ।", "e": "We are short by one unit." },
+        { "r": "YOU", "k": "파손된 박스가 있어요.", "n": "एउटा बक्स फुटेको/बिग्रिएको छ।", "e": "There is a damaged box." },
+        { "r": "YOU", "k": "컨테이너 다 비웠습니다.", "n": "कन्टेनर पूरै खाली भइसक्यो।", "e": "The container is completely unloaded." },
+        { "r": "YOU", "k": "검수 끝났습니다.", "n": "सामान चेकजाँच सकियो।", "e": "Inspection is finished." }
+      ]
+    },
+    {
+      "id": "site_measurements",
+      "title": "Numbers, Directions & Measurements",
+      "nepaliTitle": "नापतौल र दिशा निर्देशन",
+      "items": [
+        { "r": "INFO", "k": "앞 / 뒤 / 위 / 아래 / 옆", "n": "अगाडि / पछाडि / माथि / तल / छेउ", "e": "Front / Back / Up / Down / Side" },
+        { "r": "INFO", "k": "왼쪽 / 오른쪽 / 가운데", "n": "बायाँ / दायाँ / बीचमा", "e": "Left / Right / Middle" },
+        { "r": "INFO", "k": "안 / 밖 / 사이", "n": "भित्र / बाहिर / बीचमा", "e": "Inside / Outside / Between" },
+        { "r": "INFO", "k": "가로 / 세로 / 높이 / 두께", "n": "चौडाइ / लम्बाइ / उचाइ / मोटाइ", "e": "Width / Length / Height / Thickness" },
+        { "r": "INFO", "k": "밀리(mm) / 센티(cm) / 미터(m)", "n": "मिलिमिटर / सेन्टिमिटर / मिटर", "e": "mm / cm / meter" },
+        { "r": "INFO", "k": "그램(g) / 킬로(kg) / 톤(t)", "n": "ग्राम / किलो / टन", "e": "gram / kg / ton" },
+        { "r": "INFO", "k": "조금만 / 반만 / 전부 / 그대로", "n": "अलिकति / आधा / पूरै / जस्ताको तस्तै", "e": "A little / Half / All / As is" },
+        { "r": "INFO", "k": "똑바로 / 기울어지게 / 수평으로", "n": "सिधा / ढल्काएर / समतल", "e": "Straight / Tilted / Level" },
+        { "r": "INFO", "k": "세게 / 살살 / 천천히 / 빨리", "n": "जोडले / बिस्तारै / ढिलो / छिटो", "e": "Firmly / Gently / Slowly / Quickly" },
+        { "r": "STAFF", "k": "왼쪽으로 조금만 더 밀어 주세요.", "n": "बायाँपट्टि अलि मात्र धकेल्नुहोस्।", "e": "Push it slightly more to the left." },
+        { "r": "STAFF", "k": "거기서 딱 멈추세요!", "n": "ठ्याक्कै त्यहीँ रोक्नुहोस्!", "e": "Stop right there!" },
+        { "r": "STAFF", "k": "하나, 둘, 셋 하면 같이 들어요!", "n": "एक, दुई, तीन भनेपछि सँगै उचालौँ!", "e": "Lift together on three!" },
+        { "r": "STAFF", "k": "균형 맞춰서 드세요.", "n": "ब्यालेन्स मिलाएर उचाल्नुहोस्।", "e": "Keep it balanced while lifting." },
+        { "r": "STAFF", "k": "밑으로 내려놓으세요.", "n": "तल बिसाउनुहोस्।", "e": "Set it down below." },
+        { "r": "STAFF", "k": "완전히 고정됐는지 흔들어 보세요.", "n": "बलियो अड्कियो कि हल्लाएर हेर्नुहोस्।", "e": "Shake it to check if it's secured." }
+      ]
+    },
+    {
+      "id": "site_interview",
+      "title": "Job Interview & Self-Intro",
+      "nepaliTitle": "कामको अन्तर्वार्ता र परिचय",
+      "items": [
+        { "r": "YOU", "k": "안녕하세요, 네팔에서 온 ○○입니다.", "n": "नमस्ते, म नेपालबाट आएको ○○ हुँ।", "e": "Hello, I'm ○○ from Nepal." },
+        { "r": "YOU", "k": "열심히 성실하게 일하겠습니다.", "n": "म मेहनत र इमानदारीसाथ काम गर्नेछु।", "e": "I will work hard and diligently." },
+        { "r": "YOU", "k": "전에 공장에서 2년 일한 경험이 있어요.", "n": "पहिले कारखानामा २ वर्ष काम गरेको अनुभव छ।", "e": "I have 2 years of prior factory experience." },
+        { "r": "YOU", "k": "야간 근무랑 잔업 모두 괜찮습니다.", "n": "रातको सिफ्ट र ओभरटाइम दुवै गर्न सक्छु।", "e": "I'm fine with night shifts and overtime." },
+        { "r": "YOU", "k": "체력이 좋고 무거운 것도 잘 듭니다.", "n": "म बलियो छु र गह्रौँ काम गर्न सक्छु।", "e": "I have good stamina and can lift heavy loads." },
+        { "r": "YOU", "k": "바로 출근 가능합니다.", "n": "म तुरुन्तै काम सुरु गर्न सक्छु।", "e": "I can start immediately." },
+        { "r": "YOU", "k": "지각하지 않고 약속을 잘 지킵니다.", "n": "म ढिलो आउँदिनँ र समयको ख्याल राख्छु।", "e": "I am punctual and reliable." },
+        { "r": "YOU", "k": "기숙사가 제공되나요?", "n": "होस्टेल/बस्ने सुविधा उपलब्ध छ?", "e": "Is a dormitory provided?" },
+        { "r": "YOU", "k": "급여와 근무 시간은 어떻게 되나요?", "n": "तलब र काम गर्ने समय कस्तो हुन्छ?", "e": "What are the salary and working hours?" },
+        { "r": "YOU", "k": "면접 기회 주셔서 감사합니다.", "n": "अन्तर्वार्ताको अवसर दिनुभएकोमा धन्यवाद।", "e": "Thank you for the interview opportunity." },
+        { "r": "STAFF", "k": "한국어는 어느 정도 하세요?", "n": "कोरियन भाषा कतिको आउँछ?", "e": "How well do you speak Korean?" },
+        { "r": "STAFF", "k": "허리나 다리 아픈 데 없어요?", "n": "कम्मर वा खुट्टा दुख्ने समस्या त छैन?", "e": "Do you have any back or leg problems?" },
+        { "r": "STAFF", "k": "오래 일할 수 있어요?", "n": "लामो समय काम गर्न सक्नुहुन्छ?", "e": "Can you work long-term?" },
+        { "r": "STAFF", "k": "언제부터 일할 수 있어요?", "n": "कहिलेदेखि काममा आउन सक्नुहुन्छ?", "e": "When can you start?" },
+        { "r": "STAFF", "k": "결과는 문자로 연락드릴게요.", "n": "नतिजा मेसेजमा बताइदिन्छौँ।", "e": "We'll text you the result." }
+      ]
+    }
+  ]
+}
