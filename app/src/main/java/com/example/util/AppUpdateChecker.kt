@@ -22,11 +22,13 @@ import java.util.concurrent.TimeUnit
 const val APP_UPDATE_JSON_URL =
     "https://raw.githubusercontent.com/Pandeyashish17/yaru--update/main/update.json"
 
+private const val LEGACY_UPDATE_PREFS_NAME = "yaru_app_update_prefs"
+
 data class AppUpdateInfo(
     val versionCode: Int,
     val versionName: String,
+    val apkUrl: String,
     val updateMessage: String,
-    val newApkUrl: String,
     val mandatory: Boolean = false
 )
 
@@ -82,9 +84,9 @@ object AppUpdateChecker {
     }
 
     /**
-     * Parses update JSON and returns [AppUpdateInfo] only if remote versionCode is strictly
-     * greater than [installedVersionCode] and the APK URL is a valid HTTPS URL.
-     * Supports "newapkUrl", "newApkUrl", and "apkUrl" keys plus optional "mandatory".
+     * Parses update JSON (`versionCode`, `versionName`, `apkUrl`, `updateMessage`, `mandatory`)
+     * and returns [AppUpdateInfo] only when remote `versionCode` is strictly greater than
+     * [installedVersionCode] and `apkUrl` is a valid HTTPS link.
      */
     fun parseUpdateJson(
         rawJson: String,
@@ -98,22 +100,22 @@ object AppUpdateChecker {
             if (remoteVersionCode <= installedVersionCode) return null
 
             val apkUrl = listOf(
+                obj.optString("apkUrl", ""),
                 obj.optString("newapkUrl", ""),
-                obj.optString("newApkUrl", ""),
-                obj.optString("apkUrl", "")
+                obj.optString("newApkUrl", "")
             ).map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
             if (!apkUrl.startsWith("https://", ignoreCase = true)) return null
 
+            val versionName = obj.optString("versionName", "").trim()
             val message = obj.optString("updateMessage", "").trim()
                 .ifEmpty { "A newer version of the app is available." }
-            val versionName = obj.optString("versionName", "").trim()
             val mandatory = obj.optBoolean("mandatory", false)
 
             AppUpdateInfo(
                 versionCode = remoteVersionCode,
                 versionName = versionName,
+                apkUrl = apkUrl,
                 updateMessage = message,
-                newApkUrl = apkUrl,
                 mandatory = mandatory
             )
         } catch (_: Exception) {
@@ -122,14 +124,16 @@ object AppUpdateChecker {
     }
 
     /**
-     * Checks for an app update when online. All network, parsing, and offline failures are
-     * handled silently by returning null.
+     * Checks [updateUrl] when online, comparing its `versionCode` against the installed APK's
+     * [installedVersionCode] (`BuildConfig.VERSION_CODE`). Clears any leftover cached APKs on startup.
+     * All offline and network errors are handled silently by returning null.
      */
     suspend fun checkForUpdate(
         context: Context,
         updateUrl: String = APP_UPDATE_JSON_URL,
         installedVersionCode: Int = BuildConfig.VERSION_CODE
     ): AppUpdateInfo? = withContext(Dispatchers.IO) {
+        clearLegacyPrefsAndCachedApks(context)
         if (!isInternetAvailable(context)) return@withContext null
         try {
             val separator = if (updateUrl.contains('?')) '&' else '?'
@@ -148,8 +152,32 @@ object AppUpdateChecker {
         }
     }
 
+    private fun clearLegacyPrefsAndCachedApks(context: Context) {
+        try {
+            context.applicationContext
+                .getSharedPreferences(LEGACY_UPDATE_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply()
+        } catch (_: Exception) {
+        }
+        clearCachedApks(context)
+    }
+
+    fun clearCachedApks(context: Context) {
+        try {
+            val updatesDir = File(context.cacheDir, "app_updates")
+            updatesDir.listFiles()?.forEach { file ->
+                if (file.isFile && (file.name.endsWith(".apk") || file.name.endsWith(".part"))) {
+                    file.delete()
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     /**
-     * Downloads the APK from [info.newApkUrl] into `cacheDir/app_updates/` while reporting
+     * Downloads the APK from [info.apkUrl] into `cacheDir/app_updates/` while reporting
      * progress back to the caller. Cleans up partial files on error.
      */
     suspend fun downloadApk(
@@ -157,24 +185,19 @@ object AppUpdateChecker {
         info: AppUpdateInfo,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
-        if (!info.newApkUrl.startsWith("https://", ignoreCase = true)) {
+        if (!info.apkUrl.startsWith("https://", ignoreCase = true)) {
             return@withContext Result.failure(IllegalArgumentException("Invalid download URL"))
         }
 
         val updatesDir = File(context.cacheDir, "app_updates").apply { mkdirs() }
-        // Clean older cached APKs before downloading
-        updatesDir.listFiles()?.forEach { file ->
-            if (file.isFile && (file.name.endsWith(".apk") || file.name.endsWith(".part"))) {
-                file.delete()
-            }
-        }
+        clearCachedApks(context)
 
         val partFile = File(updatesDir, "yaru_update_${info.versionCode}.apk.part")
         val targetFile = File(updatesDir, "yaru_update_${info.versionCode}.apk")
 
         try {
             val request = Request.Builder()
-                .url(info.newApkUrl)
+                .url(info.apkUrl)
                 .build()
             downloadClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {

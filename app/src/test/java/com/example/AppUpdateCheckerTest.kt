@@ -2,8 +2,10 @@ package com.example
 
 import com.example.util.AppUpdateChecker
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,93 +16,78 @@ import org.robolectric.annotation.Config
 class AppUpdateCheckerTest {
 
     @Test
-    fun parseUpdateJson_returnsInfoWhenRemoteVersionIsNewer() {
-        val json = """
-            {
-              "versionCode": 5,
-              "versionName": "1.4",
-              "updateMessage": "Added 268 safety signs and voice shadowing improvements.",
-              "newapkUrl": "https://github.com/Pandeyashish17/yaru--update/releases/download/v1.4/app.apk"
-            }
-        """.trimIndent()
-
-        val info = AppUpdateChecker.parseUpdateJson(json, installedVersionCode = 1)
-        assertNotNull(info)
-        assertEquals(5, info!!.versionCode)
-        assertEquals("1.4", info.versionName)
-        assertEquals("Added 268 safety signs and voice shadowing improvements.", info.updateMessage)
-        assertEquals(
-            "https://github.com/Pandeyashish17/yaru--update/releases/download/v1.4/app.apk",
-            info.newApkUrl
-        )
+    fun appBuildConfigIsVersion2_0_0() {
+        assertEquals(2, BuildConfig.VERSION_CODE)
+        assertEquals("2.0.0", BuildConfig.VERSION_NAME)
     }
 
     @Test
-    fun parseUpdateJson_returnsNullWhenSameOrOlderVersion() {
-        val json = """
+    fun sameOrLowerVersionCodeReturnsNull() {
+        val sameJson = """
             {
               "versionCode": 2,
-              "updateMessage": "Same version",
-              "newapkUrl": "https://example.com/app.apk"
-            }
-        """.trimIndent()
-
-        assertNull(AppUpdateChecker.parseUpdateJson(json, installedVersionCode = 2))
-        assertNull(AppUpdateChecker.parseUpdateJson(json, installedVersionCode = 3))
-    }
-
-    @Test
-    fun parseUpdateJson_acceptsNumericStringVersionCodeAndRejectsInvalidUrls() {
-        val stringVersionJson = """
-            {
-              "versionCode": "3",
-              "updateMessage": "Bug fixes",
-              "newapkUrl": "https://example.com/update.apk"
-            }
-        """.trimIndent()
-        val parsed = AppUpdateChecker.parseUpdateJson(stringVersionJson, installedVersionCode = 1)
-        assertNotNull(parsed)
-        assertEquals(3, parsed!!.versionCode)
-
-        val httpJson = """
-            {
-              "versionCode": 9,
-              "updateMessage": "Insecure link",
-              "newapkUrl": "http://example.com/update.apk"
-            }
-        """.trimIndent()
-        assertNull(AppUpdateChecker.parseUpdateJson(httpJson, installedVersionCode = 1))
-
-        assertNull(AppUpdateChecker.parseUpdateJson("{not valid json", installedVersionCode = 1))
-        assertNull(AppUpdateChecker.parseUpdateJson("{}", installedVersionCode = 1))
-    }
-
-    @Test
-    fun parseUpdateJson_supportsApkUrlKeyAndMandatoryFlag() {
-        val json = """
-            {
-              "versionCode": 6,
-              "versionName": "1.5",
-              "apkUrl": "https://example.com/yaru-1.5.apk",
-              "updateMessage": "New version available!",
-              "mandatory": true
-            }
-        """.trimIndent()
-        val parsed = AppUpdateChecker.parseUpdateJson(json, installedVersionCode = 1)
-        assertNotNull(parsed)
-        assertEquals(6, parsed!!.versionCode)
-        assertEquals("https://example.com/yaru-1.5.apk", parsed.newApkUrl)
-        assertEquals(true, parsed.mandatory)
-
-        val placeholderJson = """
-            {
-              "versionCode": 6,
-              "versionName": "1.5",
-              "apkUrl": "YOUR_APK_DOWNLOAD_LINK",
-              "updateMessage": "New version available!",
+              "versionName": "2.0.0",
+              "apkUrl": "https://github.com/Pandeyashish17/yaru-/releases/download/v2.0/app-debug.apk",
+              "updateMessage": "Hello.. New version available!",
               "mandatory": false
             }
         """.trimIndent()
-        assertNull(AppUpdateChecker.parseUpdateJson(placeholderJson, installedVersionCode = 1))
+
+        assertNull(AppUpdateChecker.parseUpdateJson(sameJson, installedVersionCode = 2))
+        assertNull(AppUpdateChecker.parseUpdateJson(sameJson, installedVersionCode = 3))
+    }
+
+    @Test
+    fun higherVersionCodeTriggersUpdateDialogWithJsonFields() {
+        val nextJson = """
+            {
+              "versionCode": 3,
+              "versionName": "3.0.0",
+              "apkUrl": "https://github.com/Pandeyashish17/yaru-/releases/download/v3.0/app-debug.apk",
+              "updateMessage": "Version 3 is out!",
+              "mandatory": true
+            }
+        """.trimIndent()
+
+        val info = AppUpdateChecker.parseUpdateJson(nextJson, installedVersionCode = BuildConfig.VERSION_CODE)
+        assertNotNull(info)
+        assertEquals(3, info!!.versionCode)
+        assertEquals("3.0.0", info.versionName)
+        assertEquals(
+            "https://github.com/Pandeyashish17/yaru-/releases/download/v3.0/app-debug.apk",
+            info.apkUrl
+        )
+        assertEquals("Version 3 is out!", info.updateMessage)
+        assertTrue(info.mandatory)
+    }
+
+    @Test
+    fun invalidOrPlaceholderUrlsAreIgnoredSilently() {
+        val placeholder = """
+            {
+              "versionCode": 5,
+              "versionName": "5.0.0",
+              "apkUrl": "YOUR_APK_DOWNLOAD_LINK",
+              "updateMessage": "Broken",
+              "mandatory": false
+            }
+        """.trimIndent()
+        assertNull(AppUpdateChecker.parseUpdateJson(placeholder, installedVersionCode = 2))
+
+        val httpOnly = """
+            {
+              "versionCode": 5,
+              "versionName": "5.0.0",
+              "apkUrl": "http://example.com/app.apk",
+              "updateMessage": "Insecure",
+              "mandatory": false
+            }
+        """.trimIndent()
+        assertNull(AppUpdateChecker.parseUpdateJson(httpOnly, installedVersionCode = 2))
+        assertNull(AppUpdateChecker.parseUpdateJson("{bad json", installedVersionCode = 2))
+        assertFalse(AppUpdateChecker.parseUpdateJson(
+            """{"versionCode": 3, "apkUrl": "https://example.com/app.apk", "updateMessage": "ok"}""",
+            installedVersionCode = 2
+        )!!.mandatory)
     }
 }

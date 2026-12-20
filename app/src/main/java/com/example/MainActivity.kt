@@ -176,7 +176,7 @@ fun KoreanGrammarApp(
         }
     }
 
-    // If the user went to Settings to allow "Install unknown apps", auto-launch the installer on return
+    // Auto-launch installer if user returned from Unknown Apps permission settings
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
