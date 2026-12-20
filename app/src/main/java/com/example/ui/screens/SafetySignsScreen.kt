@@ -64,6 +64,7 @@ import com.example.data.SafetySignsRepository
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SafetySignGraphic
+import com.example.ui.components.SafetySignPreviewDialog
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -84,6 +85,7 @@ fun SafetySignsScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var localQuery by remember { mutableStateOf("") }
     var expandedSignId by remember { mutableStateOf<String?>(null) }
+    var previewSign by remember { mutableStateOf<SafetySign?>(null) }
 
     val listState = rememberLazyListState()
 
@@ -274,11 +276,20 @@ fun SafetySignsScreen(
                         onToggleExpand = {
                             expandedSignId = if (expandedSignId == sign.id) null else sign.id
                         },
+                        onPreviewImage = { previewSign = it },
                         onSpeak = { text -> viewModel.speakKorean(text) }
                     )
                 }
             }
         }
+    }
+
+    previewSign?.let { sign ->
+        SafetySignPreviewDialog(
+            sign = sign,
+            onSpeak = { text -> viewModel.speakKorean(text) },
+            onDismiss = { previewSign = null }
+        )
     }
 }
 
@@ -287,6 +298,7 @@ private fun SafetySignCard(
     sign: SafetySign,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
+    onPreviewImage: (SafetySign) -> Unit,
     onSpeak: (String) -> Unit
 ) {
     Surface(
@@ -310,10 +322,19 @@ private fun SafetySignCard(
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SafetySignGraphic(
-                    sign = sign,
-                    size = 56.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onPreviewImage(sign) }
+                        .testTag("safety_sign_image_${sign.id}")
+                        .padding(2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SafetySignGraphic(
+                        sign = sign,
+                        size = 56.dp
+                    )
+                }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -379,10 +400,19 @@ private fun SafetySignCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SafetySignGraphic(
-                            sign = sign,
-                            size = 88.dp
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable { onPreviewImage(sign) }
+                                .testTag("safety_sign_expanded_image_${sign.id}")
+                                .padding(2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SafetySignGraphic(
+                                sign = sign,
+                                size = 88.dp
+                            )
+                        }
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
