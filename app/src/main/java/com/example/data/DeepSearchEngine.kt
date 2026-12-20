@@ -225,6 +225,10 @@ data class EarTrainingSearchHit(
     val matchedItem: EarPairItem
 )
 
+data class SafetySignSearchHit(
+    val sign: SafetySign
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -273,6 +277,7 @@ data class DeepSearchResults(
     val dialoguesPassages: List<DialogueSearchHit> = emptyList(),
     val grammarQuiz: List<GrammarQuizSearchHit> = emptyList(),
     val earTraining: List<EarTrainingSearchHit> = emptyList(),
+    val safetySigns: List<SafetySignSearchHit> = emptyList(),
     val scannedSourcesCount: Int = 0
 ) {
     val totalCount: Int
@@ -321,7 +326,8 @@ data class DeepSearchResults(
             sentenceBuilding.size +
             dialoguesPassages.size +
             grammarQuiz.size +
-            earTraining.size
+            earTraining.size +
+            safetySigns.size
 }
 
 object DeepSearchEngine {
@@ -1143,6 +1149,27 @@ object DeepSearchEngine {
         }
         sourcesScanned++
 
+        // 28. Safety Signs & Symbols (268 ISO/KOSHA/Traffic/Public/Care symbols)
+        onProgress("Scanning safety signs & symbols...")
+        val safetySignMatches = SafetySignsRepository.getAllSigns()
+            .filter { sign ->
+                match(
+                    sign.id,
+                    sign.shortKo,
+                    sign.shortEn,
+                    sign.shortNe,
+                    sign.descKo,
+                    sign.descEn,
+                    sign.descNe,
+                    sign.badgeText,
+                    sign.category.label,
+                    sign.category.koreanLabel,
+                    sign.category.nepaliLabel
+                )
+            }
+            .map { SafetySignSearchHit(sign = it) }
+        sourcesScanned++
+
         DeepSearchResults(
             query = q,
             vocabularyWords = vocabMatches,
@@ -1191,6 +1218,7 @@ object DeepSearchEngine {
             dialoguesPassages = dialogueMatches,
             grammarQuiz = quizMatches,
             earTraining = earTrainingMatches,
+            safetySigns = safetySignMatches,
             scannedSourcesCount = sourcesScanned
         )
     }

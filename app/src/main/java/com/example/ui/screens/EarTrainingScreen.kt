@@ -55,8 +55,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private enum class EarScreenMode(val label: String) {
-    DRILL("Ear Drill (받아쓰기)"),
-    LIBRARY("Sound Pairs (1,170)")
+    DRILL("Drill"),
+    LIBRARY("Pairs")
 }
 
 @Composable
@@ -171,7 +171,7 @@ fun EarTrainingScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Ear-Training (받아쓰기)",
+            title = "Ear Training",
             onBackClick = onBackClick,
             backTestTag = "ear_training_back_btn"
         ) {
@@ -223,11 +223,7 @@ fun EarTrainingScreen(
                 ) {
                     EarScreenMode.entries.forEach { mode ->
                         val active = mode == selectedMode
-                        val labelText = if (mode == EarScreenMode.LIBRARY && allGroups.isNotEmpty()) {
-                            "Sound Pairs (${allGroups.sumOf { it.items.size }})"
-                        } else {
-                            mode.label
-                        }
+                        val labelText = mode.label
                         Box(
                             modifier = Modifier
                                 .weight(1f)

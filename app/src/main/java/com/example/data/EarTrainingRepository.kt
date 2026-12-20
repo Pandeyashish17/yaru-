@@ -23,12 +23,12 @@ enum class EarTrainingCategory(
 }
 
 enum class EarDrillFilter(val label: String, val badge: String) {
-    ALL("All Drills", "Mixed"),
+    ALL("All", "Mixed"),
     CONSONANTS("Consonants", "달/탈/딸"),
-    VOWELS("Vowels", "ㅐ/ㅔ · ㅓ/ㅗ"),
-    BATCHIM_SOUND("Batchim & [Sound]", "[궁물]/[가치]"),
-    NUMBERS_DATES("Numbers & Dates", "Fast 숫자"),
-    DICTATION("Dictation (받아쓰기)", "Type Blind")
+    VOWELS("Vowels", "ㅐ/ㅔ"),
+    BATCHIM_SOUND("Batchim", "ㄴ/ㅇ/ㅁ"),
+    NUMBERS_DATES("Numbers", "숫자"),
+    DICTATION("Type", "받아쓰기")
 }
 
 data class EarPairItem(
@@ -112,7 +112,7 @@ object EarTrainingRepository {
         val allGroups = loadGroups(context)
         if (allGroups.isEmpty()) return emptyList()
 
-        val eligibleGroups = when (filter) {
+        val rawEligible = when (filter) {
             EarDrillFilter.ALL -> allGroups
             EarDrillFilter.CONSONANTS -> allGroups.filter { it.category == EarTrainingCategory.PLAIN_ASP_TENSE }
             EarDrillFilter.VOWELS -> allGroups.filter { it.category == EarTrainingCategory.VOWEL_CONTRAST }
@@ -123,8 +123,13 @@ object EarTrainingRepository {
             EarDrillFilter.DICTATION -> allGroups
         }.ifEmpty { allGroups }
 
+        // Prefer groups with genuine tight minimal pairs (never show mismatched unrelated words)
+        val tightEligible = rawEligible.filter { EarMinimalPairMatcher.hasTightRealPairs(it) }
+            .ifEmpty { rawEligible }
+        val allRealItems = allGroups.flatMap { it.items }.distinctBy { it.korean }
+
         val questions = mutableListOf<EarDrillQuestion>()
-        val shuffledGroups = eligibleGroups.shuffled(random)
+        val shuffledGroups = tightEligible.shuffled(random)
 
         for (i in 0 until count) {
             val shouldInjectDynamicNumber = (filter == EarDrillFilter.NUMBERS_DATES && i % 2 == 0) ||
@@ -143,7 +148,19 @@ object EarTrainingRepository {
             }
 
             val group = shuffledGroups[i % shuffledGroups.size]
-            val target = group.items.random(random)
+            val target = if (group.category == EarTrainingCategory.SOUND_CHANGE ||
+                group.category == EarTrainingCategory.NUMBERS_DATES
+            ) {
+                group.items.random(random)
+            } else {
+                // Pick a target word that actually has close minimal-pair neighbors in this group
+                val tightlyPaired = group.items.filter { a ->
+                    group.items.any { b ->
+                        b.korean != a.korean && EarMinimalPairMatcher.soundDistance(a.korean, b.korean) <= 4
+                    }
+                }
+                (tightlyPaired.ifEmpty { group.items }).random(random)
+            }
             val isDictation = filter == EarDrillFilter.DICTATION
 
             if (isDictation) {
@@ -151,7 +168,7 @@ object EarTrainingRepository {
                     EarDrillQuestion(
                         id = "drill_${filter.name}_${i}_${target.id}",
                         category = group.category,
-                        promptTypeLabel = "Dictation (받아쓰기) · ${group.contrastLabel}",
+                        promptTypeLabel = group.contrastLabel.ifBlank { group.category.shortLabel },
                         isDictationInput = true,
                         listenWordKorean = target.korean,
                         listenSentenceKorean = target.exampleKo,
@@ -163,33 +180,25 @@ object EarTrainingRepository {
                     )
                 )
             } else {
-                val optionsMutable = group.items.toMutableList()
-                if (optionsMutable.size < 3) {
-                    val sameCatExtras = eligibleGroups
-                        .filter { it.id != group.id }
-                        .flatMap { it.items }
-                        .filter { it.korean != target.korean && optionsMutable.none { cur -> cur.korean == it.korean } }
-                        .shuffled(random)
-                        .take(3 - optionsMutable.size)
-                    optionsMutable.addAll(sameCatExtras)
-                }
-                val distinctOptions = optionsMutable
-                    .distinctBy { it.korean }
-                    .take(4)
-                    .shuffled(random)
-                val correctIdx = distinctOptions.indexOfFirst { it.id == target.id || it.korean == target.korean }
+                val closeOptions = EarMinimalPairMatcher.buildCloseOptions(
+                    target = target,
+                    group = group,
+                    allRealItems = allRealItems,
+                    random = random
+                )
+                val correctIdx = closeOptions.indexOfFirst { it.id == target.id || it.korean == target.korean }
                     .coerceAtLeast(0)
 
                 questions.add(
                     EarDrillQuestion(
                         id = "drill_${filter.name}_${i}_${target.id}",
                         category = group.category,
-                        promptTypeLabel = "${group.category.shortLabel} · ${group.contrastLabel}",
+                        promptTypeLabel = group.contrastLabel.ifBlank { group.category.shortLabel },
                         isDictationInput = false,
                         listenWordKorean = target.korean,
                         listenSentenceKorean = target.exampleKo,
                         targetItem = target,
-                        options = distinctOptions,
+                        options = closeOptions,
                         correctOptionIndex = correctIdx,
                         tipEnglish = group.tipEnglish,
                         tipNepali = group.tipNepali
@@ -420,17 +429,20 @@ object EarTrainingRepository {
     }
 
     private fun buildDynamicFloorRoomDrill(index: Int, isDictation: Boolean, random: Random): EarDrillQuestion {
-        val pairs = listOf(
-            Triple("삼층", "3rd floor", "तेस्रो तल्ला"),
-            Triple("사층", "4th floor", "चौथो तल्ला"),
+        val floorPairs = listOf(
             Triple("일층", "1st floor", "पहिलो तल्ला"),
             Triple("이층", "2nd floor", "दोस्रो तल्ला"),
+            Triple("삼층", "3rd floor", "तेस्रो तल्ला"),
+            Triple("사층", "4th floor", "चौथो तल्ला")
+        )
+        val roomPairs = listOf(
             Triple("삼백육호", "Room 306", "कोठा ३०६"),
             Triple("삼백십육호", "Room 316", "कोठा ३१६"),
-            Triple("이백오호", "Room 205", "कोठा २०५"),
-            Triple("사백사호", "Room 404", "कोठा ४०४")
+            Triple("이백육호", "Room 206", "कोठा २०६"),
+            Triple("사백육호", "Room 406", "कोठा ४०६")
         )
-        val picked = pairs.random(random)
+        val family = if (random.nextBoolean()) floorPairs else roomPairs
+        val picked = family.random(random)
         val target = EarPairItem(
             id = "dyn_room_$index",
             korean = picked.first,
@@ -442,7 +454,7 @@ object EarTrainingRepository {
             exampleEn = "The information desk is next to the elevator at ${picked.second}.",
             exampleNe = "सूचना डेस्क ${picked.third} को लिफ्ट छेउमा छ।"
         )
-        val others = pairs.filter { it.first != picked.first }.shuffled(random).take(3)
+        val others = family.filter { it.first != picked.first }
         val opts = (listOf(target) + others.mapIndexed { idx, p ->
             EarPairItem(
                 id = "dyn_room_alt_${index}_$idx",

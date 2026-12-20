@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.LiquidColorMergeLoader
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -139,10 +144,11 @@ internal fun MinimalListNavigationRow(
 
 @Composable
 internal fun CenteredLoader(modifier: Modifier = Modifier) {
+    val isDark = LocalExtendedColors.current.isDark
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(32.dp)
+        LiquidColorMergeLoader(
+            size = 48.dp,
+            isDarkSurface = isDark
         )
     }
 }
@@ -154,10 +160,15 @@ internal fun CleanProgressHeader(
     label: String? = null
 ) {
     if (total <= 0) return
-    val progress = ((currentIndex + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val rawProgress = ((currentIndex + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val animatedProgress = animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "clean_progress_header"
+    ).value
     Column(modifier = Modifier.fillMaxWidth()) {
         LinearProgressIndicator(
-            progress = { progress },
+            progress = { animatedProgress },
             color = MaterialTheme.colorScheme.primary,
             trackColor = MinimalBorderSubtle,
             modifier = Modifier

@@ -120,6 +120,7 @@ import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
 import com.example.ui.components.SearchProverbCard
 import com.example.ui.components.SearchQuestionChapterCard
+import com.example.ui.components.SearchSafetySignCard
 import com.example.ui.components.SearchSectionHeader
 import com.example.ui.components.SearchSentenceBuildingCard
 import com.example.ui.components.SearchShortenedWordCard
@@ -185,7 +186,8 @@ private enum class DeepFilterTab(val label: String) {
     SENTENCE_BUILD("Sentence Build"),
     DIALOGUES("Dialogues"),
     QUIZ("Grammar Quiz"),
-    EAR_TRAINING("Ear-Training")
+    EAR_TRAINING("Ear-Training"),
+    SAFETY_SIGNS("Safety Signs")
 }
 
 private enum class SearchBodyPhase {
@@ -236,6 +238,7 @@ fun SearchScreen(
     onNavigateToDialogueDetail: (String) -> Unit = {},
     onNavigateToGrammarQuiz: (Int) -> Unit = {},
     onNavigateToEarTraining: (String) -> Unit = {},
+    onNavigateToSafetySign: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -282,48 +285,42 @@ fun SearchScreen(
         )
     }
 
-    var query by remember { mutableStateOf(StudyProgressStore.getString(context, "search_query", "")) }
-    var committedQuery by remember { mutableStateOf(StudyProgressStore.getString(context, "search_committed_query", "")) }
+    var query by remember { mutableStateOf("") }
+    var committedQuery by remember { mutableStateOf("") }
     var isWaitingDebounce by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(DeepSearchResults()) }
-    var selectedTab by remember {
-        val savedTabName = StudyProgressStore.getString(context, "search_selected_tab", DeepFilterTab.ALL.name)
-        val parsedTab = DeepFilterTab.entries.firstOrNull { it.name == savedTabName } ?: DeepFilterTab.ALL
-        mutableStateOf(parsedTab)
-    }
+    var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
     var isSearchFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        if (query.isEmpty()) {
-            try {
-                focusRequester.requestFocus()
-            } catch (_: Exception) {
-            }
+        StudyProgressStore.remove(context, "search_query")
+        StudyProgressStore.remove(context, "search_committed_query")
+        StudyProgressStore.remove(context, "search_selected_tab")
+        viewModel.clearRecentSearches()
+        try {
+            focusRequester.requestFocus()
+        } catch (_: Exception) {
         }
     }
 
     // 3-Second Debounce for full multi-file JSON & PDF Deep Research
     LaunchedEffect(query) {
-        StudyProgressStore.putString(context, "search_query", query)
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             committedQuery = ""
-            StudyProgressStore.putString(context, "search_committed_query", "")
             isWaitingDebounce = false
             isSearching = false
             results = DeepSearchResults()
             selectedTab = DeepFilterTab.ALL
-            StudyProgressStore.putString(context, "search_selected_tab", DeepFilterTab.ALL.name)
         } else if (trimmed == committedQuery) {
             isWaitingDebounce = false
         } else {
             isWaitingDebounce = true
             delay(3000L)
             committedQuery = trimmed
-            StudyProgressStore.putString(context, "search_committed_query", trimmed)
             isWaitingDebounce = false
         }
     }
@@ -335,7 +332,6 @@ fun SearchScreen(
             results = DeepSearchResults()
             return@LaunchedEffect
         }
-        viewModel.recordSearchQuery(committedQuery)
         isSearching = true
         val searchOutput = DeepSearchEngine.search(
             context = context,
@@ -359,8 +355,6 @@ fun SearchScreen(
             query = trimmed
             isWaitingDebounce = false
             committedQuery = trimmed
-            StudyProgressStore.putString(context, "search_query", trimmed)
-            StudyProgressStore.putString(context, "search_committed_query", trimmed)
             if (hideIme) keyboardController?.hide()
         }
     }
@@ -430,13 +424,13 @@ fun SearchScreen(
             if (results.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to results.dialoguesPassages.size)
             if (results.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to results.grammarQuiz.size)
             if (results.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to results.earTraining.size)
+            if (results.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to results.safetySigns.size)
         }
     }
 
     LaunchedEffect(availableTabs, results.query) {
         if (results.query.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
             selectedTab = DeepFilterTab.ALL
-            StudyProgressStore.putString(context, "search_selected_tab", DeepFilterTab.ALL.name)
         }
     }
 
@@ -469,28 +463,18 @@ fun SearchScreen(
         label = "search_border_color"
     )
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(bgColor)
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            indigoGlow.copy(alpha = if (isDark) 0.12f else 0.06f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.18f, size.height * 0.05f),
-                        radius = size.width * 0.65f
-                    ),
-                    radius = size.width * 0.65f,
-                    center = Offset(size.width * 0.18f, size.height * 0.05f)
-                )
-            }
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
         // 1. Clean Top Header + Spotlight Search Bar
         Column(
             modifier = Modifier
@@ -642,7 +626,6 @@ fun SearchScreen(
                         isSelected = selectedTab == tab,
                         onClick = {
                             selectedTab = tab
-                            StudyProgressStore.putString(context, "search_selected_tab", tab.name)
                         }
                     )
                 }
@@ -681,7 +664,6 @@ fun SearchScreen(
                         },
                         onSpeak = { viewModel.speakKorean(it) },
                         onOpenGrammarDetail = { item ->
-                            viewModel.recordSearchQuery(item.koreanWord)
                             viewModel.selectItemForDetail(item)
                             onNavigateToGrammarDetail(item)
                         },
@@ -1370,9 +1352,24 @@ fun SearchScreen(
                                 )
                             }
                         }
+
+                        if (showSection(DeepFilterTab.SAFETY_SIGNS) && results.safetySigns.isNotEmpty()) {
+                            item(key = "hdr_safety_signs") {
+                                SearchSectionHeader("Safety Signs & Symbols (안전 표지판 · 기호)", results.safetySigns.size)
+                            }
+                            items(results.safetySigns.indices.toList(), key = { "sign_${results.safetySigns[it].sign.id}" }) { idx ->
+                                SearchSafetySignCard(
+                                    hit = results.safetySigns[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToSafetySign
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
     }
 }

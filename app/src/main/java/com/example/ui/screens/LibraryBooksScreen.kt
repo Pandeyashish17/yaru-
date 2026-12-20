@@ -6,10 +6,14 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,7 +64,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -70,11 +76,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -87,6 +97,8 @@ import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
 import com.example.data.QuestionsPracticeLink
 import com.example.data.StudyProgressStore
+import com.example.ui.components.LiquidColorMergeLoader
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -119,6 +131,21 @@ fun LibraryBooksScreen(
     var promptDownloadBook by remember { mutableStateOf<LibraryBook?>(null) }
     var showSearch by remember { mutableStateOf(StudyProgressStore.getBoolean(context, "lib_show_search", false)) }
     var searchQuery by remember { mutableStateOf(StudyProgressStore.getString(context, "lib_search_query", "")) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch {
+                    downloadedIds = withContext(Dispatchers.IO) {
+                        LibraryBooksRepository.getDownloadedBookIds(context)
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
         downloadedIds = withContext(Dispatchers.IO) {
@@ -166,7 +193,7 @@ fun LibraryBooksScreen(
             allLinks.filter { it.title.contains(q, ignoreCase = true) }
         }
     }
-    val groupedBooks = remember(allBooks, searchQuery) {
+    val (downloadedBooks, groupedNotDownloadedBooks) = remember(allBooks, searchQuery, downloadedIds) {
         val q = searchQuery.trim()
         val filtered = if (q.isEmpty()) {
             allBooks
@@ -176,19 +203,24 @@ fun LibraryBooksScreen(
                     it.category.contains(q, ignoreCase = true)
             }
         }
-        filtered.groupBy { it.category }
+        val (downloaded, notDownloaded) = filtered.partition { downloadedIds.contains(it.id) }
+        downloaded to notDownloaded.groupBy { it.category }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
         ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface
+            ) {
             Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                 Row(
                     modifier = Modifier
@@ -278,13 +310,14 @@ fun LibraryBooksScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (books == null) {
+            val isDark = LocalExtendedColors.current.isDark
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
+                LiquidColorMergeLoader(
+                    size = 54.dp,
+                    isDarkSurface = isDark
                 )
             }
         } else {
@@ -298,9 +331,14 @@ fun LibraryBooksScreen(
                     else -> 2
                 }
 
+                val extColors = LocalExtendedColors.current
                 val practiceItemCount = if (filteredPracticeLinks.isNotEmpty()) 2 else 0
-                val booksItemCount = if (groupedBooks.isEmpty()) 0 else groupedBooks.size + groupedBooks.values.sumOf { it.size }
-                val gridTotalCount = (practiceItemCount + booksItemCount).coerceAtLeast(1)
+                val downloadedItemCount = if (downloadedBooks.isEmpty()) 0 else 1 + downloadedBooks.size
+                val notDownloadedHeaderCount = if (downloadedBooks.isNotEmpty() && groupedNotDownloadedBooks.isNotEmpty()) 1 else 0
+                val notDownloadedItemCount = if (groupedNotDownloadedBooks.isEmpty()) 0 else {
+                    notDownloadedHeaderCount + groupedNotDownloadedBooks.size + groupedNotDownloadedBooks.values.sumOf { it.size }
+                }
+                val gridTotalCount = (practiceItemCount + downloadedItemCount + notDownloadedItemCount).coerceAtLeast(1)
                 val gridState = rememberPersistentLazyGridState(
                     key = "library_books_grid",
                     isReady = books != null,
@@ -368,7 +406,7 @@ fun LibraryBooksScreen(
                         }
                     }
 
-                    if (groupedBooks.isEmpty() && filteredPracticeLinks.isEmpty()) {
+                    if (downloadedBooks.isEmpty() && groupedNotDownloadedBooks.isEmpty() && filteredPracticeLinks.isEmpty()) {
                         item(
                             key = "books_empty",
                             span = { GridItemSpan(maxLineSpan) }
@@ -381,44 +419,150 @@ fun LibraryBooksScreen(
                             )
                         }
                     } else {
-                        groupedBooks.forEach { (category, categoryBooks) ->
+                        // Downloaded Section (shown at the top whenever any book is downloaded)
+                        if (downloadedBooks.isNotEmpty()) {
                             item(
-                                key = "cat_$category",
+                                key = "downloaded_section_header",
                                 span = { GridItemSpan(maxLineSpan) }
                             ) {
-                                Text(
-                                    text = category,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
-                                )
+                                        .testTag("library_downloaded_section_header"),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = extColors.downloadedGreen,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "Downloaded",
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = extColors.downloadedGreenBg,
+                                        border = BorderStroke(1.dp, extColors.downloadedGreen.copy(alpha = 0.45f))
+                                    ) {
+                                        Text(
+                                            text = "${downloadedBooks.size} offline",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = extColors.downloadedGreen,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                             }
 
-                            items(categoryBooks, key = { it.id }) { book ->
-                                val isDownloaded = downloadedIds.contains(book.id)
+                            items(downloadedBooks, key = { it.id }) { book ->
                                 val progress = downloadProgressMap[book.id]
                                 LibraryBookGridCard(
                                     book = book,
-                                    isDownloaded = isDownloaded,
+                                    isDownloaded = true,
                                     downloadProgress = progress,
                                     onCardClick = {
-                                        when {
-                                            progress != null -> Unit
-                                            isDownloaded -> onOpenBookPdf(book.id)
-                                            else -> promptDownloadBook = book
-                                        }
+                                        if (progress == null) onOpenBookPdf(book.id)
                                     },
-                                    onDownloadClick = { startDownload(book) }
+                                    onDownloadClick = { startDownload(book) },
+                                    modifier = Modifier.animateItem()
                                 )
+                            }
+                        }
+
+                        // Not Downloaded Section (kept organized by original category order)
+                        if (groupedNotDownloadedBooks.isNotEmpty()) {
+                            if (downloadedBooks.isNotEmpty()) {
+                                item(
+                                    key = "not_downloaded_section_header",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 10.dp)
+                                            .testTag("library_not_downloaded_section_header")
+                                    ) {
+                                        HorizontalDivider(
+                                            color = MinimalBorderSubtle,
+                                            thickness = 1.dp,
+                                            modifier = Modifier.padding(bottom = 12.dp)
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Not Downloaded",
+                                                fontSize = 14.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                            Text(
+                                                text = "${groupedNotDownloadedBooks.values.sumOf { it.size }} books",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MinimalTextSecondary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            groupedNotDownloadedBooks.forEach { (category, categoryBooks) ->
+                                item(
+                                    key = "cat_$category",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    Text(
+                                        text = category,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (downloadedBooks.isNotEmpty()) {
+                                            MinimalTextSecondary
+                                        } else {
+                                            MaterialTheme.colorScheme.onBackground
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
+                                    )
+                                }
+
+                                items(categoryBooks, key = { it.id }) { book ->
+                                    val progress = downloadProgressMap[book.id]
+                                    LibraryBookGridCard(
+                                        book = book,
+                                        isDownloaded = false,
+                                        downloadProgress = progress,
+                                        onCardClick = {
+                                            if (progress == null) promptDownloadBook = book
+                                        },
+                                        onDownloadClick = { startDownload(book) },
+                                        modifier = Modifier.animateItem()
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
     }
 
     promptDownloadBook?.let { target ->
@@ -474,11 +618,17 @@ private fun QuestionsPracticeLinksCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             links.forEachIndexed { index, link ->
+                val rowInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressScale(rowInteraction, pressedScale = 0.98f)
                         .heightIn(min = 52.dp)
-                        .clickable { onLinkClick(link) }
+                        .clickable(
+                            interactionSource = rowInteraction,
+                            indication = ripple(),
+                            onClick = { onLinkClick(link) }
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .testTag("questions_practice_link_${link.id}"),
                     verticalAlignment = Alignment.CenterVertically
@@ -533,7 +683,8 @@ private fun LibraryBookGridCard(
     isDownloaded: Boolean,
     downloadProgress: Float?,
     onCardClick: () -> Unit,
-    onDownloadClick: () -> Unit
+    onDownloadClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val extColors = LocalExtendedColors.current
@@ -544,12 +695,23 @@ private fun LibraryBookGridCard(
             LibraryBooksRepository.loadCoverBitmap(context, book.coverAsset)
         }
     }
+    val cardInteraction = remember { MutableInteractionSource() }
+    val coverAlpha by animateFloatAsState(
+        targetValue = if (coverBitmap != null && !coverBitmap!!.isRecycled) 1f else 0f,
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "book_cover_fade"
+    )
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.965f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onCardClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = ripple(),
+                onClick = onCardClick
+            )
             .testTag("library_book_card_${book.id}"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -570,7 +732,9 @@ private fun LibraryBookGridCard(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = book.title,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = coverAlpha }
                     )
                 } else {
                     Column(

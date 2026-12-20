@@ -8,19 +8,39 @@ import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AmbientLiquidScreenOverlay
+import com.example.ui.components.AppNavTransitions
+import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.liquidTouchRipples
+import com.example.util.AppUpdateChecker
+import com.example.util.AppUpdateDialogState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AddressTermsChaptersScreen
 import com.example.ui.screens.AddressTermsDetailScreen
@@ -89,6 +109,7 @@ import com.example.ui.screens.PracticeTimeScreen
 import com.example.ui.screens.ProverbsScreen
 import com.example.ui.screens.QuestionsChaptersScreen
 import com.example.ui.screens.QuestionsDetailScreen
+import com.example.ui.screens.SafetySignsScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SentenceBuildingScreen
@@ -105,6 +126,7 @@ import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
 import com.example.ui.screens.TenseDetailScreen
 import com.example.ui.screens.TextingShorthandScreen
+import com.example.ui.screens.VoiceShadowingScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
 import com.example.ui.theme.KoreanGrammarTheme
@@ -124,7 +146,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    KoreanGrammarApp(viewModel = viewModel)
+                    KoreanGrammarApp(viewModel = viewModel, isDarkTheme = isDarkTheme)
                 }
             }
         }
@@ -132,20 +154,69 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun KoreanGrammarApp(viewModel: GrammarViewModel) {
+fun KoreanGrammarApp(
+    viewModel: GrammarViewModel,
+    isDarkTheme: Boolean = true
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val updateScope = rememberCoroutineScope()
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val isSplash = currentRoute == null || currentRoute == Screen.Splash.route
 
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Splash.route,
-        modifier = Modifier.fillMaxSize(),
-        enterTransition = { fadeIn(animationSpec = tween(180)) },
-        exitTransition = { fadeOut(animationSpec = tween(180)) },
-        popEnterTransition = { fadeIn(animationSpec = tween(180)) },
-        popExitTransition = { fadeOut(animationSpec = tween(180)) }
+    var updateDialogState by remember { mutableStateOf<AppUpdateDialogState?>(null) }
+
+    // Silent offline-first automatic update check once per app open
+    LaunchedEffect(Unit) {
+        val available = AppUpdateChecker.checkForUpdate(context)
+        if (available != null) {
+            updateDialogState = AppUpdateDialogState.Available(available)
+        }
+    }
+
+    // If the user went to Settings to allow "Install unknown apps", auto-launch the installer on return
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val current = updateDialogState
+                if (current is AppUpdateDialogState.ReadyToInstall &&
+                    current.needsInstallPermission &&
+                    AppUpdateChecker.canRequestPackageInstalls(context)
+                ) {
+                    val launched = AppUpdateChecker.launchApkInstaller(context, current.apkFile)
+                    updateDialogState = if (launched) {
+                        null
+                    } else {
+                        current.copy(needsInstallPermission = false)
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .liquidTouchRipples(isDark = isDarkTheme)
     ) {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Splash.route,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { AppNavTransitions.forwardEnter },
+            exitTransition = { AppNavTransitions.forwardExit },
+            popEnterTransition = { AppNavTransitions.popEnter },
+            popExitTransition = { AppNavTransitions.popExit }
+        ) {
         // 0. Splash Screen
-        composable(Screen.Splash.route) {
+        composable(
+            route = Screen.Splash.route,
+            exitTransition = { AppNavTransitions.splashExit }
+        ) {
             SplashScreen(
                 onFinishSplash = {
                     navController.navigate(Screen.Home.route) {
@@ -156,7 +227,16 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
         }
 
         // 1. Home Screen
-        composable(Screen.Home.route) {
+        composable(
+            route = Screen.Home.route,
+            enterTransition = {
+                if (initialState.destination.route == Screen.Splash.route) {
+                    AppNavTransitions.homeEnterFromSplash
+                } else {
+                    AppNavTransitions.popEnter
+                }
+            }
+        ) {
             HomeScreen(
                 viewModel = viewModel,
                 onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
@@ -204,7 +284,9 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onNavigateToSpeechLevels = { navController.navigate(Screen.SpeechLevels.route) },
                 onNavigateToShortenedWords = { navController.navigate(Screen.ShortenedWords.route) },
                 onNavigateToHanjaRoots = { navController.navigate(Screen.HanjaRoots.route) },
-                onNavigateToCollocations = { navController.navigate(Screen.Collocations.route) }
+                onNavigateToCollocations = { navController.navigate(Screen.Collocations.route) },
+                onNavigateToVoiceShadowing = { navController.navigate(Screen.VoiceShadowing.route) },
+                onNavigateToSafetySigns = { navController.navigate(Screen.SafetySigns.route) }
             )
         }
 
@@ -591,6 +673,11 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                     com.example.data.StudyProgressStore.putString(context, "ear_training_scroll_target_id", groupId)
                     com.example.data.StudyProgressStore.putString(context, "ear_training_expanded_id", groupId)
                     navController.navigate(Screen.EarTraining.route)
+                },
+                onNavigateToSafetySign = { signId ->
+                    com.example.data.StudyProgressStore.putString(context, "safety_sign_scroll_target_id", signId)
+                    com.example.data.StudyProgressStore.putString(context, "safety_sign_expanded_id", signId)
+                    navController.navigate(Screen.SafetySigns.route)
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -1346,5 +1433,105 @@ fun KoreanGrammarApp(viewModel: GrammarViewModel) {
                 onBackClick = { navController.popBackStack() }
             )
         }
+
+        // Voice Shadowing Check (2,600+ passages, TTS & mic compare)
+        composable(Screen.VoiceShadowing.route) {
+            VoiceShadowingScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Safety Signs & Symbols (268 ISO/KOSHA/Traffic/Public/Care symbols)
+        composable(Screen.SafetySigns.route) {
+            SafetySignsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
+
+    if (!isSplash) {
+        AmbientLiquidScreenOverlay(
+            isDark = isDarkTheme,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+
+    val activeUpdateState = updateDialogState
+    if (!isSplash && activeUpdateState != null) {
+        AppUpdateDialog(
+            state = activeUpdateState,
+            onDownloadClick = {
+                val info = when (activeUpdateState) {
+                    is AppUpdateDialogState.Available -> activeUpdateState.info
+                    is AppUpdateDialogState.DownloadFailed -> activeUpdateState.info
+                    else -> return@AppUpdateDialog
+                }
+                updateDialogState = AppUpdateDialogState.Downloading(
+                    info = info,
+                    progress = 0f,
+                    downloadedBytes = 0L,
+                    totalBytes = -1L
+                )
+                updateScope.launch {
+                    val result = AppUpdateChecker.downloadApk(
+                        context = context,
+                        info = info,
+                        onProgress = { downloaded, total ->
+                            val pct = if (total > 0L) downloaded.toFloat() / total.toFloat() else null
+                            updateScope.launch(Dispatchers.Main.immediate) {
+                                if (updateDialogState is AppUpdateDialogState.Downloading) {
+                                    updateDialogState = AppUpdateDialogState.Downloading(
+                                        info = info,
+                                        progress = pct,
+                                        downloadedBytes = downloaded,
+                                        totalBytes = total
+                                    )
+                                }
+                            }
+                        }
+                    )
+                    result.onSuccess { apkFile ->
+                        if (AppUpdateChecker.canRequestPackageInstalls(context)) {
+                            val launched = AppUpdateChecker.launchApkInstaller(context, apkFile)
+                            updateDialogState = if (launched) {
+                                null
+                            } else {
+                                AppUpdateDialogState.ReadyToInstall(info, apkFile, needsInstallPermission = false)
+                            }
+                        } else {
+                            updateDialogState = AppUpdateDialogState.ReadyToInstall(
+                                info = info,
+                                apkFile = apkFile,
+                                needsInstallPermission = true
+                            )
+                        }
+                    }.onFailure {
+                        updateDialogState = AppUpdateDialogState.DownloadFailed(
+                            info = info,
+                            reason = "Could not download the update right now. Check your connection and try again."
+                        )
+                    }
+                }
+            },
+            onInstallClick = {
+                if (activeUpdateState is AppUpdateDialogState.ReadyToInstall) {
+                    if (activeUpdateState.needsInstallPermission &&
+                        !AppUpdateChecker.canRequestPackageInstalls(context)
+                    ) {
+                        AppUpdateChecker.openInstallUnknownAppsSettings(context)
+                    } else {
+                        val launched = AppUpdateChecker.launchApkInstaller(context, activeUpdateState.apkFile)
+                        if (launched) {
+                            updateDialogState = null
+                        }
+                    }
+                }
+            },
+            onLaterClick = {
+                updateDialogState = null
+            }
+        )
+    }
     }
 }

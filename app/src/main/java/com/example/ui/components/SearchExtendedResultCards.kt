@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -39,6 +40,7 @@ import com.example.data.ParticleChapterSearchHit
 import com.example.data.PassiveCausativeSearchHit
 import com.example.data.ProverbSearchHit
 import com.example.data.QuestionChapterSearchHit
+import com.example.data.SafetySignSearchHit
 import com.example.data.SentenceBuildingSearchHit
 import com.example.data.ShortenedWordSearchHit
 import com.example.data.SpacingRuleSearchHit
@@ -665,4 +667,62 @@ fun SearchEarTrainingCard(
         onSpeak = onSpeak,
         onOpen = { onOpen(hit.group.id) }
     )
+}
+
+@Composable
+fun SearchSafetySignCard(
+    hit: SafetySignSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit,
+    onOpen: (String) -> Unit
+) {
+    val sign = hit.sign
+    CleanResultCard(onClick = { onOpen(sign.id) }) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SafetySignGraphic(
+                sign = sign,
+                size = 52.dp
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                HighlightedText(
+                    text = "${sign.shortKo} · ${sign.shortEn}",
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight
+                )
+                Spacer(Modifier.height(2.dp))
+                HighlightedText(
+                    text = sign.shortNe,
+                    query = query,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    color = MinimalTextSecondary,
+                    highlightColor = SearchYellowHighlight
+                )
+                Spacer(Modifier.height(2.dp))
+                HighlightedText(
+                    text = sign.descEn,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MinimalTextMuted,
+                    highlightColor = SearchYellowHighlight
+                )
+            }
+            IconButton(onClick = { onSpeak(sign.shortKo) }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = "Listen to ${sign.shortEn}",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
 }

@@ -117,66 +117,7 @@ fun SearchDiscoveryContent(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Recent Searches (only when non-empty)
-        if (recentSearches.isNotEmpty()) {
-            item(key = "recent_header") {
-                SectionTitleRow(
-                    title = "Recent",
-                    count = recentSearches.size,
-                    actionLabel = "Clear",
-                    onActionClick = onClearRecent,
-                    actionTestTag = "clear_recent_searches_button"
-                )
-            }
-
-            item(key = "recent_flow_list") {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    recentSearches.forEach { entry ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .clickable { onQuickSelect(entry.query) }
-                                .testTag("recent_search_${entry.query}")
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(start = 13.dp, end = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.History,
-                                    contentDescription = null,
-                                    tint = MinimalTextMuted,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = entry.query,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                IconButton(onClick = { onRemoveRecent(entry.query) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove ${entry.query}",
-                                        tint = MinimalTextMuted,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // Recent searches intentionally removed: Search always starts clean.
 
         // 2. Saved Items (only shown when user has saved items)
         if (totalSaved > 0) {

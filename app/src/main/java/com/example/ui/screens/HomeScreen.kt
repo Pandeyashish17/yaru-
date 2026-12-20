@@ -1,8 +1,26 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,7 +67,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +77,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -69,7 +92,13 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppFooter
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.auroraGlowHalo
+import com.example.ui.components.auroraShimmerOverlay
+import com.example.ui.components.expandingWaterPulseRings
+import com.example.ui.components.liquidWaveBannerOverlay
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentScrollState
+import com.example.ui.components.staggeredReveal
 
 private enum class HomeSectionTab(val label: String) {
     ALL("All"),
@@ -136,6 +165,8 @@ fun HomeScreen(
     onNavigateToShortenedWords: () -> Unit = {},
     onNavigateToHanjaRoots: () -> Unit = {},
     onNavigateToCollocations: () -> Unit = {},
+    onNavigateToVoiceShadowing: () -> Unit = {},
+    onNavigateToSafetySigns: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -170,12 +201,28 @@ fun HomeScreen(
             testTag = "home_card_basic_meanings",
             section = HomeSectionTab.BASICS,
             onClick = onNavigateToBasicMeanings
+        ),
+        StudyModuleItem(
+            number = 3,
+            title = "Ear Training (받아쓰기)",
+            subtitle = "similar-sounding minimal pairs · dictation",
+            testTag = "home_card_ear_training",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToEarTraining
+        ),
+        StudyModuleItem(
+            number = 4,
+            title = "Voice Shadowing Check (쉐도잉 · 말하기)",
+            subtitle = "2,600+ passages · 50 countries · random shadow & record",
+            testTag = "home_card_voice_shadowing",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToVoiceShadowing
         )
     )
 
     val booksModules = listOf(
         StudyModuleItem(
-            number = 3,
+            number = 5,
             title = "Book (교재 PDF & Audio)",
             subtitle = "60 chapters · PDFs & audio",
             testTag = "home_card_books",
@@ -183,7 +230,7 @@ fun HomeScreen(
             onClick = onNavigateToBooks
         ),
         StudyModuleItem(
-            number = 4,
+            number = 6,
             title = "Book Meaning (교재 단어)",
             subtitle = "60 chapters · word tables",
             testTag = "home_card_book_meanings",
@@ -194,7 +241,7 @@ fun HomeScreen(
 
     val grammarModules = listOf(
         StudyModuleItem(
-            number = 5,
+            number = 7,
             title = "Verbs & Adjectives (동사 · 형용사)",
             subtitle = "alphabetical verbs & adjectives",
             testTag = "home_card_verbs",
@@ -202,7 +249,7 @@ fun HomeScreen(
             onClick = onNavigateToVerbs
         ),
         StudyModuleItem(
-            number = 6,
+            number = 8,
             title = "Tense (시제)",
             subtitle = "present · past · future · 20 chapters",
             testTag = "home_card_tense",
@@ -210,7 +257,7 @@ fun HomeScreen(
             onClick = onNavigateToTense
         ),
         StudyModuleItem(
-            number = 7,
+            number = 9,
             title = "Grammar (문법)",
             subtitle = "noun particles · verb endings",
             testTag = "home_card_grammar",
@@ -218,7 +265,7 @@ fun HomeScreen(
             onClick = onNavigateToGrammar
         ),
         StudyModuleItem(
-            number = 8,
+            number = 10,
             title = "Negation & Refusals (부정 표현)",
             subtitle = "안 · 못 · -지 않다 · -지 말다 · 20 parts",
             testTag = "home_card_negation",
@@ -226,7 +273,7 @@ fun HomeScreen(
             onClick = onNavigateToNegation
         ),
         StudyModuleItem(
-            number = 9,
+            number = 11,
             title = "How to Ask Questions",
             subtitle = "question words · endings · 36 parts",
             testTag = "home_card_questions",
@@ -234,7 +281,7 @@ fun HomeScreen(
             onClick = onNavigateToQuestions
         ),
         StudyModuleItem(
-            number = 10,
+            number = 12,
             title = "Auxiliary Verbs (보조 용언)",
             subtitle = "-아/어 보다 · -고 싶다 · -아/어 버리다 · 20 parts",
             testTag = "home_card_auxiliary_verbs",
@@ -242,7 +289,7 @@ fun HomeScreen(
             onClick = onNavigateToAuxiliaryVerbs
         ),
         StudyModuleItem(
-            number = 11,
+            number = 13,
             title = "Irregular Verbs (불규칙 동사)",
             subtitle = "7 irregular verb patterns",
             testTag = "home_card_irregular_verbs",
@@ -250,7 +297,7 @@ fun HomeScreen(
             onClick = onNavigateToIrregularVerbs
         ),
         StudyModuleItem(
-            number = 12,
+            number = 14,
             title = "Connectors (접속사)",
             subtitle = "그리고, 그래서, 그런데, 근데, 하지만",
             testTag = "home_card_connectors",
@@ -258,7 +305,7 @@ fun HomeScreen(
             onClick = onNavigateToConnectors
         ),
         StudyModuleItem(
-            number = 13,
+            number = 15,
             title = "Adverbs (부사)",
             subtitle = "아주, 빨리, 잘, 아직, 벌써",
             testTag = "home_card_adverbs",
@@ -266,7 +313,7 @@ fun HomeScreen(
             onClick = onNavigateToAdverbs
         ),
         StudyModuleItem(
-            number = 14,
+            number = 16,
             title = "Indirect Speech (간접화법)",
             subtitle = "-다고 · -(으)라고 · -자고 · -냐고 · 32 parts",
             testTag = "home_card_indirect_speech",
@@ -274,7 +321,7 @@ fun HomeScreen(
             onClick = onNavigateToIndirectSpeech
         ),
         StudyModuleItem(
-            number = 15,
+            number = 17,
             title = "Nuance & Emotion Endings (종결어미)",
             subtitle = "-네요 · -거든요 · -잖아요 · -더라고요 · 11 parts",
             testTag = "home_card_nuance_endings",
@@ -282,7 +329,7 @@ fun HomeScreen(
             onClick = onNavigateToNuanceEndings
         ),
         StudyModuleItem(
-            number = 16,
+            number = 18,
             title = "Confusing Grammar (헷갈리는 문법)",
             subtitle = "noun · verb · future · 면서 vs 다가",
             testTag = "home_card_confusing_grammar",
@@ -293,7 +340,7 @@ fun HomeScreen(
 
     val othersModules = listOf(
         StudyModuleItem(
-            number = 17,
+            number = 19,
             title = "Korean Phrases",
             subtitle = "situations · topics · flashcards",
             testTag = "home_card_phrases",
@@ -301,7 +348,7 @@ fun HomeScreen(
             onClick = onNavigateToPhrases
         ),
         StudyModuleItem(
-            number = 18,
+            number = 20,
             title = "Speech Levels (높임말 · 말투)",
             subtitle = "",
             testTag = "home_card_speech_levels",
@@ -309,7 +356,7 @@ fun HomeScreen(
             onClick = onNavigateToSpeechLevels
         ),
         StudyModuleItem(
-            number = 19,
+            number = 21,
             title = "Address Terms & Ranks (호칭)",
             subtitle = "형 · 오빠 · 누나 · 언니 · 님 · 직장 서열",
             testTag = "home_card_address_terms",
@@ -317,7 +364,7 @@ fun HomeScreen(
             onClick = onNavigateToAddressTerms
         ),
         StudyModuleItem(
-            number = 20,
+            number = 22,
             title = "Special Honorifics (특수 높임말)",
             subtitle = "드시다 · 주무시다 · 계시다 · 40 entries",
             testTag = "home_card_honorifics",
@@ -325,7 +372,7 @@ fun HomeScreen(
             onClick = onNavigateToHonorifics
         ),
         StudyModuleItem(
-            number = 21,
+            number = 23,
             title = "Counters (단위 명사)",
             subtitle = "",
             testTag = "home_card_counters",
@@ -333,7 +380,7 @@ fun HomeScreen(
             onClick = onNavigateToCounters
         ),
         StudyModuleItem(
-            number = 22,
+            number = 24,
             title = "Noun-Modifying Forms (관형형)",
             subtitle = "",
             testTag = "home_card_noun_modifying",
@@ -341,7 +388,7 @@ fun HomeScreen(
             onClick = onNavigateToNounModifying
         ),
         StudyModuleItem(
-            number = 23,
+            number = 25,
             title = "Demonstratives & Questions (지시사)",
             subtitle = "",
             testTag = "home_card_demonstratives",
@@ -349,7 +396,7 @@ fun HomeScreen(
             onClick = onNavigateToDemonstrativesQuestions
         ),
         StudyModuleItem(
-            number = 24,
+            number = 26,
             title = "Passive & Causative (피동 · 사동)",
             subtitle = "열리다 · 보이다 · 먹이다 · 68 entries",
             testTag = "home_card_passive_causative",
@@ -357,7 +404,7 @@ fun HomeScreen(
             onClick = onNavigateToPassiveCausative
         ),
         StudyModuleItem(
-            number = 25,
+            number = 27,
             title = "Spacing Rules (띄어쓰기)",
             subtitle = "",
             testTag = "home_card_spacing_rules",
@@ -365,7 +412,7 @@ fun HomeScreen(
             onClick = onNavigateToSpacingRules
         ),
         StudyModuleItem(
-            number = 26,
+            number = 28,
             title = "Verb-Noun Pairs (표현 짝)",
             subtitle = "",
             testTag = "home_card_collocations",
@@ -373,7 +420,7 @@ fun HomeScreen(
             onClick = onNavigateToCollocations
         ),
         StudyModuleItem(
-            number = 27,
+            number = 29,
             title = "Fillers & Spoken Words (추임새)",
             subtitle = "fillers · reactions · softeners · endings",
             testTag = "home_card_spoken_fillers",
@@ -381,7 +428,7 @@ fun HomeScreen(
             onClick = onNavigateToSpokenFillers
         ),
         StudyModuleItem(
-            number = 28,
+            number = 30,
             title = "Texting Shorthand (카톡 줄임말)",
             subtitle = "",
             testTag = "home_card_texting_shorthand",
@@ -389,7 +436,7 @@ fun HomeScreen(
             onClick = onNavigateToTextingShorthand
         ),
         StudyModuleItem(
-            number = 29,
+            number = 31,
             title = "Shortened Words (줄임말)",
             subtitle = "",
             testTag = "home_card_shortened_words",
@@ -397,7 +444,7 @@ fun HomeScreen(
             onClick = onNavigateToShortenedWords
         ),
         StudyModuleItem(
-            number = 30,
+            number = 32,
             title = "Loanwords & Konglish (외래어)",
             subtitle = "",
             testTag = "home_card_loanwords",
@@ -405,7 +452,7 @@ fun HomeScreen(
             onClick = onNavigateToLoanwords
         ),
         StudyModuleItem(
-            number = 31,
+            number = 33,
             title = "Hanja Word Roots (한자어)",
             subtitle = "",
             testTag = "home_card_hanja_roots",
@@ -413,7 +460,7 @@ fun HomeScreen(
             onClick = onNavigateToHanjaRoots
         ),
         StudyModuleItem(
-            number = 32,
+            number = 34,
             title = "Mimetic & Body Idioms (의성어)",
             subtitle = "두근두근 · 반짝반짝 · 눈이 높다 · 45 entries",
             testTag = "home_card_mimetic_idioms",
@@ -421,7 +468,7 @@ fun HomeScreen(
             onClick = onNavigateToMimeticIdioms
         ),
         StudyModuleItem(
-            number = 33,
+            number = 35,
             title = "Proverbs & Idioms (속담 · 관용어)",
             subtitle = "100 proverbs · 50 idioms · meaning & examples",
             testTag = "home_card_proverbs",
@@ -429,7 +476,7 @@ fun HomeScreen(
             onClick = onNavigateToProverbs
         ),
         StudyModuleItem(
-            number = 34,
+            number = 36,
             title = "Practice Time (시간 연습)",
             subtitle = "",
             testTag = "home_card_practice_time",
@@ -437,7 +484,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticeTime
         ),
         StudyModuleItem(
-            number = 35,
+            number = 37,
             title = "Practice Price (가격 연습)",
             subtitle = "",
             testTag = "home_card_practice_price",
@@ -445,15 +492,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticePrice
         ),
         StudyModuleItem(
-            number = 36,
-            title = "Ear-Training & Dictation (받아쓰기)",
-            subtitle = "minimal pairs · sound traps · blind dictation · 1,170 words",
-            testTag = "home_card_ear_training",
-            section = HomeSectionTab.GRAMMAR,
-            onClick = onNavigateToEarTraining
-        ),
-        StudyModuleItem(
-            number = 37,
+            number = 38,
             title = "Sentence Building (문장 만들기)",
             subtitle = "",
             testTag = "home_card_sentence_building",
@@ -461,7 +500,7 @@ fun HomeScreen(
             onClick = onNavigateToSentenceBuilding
         ),
         StudyModuleItem(
-            number = 38,
+            number = 39,
             title = "Dialogues & Passages (대화 · 읽기)",
             subtitle = "",
             testTag = "home_card_dialogues_passages",
@@ -469,12 +508,20 @@ fun HomeScreen(
             onClick = onNavigateToDialoguesPassages
         ),
         StudyModuleItem(
-            number = 39,
+            number = 40,
             title = "Grammar Quiz (문법 퀴즈)",
             subtitle = "",
             testTag = "home_card_grammar_quiz",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToGrammarQuiz
+        ),
+        StudyModuleItem(
+            number = 41,
+            title = "Safety Signs & Symbols (안전 표지판)",
+            subtitle = "268 symbols · KO · EN · NE",
+            testTag = "home_card_safety_signs",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToSafetySigns
         )
     )
 
@@ -589,12 +636,31 @@ fun HomeScreen(
                             .size(48.dp)
                             .testTag("home_theme_toggle_btn")
                     ) {
-                        Icon(
-                            imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(21.dp)
-                        )
+                        AnimatedContent(
+                            targetState = isDarkTheme,
+                            transitionSpec = {
+                                (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.55f))
+                                    .togetherWith(fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.55f))
+                            },
+                            label = "theme_toggle_icon"
+                        ) { dark ->
+                            val spin by animateFloatAsState(
+                                targetValue = if (dark) 0f else 180f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                ),
+                                label = "theme_icon_spin"
+                            )
+                            Icon(
+                                imageVector = if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier
+                                    .size(21.dp)
+                                    .graphicsLayer { rotationZ = spin }
+                            )
+                        }
                     }
                 }
             }
@@ -639,45 +705,86 @@ fun HomeScreen(
                             testTag = "home_search_bar_btn"
                         )
 
-                        // Featured High-Contrast Monochrome Hero Card
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
-                            FeaturedBannerCard(
-                                title = "First Day? Hangul & Sounds",
-                                subtitle = "19 consonants · 10 basic · 11 combined vowels",
-                                onClick = onNavigateToHangul,
-                                testTag = "home_card_hangul"
-                            )
-                        }
+                        // Animated Tab Content with smooth crossfade + vertical slide + staggered reveals
+                        AnimatedContent(
+                            targetState = selectedTab,
+                            transitionSpec = {
+                                (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                    slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 28 })
+                                    .togetherWith(fadeOut(tween(140, easing = FastOutSlowInEasing)))
+                            },
+                            label = "home_tab_content"
+                        ) { activeTab ->
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                // Featured High-Contrast Hero Card with living color-merge shimmer
+                                if (activeTab == HomeSectionTab.ALL || activeTab == HomeSectionTab.BASICS) {
+                                    FeaturedBannerCard(
+                                        title = "First Day? Hangul & Sounds",
+                                        subtitle = "19 consonants · 10 basic · 11 combined vowels",
+                                        onClick = onNavigateToHangul,
+                                        testTag = "home_card_hangul",
+                                        modifier = Modifier.staggeredReveal(index = 0, key = activeTab)
+                                    )
+                                }
 
-                        // Section 1: Foundations
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
-                            SectionHeaderTitle("Foundations")
-                            foundationsModules.forEach { item ->
-                                NumberedStudyCard(item = item)
-                            }
-                        }
+                                // Section 1: Foundations
+                                if (activeTab == HomeSectionTab.ALL || activeTab == HomeSectionTab.BASICS) {
+                                    SectionHeaderTitle(
+                                        "Foundations",
+                                        modifier = Modifier.staggeredReveal(index = 1, key = activeTab)
+                                    )
+                                    foundationsModules.forEachIndexed { idx, item ->
+                                        NumberedStudyCard(
+                                            item = item,
+                                            modifier = Modifier.staggeredReveal(index = 2 + idx, key = activeTab)
+                                        )
+                                    }
+                                }
 
-                        // Section 2: Books & Audio
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BOOKS) {
-                            SectionHeaderTitle("Books & Audio")
-                            booksModules.forEach { item ->
-                                NumberedStudyCard(item = item)
-                            }
-                        }
+                                // Section 2: Books & Audio
+                                if (activeTab == HomeSectionTab.ALL || activeTab == HomeSectionTab.BOOKS) {
+                                    SectionHeaderTitle(
+                                        "Books & Audio",
+                                        modifier = Modifier.staggeredReveal(index = 3, key = activeTab)
+                                    )
+                                    booksModules.forEachIndexed { idx, item ->
+                                        NumberedStudyCard(
+                                            item = item,
+                                            modifier = Modifier.staggeredReveal(index = 4 + idx, key = activeTab)
+                                        )
+                                    }
+                                }
 
-                        // Section 3: Grammar & Expression
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.GRAMMAR) {
-                            SectionHeaderTitle("Grammar & Expression")
-                            grammarModules.forEach { item ->
-                                NumberedStudyCard(item = item)
-                            }
-                        }
+                                // Section 3: Grammar & Expression
+                                if (activeTab == HomeSectionTab.ALL || activeTab == HomeSectionTab.GRAMMAR) {
+                                    SectionHeaderTitle(
+                                        "Grammar & Expression",
+                                        modifier = Modifier.staggeredReveal(index = 5, key = activeTab)
+                                    )
+                                    grammarModules.forEachIndexed { idx, item ->
+                                        NumberedStudyCard(
+                                            item = item,
+                                            modifier = Modifier.staggeredReveal(index = 6 + idx, key = activeTab)
+                                        )
+                                    }
+                                }
 
-                        // Section 4: Others
-                        if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.GRAMMAR) {
-                            SectionHeaderTitle("Others")
-                            othersModules.forEach { item ->
-                                NumberedStudyCard(item = item)
+                                // Section 4: Others
+                                if (activeTab == HomeSectionTab.ALL || activeTab == HomeSectionTab.GRAMMAR) {
+                                    SectionHeaderTitle(
+                                        "Others",
+                                        modifier = Modifier.staggeredReveal(index = 8, key = activeTab)
+                                    )
+                                    othersModules.forEachIndexed { idx, item ->
+                                        NumberedStudyCard(
+                                            item = item,
+                                            modifier = Modifier.staggeredReveal(index = 9 + idx, key = activeTab)
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -689,8 +796,20 @@ fun HomeScreen(
             }
         }
 
+        val fabInteraction = remember { MutableInteractionSource() }
+        val fabScale = remember { Animatable(0.5f) }
+        LaunchedEffect(Unit) {
+            fabScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
         FloatingActionButton(
             onClick = onNavigateToLibraryBooks,
+            interactionSource = fabInteraction,
             shape = CircleShape,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -702,6 +821,15 @@ fun HomeScreen(
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = 20.dp)
+                .graphicsLayer {
+                    scaleX = fabScale.value
+                    scaleY = fabScale.value
+                }
+                .pressScale(fabInteraction, pressedScale = 0.90f)
+                .expandingWaterPulseRings(
+                    color = if (isDarkTheme) Color(0xFFE2E8F0) else Color(0xFF334155)
+                )
+                .auroraGlowHalo(alpha = if (isDarkTheme) 0.50f else 0.28f)
                 .testTag("home_fab_books_library")
         ) {
             Icon(
@@ -724,7 +852,7 @@ private fun MonochromeNavigationRail(
         modifier = Modifier
             .width(76.dp)
             .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.background
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.72f)
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -834,57 +962,85 @@ private fun SegmentedPillBar(
     onSelectTab: (HomeSectionTab) -> Unit
 ) {
     val tabs = HomeSectionTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(2.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(3.dp)
         ) {
-            tabs.forEachIndexed { index, tab ->
-                val isSelected = tab == selectedTab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surface
-                        )
-                        .clickable { onSelectTab(tab) }
-                        .testTag("home_tab_${tab.name.lowercase()}"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = tab.label,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) {
+            val tabWidth = maxWidth / tabs.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "pill_indicator_offset"
+            )
+
+            // Sliding glowing pill capsule
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .auroraShimmerOverlay(alpha = 0.14f, durationMs = 4200)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val isSelected = tab == selectedTab
+                    val labelColor by animateColorAsState(
+                        targetValue = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        animationSpec = tween(durationMillis = 200),
+                        label = "tab_label_color"
                     )
-                }
-
-                if (index < tabs.lastIndex) {
-                    val nextSelected = tabs[index + 1] == selectedTab
-                    if (!isSelected && !nextSelected) {
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable { onSelectTab(tab) }
+                            .testTag("home_tab_${tab.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tab.label,
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = labelColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    }
+
+                    if (index < tabs.lastIndex) {
+                        val nextSelected = tabs[index + 1] == selectedTab
+                        if (!isSelected && !nextSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(18.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant)
+                            )
+                        }
                     }
                 }
             }
@@ -897,13 +1053,31 @@ private fun FeaturedBannerCard(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val arrowShift by animateDpAsState(
+        targetValue = if (isPressed) 5.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "hero_arrow_shift"
+    )
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, pressedScale = 0.972f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .liquidWaveBannerOverlay(waveColor = MaterialTheme.colorScheme.onPrimary)
+            .auroraShimmerOverlay(alpha = 0.22f, durationMs = 3800)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.primary
@@ -927,12 +1101,12 @@ private fun FeaturedBannerCard(
                     modifier = Modifier.size(22.dp)
                 )
 
-                    Text(
-                        text = title,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
+                Text(
+                    text = title,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -941,38 +1115,59 @@ private fun FeaturedBannerCard(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Open Hangul Guide",
                 tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier
+                    .offset(x = arrowShift)
+                    .size(18.dp)
             )
         }
     }
 }
 
 @Composable
-private fun SectionHeaderTitle(title: String) {
+private fun SectionHeaderTitle(
+    title: String,
+    modifier: Modifier = Modifier
+) {
     Text(
         text = title,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+        modifier = modifier.padding(top = 4.dp, bottom = 2.dp)
     )
 }
 
 @Composable
 private fun NumberedStudyCard(
-    item: StudyModuleItem
+    item: StudyModuleItem,
+    modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val arrowShift by animateDpAsState(
+        targetValue = if (isPressed) 4.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "card_arrow_shift"
+    )
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, pressedScale = 0.974f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = item.onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = item.onClick
+            )
             .testTag(item.testTag),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -1020,7 +1215,9 @@ private fun NumberedStudyCard(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier
+                    .offset(x = arrowShift)
+                    .size(18.dp)
             )
         }
     }

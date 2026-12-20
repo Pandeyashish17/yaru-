@@ -146,4 +146,6 @@ sealed class Screen(val route: String) {
     object CollocationDetail : Screen("collocation_detail/{groupId}") {
         fun createRoute(groupId: String) = "collocation_detail/$groupId"
     }
+    object VoiceShadowing : Screen("voice_shadowing")
+    object SafetySigns : Screen("safety_signs")
 }

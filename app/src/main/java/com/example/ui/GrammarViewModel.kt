@@ -43,72 +43,21 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ==========================================
-    // SEARCH HISTORY & INTELLIGENCE
+    // SEARCH HISTORY (Disabled — search always starts fresh)
     // ==========================================
-    val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(loadSearchHistory())
+    val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(emptyList())
 
-    private fun loadSearchHistory(): List<com.example.data.SearchHistoryEntry> {
-        val raw = searchPrefs.getString("search_history_json", null) ?: return emptyList()
-        return try {
-            val arr = org.json.JSONArray(raw)
-            buildList {
-                for (i in 0 until arr.length()) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    val q = obj.optString("query", "").trim()
-                    if (q.isNotEmpty()) {
-                        add(
-                            com.example.data.SearchHistoryEntry(
-                                query = q,
-                                searchCount = obj.optInt("count", 1).coerceAtLeast(1),
-                                lastSearchedAt = obj.optLong("ts", System.currentTimeMillis())
-                            )
-                        )
-                    }
-                }
-            }.sortedByDescending { it.lastSearchedAt }.take(12)
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun persistSearchHistory(entries: List<com.example.data.SearchHistoryEntry>) {
-        val arr = org.json.JSONArray()
-        for (entry in entries.take(12)) {
-            val obj = org.json.JSONObject()
-            obj.put("query", entry.query)
-            obj.put("count", entry.searchCount)
-            obj.put("ts", entry.lastSearchedAt)
-            arr.put(obj)
-        }
-        searchPrefs.edit().putString("search_history_json", arr.toString()).apply()
+    init {
+        searchPrefs.edit().remove("search_history_json").apply()
     }
 
     fun recordSearchQuery(rawQuery: String) {
-        val q = rawQuery.trim()
-        if (q.length < 1) return
-        val existing = recentSearches.value.toMutableList()
-        val matchIdx = existing.indexOfFirst { it.query.equals(q, ignoreCase = true) }
-        val now = System.currentTimeMillis()
-        val updatedEntry = if (matchIdx >= 0) {
-            val prev = existing.removeAt(matchIdx)
-            prev.copy(
-                query = q,
-                searchCount = prev.searchCount + 1,
-                lastSearchedAt = now
-            )
-        } else {
-            com.example.data.SearchHistoryEntry(query = q, searchCount = 1, lastSearchedAt = now)
-        }
-        existing.add(0, updatedEntry)
-        val trimmedList = existing.take(12)
-        recentSearches.value = trimmedList
-        persistSearchHistory(trimmedList)
+        // Intentionally disabled: searches are never saved or shown as recent history.
     }
 
     fun removeRecentSearch(query: String) {
-        val updated = recentSearches.value.filterNot { it.query.equals(query.trim(), ignoreCase = true) }
-        recentSearches.value = updated
-        persistSearchHistory(updated)
+        recentSearches.value = emptyList()
+        searchPrefs.edit().remove("search_history_json").apply()
     }
 
     fun clearRecentSearches() {
