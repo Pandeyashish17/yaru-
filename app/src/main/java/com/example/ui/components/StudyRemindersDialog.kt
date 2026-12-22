@@ -45,7 +45,7 @@ import com.example.util.StudyReminderScheduler
 @Composable
 fun StudyRemindersDialog(
     enabled: Boolean,
-    perDay: Int = 5,
+    perDay: Int = StudyReminderScheduler.DEFAULT_PER_DAY,
     hasPermission: Boolean,
     dailyLessonsEnabled: Boolean = true,
     onToggleEnabled: (Boolean) -> Unit,
@@ -55,7 +55,7 @@ fun StudyRemindersDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val activeSlots = StudyReminderScheduler.getActiveSlots(5)
+    val activeSlots = StudyReminderScheduler.getActiveSlots(perDay)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -95,7 +95,7 @@ fun StudyRemindersDialog(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "5 times daily",
+                            text = "$perDay times daily",
                             fontSize = 12.sp,
                             color = MinimalTextMuted
                         )

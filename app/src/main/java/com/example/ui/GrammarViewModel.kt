@@ -837,6 +837,10 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         audioPlayerController.skipBy(deltaMs)
     }
 
+    fun setAudioSpeed(speed: Float) {
+        audioPlayerController.setPlaybackSpeed(speed)
+    }
+
     fun cycleAudioSpeed() {
         audioPlayerController.cyclePlaybackSpeed()
     }

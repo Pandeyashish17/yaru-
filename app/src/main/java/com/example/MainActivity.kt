@@ -129,7 +129,9 @@ import com.example.ui.screens.SurvivalGuideDetailScreen
 import com.example.ui.screens.SynonymsScreen
 import com.example.ui.screens.TenseChaptersScreen
 import com.example.ui.screens.TenseDetailScreen
+import com.example.ui.screens.PronounUsageScreen
 import com.example.ui.screens.TextingShorthandScreen
+import com.example.ui.screens.VerbTransformerScreen
 import com.example.ui.screens.VoiceShadowingScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
@@ -293,7 +295,9 @@ fun KoreanGrammarApp(
                 onNavigateToSafetySigns = { navController.navigate(Screen.SafetySigns.route) },
                 onNavigateToRealLifeLabels = { navController.navigate(Screen.RealLifeLabels.route) },
                 onNavigateToHelplines = { navController.navigate(Screen.Helplines.route) },
-                onNavigateToWallpapers = { navController.navigate(Screen.Wallpapers.route) }
+                onNavigateToWallpapers = { navController.navigate(Screen.Wallpapers.route) },
+                onNavigateToPronounUsage = { navController.navigate(Screen.PronounUsage.route) },
+                onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) }
             )
         }
 
@@ -694,6 +698,23 @@ fun KoreanGrammarApp(
                     com.example.data.StudyProgressStore.putString(context, "helpline_scroll_target_id", helplineId)
                     com.example.data.StudyProgressStore.putString(context, "helpline_expanded_id", helplineId)
                     navController.navigate(Screen.Helplines.route)
+                },
+                onNavigateToVerbTransformer = { verbIndex, endingName ->
+                    com.example.data.StudyProgressStore.putInt(context, "verb_transformer_target_idx", verbIndex)
+                    com.example.data.StudyProgressStore.putString(context, "verb_transformer_target_ending", endingName)
+                    navController.navigate(Screen.VerbTransformer.route)
+                },
+                onNavigateToPronounUsageDetail = { chapterIndex ->
+                    navController.navigate(Screen.PronounUsageDetail.createRoute(chapterIndex))
+                },
+                onNavigateToListeningConversation = { chapterNumber, pageNumber ->
+                    navController.navigate(
+                        Screen.ListeningConversation.createRoute(chapterNumber, pageNumber)
+                    )
+                },
+                onNavigateToVoiceShadowing = { passageId ->
+                    com.example.data.ShadowingPassagesRepository.saveLastPassageId(context, passageId)
+                    navController.navigate(Screen.VoiceShadowing.route)
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -1530,6 +1551,31 @@ fun KoreanGrammarApp(
         // Offline aesthetic Korean word wallpapers studio
         composable(Screen.Wallpapers.route) {
             WallpapersScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Nepali 25-chapter guide on why Korean drops pronouns & subjects
+        composable(Screen.PronounUsage.route) {
+            PronounUsageScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.PronounUsageDetail.route,
+            arguments = listOf(navArgument("chapterIndex") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterIndex = backStackEntry.arguments?.getInt("chapterIndex") ?: 0
+            PronounUsageScreen(
+                initialChapterIndex = chapterIndex,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Interactive Verb Transformer & Conjugation Drills
+        composable(Screen.VerbTransformer.route) {
+            VerbTransformerScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

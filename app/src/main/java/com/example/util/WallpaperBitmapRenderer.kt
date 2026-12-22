@@ -35,10 +35,12 @@ object WallpaperBitmapRenderer {
         heightPx: Int,
         showEnglish: Boolean = true,
         showNepali: Boolean = true,
-        showExample: Boolean = false
+        showExample: Boolean = false,
+        fontScale: Float = 1.0f
     ): Bitmap {
         val safeW = widthPx.coerceIn(720, 1440)
         val safeH = heightPx.coerceIn(1280, 3200)
+        val safeScale = fontScale.coerceIn(0.65f, 1.50f)
         val bitmap = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
@@ -102,9 +104,9 @@ object WallpaperBitmapRenderer {
             koreanLength <= 28 -> 40f
             else -> 33f
         }
-        val koreanTextSize = (baseKoreanSizeSp * (safeW / 412f) * fontOption.scaleFactor)
-            .coerceAtLeast(32f)
-            .coerceAtMost(safeW * 0.30f)
+        val koreanTextSize = (baseKoreanSizeSp * (safeW / 412f) * fontOption.scaleFactor * safeScale)
+            .coerceAtLeast(24f)
+            .coerceAtMost(safeW * 0.42f)
 
         val koreanPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.textColor.toInt()
@@ -140,14 +142,14 @@ object WallpaperBitmapRenderer {
 
         val nepaliPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.textColor.toInt()
-            textSize = (23f * (safeW / 412f)).coerceIn(32f, 82f)
+            textSize = (23f * (safeW / 412f)).coerceIn(22f, 115f)
             typeface = nepaliTypeface
             setShadowLayer(if (theme.isDarkText) 8f else 12f, 0f, 2f, baseShadowColor)
         }
 
         val englishPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.secondaryTextColor.toInt()
-            textSize = (22f * (safeW / 412f)).coerceIn(30f, 76f)
+            textSize = (22f * (safeW / 412f)).coerceIn(20f, 108f)
             typeface = englishTypeface
             setShadowLayer(if (theme.isDarkText) 8f else 12f, 0f, 2f, baseShadowColor)
         }
@@ -177,7 +179,7 @@ object WallpaperBitmapRenderer {
 
         val exampleKoPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.secondaryTextColor.toInt()
-            textSize = (17.5f * (safeW / 412f) * fontOption.scaleFactor.coerceAtMost(1.12f)).coerceIn(24f, 64f)
+            textSize = (17.5f * (safeW / 412f) * fontOption.scaleFactor.coerceAtMost(1.12f) * safeScale).coerceIn(18f, 88f)
             typeface = handwritingTypeface
             setShadowLayer(if (theme.isDarkText) 7f else 11f, 0f, 1.5f, baseShadowColor)
         }
@@ -185,7 +187,7 @@ object WallpaperBitmapRenderer {
         val exampleNePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.secondaryTextColor.toInt()
             alpha = 215
-            textSize = (15.5f * (safeW / 412f)).coerceIn(22f, 56f)
+            textSize = (15.5f * (safeW / 412f)).coerceIn(16f, 78f)
             typeface = nepaliTypeface
             setShadowLayer(if (theme.isDarkText) 6f else 10f, 0f, 1.5f, baseShadowColor)
         }
@@ -226,7 +228,8 @@ object WallpaperBitmapRenderer {
 
         // Position slightly above center so it sits peacefully in the open sky / upper horizon
         val startX = (safeW - textAreaWidth) / 2f
-        var cursorY = (safeH * 0.42f - totalBlockHeight / 2f).coerceIn(safeH * 0.14f, safeH * 0.60f)
+        val maxTopY = (safeH * 0.88f - totalBlockHeight).coerceAtLeast(safeH * 0.10f).coerceAtMost(safeH * 0.60f)
+        var cursorY = (safeH * 0.42f - totalBlockHeight / 2f).coerceIn(safeH * 0.10f, maxTopY)
 
         canvas.withTranslation(startX, cursorY) {
             koreanLayout.draw(this)

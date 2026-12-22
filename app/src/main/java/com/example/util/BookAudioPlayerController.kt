@@ -236,6 +236,15 @@ class BookAudioPlayerController(
         seekTo(state.currentPositionMs + deltaMs)
     }
 
+    fun setPlaybackSpeed(speed: Float) {
+        val targetSpeed = speed.coerceIn(0.75f, 1.25f)
+        _uiState.update { it.copy(playbackSpeed = targetSpeed) }
+        val mp = mediaPlayer ?: return
+        if (!_uiState.value.isBuffering) {
+            applySpeedSafely(mp, targetSpeed)
+        }
+    }
+
     fun cyclePlaybackSpeed() {
         val current = _uiState.value.playbackSpeed
         val nextSpeed = when {
@@ -243,11 +252,7 @@ class BookAudioPlayerController(
             current < 1.15f -> 1.25f
             else -> 0.75f
         }
-        _uiState.update { it.copy(playbackSpeed = nextSpeed) }
-        val mp = mediaPlayer ?: return
-        if (!_uiState.value.isBuffering) {
-            applySpeedSafely(mp, nextSpeed)
-        }
+        setPlaybackSpeed(nextSpeed)
     }
 
     fun stopAndDismiss() {

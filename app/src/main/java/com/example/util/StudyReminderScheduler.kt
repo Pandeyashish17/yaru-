@@ -71,6 +71,8 @@ object StudyReminderScheduler {
     private const val TEST_WORD_NOTIFICATION_ID = 9100
     private const val TEST_GRAMMAR_NOTIFICATION_ID = 9101
 
+    const val DEFAULT_PER_DAY = 2
+
     val ALL_SLOTS: List<ReminderSlot> = listOf(
         ReminderSlot(id = 1001, hour = 9, minute = 0),
         ReminderSlot(id = 1002, hour = 12, minute = 30),
@@ -79,7 +81,7 @@ object StudyReminderScheduler {
         ReminderSlot(id = 1005, hour = 21, minute = 45)
     )
 
-    val FOUR_SLOT_INDICES: List<Int> = listOf(0, 1, 2, 4)
+    val TWO_SLOT_INDICES: List<Int> = listOf(1, 4)
 
     val REMINDER_MESSAGES: List<ReminderMessage> = listOf(
         ReminderMessage(
@@ -175,25 +177,17 @@ object StudyReminderScheduler {
         }
     }
 
-    fun getRemindersPerDay(context: Context): Int {
-        val saved = prefs(context).getInt(KEY_PER_DAY, 5)
-        return if (saved == 4) 4 else 5
-    }
+    fun getRemindersPerDay(context: Context): Int = DEFAULT_PER_DAY
 
     fun setRemindersPerDay(context: Context, count: Int) {
-        val normalized = if (count == 4) 4 else 5
-        prefs(context).edit().putInt(KEY_PER_DAY, normalized).apply()
+        prefs(context).edit().putInt(KEY_PER_DAY, DEFAULT_PER_DAY).apply()
         if (isEnabled(context) && hasNotificationPermission(context)) {
             scheduleAll(context)
         }
     }
 
-    fun getActiveSlots(perDay: Int): List<ReminderSlot> {
-        return if (perDay == 4) {
-            FOUR_SLOT_INDICES.map { ALL_SLOTS[it] }
-        } else {
-            ALL_SLOTS
-        }
+    fun getActiveSlots(perDay: Int = DEFAULT_PER_DAY): List<ReminderSlot> {
+        return TWO_SLOT_INDICES.map { ALL_SLOTS[it] }
     }
 
     fun hasPromptedPermission(context: Context): Boolean =
@@ -274,7 +268,7 @@ object StudyReminderScheduler {
         val now = System.currentTimeMillis()
 
         if (isEnabled(appContext)) {
-            val slots = getActiveSlots(5)
+            val slots = getActiveSlots(DEFAULT_PER_DAY)
             slots.forEach { slot ->
                 val triggerAt = computeNextTriggerMillis(slot.hour, slot.minute, now)
                 val pendingIntent = buildAlarmPendingIntent(appContext, ACTION_STUDY_REMINDER, slot.id)

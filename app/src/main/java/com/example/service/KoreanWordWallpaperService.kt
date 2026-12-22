@@ -222,6 +222,7 @@ class KoreanWordWallpaperService : WallpaperService() {
                     val context = applicationContext
                     val theme = WallpaperRepository.getSelectedTheme(context)
                     val font = WallpaperRepository.getSelectedFont(context)
+                    val fontScale = WallpaperRepository.getFontScale(context)
                     val source = WallpaperRepository.getSelectedSource(context)
                     val showEnglish = WallpaperRepository.getShowEnglish(context)
                     val showNepali = WallpaperRepository.getShowNepali(context)
@@ -256,7 +257,8 @@ class KoreanWordWallpaperService : WallpaperService() {
                         heightPx = h,
                         showEnglish = showEnglish,
                         showNepali = showNepali,
-                        showExample = showExample
+                        showExample = showExample,
+                        fontScale = fontScale
                     )
                     try {
                         val holder = surfaceHolder

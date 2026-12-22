@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,6 +118,8 @@ fun WallpapersScreen(
 
     var selectedTheme by remember { mutableStateOf(WallpaperRepository.getSelectedTheme(context)) }
     var selectedFont by remember { mutableStateOf(WallpaperRepository.getSelectedFont(context)) }
+    var fontSizePercent by remember { mutableIntStateOf(WallpaperRepository.getFontSizePercent(context)) }
+    val fontScale = fontSizePercent / 100f
     var selectedSource by remember { mutableStateOf(WallpaperRepository.getSelectedSource(context)) }
     var selectedInterval by remember { mutableStateOf(WallpaperRepository.getChangeInterval(context)) }
     var selectedCategory by remember { mutableStateOf(WallpaperCategory.ALL) }
@@ -205,6 +208,7 @@ fun WallpapersScreen(
                                 val h = dm.heightPixels.coerceIn(1280, 3200)
                                 val themeSnap = selectedTheme
                                 val fontSnap = selectedFont
+                                val fontScaleSnap = fontScale
                                 val enSnap = showEnglish
                                 val neSnap = showNepali
                                 val exSnap = showExample
@@ -218,7 +222,8 @@ fun WallpapersScreen(
                                         heightPx = h,
                                         showEnglish = enSnap,
                                         showNepali = neSnap,
-                                        showExample = exSnap
+                                        showExample = exSnap,
+                                        fontScale = fontScaleSnap
                                     )
                                     try {
                                         WallpaperBitmapRenderer.syncLockScreenBitmap(context, bmp)
@@ -404,6 +409,7 @@ fun WallpapersScreen(
                 theme = selectedTheme,
                 customBgVersion = customBgVersion,
                 fontOption = selectedFont,
+                fontScale = fontScale,
                 entry = currentEntry,
                 isLoading = isLoadingWord || isImportingPhoto,
                 showEnglish = showEnglish,
@@ -548,6 +554,7 @@ fun WallpapersScreen(
             customTextTone = customTextTone,
             entry = currentEntry,
             selectedFont = selectedFont,
+            fontSizePercent = fontSizePercent,
             selectedSource = selectedSource,
             selectedInterval = selectedInterval,
             showNepali = showNepali,
@@ -563,6 +570,10 @@ fun WallpapersScreen(
             onSelectFont = { font ->
                 selectedFont = font
                 WallpaperRepository.setSelectedFont(context, font)
+            },
+            onChangeFontSizePercent = { percent ->
+                fontSizePercent = percent
+                WallpaperRepository.setFontSizePercent(context, percent)
             },
             onSelectSource = { filter ->
                 selectedSource = filter
@@ -596,6 +607,7 @@ private fun WallpaperStudioPreview(
     theme: WallpaperTheme,
     customBgVersion: Long,
     fontOption: WallpaperFontOption,
+    fontScale: Float,
     entry: WallpaperWordEntry?,
     isLoading: Boolean,
     showEnglish: Boolean,
@@ -664,8 +676,8 @@ private fun WallpaperStudioPreview(
                                     text = word.korean,
                                     style = TextStyle(
                                         fontFamily = fontFamily,
-                                        fontSize = baseSize * fontOption.scaleFactor.coerceAtMost(1.2f),
-                                        lineHeight = (baseSize.value * 1.18f).sp,
+                                        fontSize = (baseSize.value * fontOption.scaleFactor.coerceAtMost(1.2f) * fontScale).sp,
+                                        lineHeight = (baseSize.value * 1.18f * fontScale).sp,
                                         color = theme.composeTextColor,
                                         shadow = Shadow(
                                             color = shadowColor,
@@ -725,8 +737,8 @@ private fun WallpaperStudioPreview(
                                     Text(
                                         text = word.exampleKorean,
                                         fontFamily = fontFamily,
-                                        fontSize = 14.sp * fontOption.scaleFactor.coerceAtMost(1.12f),
-                                        lineHeight = 19.sp,
+                                        fontSize = (14f * fontOption.scaleFactor.coerceAtMost(1.12f) * fontScale).sp,
+                                        lineHeight = (19f * fontScale).sp,
                                         color = theme.composeSecondaryTextColor,
                                         textAlign = TextAlign.Center,
                                         maxLines = 2,

@@ -2,7 +2,13 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +39,8 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay5
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +51,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,6 +118,12 @@ fun ListeningConversationScreen(
                 ListeningPracticeRepository.PAGE_FOUR
             }
         )
+    }
+
+    // By default hide translations so users read and listen in Korean first, then tap to reveal
+    var hideTranslations by remember { mutableStateOf(true) }
+    var revealedLines by remember(chapterNumber, selectedPageNumber) {
+        mutableStateOf(emptySet<Int>())
     }
 
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
@@ -190,7 +208,7 @@ fun ListeningConversationScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp),
+                .padding(bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ListeningPracticeRepository.pageSpecs.forEach { spec ->
@@ -232,6 +250,70 @@ fun ListeningConversationScreen(
                     }
                 }
             }
+        }
+
+        // Hide Translations toggle row (default ON)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable {
+                    val next = !hideTranslations
+                    hideTranslations = next
+                    if (next) revealedLines = emptySet()
+                }
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag("listening_conv_hide_translations_toggle"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = if (hideTranslations) {
+                        Icons.Outlined.VisibilityOff
+                    } else {
+                        Icons.Outlined.Visibility
+                    },
+                    contentDescription = null,
+                    tint = if (hideTranslations) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MinimalTextSecondary
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Hide Translations",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (hideTranslations) {
+                            "Tap any dialogue line to reveal"
+                        } else {
+                            "All English translations shown"
+                        },
+                        fontSize = 11.sp,
+                        color = MinimalTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Switch(
+                checked = hideTranslations,
+                onCheckedChange = { checked ->
+                    hideTranslations = checked
+                    if (checked) revealedLines = emptySet()
+                },
+                modifier = Modifier.testTag("listening_conv_hide_translations_switch")
+            )
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
@@ -277,9 +359,30 @@ fun ListeningConversationScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     conversationLines.forEachIndexed { index, line ->
+                        val hasTranslation = line.english.isNotBlank()
+                        val showTranslation = hasTranslation && (!hideTranslations || index in revealedLines)
+                        val canTapLine = hasTranslation && hideTranslations
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .then(
+                                    if (canTapLine) {
+                                        Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                revealedLines = if (index in revealedLines) {
+                                                    revealedLines - index
+                                                } else {
+                                                    revealedLines + index
+                                                }
+                                            }
+                                            .padding(vertical = 2.dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .testTag("listening_conv_line_$index"),
                             verticalAlignment = Alignment.Top
                         ) {
@@ -309,13 +412,31 @@ fun ListeningConversationScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
-                                if (line.english.isNotBlank()) {
-                                    Text(
-                                        text = line.english,
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 19.5.sp,
-                                        color = MinimalTextSecondary
-                                    )
+                                if (hasTranslation) {
+                                    AnimatedContent(
+                                        targetState = showTranslation,
+                                        transitionSpec = {
+                                            fadeIn(tween(180)) togetherWith fadeOut(tween(130))
+                                        },
+                                        label = "conv_line_translation_$index"
+                                    ) { revealed ->
+                                        if (revealed) {
+                                            Text(
+                                                text = line.english,
+                                                fontSize = 13.5.sp,
+                                                lineHeight = 19.5.sp,
+                                                color = MinimalTextSecondary
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "Tap to reveal translation",
+                                                fontSize = 12.sp,
+                                                fontStyle = FontStyle.Italic,
+                                                lineHeight = 18.sp,
+                                                color = MinimalTextSecondary.copy(alpha = 0.65f)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -430,35 +551,74 @@ fun ListeningConversationScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
 
-                        val speedLabel = when {
-                            audioPlayerState.playbackSpeed < 0.9f -> "0.75x"
-                            audioPlayerState.playbackSpeed > 1.1f -> "1.25x"
-                            else -> "1.0x"
-                        }
-                        Surface(
-                            onClick = { viewModel.cycleAudioSpeed() },
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("listening_conv_speed_btn")
+                    // Audio Speed Controls (0.75x, 1.0x, 1.25x)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Speed",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MinimalTextSecondary
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = speedLabel,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                            val speedOptions = remember {
+                                listOf(
+                                    0.75f to "0.75x",
+                                    1.0f to "1.0x",
+                                    1.25f to "1.25x"
                                 )
+                            }
+                            speedOptions.forEach { (speedVal, label) ->
+                                val isSelected = when (speedVal) {
+                                    0.75f -> audioPlayerState.playbackSpeed < 0.9f
+                                    1.25f -> audioPlayerState.playbackSpeed > 1.1f
+                                    else -> audioPlayerState.playbackSpeed in 0.9f..1.1f
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.setAudioSpeed(speedVal) }
+                                        .testTag("listening_conv_speed_${label.replace(".", "_")}")
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                        }
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
 
                     Slider(
                         value = sliderVal,

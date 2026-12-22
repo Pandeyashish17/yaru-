@@ -117,10 +117,12 @@ import com.example.ui.components.SearchHanjaRootCard
 import com.example.ui.components.SearchHelplineCard
 import com.example.ui.components.SearchHomonymCard
 import com.example.ui.components.SearchIrregularCard
+import com.example.ui.components.SearchListeningConversationCard
 import com.example.ui.components.SearchLoanwordCard
 import com.example.ui.components.SearchMultiMeaningCard
 import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
+import com.example.ui.components.SearchPronounUsageCard
 import com.example.ui.components.SearchProverbCard
 import com.example.ui.components.SearchQuestionChapterCard
 import com.example.ui.components.SearchRealLifeLabelCard
@@ -135,6 +137,8 @@ import com.example.ui.components.SearchSurvivalGuideCard
 import com.example.ui.components.SearchSynonymCard
 import com.example.ui.components.SearchTenseChapterCard
 import com.example.ui.components.SearchTextingShorthandCard
+import com.example.ui.components.SearchVerbTransformerCard
+import com.example.ui.components.SearchVoiceShadowingCard
 import com.example.ui.components.SearchWordCard
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
@@ -193,7 +197,11 @@ private enum class DeepFilterTab(val label: String) {
     EAR_TRAINING("Ear-Training"),
     SAFETY_SIGNS("Safety Signs"),
     REAL_LIFE_LABELS("Labels & Slips"),
-    HELPLINES("Helplines")
+    HELPLINES("Helplines"),
+    VERB_TRANSFORMER("Verb Forms"),
+    PRONOUN_USAGE("Pronouns & Drop"),
+    LISTENING("Listening"),
+    VOICE_SHADOWING("Shadowing")
 }
 
 private enum class SearchBodyPhase {
@@ -247,6 +255,10 @@ fun SearchScreen(
     onNavigateToSafetySign: (String) -> Unit = {},
     onNavigateToRealLifeLabel: (String) -> Unit = {},
     onNavigateToHelpline: (String) -> Unit = {},
+    onNavigateToVerbTransformer: (Int, String) -> Unit = { _, _ -> },
+    onNavigateToPronounUsageDetail: (Int) -> Unit = {},
+    onNavigateToListeningConversation: (Int, Int) -> Unit = { _, _ -> },
+    onNavigateToVoiceShadowing: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -437,6 +449,10 @@ fun SearchScreen(
             if (results.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to results.safetySigns.size)
             if (results.realLifeLabels.isNotEmpty()) add(DeepFilterTab.REAL_LIFE_LABELS to results.realLifeLabels.size)
             if (results.helplines.isNotEmpty()) add(DeepFilterTab.HELPLINES to results.helplines.size)
+            if (results.verbTransformer.isNotEmpty()) add(DeepFilterTab.VERB_TRANSFORMER to results.verbTransformer.size)
+            if (results.pronounUsage.isNotEmpty()) add(DeepFilterTab.PRONOUN_USAGE to results.pronounUsage.size)
+            if (results.listeningConversations.isNotEmpty()) add(DeepFilterTab.LISTENING to results.listeningConversations.size)
+            if (results.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to results.voiceShadowing.size)
         }
     }
 
@@ -1417,6 +1433,67 @@ fun SearchScreen(
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToHelpline
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.VERB_TRANSFORMER) && results.verbTransformer.isNotEmpty()) {
+                            item(key = "hdr_verb_transformer") {
+                                SearchSectionHeader("Verb Transformer (동사 활용 연습)", results.verbTransformer.size)
+                            }
+                            items(results.verbTransformer.indices.toList(), key = { "vtr_${results.verbTransformer[it].verb.id}" }) { idx ->
+                                SearchVerbTransformerCard(
+                                    hit = results.verbTransformer[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToVerbTransformer
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.PRONOUN_USAGE) && results.pronounUsage.isNotEmpty()) {
+                            item(key = "hdr_pronoun_usage") {
+                                SearchSectionHeader("Pronouns & Subject Drop (सर्वनाम · कर्ता)", results.pronounUsage.size)
+                            }
+                            items(results.pronounUsage.indices.toList(), key = { "prn_${results.pronounUsage[it].chapter.number}" }) { idx ->
+                                SearchPronounUsageCard(
+                                    hit = results.pronounUsage[idx],
+                                    query = effectiveQuery,
+                                    onOpen = onNavigateToPronounUsageDetail
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.LISTENING) && results.listeningConversations.isNotEmpty()) {
+                            item(key = "hdr_listening_convs") {
+                                SearchSectionHeader("Listening Practice (듣기 연습)", results.listeningConversations.size)
+                            }
+                            items(
+                                results.listeningConversations.indices.toList(),
+                                key = { "lst_${results.listeningConversations[it].chapterNumber}_${results.listeningConversations[it].pageNumber}" }
+                            ) { idx ->
+                                SearchListeningConversationCard(
+                                    hit = results.listeningConversations[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToListeningConversation
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.VOICE_SHADOWING) && results.voiceShadowing.isNotEmpty()) {
+                            item(key = "hdr_voice_shadowing") {
+                                SearchSectionHeader("Voice Shadowing Check (쉐도잉 · 말하기)", results.voiceShadowing.size)
+                            }
+                            items(
+                                results.voiceShadowing.indices.toList(),
+                                key = { "vsh_${results.voiceShadowing[it].passage.id}" }
+                            ) { idx ->
+                                SearchVoiceShadowingCard(
+                                    hit = results.voiceShadowing[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToVoiceShadowing
                                 )
                             }
                         }

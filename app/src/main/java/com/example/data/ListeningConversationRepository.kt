@@ -69,4 +69,8 @@ object ListeningConversationRepository {
     ): List<ConversationLine> {
         return ensureLoaded(context)[chapterNumber]?.get(pageNumber).orEmpty()
     }
+
+    fun getAllConversations(context: Context): Map<Int, Map<Int, List<ConversationLine>>> {
+        return ensureLoaded(context)
+    }
 }

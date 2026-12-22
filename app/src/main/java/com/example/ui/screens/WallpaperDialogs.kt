@@ -23,16 +23,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,6 +57,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.WallpaperChangeInterval
 import com.example.data.WallpaperFontOption
+import com.example.data.WallpaperRepository
 import com.example.data.WallpaperSourceFilter
 import com.example.data.WallpaperTextTone
 import com.example.data.WallpaperTheme
@@ -60,6 +66,7 @@ import com.example.ui.components.WallpaperBackground
 import com.example.ui.components.englishHandwritingFontFamily
 import com.example.ui.components.nepaliHandwritingFontFamily
 import com.example.ui.components.wallpaperFontFamily
+import kotlin.math.roundToInt
 
 @Composable
 internal fun WallpaperSettingsDialog(
@@ -68,6 +75,7 @@ internal fun WallpaperSettingsDialog(
     customTextTone: WallpaperTextTone,
     entry: WallpaperWordEntry?,
     selectedFont: WallpaperFontOption,
+    fontSizePercent: Int,
     selectedSource: WallpaperSourceFilter,
     selectedInterval: WallpaperChangeInterval,
     showNepali: Boolean,
@@ -75,6 +83,7 @@ internal fun WallpaperSettingsDialog(
     showExample: Boolean,
     onSelectTextTone: (WallpaperTextTone) -> Unit,
     onSelectFont: (WallpaperFontOption) -> Unit,
+    onChangeFontSizePercent: (Int) -> Unit,
     onSelectSource: (WallpaperSourceFilter) -> Unit,
     onSelectInterval: (WallpaperChangeInterval) -> Unit,
     onToggleNepali: (Boolean) -> Unit,
@@ -83,6 +92,7 @@ internal fun WallpaperSettingsDialog(
     onBack: () -> Unit,
     onProceedToSet: () -> Unit
 ) {
+    val fontScale = fontSizePercent / 100f
     Dialog(
         onDismissRequest = onBack,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -130,11 +140,12 @@ internal fun WallpaperSettingsDialog(
                         .padding(vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    // Live mini preview reflecting font + meaning toggles immediately
+                    // Live mini preview reflecting font + size + meaning toggles immediately
                     MiniWallpaperPreview(
                         theme = theme,
                         customBgVersion = customBgVersion,
                         fontOption = selectedFont,
+                        fontScale = fontScale,
                         entry = entry,
                         showNepali = showNepali,
                         showEnglish = showEnglish,
@@ -177,6 +188,125 @@ internal fun WallpaperSettingsDialog(
                                     selected = option == selectedFont,
                                     onClick = { onSelectFont(option) }
                                 )
+                            }
+                        }
+                    }
+
+                    // Font size slider & steppers (default = 100%)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Korean Font Size",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (fontSizePercent == WallpaperRepository.DEFAULT_FONT_SIZE_PERCENT) {
+                                        "$fontSizePercent% · Default"
+                                    } else {
+                                        "$fontSizePercent%"
+                                    },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (fontSizePercent != WallpaperRepository.DEFAULT_FONT_SIZE_PERCENT) {
+                                    Surface(
+                                        shape = RoundedCornerShape(100.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(100.dp))
+                                            .clickable {
+                                                onChangeFontSizePercent(WallpaperRepository.DEFAULT_FONT_SIZE_PERCENT)
+                                            }
+                                            .testTag("wallpapers_font_size_reset")
+                                    ) {
+                                        Text(
+                                            text = "Reset",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        onChangeFontSizePercent(
+                                            (fontSizePercent - 5).coerceAtLeast(WallpaperRepository.MIN_FONT_SIZE_PERCENT)
+                                        )
+                                    },
+                                    enabled = fontSizePercent > WallpaperRepository.MIN_FONT_SIZE_PERCENT,
+                                    modifier = Modifier.testTag("wallpapers_font_size_minus")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Remove,
+                                        contentDescription = "Decrease font size",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Slider(
+                                    value = fontSizePercent.toFloat(),
+                                    onValueChange = { raw ->
+                                        val snapped = ((raw / 5f).roundToInt() * 5).coerceIn(
+                                            WallpaperRepository.MIN_FONT_SIZE_PERCENT,
+                                            WallpaperRepository.MAX_FONT_SIZE_PERCENT
+                                        )
+                                        if (snapped != fontSizePercent) {
+                                            onChangeFontSizePercent(snapped)
+                                        }
+                                    },
+                                    valueRange = WallpaperRepository.MIN_FONT_SIZE_PERCENT.toFloat()..WallpaperRepository.MAX_FONT_SIZE_PERCENT.toFloat(),
+                                    steps = ((WallpaperRepository.MAX_FONT_SIZE_PERCENT - WallpaperRepository.MIN_FONT_SIZE_PERCENT) / 5) - 1,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("wallpapers_font_size_slider")
+                                )
+                                IconButton(
+                                    onClick = {
+                                        onChangeFontSizePercent(
+                                            (fontSizePercent + 5).coerceAtMost(WallpaperRepository.MAX_FONT_SIZE_PERCENT)
+                                        )
+                                    },
+                                    enabled = fontSizePercent < WallpaperRepository.MAX_FONT_SIZE_PERCENT,
+                                    modifier = Modifier.testTag("wallpapers_font_size_plus")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Add,
+                                        contentDescription = "Increase font size",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -312,6 +442,7 @@ private fun MiniWallpaperPreview(
     theme: WallpaperTheme,
     customBgVersion: Long,
     fontOption: WallpaperFontOption,
+    fontScale: Float,
     entry: WallpaperWordEntry?,
     showNepali: Boolean,
     showEnglish: Boolean,
@@ -344,8 +475,8 @@ private fun MiniWallpaperPreview(
                     text = entry?.korean ?: "바다",
                     style = TextStyle(
                         fontFamily = family,
-                        fontSize = 32.sp * fontOption.scaleFactor.coerceAtMost(1.16f),
-                        lineHeight = 38.sp,
+                        fontSize = (32f * fontOption.scaleFactor.coerceAtMost(1.16f) * fontScale).sp,
+                        lineHeight = (38f * fontScale).sp,
                         color = theme.composeTextColor,
                         shadow = Shadow(color = shadowColor, offset = Offset(0f, 1.5f), blurRadius = 5f)
                     ),
@@ -397,8 +528,8 @@ private fun MiniWallpaperPreview(
                     Text(
                         text = entry!!.exampleKorean,
                         fontFamily = family,
-                        fontSize = 12.sp * fontOption.scaleFactor.coerceAtMost(1.1f),
-                        lineHeight = 15.sp,
+                        fontSize = (12f * fontOption.scaleFactor.coerceAtMost(1.1f) * fontScale).sp,
+                        lineHeight = (15f * fontScale).sp,
                         color = theme.composeSecondaryTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

@@ -259,5 +259,29 @@ class DeepSearchAllModulesTest {
             "Ear-Training minimal pair hit expected",
             earTrainingResults.earTraining.isNotEmpty()
         )
+
+        val verbTransformerResults = runDeepSearch("먹고 싶어요")
+        assertTrue(
+            "Verb Transformer hit expected",
+            verbTransformerResults.verbTransformer.isNotEmpty()
+        )
+
+        val pronounUsageResults = runDeepSearch("सर्वनाम (Pronouns)")
+        assertTrue(
+            "Pronoun Usage hit expected",
+            pronounUsageResults.pronounUsage.isNotEmpty()
+        )
+
+        val listeningResults = runDeepSearch("동티모르 사람입니다")
+        assertTrue(
+            "Listening Practice conversation hit expected",
+            listeningResults.listeningConversations.isNotEmpty()
+        )
+
+        val shadowingResults = runDeepSearch("에베레스트산")
+        assertTrue(
+            "Voice Shadowing passage hit expected",
+            shadowingResults.voiceShadowing.isNotEmpty()
+        )
     }
 }

@@ -183,6 +183,8 @@ fun HomeScreen(
     onNavigateToRealLifeLabels: () -> Unit = {},
     onNavigateToHelplines: () -> Unit = {},
     onNavigateToWallpapers: () -> Unit = {},
+    onNavigateToPronounUsage: () -> Unit = {},
+    onNavigateToVerbTransformer: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -311,6 +313,8 @@ fun HomeScreen(
         onNavigateToGrammar,
         onNavigateToNegation,
         onNavigateToQuestions,
+        onNavigateToVerbTransformer,
+        onNavigateToPronounUsage,
         onNavigateToAuxiliaryVerbs,
         onNavigateToIrregularVerbs,
         onNavigateToConnectors,
@@ -358,6 +362,22 @@ fun HomeScreen(
             testTag = "home_card_questions",
             section = HomeSectionTab.GRAMMAR,
             onClick = onNavigateToQuestions
+        ),
+        StudyModuleItem(
+            number = 13,
+            title = "Verb Transformer (동사 활용 연습)",
+            subtitle = "२० क्रिया × १० रूप · १,०८० अभ्यास",
+            testTag = "home_card_verb_transformer",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToVerbTransformer
+        ),
+        StudyModuleItem(
+            number = 14,
+            title = "Pronouns & Subject Drop (सर्वनाम · कर्ता)",
+            subtitle = "२५ पाठ · ३० उदाहरण · सन्दर्भ नियम",
+            testTag = "home_card_pronoun_usage",
+            section = HomeSectionTab.GRAMMAR,
+            onClick = onNavigateToPronounUsage
         ),
         StudyModuleItem(
             number = 13,
@@ -646,6 +666,15 @@ fun HomeScreen(
         )
     ) }
 
+    val numberedGrammarModules = remember(grammarModules, foundationsModules.size, booksModules.size) {
+        val offset = foundationsModules.size + booksModules.size + 1
+        grammarModules.mapIndexed { idx, item -> item.copy(number = offset + idx) }
+    }
+    val numberedOthersModules = remember(othersModules, foundationsModules.size, booksModules.size, grammarModules.size) {
+        val offset = foundationsModules.size + booksModules.size + grammarModules.size + 1
+        othersModules.mapIndexed { idx, item -> item.copy(number = offset + idx) }
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -857,7 +886,7 @@ fun HomeScreen(
                                 SectionHeaderTitle("Grammar & Expression")
                             }
                             items(
-                                items = grammarModules,
+                                items = numberedGrammarModules,
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
@@ -870,7 +899,7 @@ fun HomeScreen(
                                 SectionHeaderTitle("Others")
                             }
                             items(
-                                items = othersModules,
+                                items = numberedOthersModules,
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
@@ -1030,7 +1059,7 @@ fun HomeScreen(
         if (showRemindersDialog) {
             StudyRemindersDialog(
                 enabled = remindersEnabled,
-                perDay = 5,
+                perDay = remindersPerDay,
                 hasPermission = hasNotificationPermission,
                 dailyLessonsEnabled = dailyLessonsEnabled,
                 onToggleEnabled = { next ->
@@ -1305,7 +1334,7 @@ private fun FeaturedBannerCard(
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1378,7 +1407,7 @@ private fun NumberedStudyCard(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )

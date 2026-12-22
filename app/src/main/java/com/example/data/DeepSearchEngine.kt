@@ -239,6 +239,33 @@ data class HelplineSearchHit(
     val matchedScript: HelplineScript?
 )
 
+data class VerbTransformerSearchHit(
+    val verbIndex: Int,
+    val verb: BeginnerVerbEntry,
+    val matchedEnding: VerbEndingType,
+    val matchedForm: VerbFormDisplay
+)
+
+data class PronounUsageSearchHit(
+    val chapterIndex: Int,
+    val chapter: PronounLessonChapter,
+    val snippet: String
+)
+
+data class ListeningConversationSearchHit(
+    val chapterNumber: Int,
+    val pageNumber: Int,
+    val lessonTitle: String,
+    val pageLabel: String,
+    val matchedLine: ConversationLine?,
+    val totalLines: Int
+)
+
+data class VoiceShadowingSearchHit(
+    val passage: ShadowingPassage,
+    val snippet: String
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -290,6 +317,10 @@ data class DeepSearchResults(
     val safetySigns: List<SafetySignSearchHit> = emptyList(),
     val realLifeLabels: List<RealLifeLabelSearchHit> = emptyList(),
     val helplines: List<HelplineSearchHit> = emptyList(),
+    val verbTransformer: List<VerbTransformerSearchHit> = emptyList(),
+    val pronounUsage: List<PronounUsageSearchHit> = emptyList(),
+    val listeningConversations: List<ListeningConversationSearchHit> = emptyList(),
+    val voiceShadowing: List<VoiceShadowingSearchHit> = emptyList(),
     val scannedSourcesCount: Int = 0
 ) {
     val totalCount: Int
@@ -341,7 +372,11 @@ data class DeepSearchResults(
             earTraining.size +
             safetySigns.size +
             realLifeLabels.size +
-            helplines.size
+            helplines.size +
+            verbTransformer.size +
+            pronounUsage.size +
+            listeningConversations.size +
+            voiceShadowing.size
 }
 
 object DeepSearchEngine {
@@ -1261,6 +1296,168 @@ object DeepSearchEngine {
             }
         sourcesScanned++
 
+        // 31. Verb Transformer (20 verbs x 10 conjugated forms & Nepali notes)
+        onProgress("Scanning verb transformer conjugations...")
+        val endingSearchOrder = listOf(
+            VerbEndingType.PRESENT,
+            VerbEndingType.PAST,
+            VerbEndingType.FUTURE,
+            VerbEndingType.WANT,
+            VerbEndingType.PLEASE,
+            VerbEndingType.DONT,
+            VerbEndingType.CAN,
+            VerbEndingType.CANT,
+            VerbEndingType.SHALL_WE,
+            VerbEndingType.BASE
+        )
+        val verbTransformerMatches = mutableListOf<VerbTransformerSearchHit>()
+        VerbTransformerRepository.verbs.forEachIndexed { verbIdx, verb ->
+            var matchedPair: Pair<VerbEndingType, VerbFormDisplay>? = null
+            for (ending in endingSearchOrder) {
+                val form = verb.formFor(ending)
+                if (match(
+                        form.fullForm, form.nepali, form.exampleKo, form.exampleNe,
+                        form.grammarNoteNe, ending.shortLabelNe, ending.pattern, ending.descNe
+                    )
+                ) {
+                    matchedPair = ending to form
+                    break
+                }
+            }
+            if (matchedPair == null && match(
+                    verb.dictionary, verb.stem, verb.baseMeaningNe,
+                    verb.contextObjectKo, verb.contextObjectNe, verb.specialNoteNe
+                )
+            ) {
+                matchedPair = VerbEndingType.PRESENT to verb.formFor(VerbEndingType.PRESENT)
+            }
+            if (matchedPair != null) {
+                verbTransformerMatches.add(
+                    VerbTransformerSearchHit(
+                        verbIndex = verbIdx,
+                        verb = verb,
+                        matchedEnding = matchedPair.first,
+                        matchedForm = matchedPair.second
+                    )
+                )
+            }
+        }
+        sourcesScanned++
+
+        // 32. Pronouns & Subject Drop (25-chapter Nepali guide)
+        onProgress("Scanning pronouns & subject drop chapters...")
+        val pronounUsageMatches = mutableListOf<PronounUsageSearchHit>()
+        PronounUsageRepository.chapters.forEachIndexed { chIdx, chapter ->
+            val segmentTexts = buildList {
+                add(chapter.titleNe)
+                add(chapter.subtitleNe)
+                for (block in chapter.blocks) {
+                    when (block) {
+                        is PronounContentBlock.Paragraph -> add(block.text)
+                        is PronounContentBlock.SubHeading -> add(block.text)
+                        is PronounContentBlock.HighlightNote -> {
+                            add(block.title)
+                            add(block.text)
+                        }
+                        is PronounContentBlock.ExamplePair -> {
+                            if (block.label.isNotBlank()) add(block.label)
+                            add("${block.korean} — ${block.nepali}")
+                        }
+                        is PronounContentBlock.DialogueTurn -> {
+                            add("${block.speaker}: ${block.korean} — ${block.nepali}")
+                        }
+                        is PronounContentBlock.TableBlock -> {
+                            add(block.headers.joinToString(" · "))
+                            for (row in block.rows) {
+                                add(row.joinToString(" · "))
+                            }
+                        }
+                    }
+                }
+            }
+            if (segmentTexts.any { match(it) }) {
+                val matchedSegment = segmentTexts.drop(1).firstOrNull { match(it) }
+                    ?: segmentTexts.firstOrNull().orEmpty()
+                val snippet = extractSnippet(matchedSegment, qLower, tokens)
+                pronounUsageMatches.add(
+                    PronounUsageSearchHit(
+                        chapterIndex = chIdx,
+                        chapter = chapter,
+                        snippet = snippet
+                    )
+                )
+            }
+        }
+        sourcesScanned++
+
+        // 33. Listening Practice Conversations (60 lessons x pages 4 & 7)
+        onProgress("Scanning listening practice conversations...")
+        val chaptersByNumber = chapters.associateBy { it.chapterNumber }
+        val listeningConvMatches = mutableListOf<ListeningConversationSearchHit>()
+        val allListeningConvs = ListeningConversationRepository.getAllConversations(context)
+        for (chNum in allListeningConvs.keys.sorted()) {
+            val pageMap = allListeningConvs[chNum] ?: continue
+            val bookChapter = chaptersByNumber[chNum]
+            val lessonTitle = bookChapter?.let { "Lesson $chNum: ${it.koreanTitle}" } ?: "Lesson $chNum"
+            for (spec in ListeningPracticeRepository.pageSpecs) {
+                val lines = pageMap[spec.pageNumber] ?: continue
+                val matchedLine = lines.firstOrNull { line ->
+                    match(line.speaker, line.korean, line.english)
+                }
+                val metaMatched = match(
+                    lessonTitle,
+                    "Chapter $chNum",
+                    spec.koreanLabel,
+                    bookChapter?.englishTitle.orEmpty(),
+                    bookChapter?.nepaliTitle.orEmpty()
+                )
+                if (matchedLine != null || metaMatched) {
+                    listeningConvMatches.add(
+                        ListeningConversationSearchHit(
+                            chapterNumber = chNum,
+                            pageNumber = spec.pageNumber,
+                            lessonTitle = lessonTitle,
+                            pageLabel = spec.koreanLabel,
+                            matchedLine = matchedLine ?: lines.firstOrNull(),
+                            totalLines = lines.size
+                        )
+                    )
+                }
+            }
+        }
+        sourcesScanned++
+
+        // 34. Voice Shadowing Passages (2,600+ passages)
+        onProgress("Scanning voice shadowing passages...")
+        val voiceShadowingMatches = mutableListOf<VoiceShadowingSearchHit>()
+        for (passage in ShadowingPassagesRepository.getAllPassages()) {
+            val country = passage.countryTag.orEmpty()
+            if (match(
+                    passage.title,
+                    country,
+                    passage.category.label,
+                    passage.category.koreanLabel,
+                    passage.korean,
+                    passage.english,
+                    passage.nepali
+                )
+            ) {
+                val snippetSource = when {
+                    match(passage.korean) -> passage.korean
+                    match(passage.nepali) -> passage.nepali
+                    match(passage.english) -> passage.english
+                    else -> passage.korean
+                }
+                voiceShadowingMatches.add(
+                    VoiceShadowingSearchHit(
+                        passage = passage,
+                        snippet = extractSnippet(snippetSource, qLower, tokens)
+                    )
+                )
+            }
+        }
+        sourcesScanned++
+
         DeepSearchResults(
             query = q,
             vocabularyWords = vocabMatches,
@@ -1312,6 +1509,10 @@ object DeepSearchEngine {
             safetySigns = safetySignMatches,
             realLifeLabels = realLifeLabelMatches,
             helplines = helplineMatches,
+            verbTransformer = verbTransformerMatches,
+            pronounUsage = pronounUsageMatches,
+            listeningConversations = listeningConvMatches,
+            voiceShadowing = voiceShadowingMatches,
             scannedSourcesCount = sourcesScanned
         )
     }

@@ -32,6 +32,7 @@ import com.example.data.HanjaRootSearchHit
 import com.example.data.HelplineSearchHit
 import com.example.data.HonorificChapterSearchHit
 import com.example.data.IndirectSpeechSearchHit
+import com.example.data.ListeningConversationSearchHit
 import com.example.data.LoanwordSearchHit
 import com.example.data.MimeticIdiomsChapterSearchHit
 import com.example.data.NegationChapterSearchHit
@@ -39,6 +40,7 @@ import com.example.data.NounModifyingSearchHit
 import com.example.data.NuanceEndingsSearchHit
 import com.example.data.ParticleChapterSearchHit
 import com.example.data.PassiveCausativeSearchHit
+import com.example.data.PronounUsageSearchHit
 import com.example.data.ProverbSearchHit
 import com.example.data.QuestionChapterSearchHit
 import com.example.data.RealLifeLabelSearchHit
@@ -52,6 +54,8 @@ import com.example.data.StudyWordSearchHit
 import com.example.data.SurvivalGuideSearchHit
 import com.example.data.TenseChapterSearchHit
 import com.example.data.TextingShorthandSearchHit
+import com.example.data.VerbTransformerSearchHit
+import com.example.data.VoiceShadowingSearchHit
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -826,3 +830,85 @@ fun SearchHelplineCard(
     )
 }
 
+@Composable
+fun SearchVerbTransformerCard(
+    hit: VerbTransformerSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int, String) -> Unit
+) {
+    val form = hit.matchedForm
+    ExtendedCardShell(
+        title = "${hit.verb.dictionary} (${hit.verb.baseMeaningNe}) → ${form.fullForm}",
+        subtitle = "${hit.matchedEnding.shortLabelNe} (${hit.matchedEnding.pattern}): ${form.nepali}",
+        extraLine = "${form.exampleKo} — ${form.exampleNe}",
+        query = query,
+        speakText = form.fullForm,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(hit.verbIndex, hit.matchedEnding.name) }
+    )
+}
+
+@Composable
+fun SearchPronounUsageCard(
+    hit: PronounUsageSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = hit.chapter.titleNe,
+        subtitle = hit.chapter.subtitleNe,
+        extraLine = hit.snippet,
+        query = query,
+        speakText = null,
+        onSpeak = {},
+        onOpen = { onOpen(hit.chapterIndex) }
+    )
+}
+
+@Composable
+fun SearchListeningConversationCard(
+    hit: ListeningConversationSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int, Int) -> Unit
+) {
+    val line = hit.matchedLine
+    val subtitle = if (line != null) {
+        val spk = if (line.speaker.isNotBlank()) "${line.speaker}: " else ""
+        "$spk${line.korean}"
+    } else {
+        "${hit.pageLabel} · ${hit.totalLines} lines"
+    }
+    val extra = line?.english?.takeIf { it.isNotBlank() }
+        ?: "Page ${hit.pageNumber} (${hit.pageLabel}) · ${hit.totalLines} lines"
+    ExtendedCardShell(
+        title = "${hit.lessonTitle} · ${hit.pageLabel}",
+        subtitle = subtitle,
+        extraLine = extra,
+        query = query,
+        speakText = line?.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(hit.chapterNumber, hit.pageNumber) }
+    )
+}
+
+@Composable
+fun SearchVoiceShadowingCard(
+    hit: VoiceShadowingSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (String) -> Unit
+) {
+    val p = hit.passage
+    val badge = listOfNotNull(p.category.label, p.countryTag).joinToString(" · ")
+    ExtendedCardShell(
+        title = "#${p.number} · ${p.title}",
+        subtitle = hit.snippet,
+        extraLine = "$badge · ${p.difficulty}",
+        query = query,
+        speakText = p.sentences.firstOrNull() ?: p.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(p.id) }
+    )
+}

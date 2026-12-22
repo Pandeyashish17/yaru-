@@ -651,6 +651,7 @@ object WallpaperRepository {
 
     private const val KEY_THEME_ID = "wp_theme_id"
     private const val KEY_FONT_ID = "wp_font_id"
+    private const val KEY_FONT_SIZE_PERCENT = "wp_font_size_percent"
     private const val KEY_SOURCE_ID = "wp_source_filter"
     private const val KEY_SHOW_ENGLISH = "wp_show_english"
     private const val KEY_SHOW_NEPALI = "wp_show_nepali"
@@ -667,6 +668,10 @@ object WallpaperRepository {
     private const val KEY_CUSTOM_BG_VERSION = "wp_custom_bg_version"
     private const val KEY_CUSTOM_BG_DARK_TEXT = "wp_custom_bg_dark_text"
     private const val KEY_CUSTOM_TEXT_TONE = "wp_custom_text_tone"
+
+    const val MIN_FONT_SIZE_PERCENT = 70
+    const val MAX_FONT_SIZE_PERCENT = 145
+    const val DEFAULT_FONT_SIZE_PERCENT = 100
 
     private const val CUSTOM_BG_FILE_NAME = "custom_wallpaper_bg.jpg"
 
@@ -852,6 +857,19 @@ object WallpaperRepository {
         bumpSettingsVersion(context)
     }
 
+    fun getFontSizePercent(context: Context): Int =
+        StudyProgressStore.getInt(context, KEY_FONT_SIZE_PERCENT, DEFAULT_FONT_SIZE_PERCENT)
+            .coerceIn(MIN_FONT_SIZE_PERCENT, MAX_FONT_SIZE_PERCENT)
+
+    fun setFontSizePercent(context: Context, percent: Int) {
+        val clamped = percent.coerceIn(MIN_FONT_SIZE_PERCENT, MAX_FONT_SIZE_PERCENT)
+        StudyProgressStore.putInt(context, KEY_FONT_SIZE_PERCENT, clamped)
+        bumpSettingsVersion(context)
+    }
+
+    fun getFontScale(context: Context): Float =
+        getFontSizePercent(context) / 100f
+
     fun getSelectedSource(context: Context): WallpaperSourceFilter {
         val id = StudyProgressStore.getString(context, KEY_SOURCE_ID, WallpaperSourceFilter.ALL.id)
         return WallpaperSourceFilter.fromId(id)
@@ -914,7 +932,12 @@ object WallpaperRepository {
     }
 
     fun getLastEntry(context: Context): WallpaperWordEntry? {
-        val ko = StudyProgressStore.getString(context, KEY_LAST_KO, "")
+        val rawKo = StudyProgressStore.getString(context, KEY_LAST_KO, "")
+        if (rawKo.isBlank()) return null
+        val ko = rawKo
+            .substringBefore(" · ")
+            .let { splitAlternativeKoreanWords(it).firstOrNull() ?: it }
+            .trim()
         if (ko.isBlank()) return null
         return WallpaperWordEntry(
             korean = ko,
@@ -1023,37 +1046,52 @@ object WallpaperRepository {
             WallpaperSourceFilter.BASIC_MEANINGS -> {
                 runCatching {
                     BasicMeaningsData.allSearchEntries.forEach { entry ->
-                        addIfValid(out, entry.korean, entry.english, entry.nepali, "Basic Meaning")
+                        addSplitEntries(out, entry.korean, entry.english, entry.nepali, "Basic Meaning")
                     }
                 }
                 runCatching {
                     VocabularyData.allWords.forEach { w ->
                         if (w.categoryId != "emergency_numbers") {
-                            addIfValid(out, w.koreanRaw, w.englishMeaning, w.nepaliMeaning, "Basic Meaning")
+                            val singleWords = splitAlternativeKoreanWords(w.koreanRaw)
+                            singleWords.forEachIndexed { idx, ko ->
+                                val en = if (singleWords.size > 1 && w.englishMeanings.size == singleWords.size) {
+                                    w.englishMeanings[idx]
+                                } else {
+                                    w.englishMeaning
+                                }
+                                val ne = if (singleWords.size > 1 && w.nepaliMeanings.size == singleWords.size) {
+                                    w.nepaliMeanings[idx]
+                                } else {
+                                    w.nepaliMeaning
+                                }
+                                addIfValid(out, ko, en, ne, "Basic Meaning")
+                            }
                         }
                     }
                 }
                 runCatching {
                     ExtendedWordsDataLoader.loadEverydayWords(context).forEach { w ->
-                        addIfValid(out, w.korean, w.english, w.nepali, "Everyday Word")
+                        addSplitEntries(out, w.korean, w.english, w.nepali, "Everyday Word")
                     }
                 }
                 runCatching {
                     ExtendedWordsDataLoader.loadAntonyms(context).forEach { pair ->
-                        addIfValid(out, pair.firstWord, pair.firstEnglish, pair.firstNepali, "Antonym")
-                        addIfValid(out, pair.secondWord, pair.secondEnglish, pair.secondNepali, "Antonym")
+                        addSplitEntries(out, pair.firstWord, pair.firstEnglish, pair.firstNepali, "Antonym")
+                        addSplitEntries(out, pair.secondWord, pair.secondEnglish, pair.secondNepali, "Antonym")
                     }
                 }
                 runCatching {
                     ExtendedWordsDataLoader.loadSynonyms(context).forEach { group ->
-                        val joined = group.synonyms.take(2).joinToString(" · ")
-                        addIfValid(out, joined, group.english, group.nepali, "Synonym")
+                        // Emit each synonym individually so wallpapers show one Korean word at a time
+                        group.synonyms.forEach { syn ->
+                            addSplitEntries(out, syn, group.english, group.nepali, "Synonym")
+                        }
                     }
                 }
                 runCatching {
                     ExtendedWordsDataLoader.loadHomonyms(context).forEach { group ->
                         group.meanings.forEach { m ->
-                            addIfValid(out, m.korean, m.english, m.nepali, "Homonym")
+                            addSplitEntries(out, m.korean, m.english, m.nepali, "Homonym")
                         }
                     }
                 }
@@ -1061,13 +1099,13 @@ object WallpaperRepository {
                     ExtendedWordsDataLoader.loadMultiMeanings(context).forEach { word ->
                         val en = word.meanings.take(2).mapNotNull { it.english.takeIf(String::isNotBlank) }.joinToString(" · ")
                         val ne = word.meanings.take(2).mapNotNull { it.nepali.takeIf(String::isNotBlank) }.joinToString(" · ")
-                        addIfValid(out, word.word, en, ne, "Multi-meaning")
+                        addSplitEntries(out, word.word, en, ne, "Multi-meaning")
                     }
                 }
                 runCatching {
                     CountersData.allCounters.forEach { c ->
                         val ex = c.examples.firstOrNull()
-                        addIfValid(
+                        addSplitEntries(
                             target = out,
                             korean = c.unit,
                             english = c.category,
@@ -1083,7 +1121,7 @@ object WallpaperRepository {
             WallpaperSourceFilter.BOOK_WORDS -> {
                 runCatching {
                     BookMeaningsDataLoader.loadAllUniqueBookWords(context).forEach { w ->
-                        addIfValid(out, w.korean, w.english, w.nepali, "Book Meaning")
+                        addSplitEntries(out, w.korean, w.english, w.nepali, "Book Meaning")
                     }
                 }
             }
@@ -1091,7 +1129,7 @@ object WallpaperRepository {
             WallpaperSourceFilter.VERBS_ADJECTIVES -> {
                 runCatching {
                     ExtendedWordsDataLoader.loadVerbs(context).forEach { v ->
-                        addIfValid(out, v.korean, v.english, v.nepali, "Verb / Adjective")
+                        addSplitEntries(out, v.korean, v.english, v.nepali, "Verb / Adjective")
                     }
                 }
             }
@@ -1100,7 +1138,7 @@ object WallpaperRepository {
                 runCatching {
                     WordStudyLoader.loadAdverbs(context).forEach { entry ->
                         val ex = entry.examples.firstOrNull()
-                        addIfValid(
+                        addSplitEntries(
                             target = out,
                             korean = entry.korean,
                             english = "",
@@ -1117,7 +1155,7 @@ object WallpaperRepository {
                 runCatching {
                     WordStudyLoader.loadConnectors(context).forEach { entry ->
                         val ex = entry.examples.firstOrNull()
-                        addIfValid(
+                        addSplitEntries(
                             target = out,
                             korean = entry.korean,
                             english = "",
@@ -1133,6 +1171,51 @@ object WallpaperRepository {
             WallpaperSourceFilter.ALL -> Unit
         }
         return out
+    }
+
+    private fun splitAlternativeKoreanWords(raw: String): List<String> {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        if (trimmed.startsWith("-") || trimmed.contains("(으)") || trimmed.contains("=")) {
+            return listOf(trimmed)
+        }
+        if (trimmed.contains(" / ")) {
+            val parts = trimmed.split(" / ")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (parts.isNotEmpty()) return parts.distinct()
+        }
+        if (trimmed.contains("/")) {
+            val parts = trimmed.split("/")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (parts.size > 1 && parts.all { it.length >= 2 }) {
+                return parts.distinct()
+            }
+        }
+        return listOf(trimmed)
+    }
+
+    private fun addSplitEntries(
+        target: MutableList<WallpaperWordEntry>,
+        korean: String,
+        english: String,
+        nepali: String,
+        sourceLabel: String,
+        exampleKorean: String = "",
+        exampleNepali: String = ""
+    ) {
+        splitAlternativeKoreanWords(korean).forEach { singleKo ->
+            addIfValid(
+                target = target,
+                korean = singleKo,
+                english = english,
+                nepali = nepali,
+                sourceLabel = sourceLabel,
+                exampleKorean = exampleKorean,
+                exampleNepali = exampleNepali
+            )
+        }
     }
 
     private fun addIfValid(

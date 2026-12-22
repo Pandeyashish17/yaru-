@@ -159,4 +159,9 @@ sealed class Screen(val route: String) {
     object RealLifeLabels : Screen("real_life_labels")
     object Helplines : Screen("helplines")
     object Wallpapers : Screen("wallpapers")
+    object PronounUsage : Screen("pronoun_usage")
+    object PronounUsageDetail : Screen("pronoun_usage_detail/{chapterIndex}") {
+        fun createRoute(chapterIndex: Int) = "pronoun_usage_detail/$chapterIndex"
+    }
+    object VerbTransformer : Screen("verb_transformer")
 }

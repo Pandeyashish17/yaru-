@@ -16,9 +16,13 @@ import java.util.Calendar
 class StudyReminderSchedulerTest {
 
     @Test
-    fun activeSlotsMatchFourOrFiveDaily() {
-        assertEquals(5, StudyReminderScheduler.getActiveSlots(5).size)
-        assertEquals(4, StudyReminderScheduler.getActiveSlots(4).size)
+    fun activeSlotsMatchTwoDaily() {
+        val slots = StudyReminderScheduler.getActiveSlots(StudyReminderScheduler.DEFAULT_PER_DAY)
+        assertEquals(2, slots.size)
+        assertEquals(12, slots[0].hour)
+        assertEquals(30, slots[0].minute)
+        assertEquals(21, slots[1].hour)
+        assertEquals(45, slots[1].minute)
     }
 
     @Test
@@ -68,11 +72,10 @@ class StudyReminderSchedulerTest {
     @Test
     fun preferencesPersistEnabledAndPerDayCount() {
         val context = RuntimeEnvironment.getApplication()
-        StudyReminderScheduler.setRemindersPerDay(context, 4)
-        assertEquals(4, StudyReminderScheduler.getRemindersPerDay(context))
+        assertEquals(2, StudyReminderScheduler.getRemindersPerDay(context))
 
-        StudyReminderScheduler.setRemindersPerDay(context, 5)
-        assertEquals(5, StudyReminderScheduler.getRemindersPerDay(context))
+        StudyReminderScheduler.setRemindersPerDay(context, 2)
+        assertEquals(2, StudyReminderScheduler.getRemindersPerDay(context))
 
         StudyReminderScheduler.setEnabled(context, false)
         assertFalse(StudyReminderScheduler.isEnabled(context))
