@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -134,7 +136,7 @@ fun EarTrainingScreen(
     val libraryListState = rememberPersistentLazyListState(
         key = "ear_library_${selectedCategory?.id ?: "all"}",
         isReady = loadedGroups != null,
-        itemCount = if (filteredGroups.isEmpty()) 1 else filteredGroups.size
+        itemCount = if (filteredGroups.isEmpty()) 2 else filteredGroups.size + 1
     )
 
     LaunchedEffect(allGroups, pendingScrollId) {
@@ -156,7 +158,7 @@ fun EarTrainingScreen(
                 if (idx >= 0) {
                     expandedId = target
                     StudyProgressStore.putString(context, "ear_training_expanded_id", target)
-                    libraryListState.scrollToItem(idx)
+                    libraryListState.scrollToItem(idx + 1)
                 }
             }
             pendingScrollId = ""
@@ -206,13 +208,16 @@ fun EarTrainingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.background,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -228,7 +233,7 @@ fun EarTrainingScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .minimumInteractiveComponentSize()
-                                .height(40.dp)
+                                .defaultMinSize(minHeight = 40.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     if (active) MaterialTheme.colorScheme.primary
@@ -238,6 +243,7 @@ fun EarTrainingScreen(
                                     selectedMode = mode
                                     StudyProgressStore.putString(context, "ear_training_mode", mode.name)
                                 }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
                                 .testTag("ear_mode_${mode.name.lowercase()}"),
                             contentAlignment = Alignment.Center
                         ) {

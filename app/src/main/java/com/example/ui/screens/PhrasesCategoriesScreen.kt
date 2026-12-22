@@ -87,7 +87,7 @@ fun PhrasesCategoriesScreen(
 
     var selectedTab by remember {
         mutableIntStateOf(
-            StudyProgressStore.getInt(context, "korean_phrases_tab", 0).coerceIn(0, 1)
+            StudyProgressStore.getInt(context, "korean_phrases_active_tab", 0).coerceIn(0, 1)
         )
     }
 
@@ -102,12 +102,12 @@ fun PhrasesCategoriesScreen(
     val situationsListState = rememberPersistentLazyListState(
         key = "korean_phrases_situations_list",
         isReady = survivalCategories.isNotEmpty(),
-        itemCount = survivalCategories.size + 1
+        itemCount = survivalCategories.size + 2
     )
     val topicsListState = rememberPersistentLazyListState(
         key = "korean_phrases_topics_list",
         isReady = topicCategories.isNotEmpty(),
-        itemCount = topicCategories.size
+        itemCount = topicCategories.size + 1
     )
 
     Column(
@@ -123,7 +123,7 @@ fun PhrasesCategoriesScreen(
         ) {
             IconButton(
                 onClick = {
-                    if (selectedTab == 0) onStartSurvivalFlashcards() else onStartAllFlashcards()
+                    if (selectedTab == 0) onStartAllFlashcards() else onStartSurvivalFlashcards()
                 },
                 modifier = Modifier
                     .size(48.dp)
@@ -131,7 +131,7 @@ fun PhrasesCategoriesScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Style,
-                    contentDescription = if (selectedTab == 0) "Practice situation flashcards" else "Practice topic flashcards",
+                    contentDescription = if (selectedTab == 0) "Practice topic flashcards" else "Practice situation flashcards",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -153,7 +153,7 @@ fun PhrasesCategoriesScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        // Clean 2-tab pill switcher: Situations (14) | Topics (57)
+        // Clean 2-tab pill switcher: Topics (left, default) | Situations (right)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -161,7 +161,7 @@ fun PhrasesCategoriesScreen(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MinimalBorder),
                 modifier = Modifier
@@ -175,31 +175,28 @@ fun PhrasesCategoriesScreen(
                         .padding(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val tabs = listOf(
-                        "Situations (${survivalCategories.size})",
-                        "Topics (${topicCategories.size})"
-                    )
+                    val tabs = listOf("Topics", "Situations")
                     tabs.forEachIndexed { idx, label ->
                         val isSelected = selectedTab == idx
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(24.dp))
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surface
                                 )
                                 .clickable {
                                     selectedTab = idx
-                                    StudyProgressStore.putInt(context, "korean_phrases_tab", idx)
+                                    StudyProgressStore.putInt(context, "korean_phrases_active_tab", idx)
                                 }
-                                .testTag(if (idx == 0) "phrases_tab_situations" else "phrases_tab_topics"),
+                                .testTag(if (idx == 0) "phrases_tab_topics" else "phrases_tab_situations"),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 13.sp,
+                                fontSize = 13.5.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -222,12 +219,70 @@ fun PhrasesCategoriesScreen(
         ) {
             if (selectedTab == 0) {
                 LazyColumn(
+                    state = topicsListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(bottom = 28.dp)
+                ) {
+                    item(key = "phrases_topics_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "अभिवादन, यात्रा, काम, स्वास्थ्य, किनमेल, भावना र दैनिक कुराकानीका विषयअनुसार (Topics) छानिएका अति उपयोगी कोरियाली वाक्यांशहरू यहाँ छन्। कुनै वाक्यमा थिचेर सही कोरियाली उच्चारण सुन्न सक्नुहुन्छ, र लामो समय थिचेर Saved मा राख्न मिल्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("안녕하세요 / 감사합니다", "नमस्ते / धन्यवाद (दैनिक अभिवादन — Greetings)।"),
+                                    SectionIntroExample("수고하셨습니다", "धेरै मिहिनेत गर्नुभयो (काम सकेपछि सहकर्मीलाई भनिने)।"),
+                                    SectionIntroExample("괜찮아요, 걱정하지 마세요.", "ठीक छ, चिन्ता नगर्नुहोस् (Reassurance)।"),
+                                    SectionIntroExample("다시 한번 말씀해 주세요.", "कृपया फेरि एकपटक भन्नुहोस् (Asking to repeat)।")
+                                ),
+                                testTag = "phrases_topics_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
+
+                    items(topicCategories, key = { it.filename }) { cat ->
+                        TopicCategoryRow(
+                            category = cat,
+                            onClick = {
+                                if (cat.isBadWords) {
+                                    passwordDialogCategory = cat
+                                    passwordInput = ""
+                                    passwordError = false
+                                } else {
+                                    onSelectCategory(cat.filename)
+                                }
+                            }
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
+                }
+            } else {
+                LazyColumn(
                     state = situationsListState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "phrases_situations_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियामा बस्दा वा घुम्दा पसल, रेस्टुरेन्ट, अस्पताल, बैंक, फ्याक्ट्री, ट्याक्सी वा आपत्कालीन अवस्था (Real-life Situations) मा तुरुन्तै बोल्न मिल्ने तयार कोरियाली वाक्यहरू यहाँ छन्। कुन ठाउँमा के बोल्ने भनेर परिस्थितिअनुसार खोजेर प्रयोग गर्नुहोस्।",
+                                examples = listOf(
+                                    SectionIntroExample("이거 얼마예요?", "यो कति पर्छ? (पसल / किनमेल — Shopping)।"),
+                                    SectionIntroExample("여기 주문할게요.", "यहाँ अर्डर दिन्छु (रेस्टुरेन्ट — Ordering food)।"),
+                                    SectionIntroExample("배가 아파요. 약을 주세요.", "पेट दुखेको छ, औषधि दिनुहोस् (अस्पताल/फार्मेसी)।"),
+                                    SectionIntroExample("도와주세요! 경찰 불러 주세요.", "मद्दत गर्नुहोस्! प्रहरी बोलाउनुहोस् (आकस्मिक अवस्था)।")
+                                ),
+                                testTag = "phrases_situations_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
+
                     if (resumeCategory != null) {
                         item(key = "survival_resume") {
                             Surface(
@@ -262,8 +317,9 @@ fun PhrasesCategoriesScreen(
                                             text = resumeCategory.title,
                                             fontSize = 14.5.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 20.sp,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -282,30 +338,6 @@ fun PhrasesCategoriesScreen(
                         SituationCategoryRow(
                             category = category,
                             onClick = { onSelectSurvivalCategory(category.index) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
-                    }
-                }
-            } else {
-                LazyColumn(
-                    state = topicsListState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 760.dp),
-                    contentPadding = PaddingValues(bottom = 28.dp)
-                ) {
-                    items(topicCategories, key = { it.filename }) { cat ->
-                        TopicCategoryRow(
-                            category = cat,
-                            onClick = {
-                                if (cat.isBadWords) {
-                                    passwordDialogCategory = cat
-                                    passwordInput = ""
-                                    passwordError = false
-                                } else {
-                                    onSelectCategory(cat.filename)
-                                }
-                            }
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
                     }
@@ -406,7 +438,7 @@ private fun SituationCategoryRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
             .testTag("survival_row_${category.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -417,11 +449,11 @@ private fun SituationCategoryRow(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = category.badge,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -436,19 +468,23 @@ private fun SituationCategoryRow(
         ) {
             Text(
                 text = category.title,
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
+                lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = "${category.subtitle} · ${category.totalItems}",
-                fontSize = 12.5.sp,
-                color = MinimalTextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (category.subtitle.isNotBlank()) {
+                Text(
+                    text = category.subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    color = MinimalTextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -472,29 +508,20 @@ private fun TopicCategoryRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("phrase_category_${category.filename}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = category.title,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "${category.itemCount} phrases",
-                fontSize = 12.5.sp,
-                color = MinimalTextSecondary,
-                maxLines = 1
-            )
-        }
+        Text(
+            text = category.title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 20.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
 
         if (category.isBadWords) {
             Icon(
@@ -502,9 +529,11 @@ private fun TopicCategoryRow(
                 contentDescription = "Password protected",
                 tint = MinimalTextMuted,
                 modifier = Modifier
-                    .padding(end = 6.dp)
+                    .padding(start = 8.dp, end = 6.dp)
                     .size(16.dp)
             )
+        } else {
+            Spacer(modifier = Modifier.width(8.dp))
         }
 
         Icon(

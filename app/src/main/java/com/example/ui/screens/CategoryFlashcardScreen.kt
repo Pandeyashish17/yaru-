@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -37,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -161,6 +166,7 @@ fun CategoryFlashcardScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Minimal Top Header
         Surface(
@@ -184,7 +190,9 @@ fun CategoryFlashcardScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("flashcard_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("flashcard_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -201,7 +209,7 @@ fun CategoryFlashcardScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -217,7 +225,9 @@ fun CategoryFlashcardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { shuffleDeck() },
-                            modifier = Modifier.testTag("flashcard_shuffle_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("flashcard_shuffle_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
@@ -240,6 +250,7 @@ fun CategoryFlashcardScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 val nextDir = if (direction == FlashcardDirection.KOREAN_TO_NEPALI) {
@@ -283,67 +294,76 @@ fun CategoryFlashcardScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // Main Flashcard Body
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Card Counter
-            Text(
-                text = if (shuffledDeck.isNotEmpty()) "Card ${safeIndex + 1} of ${shuffledDeck.size}" else "0 cards",
-                fontSize = 13.sp,
-                color = MinimalTextSecondary,
-                fontWeight = FontWeight.Medium
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 580.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Card Counter
+                Text(
+                    text = if (shuffledDeck.isNotEmpty()) "Card ${safeIndex + 1} of ${shuffledDeck.size}" else "0 cards",
+                    fontSize = 13.sp,
+                    color = MinimalTextSecondary,
+                    fontWeight = FontWeight.Medium
+                )
 
-            // Flashcard Box
-            if (currentWord != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(vertical = 12.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column(
+                // Flashcard Box
+                if (currentWord != null) {
+                    Card(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 12.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
-                        if (direction == FlashcardDirection.KOREAN_TO_NEPALI) {
-                            // MODE 1: Show Korean -> Guess Nepali
-                            Text(
-                                text = currentWord.koreanRaw,
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            IconButton(
-                                onClick = { viewModel.speakKorean(currentWord.koreanRaw) },
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .testTag("flashcard_speak_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.VolumeUp,
-                                    contentDescription = "Listen",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            if (direction == FlashcardDirection.KOREAN_TO_NEPALI) {
+                                // MODE 1: Show Korean -> Guess Nepali
+                                Text(
+                                    text = currentWord.koreanRaw,
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 38.sp
                                 )
-                            }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                IconButton(
+                                    onClick = { viewModel.speakKorean(currentWord.koreanRaw) },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("flashcard_speak_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.VolumeUp,
+                                        contentDescription = "Listen",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
 
                             Spacer(modifier = Modifier.height(20.dp))
 
@@ -355,7 +375,7 @@ fun CategoryFlashcardScreen(
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
-                                        .height(44.dp)
+                                        .height(48.dp)
                                         .testTag("flashcard_reveal_btn"),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -436,7 +456,7 @@ fun CategoryFlashcardScreen(
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
-                                        .height(44.dp)
+                                        .height(48.dp)
                                         .testTag("flashcard_reveal_btn"),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -471,7 +491,7 @@ fun CategoryFlashcardScreen(
 
                                         IconButton(
                                             onClick = { viewModel.speakKorean(currentWord.koreanRaw) },
-                                            modifier = Modifier.size(36.dp)
+                                            modifier = Modifier.size(48.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.VolumeUp,
@@ -524,7 +544,7 @@ fun CategoryFlashcardScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Text("Previous", fontSize = 14.sp)
+                    Text("Previous", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 Button(
@@ -539,7 +559,7 @@ fun CategoryFlashcardScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Text("Next (अर्को)", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Next (अर्को)", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -548,6 +568,7 @@ fun CategoryFlashcardScreen(
                     )
                 }
             }
+        }
         }
     }
 }

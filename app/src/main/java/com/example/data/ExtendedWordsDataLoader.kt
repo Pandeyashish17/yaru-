@@ -16,6 +16,13 @@ object ExtendedWordsDataLoader {
 
     private val CHOSUNG_LIST = listOf("ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ")
 
+    @Volatile private var cachedAntonyms: List<AntonymPair>? = null
+    @Volatile private var cachedSynonyms: List<SynonymGroup>? = null
+    @Volatile private var cachedHomonyms: List<HomonymGroup>? = null
+    @Volatile private var cachedMultiMeanings: List<MultiMeaningWord>? = null
+    @Volatile private var cachedVerbs: List<ExtendedVerb>? = null
+    @Volatile private var cachedEverydayWords: List<EverydayWord>? = null
+
     fun getInitialConsonant(word: String): String {
         val trimmed = word.trim()
         if (trimmed.isEmpty()) return "#"
@@ -31,6 +38,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadAntonyms(context: Context): List<AntonymPair> {
+        cachedAntonyms?.let { return it }
+        synchronized(this) {
+            cachedAntonyms?.let { return it }
+            val loaded = parseAntonyms(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedAntonyms = loaded
+            return loaded
+        }
+    }
+
+    private fun parseAntonyms(context: Context): List<AntonymPair> {
         val list = mutableListOf<AntonymPair>()
         try {
             val jsonString = context.assets.open("words/antonyms.json").bufferedReader().use { it.readText() }
@@ -60,6 +77,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadSynonyms(context: Context): List<SynonymGroup> {
+        cachedSynonyms?.let { return it }
+        synchronized(this) {
+            cachedSynonyms?.let { return it }
+            val loaded = parseSynonyms(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedSynonyms = loaded
+            return loaded
+        }
+    }
+
+    private fun parseSynonyms(context: Context): List<SynonymGroup> {
         val list = mutableListOf<SynonymGroup>()
         try {
             val jsonString = context.assets.open("words/synonyms.json").bufferedReader().use { it.readText() }
@@ -93,6 +120,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadHomonyms(context: Context): List<HomonymGroup> {
+        cachedHomonyms?.let { return it }
+        synchronized(this) {
+            cachedHomonyms?.let { return it }
+            val loaded = parseHomonyms(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedHomonyms = loaded
+            return loaded
+        }
+    }
+
+    private fun parseHomonyms(context: Context): List<HomonymGroup> {
         val list = mutableListOf<HomonymGroup>()
         try {
             val jsonString = context.assets.open("words/homonyms.json").bufferedReader().use { it.readText() }
@@ -124,6 +161,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadMultiMeanings(context: Context): List<MultiMeaningWord> {
+        cachedMultiMeanings?.let { return it }
+        synchronized(this) {
+            cachedMultiMeanings?.let { return it }
+            val loaded = parseMultiMeanings(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedMultiMeanings = loaded
+            return loaded
+        }
+    }
+
+    private fun parseMultiMeanings(context: Context): List<MultiMeaningWord> {
         val list = mutableListOf<MultiMeaningWord>()
         try {
             val jsonString = context.assets.open("words/multi_meanings.json").bufferedReader().use { it.readText() }
@@ -150,6 +197,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadVerbs(context: Context): List<ExtendedVerb> {
+        cachedVerbs?.let { return it }
+        synchronized(this) {
+            cachedVerbs?.let { return it }
+            val loaded = parseVerbs(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedVerbs = loaded
+            return loaded
+        }
+    }
+
+    private fun parseVerbs(context: Context): List<ExtendedVerb> {
         val list = mutableListOf<ExtendedVerb>()
         try {
             val jsonString = context.assets.open("words/verbs.json").bufferedReader().use { it.readText() }
@@ -177,6 +234,16 @@ object ExtendedWordsDataLoader {
     }
 
     fun loadEverydayWords(context: Context): List<EverydayWord> {
+        cachedEverydayWords?.let { return it }
+        synchronized(this) {
+            cachedEverydayWords?.let { return it }
+            val loaded = parseEverydayWords(context.applicationContext)
+            if (loaded.isNotEmpty()) cachedEverydayWords = loaded
+            return loaded
+        }
+    }
+
+    private fun parseEverydayWords(context: Context): List<EverydayWord> {
         val list = mutableListOf<EverydayWord>()
         try {
             val jsonString = context.assets.open("words/everyday_words.json").bufferedReader().use { it.readText() }

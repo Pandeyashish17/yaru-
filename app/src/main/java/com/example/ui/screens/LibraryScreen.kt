@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,13 +14,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +74,7 @@ fun LibraryScreen(
     onNavigateToSearch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureGrammarLoaded() }
     val items by viewModel.filteredItems.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
 
@@ -91,6 +99,7 @@ fun LibraryScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Minimal Top Header
         Surface(
@@ -101,7 +110,7 @@ fun LibraryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -162,7 +171,10 @@ fun LibraryScreen(
                             text = shortLabel,
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) MaterialTheme.colorScheme.onSurface else MinimalTextSecondary
+                            color = if (selected) MaterialTheme.colorScheme.onSurface else MinimalTextSecondary,
+                            maxLines = 2,
+                            textAlign = TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     modifier = Modifier.testTag("grammar_tab_$index")
@@ -171,47 +183,55 @@ fun LibraryScreen(
         }
 
         // Minimalist List of Grammar Items
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            if (items.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(40.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No grammar found",
-                            fontSize = 14.sp,
-                            color = MinimalTextSecondary
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp)
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                if (items.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No grammar found",
+                                fontSize = 14.sp,
+                                color = MinimalTextSecondary
+                            )
+                        }
+                    }
+                } else {
+                    items(items, key = { it.id }) { item ->
+                        val isExpanded = expandedItemId == item.id
+                        MinimalGrammarItem(
+                            item = item,
+                            isExpanded = false,
+                            onToggleExpand = {
+                                viewModel.selectItemForDetail(item)
+                                onNavigateToDetail(item)
+                            },
+                            onNavigateToDetail = {
+                                viewModel.selectItemForDetail(item)
+                                onNavigateToDetail(item)
+                            },
+                            onToggleBookmark = { viewModel.toggleBookmark(item) }
+                        )
+                        HorizontalDivider(
+                            color = MinimalBorderSubtle,
+                            thickness = 1.dp
                         )
                     }
-                }
-            } else {
-                items(items, key = { it.id }) { item ->
-                    val isExpanded = expandedItemId == item.id
-                    MinimalGrammarItem(
-                        item = item,
-                        isExpanded = false,
-                        onToggleExpand = {
-                            viewModel.selectItemForDetail(item)
-                            onNavigateToDetail(item)
-                        },
-                        onNavigateToDetail = {
-                            viewModel.selectItemForDetail(item)
-                            onNavigateToDetail(item)
-                        },
-                        onToggleBookmark = { viewModel.toggleBookmark(item) }
-                    )
-                    HorizontalDivider(
-                        color = MinimalBorderSubtle,
-                        thickness = 1.dp
-                    )
                 }
             }
         }
@@ -231,13 +251,13 @@ fun MinimalGrammarItem(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onNavigateToDetail)
-            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             .testTag("grammar_item_${item.id}")
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -251,7 +271,8 @@ fun MinimalGrammarItem(
                     text = item.primaryNepaliMeaning,
                     fontSize = 13.5.sp,
                     color = MinimalTextSecondary,
-                    maxLines = 1
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -279,8 +300,8 @@ fun MinimalGrammarItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160, easing = FastOutSlowInEasing)) + fadeOut(tween(120))
         ) {
             Column(
                 modifier = Modifier
@@ -340,7 +361,7 @@ fun MinimalGrammarItem(
                     OutlinedButton(
                         onClick = onNavigateToDetail,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )

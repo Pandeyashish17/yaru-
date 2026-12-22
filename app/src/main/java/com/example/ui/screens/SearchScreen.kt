@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -81,6 +82,7 @@ import com.example.data.StudyProgressStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
+import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
 import com.example.ui.components.SearchBasicMeaningCard
@@ -112,6 +114,7 @@ import com.example.ui.components.SearchPassiveCausativeCard
 import com.example.ui.components.SearchSpokenFillersChapterCard
 import com.example.ui.components.SearchHangulCard
 import com.example.ui.components.SearchHanjaRootCard
+import com.example.ui.components.SearchHelplineCard
 import com.example.ui.components.SearchHomonymCard
 import com.example.ui.components.SearchIrregularCard
 import com.example.ui.components.SearchLoanwordCard
@@ -120,6 +123,7 @@ import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
 import com.example.ui.components.SearchProverbCard
 import com.example.ui.components.SearchQuestionChapterCard
+import com.example.ui.components.SearchRealLifeLabelCard
 import com.example.ui.components.SearchSafetySignCard
 import com.example.ui.components.SearchSectionHeader
 import com.example.ui.components.SearchSentenceBuildingCard
@@ -187,7 +191,9 @@ private enum class DeepFilterTab(val label: String) {
     DIALOGUES("Dialogues"),
     QUIZ("Grammar Quiz"),
     EAR_TRAINING("Ear-Training"),
-    SAFETY_SIGNS("Safety Signs")
+    SAFETY_SIGNS("Safety Signs"),
+    REAL_LIFE_LABELS("Labels & Slips"),
+    HELPLINES("Helplines")
 }
 
 private enum class SearchBodyPhase {
@@ -239,6 +245,8 @@ fun SearchScreen(
     onNavigateToGrammarQuiz: (Int) -> Unit = {},
     onNavigateToEarTraining: (String) -> Unit = {},
     onNavigateToSafetySign: (String) -> Unit = {},
+    onNavigateToRealLifeLabel: (String) -> Unit = {},
+    onNavigateToHelpline: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -296,6 +304,8 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
+        viewModel.ensureGrammarLoaded()
+        viewModel.ensureAllExtendedWordsLoaded()
         StudyProgressStore.remove(context, "search_query")
         StudyProgressStore.remove(context, "search_committed_query")
         StudyProgressStore.remove(context, "search_selected_tab")
@@ -425,6 +435,8 @@ fun SearchScreen(
             if (results.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to results.grammarQuiz.size)
             if (results.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to results.earTraining.size)
             if (results.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to results.safetySigns.size)
+            if (results.realLifeLabels.isNotEmpty()) add(DeepFilterTab.REAL_LIFE_LABELS to results.realLifeLabels.size)
+            if (results.helplines.isNotEmpty()) add(DeepFilterTab.HELPLINES to results.helplines.size)
         }
     }
 
@@ -492,7 +504,9 @@ fun SearchScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("search_back_button")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("search_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -595,7 +609,9 @@ fun SearchScreen(
                     if (query.isNotEmpty()) {
                         IconButton(
                             onClick = { clearSearchState() },
-                            modifier = Modifier.testTag("search_clear_button")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("search_clear_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -607,6 +623,10 @@ fun SearchScreen(
                     }
                 }
             }
+
+            LongPressSaveTip(
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
 
         // 2. Clean Single-Row Horizontal Filter Strip (ONLY shown once all results arrive)
@@ -689,9 +709,15 @@ fun SearchScreen(
                         isReady = results.totalCount > 0,
                         itemCount = results.totalCount
                     )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
                     LazyColumn(
                         state = resultsListState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 760.dp),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
                         fun showSection(tab: DeepFilterTab): Boolean =
@@ -1366,6 +1392,35 @@ fun SearchScreen(
                                 )
                             }
                         }
+
+                        if (showSection(DeepFilterTab.REAL_LIFE_LABELS) && results.realLifeLabels.isNotEmpty()) {
+                            item(key = "hdr_real_life_labels") {
+                                SearchSectionHeader("Real-Life Labels & Slips (약 봉투 · 급여 · 고지서)", results.realLifeLabels.size)
+                            }
+                            items(results.realLifeLabels.indices.toList(), key = { "lbl_${results.realLifeLabels[it].document.id}" }) { idx ->
+                                SearchRealLifeLabelCard(
+                                    hit = results.realLifeLabels[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToRealLifeLabel
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.HELPLINES) && results.helplines.isNotEmpty()) {
+                            item(key = "hdr_helplines") {
+                                SearchSectionHeader("Korean Helplines & Scripts (긴급 연락 · 신고)", results.helplines.size)
+                            }
+                            items(results.helplines.indices.toList(), key = { "hlp_${results.helplines[it].entry.id}" }) { idx ->
+                                SearchHelplineCard(
+                                    hit = results.helplines[idx],
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = onNavigateToHelpline
+                                )
+                            }
+                        }
+                    }
                     }
                 }
             }

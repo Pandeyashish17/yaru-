@@ -93,6 +93,15 @@ fun NegationChaptersScreen(
         subtitleFallback = "20 Parts · नेपाली व्याख्या र उदाहरण",
         progressKey = "negation_last_chapter",
         testTagPrefix = "negation",
+        intro = SectionIntroSpec(
+            summaryNepali = "कोरियाली भाषामा 'नाइँ', 'नगर्नु' वा 'गर्न नसक्नु' भन्ने सबै तरिका (Negation & Refusals) यहाँ २० भागमा सरल नेपालीमा सिकाइएको छ। मुख्य भिन्नता: आफ्नै इच्छाले नगर्नु भन्न '안 / -지 않다' र बाध्यता वा क्षमता नभएर गर्न नसक्नु भन्न '못 / -지 못하다' प्रयोग हुन्छ। नम्र भएर प्रस्ताव अस्वीकार गर्ने तरिका पनि यहाँ छन्।",
+            examples = listOf(
+                SectionIntroExample("오늘 안 가요.", "आज जाँदिनँ (आफ्नै निर्णयले नगर्नु — I'm not going)।"),
+                SectionIntroExample("바빠서 못 가요.", "व्यस्त भएर जान सक्दिनँ (बाध्यता — Can't go)।"),
+                SectionIntroExample("김치를 먹지 않아요.", "किम्ची खाँदिनँ ('-지 않다' औपचारिक/लिखित रूप)।"),
+                SectionIntroExample("여기서는 담배를 피우지 마세요.", "यहाँ चुरोट नपिउनुहोस् ('-지 마세요' निषेध)।")
+            )
+        ),
         loadGuide = { ctx -> NegationGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -135,6 +144,15 @@ fun HonorificsChaptersScreen(
         subtitleFallback = "5 Parts · ४० विशेष आदरसूचक शब्द",
         progressKey = "honorifics_last_chapter",
         testTagPrefix = "honorifics",
+        intro = SectionIntroSpec(
+            summaryNepali = "कोरियामा बुवाआमा, हजुरबुवा-हजुरआमा, सर-म्याडम, हाकिम वा आफूभन्दा ठूला मान्यजनसँग बोल्दा सामान्य शब्दको सट्टा पूरै फरक आदरसूचक शब्द (Special Honorifics — 높임말) प्रयोग गरिन्छ। सामान्य शब्द बोलेमा असभ्य सुनिन सक्छ, त्यसैले यी ४० विशेष शब्द जान्नु एकदमै जरुरी छ।",
+            examples = listOf(
+                SectionIntroExample("밥 → 진지 / 식사", "खाना (सामान्य '밥' को सट्टा सम्मानजनक रूप)।"),
+                SectionIntroExample("자다 → 주무시다", "सुत्नु (할아버지가 주무세요 = हजुरबुवा सुतिबक्सिन्छ)।"),
+                SectionIntroExample("먹다 / 마시다 → 드시다", "खानु / पिउनु (आदरसूचक रूप)।"),
+                SectionIntroExample("이름 → 성함 · 집 → 댁", "नाम (शुभनाम) · घर (निवास) — आदरसूचक शब्द।")
+            )
+        ),
         loadGuide = { ctx -> HonorificsGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -177,6 +195,15 @@ fun IndirectSpeechChaptersScreen(
         subtitleFallback = "32 Parts · -다고 · -라고 · -자고 · -냐고",
         progressKey = "indirect_speech_last_chapter",
         testTagPrefix = "indirect_speech",
+        intro = SectionIntroSpec(
+            summaryNepali = "अरू कसैले भनेको, सोधेको, अराएको वा प्रस्ताव गरेको कुरालाई तेस्रो व्यक्तिलाई सुनाउन Indirect / Reported Speech (간접 화법) प्रयोग गरिन्छ। वाक्यको प्रकारअनुसार ४ वटा मुख्य रूप हुन्छन्: कथन ('-다고'), प्रश्न ('-냐고'), आदेश ('-(으)라고'), र प्रस्ताव ('-자고')। बोलचालमा यी छोटिएर '-대요, -냬요, -래요, -재요' पनि बन्छन्।",
+            examples = listOf(
+                SectionIntroExample("내일 온다고 했어요.", "भोलि आउँछु भन्नुभयो (कथन / Statement: '-다고')।"),
+                SectionIntroExample("어디 가냐고 물었어요.", "कहाँ जाने भनेर सोध्यो (प्रश्न / Question: '-냐고')।"),
+                SectionIntroExample("조용히 하라고 했어요.", "चुप लाग भन्नुभयो (आदेश / Command: '-(으)라고')।"),
+                SectionIntroExample("같이 먹자고 했어요.", "सँगै खाऊँ भन्यो (प्रस्ताव / Suggestion: '-자고')।")
+            )
+        ),
         loadGuide = { ctx -> IndirectSpeechGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -219,6 +246,15 @@ fun AddressTermsChaptersScreen(
         subtitleFallback = "17 Parts · 호칭 · नेपाली व्याख्या र उदाहरण",
         progressKey = "address_terms_last_chapter",
         testTagPrefix = "address_terms",
+        intro = SectionIntroSpec(
+            summaryNepali = "कोरियामा आफूभन्दा ठूला मान्छेलाई वा अफिसमा सहकर्मीलाई सिधै नामले मात्र बोलाइँदैन; उमेर, लिङ्ग, सम्बन्ध र अफिसको पद (Office Rank / 호칭) अनुसार बोलाइन्छ। कसलाई '형, 오빠, 씨, 님, 과장님' भन्ने र कस्तो अवस्थामा बोलाउँदा सम्मानजनक हुन्छ भन्ने पूरा नियम यहाँ छ।",
+            examples = listOf(
+                SectionIntroExample("형 / 누나 (पुरुषले भन्ने)", "दाइ / दिदी (केटा मान्छेले आफूभन्दा ठूलालाई बोलाउँदा)।"),
+                SectionIntroExample("오빠 / 언니 (महिलाले भन्ने)", "दाइ / दिदी (केटी मान्छेले आफूभन्दा ठूलालाई बोलाउँदा)।"),
+                SectionIntroExample("민수 씨 / 수지 씨", "मिन्सु जी / सुजी जी (सहकर्मी वा परिचितलाई नम्र बोलाइ)।"),
+                SectionIntroExample("사장님 / 팀장님 / 과장님", "साहुजी / टिम लिडर / म्यानेजरज्यू (कम्पनीका पद)।")
+            )
+        ),
         loadGuide = { ctx -> AddressTermsGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -261,6 +297,15 @@ fun NuanceEndingsChaptersScreen(
         subtitleFallback = "11 Parts · -네요 · -거든요 · -잖아요 · -더라고요",
         progressKey = "nuance_endings_last_chapter",
         testTagPrefix = "nuance_endings",
+        intro = SectionIntroSpec(
+            summaryNepali = "साधारण '-아요/어요' मात्र बोल्दा वाक्य एकदमै सरल सुनिन्छ। कोरियाली मान्छेजस्तै स्वाभाविक रूपमा आश्चर्य, कारण, सम्झना, निश्चितता वा मनको भावना (Emotion & Nuance) झल्काउन वाक्यको अन्त्यमा '-네요, -거든요, -잖아요, -더라고요' जस्ता endings जोडिन्छन्।",
+            examples = listOf(
+                SectionIntroExample("날씨가 정말 좋네요!", "मौसम कति राम्रो रहेछ नि! (आश्चर्य/प्रशंसा — '-네요')।"),
+                SectionIntroExample("지금 바쁘거든요.", "अहिले व्यस्त छु नि त (कारण/खुलासा — '-거든요')।"),
+                SectionIntroExample("아까 말했잖아요!", "अघि नै भनिसकेँ नि! (सुन्नेलाई थाहा भएको कुरा — '-잖아요')।"),
+                SectionIntroExample("어제 거기 춥더라고요.", "हिजो त्यहाँ जाडो रहेछ (आफूले भोगेको सम्झना — '-더라고요')।")
+            )
+        ),
         loadGuide = { ctx -> NuanceEndingsGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -303,6 +348,15 @@ fun AuxiliaryVerbsChaptersScreen(
         subtitleFallback = "20 Parts · -아/어 보다 · -고 싶다 · -아/어 버리다 · -고 있다",
         progressKey = "auxiliary_verbs_last_chapter",
         testTagPrefix = "auxiliary_verbs",
+        intro = SectionIntroSpec(
+            summaryNepali = "मुख्य क्रिया (Main Verb) को पछाडि अर्को सहयोगी क्रिया (Auxiliary Verb — 보조 용언) जोडेर काम गर्ने तरिका, चाहना (want), प्रयास (try), निरन्तरता (currently doing) वा काम पूरै सकिएको भाव (completion/regret) जनाइन्छ। कोरियाली बोली बुझ्न र बनाउन यी २० pattern अनिवार्य चाहिन्छन्।",
+            examples = listOf(
+                SectionIntroExample("먹어 보다", "चाखेर हेर्नु / प्रयास गर्नु ('-아/어 보다' = Try doing)।"),
+                SectionIntroExample("한국에 가고 싶어요.", "कोरिया जान चाहन्छु ('-고 싶다' = Want to)।"),
+                SectionIntroExample("지금 공부하고 있어요.", "अहिले पढिरहेको छु ('-고 있다' = Progressive)।"),
+                SectionIntroExample("우산을 잃어버렸어요.", "छाता हराइहालेँ ('-아/어 버리다' = पछुतो/पूर्ण समाप्ति)।")
+            )
+        ),
         loadGuide = { ctx -> AuxiliaryVerbsGuideLoader.loadGuide(ctx) },
         onSelectChapter = onSelectChapter,
         onNavigateToSearch = onNavigateToSearch,
@@ -338,6 +392,7 @@ private fun MarkdownGuideChaptersScreen(
     subtitleFallback: String,
     progressKey: String,
     testTagPrefix: String,
+    intro: SectionIntroSpec,
     loadGuide: (android.content.Context) -> TenseGuide,
     onSelectChapter: (Int) -> Unit,
     onNavigateToSearch: () -> Unit,
@@ -389,13 +444,14 @@ private fun MarkdownGuideChaptersScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 21.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -443,7 +499,7 @@ private fun MarkdownGuideChaptersScreen(
             val listState = rememberPersistentLazyListState(
                 key = "${testTagPrefix}_chapters",
                 isReady = loadedGuide.chapters.isNotEmpty(),
-                itemCount = loadedGuide.chapters.size + 4
+                itemCount = loadedGuide.chapters.size + 5
             )
 
             Box(
@@ -459,6 +515,12 @@ private fun MarkdownGuideChaptersScreen(
                     contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item(key = "${testTagPrefix}_intro") {
+                        SectionIntroCard(
+                            spec = intro.copy(testTag = "${testTagPrefix}_intro_card")
+                        )
+                    }
+
                     if (resumeChapter != null) {
                         item(key = "${testTagPrefix}_resume") {
                             Surface(
@@ -489,8 +551,9 @@ private fun MarkdownGuideChaptersScreen(
                                             text = resumeChapter.title,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 19.sp,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -599,8 +662,9 @@ private fun GuideChapterCard(
                         Text(
                             text = chapter.preview,
                             fontSize = 12.sp,
+                            lineHeight = 17.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -699,13 +763,14 @@ private fun MarkdownGuideDetailScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = currentChapter?.title ?: titleFallback,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -871,7 +936,7 @@ private fun MarkdownGuideDetailScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (safeIndex > 0) {
@@ -884,6 +949,7 @@ private fun MarkdownGuideDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("${testTagPrefix}_prev_chapter_btn")
                                 ) {
@@ -893,10 +959,16 @@ private fun MarkdownGuideDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(prev.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = prev.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.weight(1f))
                             }
 
                             if (safeIndex + 1 < chapters.size) {
@@ -909,10 +981,17 @@ private fun MarkdownGuideDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("${testTagPrefix}_next_chapter_btn")
                                 ) {
-                                    Text(next.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = next.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -920,6 +999,8 @@ private fun MarkdownGuideDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

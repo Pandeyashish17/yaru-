@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,7 +69,6 @@ import com.example.data.EarDrillQuestion
 import com.example.data.EarTrainingRepository
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.pressScale
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorder
@@ -141,7 +141,7 @@ internal fun EarTrainingDrillTab(
                     ),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .height(36.dp)
+                        .defaultMinSize(minHeight = 36.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
                             selectedFilter = filter
@@ -153,7 +153,7 @@ internal fun EarTrainingDrillTab(
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = filter.label,
@@ -190,7 +190,7 @@ internal fun EarTrainingDrillTab(
                     .fillMaxSize()
                     .widthIn(max = 560.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Quiet progress line
@@ -244,17 +244,13 @@ internal fun EarTrainingDrillTab(
                 Spacer(modifier = Modifier.height(22.dp))
 
                 // Single clean center Play circle
-                val playInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .size(84.dp)
-                        .pressScale(playInteraction, pressedScale = 0.92f)
                         .clip(CircleShape)
                         .clickable(
-                            interactionSource = playInteraction,
-                            indication = null,
                             onClick = {
                                 viewModel.speakKoreanAtSpeed(question.listenWordKorean, drillSpeed)
                             }
@@ -340,7 +336,7 @@ internal fun EarTrainingDrillTab(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 18.dp, vertical = 18.dp)
+                                        .padding(horizontal = 14.dp, vertical = 14.dp)
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -362,7 +358,7 @@ internal fun EarTrainingDrillTab(
                                                 fontSize = 12.5.sp,
                                                 color = MinimalTextSecondary,
                                                 textAlign = TextAlign.Center,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
@@ -446,7 +442,7 @@ internal fun EarTrainingDrillTab(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
+                                    .defaultMinSize(minHeight = 50.dp)
                                     .testTag("ear_dictation_check_btn")
                             ) {
                                 Text("Check", fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -487,7 +483,7 @@ internal fun EarTrainingDrillTab(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .defaultMinSize(minHeight = 52.dp)
                             .testTag("ear_next_btn")
                     ) {
                         Text(

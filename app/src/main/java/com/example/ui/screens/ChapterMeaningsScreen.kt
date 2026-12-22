@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +57,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import com.example.data.UniversalSavedItem
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -99,6 +104,7 @@ fun ChapterMeaningsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -117,7 +123,9 @@ fun ChapterMeaningsScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("chapter_meanings_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("chapter_meanings_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -134,14 +142,14 @@ fun ChapterMeaningsScreen(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${chapter?.nepaliTitle ?: ""} • ${allWords.size} words",
                             fontSize = 12.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -201,14 +209,18 @@ fun ChapterMeaningsScreen(
             // Table Container with outer border
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.TopCenter
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.5.dp, MinimalBorder),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
                 ) {
                     LazyColumn(
                         state = listState,
@@ -334,20 +346,33 @@ private fun TableDataRow(
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
     }
 
+    val onQuickSave = rememberQuickSaveHandler()
+    val savedItem = UniversalSavedItem(
+        id = "bookword:${item.id}:${item.korean}",
+        sourceLabel = "Book Word",
+        primaryKo = item.korean,
+        meaningEn = item.english,
+        meaningNe = item.nepali,
+        speakText = item.korean
+    )
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(rowBackground)
+                .quickSaveClickable(
+                    onClick = { onSpeak(item.korean) },
+                    onLongClick = { onQuickSave(savedItem) }
+                )
                 .height(IntrinsicSize.Min)
         ) {
             // Col 1: Korean Word + Audio icon button (tap word or speaker)
             Row(
                 modifier = Modifier
                     .weight(1.05f)
-                    .clickable { onSpeak(item.korean) }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 HighlightedText(
@@ -365,7 +390,7 @@ private fun TableDataRow(
                     imageVector = Icons.Default.VolumeUp,
                     contentDescription = "Speak",
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.padding(top = 2.dp).size(16.dp)
                 )
             }
 
@@ -381,8 +406,8 @@ private fun TableDataRow(
             Box(
                 modifier = Modifier
                     .weight(1.3f)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.CenterStart
+                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                contentAlignment = Alignment.TopStart
             ) {
                 HighlightedText(
                     text = item.nepali,
@@ -405,8 +430,8 @@ private fun TableDataRow(
             Box(
                 modifier = Modifier
                     .weight(1.1f)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.CenterStart
+                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                contentAlignment = Alignment.TopStart
             ) {
                 HighlightedText(
                     text = if (item.english.isNotEmpty()) item.english else "—",

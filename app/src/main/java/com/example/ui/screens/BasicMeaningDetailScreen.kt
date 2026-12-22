@@ -5,16 +5,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import android.widget.Toast
@@ -33,11 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,8 +53,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
 import com.example.data.BasicMeaningsCatalog
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -91,6 +97,7 @@ fun BasicMeaningDetailScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // 1. Top Bar
         Surface(
@@ -111,7 +118,9 @@ fun BasicMeaningDetailScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("basic_meaning_detail_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("basic_meaning_detail_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -125,7 +134,7 @@ fun BasicMeaningDetailScreen(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -174,28 +183,36 @@ fun BasicMeaningDetailScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // 3. Category Content View
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            when (currentCategory.id) {
-                "days" -> {
-                    item { DaysCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                "numbers" -> {
-                    item { NumbersCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                "months" -> {
-                    item { MonthsCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                "dates" -> {
-                    item { DatesCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                "time" -> {
-                    item { TimeCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                when (currentCategory.id) {
+                    "days" -> {
+                        item { DaysCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    "numbers" -> {
+                        item { NumbersCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    "months" -> {
+                        item { MonthsCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    "dates" -> {
+                        item { DatesCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    "time" -> {
+                        item { TimeCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
                 }
             }
         }
@@ -325,9 +342,9 @@ private fun NumbersCategoryContent(onSpeak: (String) -> Unit) {
                         Text(item.pronunciation, fontSize = 11.sp, modifier = Modifier.width(150.dp), color = MinimalTextSecondary)
                         IconButton(
                             onClick = { onSpeak("${item.sino}, ${item.pure}") },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(15.dp))
+                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                         }
                     }
                     if (idx < numberList.size - 1) {
@@ -426,9 +443,12 @@ private fun NumbersCategoryContent(onSpeak: (String) -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = item.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        IconButton(onClick = { onSpeak(item.korean) }, modifier = Modifier.size(30.dp)) {
-                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                        Text(text = item.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = { onSpeak(item.korean) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -668,6 +688,7 @@ private fun DetailSectionHeader(title: String, description: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailItemCard(
     korean: String,
@@ -675,8 +696,27 @@ private fun DetailItemCard(
     nepali: String,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
+    val speakWord = korean.substringBefore(" [").substringBefore(" ⚠️").substringBefore(" ⭐")
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .quickSaveClickable(
+                onClick = { onSpeak(speakWord) },
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "basic:${korean}:${english}",
+                            sourceLabel = "Basic Vocabulary",
+                            primaryKo = korean,
+                            meaningEn = english,
+                            meaningNe = nepali,
+                            speakText = speakWord
+                        )
+                    )
+                }
+            ),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MinimalBorder)
@@ -684,8 +724,8 @@ private fun DetailItemCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -693,39 +733,42 @@ private fun DetailItemCard(
                     text = korean,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 21.sp
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.height(3.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = english,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = " • ",
-                        fontSize = 11.sp,
+                        text = "•",
+                        fontSize = 11.5.sp,
                         color = MinimalTextMuted
                     )
                     Text(
                         text = nepali,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = MinimalTextSecondary
                     )
                 }
             }
 
-            val speakWord = korean.substringBefore(" [").substringBefore(" ⚠️").substringBefore(" ⭐")
             IconButton(
                 onClick = { onSpeak(speakWord) },
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.VolumeUp,
                     contentDescription = "Speak",
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

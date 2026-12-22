@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +66,10 @@ import com.example.data.StudyProgressStore
 import com.example.data.SurvivalGuideCategory
 import com.example.data.SurvivalGuidesRepository
 import com.example.data.SurvivalPhrase
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -166,8 +170,9 @@ fun SurvivalGuidesListScreen(
                                         text = resumeCategory.title,
                                         fontSize = 14.5.sp,
                                         fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 20.sp,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -204,7 +209,7 @@ private fun SurvivalCategoryRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
             .testTag("survival_row_${category.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -215,11 +220,11 @@ private fun SurvivalCategoryRow(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = category.badge,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -234,19 +239,23 @@ private fun SurvivalCategoryRow(
         ) {
             Text(
                 text = category.title,
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
+                lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = "${category.subtitle} · ${category.totalItems}",
-                fontSize = 12.5.sp,
-                color = MinimalTextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (category.subtitle.isNotBlank()) {
+                Text(
+                    text = category.subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    color = MinimalTextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -362,76 +371,93 @@ fun SurvivalGuideDetailScreen(
         CleanProgressHeader(
             currentIndex = safeIndex,
             total = categories.size,
-            label = "${category.badge} · $visibleCount phrases"
+            label = category.badge
         )
 
         if (showFilterBox) {
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                placeholder = { Text("Filter in ${category.title}...", fontSize = 13.5.sp) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MinimalBorder
-                ),
-                trailingIcon = {
-                    if (filterQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { filterQuery = "" },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear filter",
-                                modifier = Modifier.size(18.dp)
-                            )
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = { Text("Filter in ${category.title}...", fontSize = 13.5.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MinimalBorder
+                    ),
+                    trailingIcon = {
+                        if (filterQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { filterQuery = "" },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear filter",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .testTag("survival_filter_input")
-            )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .testTag("survival_filter_input")
+                )
+            }
         }
 
         // Clean horizontal mini-scenario filter chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
-            FilterChip(
-                selected = selectedScenarioId == "ALL",
-                onClick = { selectedScenarioId = "ALL" },
-                label = { Text("All (${category.totalItems})", fontSize = 12.5.sp) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    selectedLabelColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.testTag("survival_chip_all")
-            )
-            category.scenarios.forEach { scen ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(
-                    selected = selectedScenarioId == scen.id,
-                    onClick = { selectedScenarioId = scen.id },
-                    label = {
-                        Text(
-                            text = "${scen.title.substringBefore(" (")} (${scen.items.size})",
-                            fontSize = 12.5.sp,
-                            maxLines = 1
-                        )
-                    },
+                    selected = selectedScenarioId == "ALL",
+                    onClick = { selectedScenarioId = "ALL" },
+                    label = { Text("All", fontSize = 12.5.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                         selectedLabelColor = MaterialTheme.colorScheme.primary
                     ),
-                    modifier = Modifier.testTag("survival_chip_${scen.id}")
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("survival_chip_all")
                 )
+                category.scenarios.forEach { scen ->
+                    FilterChip(
+                        selected = selectedScenarioId == scen.id,
+                        onClick = { selectedScenarioId = scen.id },
+                        label = {
+                            Text(
+                                text = scen.title.substringBefore(" ("),
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("survival_chip_${scen.id}")
+                    )
+                }
             }
         }
 
@@ -461,7 +487,7 @@ fun SurvivalGuideDetailScreen(
                         .fillMaxSize()
                         .widthIn(max = 720.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     visibleScenarios.forEach { scenario ->
                         item(key = "hdr_${scenario.id}") {
@@ -541,79 +567,56 @@ private fun SurvivalPhraseCard(
         "INFO" -> "TERM"
         else -> "YOU SAY"
     }
+    val onQuickSave = rememberQuickSaveHandler()
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onSpeak)
+            .clip(RoundedCornerShape(12.dp))
+            .quickSaveClickable(
+                onClick = onSpeak,
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "survival:${phrase.id}",
+                            sourceLabel = "Survival Guide ($roleLabel)",
+                            primaryKo = phrase.korean,
+                            meaningEn = phrase.english,
+                            meaningNe = phrase.nepali,
+                            extraNote = phrase.tip,
+                            speakText = phrase.korean
+                        )
+                    )
+                }
+            )
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 2.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 12.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 2.dp, top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
+                Text(
+                    text = roleLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (phrase.role.equals("YOU", ignoreCase = true)) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant
+                        MinimalTextMuted
                     }
-                ) {
-                    Text(
-                        text = roleLabel,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (phrase.role.equals("YOU", ignoreCase = true)) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MinimalTextSecondary
-                        },
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-
-                Text(
-                    text = phrase.korean,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Text(
-                    text = phrase.nepali,
-                    fontSize = 13.5.sp,
-                    lineHeight = 19.sp,
-                    color = MinimalTextSecondary
-                )
+                Spacer(modifier = Modifier.weight(1f))
 
-                Text(
-                    text = phrase.english,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = MinimalTextMuted
-                )
-
-                if (phrase.tip.isNotBlank()) {
-                    Text(
-                        text = phrase.tip,
-                        fontSize = 11.5.sp,
-                        color = MinimalTextMuted
-                    )
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(
                     onClick = onSpeak,
                     modifier = Modifier.size(48.dp)
@@ -634,6 +637,48 @@ private fun SurvivalPhraseCard(
                         contentDescription = "Copy phrase",
                         tint = MinimalTextMuted,
                         modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = phrase.korean,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 23.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                if (phrase.nepali.isNotBlank()) {
+                    Text(
+                        text = phrase.nepali,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        color = MinimalTextSecondary
+                    )
+                }
+
+                if (phrase.english.isNotBlank()) {
+                    Text(
+                        text = phrase.english,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp,
+                        color = MinimalTextMuted
+                    )
+                }
+
+                if (phrase.tip.isNotBlank()) {
+                    Text(
+                        text = phrase.tip,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = MinimalTextMuted
                     )
                 }
             }

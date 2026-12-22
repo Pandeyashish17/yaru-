@@ -1,0 +1,917 @@
+package com.example.ui.screens
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.WallpaperCategory
+import com.example.data.WallpaperFontOption
+import com.example.data.WallpaperRepository
+import com.example.data.WallpaperSourceFilter
+import com.example.data.WallpaperTextTone
+import com.example.data.WallpaperTheme
+import com.example.data.WallpaperThemes
+import com.example.data.WallpaperWordEntry
+import com.example.ui.components.WallpaperBackground
+import com.example.ui.components.englishHandwritingFontFamily
+import com.example.ui.components.nepaliHandwritingFontFamily
+import com.example.ui.components.wallpaperFontFamily
+import com.example.util.KoreanTTS
+import com.example.util.WallpaperBitmapRenderer
+import com.example.util.WallpaperTarget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class WallpaperStepDialog {
+    NONE,
+    SETTINGS,
+    APPLY
+}
+
+private sealed class GridTile {
+    data object UploadGallery : GridTile()
+    data class ThemeTile(val theme: WallpaperTheme) : GridTile()
+}
+
+@Composable
+fun WallpapersScreen(
+    onBackClick: () -> Unit
+) {
+    BackHandler(onBack = onBackClick)
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tts = remember(context) { KoreanTTS(context) }
+
+    DisposableEffect(tts) {
+        onDispose { tts.shutdown() }
+    }
+
+    var selectedTheme by remember { mutableStateOf(WallpaperRepository.getSelectedTheme(context)) }
+    var selectedFont by remember { mutableStateOf(WallpaperRepository.getSelectedFont(context)) }
+    var selectedSource by remember { mutableStateOf(WallpaperRepository.getSelectedSource(context)) }
+    var selectedInterval by remember { mutableStateOf(WallpaperRepository.getChangeInterval(context)) }
+    var selectedCategory by remember { mutableStateOf(WallpaperCategory.ALL) }
+    var showEnglish by remember { mutableStateOf(WallpaperRepository.getShowEnglish(context)) }
+    var showNepali by remember { mutableStateOf(WallpaperRepository.getShowNepali(context)) }
+    var showExample by remember { mutableStateOf(WallpaperRepository.getShowExample(context)) }
+    var customTextTone by remember { mutableStateOf(WallpaperRepository.getCustomTextTone(context)) }
+    var hasCustomPhoto by remember { mutableStateOf(WallpaperRepository.hasCustomBackground(context)) }
+    var customBgVersion by remember { mutableLongStateOf(WallpaperRepository.getCustomBackgroundVersion(context)) }
+    var isImportingPhoto by remember { mutableStateOf(false) }
+
+    var currentEntry by remember { mutableStateOf<WallpaperWordEntry?>(null) }
+    var isLoadingWord by remember { mutableStateOf(true) }
+    var activeDialog by remember { mutableStateOf(WallpaperStepDialog.NONE) }
+    var isApplying by remember { mutableStateOf(false) }
+
+    // Zero-permission Android Photo Picker
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isImportingPhoto = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                WallpaperRepository.saveCustomBackgroundFromUri(context, uri)
+            }
+            isImportingPhoto = false
+            if (saved) {
+                hasCustomPhoto = true
+                customBgVersion = WallpaperRepository.getCustomBackgroundVersion(context)
+                selectedTheme = WallpaperRepository.buildCustomTheme(context)
+                Toast.makeText(context, "Background photo updated", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "Could not load that image. Please try another.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun launchGalleryPicker() {
+        if (!isImportingPhoto) {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
+    }
+
+    fun loadNextWord(filter: WallpaperSourceFilter = selectedSource) {
+        isLoadingWord = true
+        scope.launch {
+            val previousKo = currentEntry?.korean ?: WallpaperRepository.getLastEntry(context)?.korean
+            val picked = withContext(Dispatchers.IO) {
+                WallpaperRepository.getRandomEntry(context, filter, excludeKorean = previousKo)
+            }
+            if (picked != null) {
+                WallpaperRepository.saveLastEntry(context, picked)
+            }
+            currentEntry = picked
+            isLoadingWord = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadNextWord(selectedSource)
+    }
+
+    fun launchAutoChangingWallpaper() {
+        activeDialog = WallpaperStepDialog.NONE
+        currentEntry?.let { WallpaperRepository.saveLastEntry(context, it) }
+        val result = WallpaperBitmapRenderer.openLiveWallpaperPicker(context)
+        if (result.isFailure) {
+            Toast.makeText(
+                context,
+                "Live wallpaper picker isn't available on this device. Try a static snapshot.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    fun applyStaticWallpaper(target: WallpaperTarget) {
+        val entry = currentEntry ?: return
+        activeDialog = WallpaperStepDialog.NONE
+        isApplying = true
+        val dm = context.resources.displayMetrics
+        val width = dm.widthPixels.coerceIn(720, 1440)
+        val height = dm.heightPixels.coerceIn(1280, 3200)
+        val themeSnap = selectedTheme
+        val fontSnap = selectedFont
+        val showEnSnap = showEnglish
+        val showNeSnap = showNepali
+        val showExSnap = showExample
+
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val bitmap = WallpaperBitmapRenderer.renderWallpaperBitmap(
+                    context = context,
+                    theme = themeSnap,
+                    fontOption = fontSnap,
+                    entry = entry,
+                    widthPx = width,
+                    heightPx = height,
+                    showEnglish = showEnSnap,
+                    showNepali = showNeSnap,
+                    showExample = showExSnap
+                )
+                try {
+                    WallpaperBitmapRenderer.applyDeviceWallpaper(context, bitmap, target)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            isApplying = false
+            val msg = if (result.isSuccess) {
+                "Static wallpaper set on ${target.label}"
+            } else {
+                "Could not set wallpaper. Please try again."
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val gridTiles = remember(selectedCategory, hasCustomPhoto, customBgVersion, customTextTone) {
+        val list = ArrayList<GridTile>()
+        val showGallerySlot = selectedCategory == WallpaperCategory.ALL || selectedCategory == WallpaperCategory.PHOTOS
+        if (showGallerySlot) {
+            if (hasCustomPhoto) {
+                list.add(GridTile.ThemeTile(WallpaperRepository.buildCustomTheme(context)))
+            } else {
+                list.add(GridTile.UploadGallery)
+            }
+        }
+        val filtered = when (selectedCategory) {
+            WallpaperCategory.ALL -> WallpaperThemes.all
+            else -> WallpaperThemes.all.filter { it.category == selectedCategory }
+        }
+        filtered.forEach { list.add(GridTile.ThemeTile(it)) }
+        list
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            MinimalOthersTopBar(
+                title = "Wallpapers",
+                onBackClick = onBackClick,
+                backTestTag = "wallpapers_back_btn",
+                trailingContent = {
+                    IconButton(
+                        onClick = { launchGalleryPicker() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("wallpapers_upload_top_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AddPhotoAlternate,
+                            contentDescription = "Choose photo from gallery",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    IconButton(
+                        onClick = { loadNextWord() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("wallpapers_shuffle_top_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = "Shuffle word",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .height(50.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { loadNextWord() }
+                                .testTag("wallpapers_next_word_btn")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "New word",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = { if (!isApplying) activeDialog = WallpaperStepDialog.SETTINGS },
+                            enabled = !isApplying,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                                .testTag("wallpapers_next_step_btn")
+                        ) {
+                            if (isApplying) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Applying...", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            } else {
+                                Text(
+                                    text = "Customize & Set",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Step 1: Large serene portrait preview
+            WallpaperStudioPreview(
+                theme = selectedTheme,
+                customBgVersion = customBgVersion,
+                fontOption = selectedFont,
+                entry = currentEntry,
+                isLoading = isLoadingWord || isImportingPhoto,
+                showEnglish = showEnglish,
+                showNepali = showNepali,
+                showExample = showExample,
+                onTapShuffle = { loadNextWord() },
+                onSpeak = {
+                    val word = currentEntry?.korean ?: return@WallpaperStudioPreview
+                    tts.speak(word)
+                },
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .widthIn(max = 264.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(9f / 14.5f)
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Section header + Upload / Change photo button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Backgrounds",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                TextButton(
+                    onClick = { launchGalleryPicker() },
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("wallpapers_upload_gallery_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AddPhotoAlternate,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (hasCustomPhoto) "Change photo" else "From gallery",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // Category filter pills
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+            ) {
+                items(WallpaperCategory.entries, key = { it.name }) { cat ->
+                    val isSelected = cat == selectedCategory
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable { selectedCategory = cat }
+                            .testTag("wallpapers_cat_${cat.name.lowercase()}")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = cat.label,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Clean 3-column grid of all wallpaper designs + gallery upload tile
+            val rows = remember(gridTiles) { gridTiles.chunked(3) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                rows.forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        rowItems.forEach { tile ->
+                            when (tile) {
+                                GridTile.UploadGallery -> UploadGalleryGridCard(
+                                    isLoading = isImportingPhoto,
+                                    onClick = { launchGalleryPicker() },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                is GridTile.ThemeTile -> ThemeGridCard(
+                                    theme = tile.theme,
+                                    customBgVersion = customBgVersion,
+                                    selected = tile.theme.id == selectedTheme.id,
+                                    onClick = {
+                                        selectedTheme = tile.theme
+                                        WallpaperRepository.setSelectedTheme(context, tile.theme.id)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        repeat(3 - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    when (activeDialog) {
+        WallpaperStepDialog.SETTINGS -> {
+            WallpaperSettingsDialog(
+                theme = selectedTheme,
+                customBgVersion = customBgVersion,
+                customTextTone = customTextTone,
+                entry = currentEntry,
+                selectedFont = selectedFont,
+                selectedSource = selectedSource,
+                selectedInterval = selectedInterval,
+                showNepali = showNepali,
+                showEnglish = showEnglish,
+                showExample = showExample,
+                onSelectTextTone = { tone ->
+                    customTextTone = tone
+                    WallpaperRepository.setCustomTextTone(context, tone)
+                    if (selectedTheme.isCustomGallery) {
+                        selectedTheme = WallpaperRepository.buildCustomTheme(context)
+                    }
+                },
+                onSelectFont = { font ->
+                    selectedFont = font
+                    WallpaperRepository.setSelectedFont(context, font)
+                },
+                onSelectSource = { filter ->
+                    selectedSource = filter
+                    WallpaperRepository.setSelectedSource(context, filter)
+                    loadNextWord(filter)
+                },
+                onSelectInterval = { interval ->
+                    selectedInterval = interval
+                    WallpaperRepository.setChangeInterval(context, interval)
+                },
+                onToggleNepali = { checked ->
+                    showNepali = checked
+                    WallpaperRepository.setShowNepali(context, checked)
+                },
+                onToggleEnglish = { checked ->
+                    showEnglish = checked
+                    WallpaperRepository.setShowEnglish(context, checked)
+                },
+                onToggleExample = { checked ->
+                    showExample = checked
+                    WallpaperRepository.setShowExample(context, checked)
+                },
+                onBack = { activeDialog = WallpaperStepDialog.NONE },
+                onProceedToSet = { activeDialog = WallpaperStepDialog.APPLY }
+            )
+        }
+
+        WallpaperStepDialog.APPLY -> {
+            WallpaperApplyDialog(
+                selectedInterval = selectedInterval,
+                onApplyAutoLive = { launchAutoChangingWallpaper() },
+                onApplyStatic = { target -> applyStaticWallpaper(target) },
+                onBackToSettings = { activeDialog = WallpaperStepDialog.SETTINGS },
+                onDismiss = { activeDialog = WallpaperStepDialog.NONE }
+            )
+        }
+
+        WallpaperStepDialog.NONE -> Unit
+    }
+}
+
+@Composable
+private fun WallpaperStudioPreview(
+    theme: WallpaperTheme,
+    customBgVersion: Long,
+    fontOption: WallpaperFontOption,
+    entry: WallpaperWordEntry?,
+    isLoading: Boolean,
+    showEnglish: Boolean,
+    showNepali: Boolean,
+    showExample: Boolean,
+    onTapShuffle: () -> Unit,
+    onSpeak: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val fontFamily = remember(fontOption) { wallpaperFontFamily(fontOption) }
+    val shadowColor = if (theme.isDarkText) Color.White.copy(alpha = 0.55f) else Color(0x80071222)
+    val iconSurface = if (theme.isDarkText) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.28f)
+
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 6.dp,
+        modifier = modifier
+            .clip(RoundedCornerShape(26.dp))
+            .clickable(onClick = onTapShuffle)
+            .testTag("wallpapers_preview_card")
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            WallpaperBackground(
+                theme = theme,
+                customBgVersion = customBgVersion,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (isLoading && entry == null) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = theme.composeTextColor,
+                        modifier = Modifier.size(28.dp)
+                    )
+                } else {
+                    AnimatedContent(
+                        targetState = entry,
+                        transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(160)) },
+                        label = "wallpaper_studio_word"
+                    ) { word ->
+                        if (word != null) {
+                            val len = word.korean.length
+                            val baseSize = when {
+                                len <= 3 -> 48.sp
+                                len <= 6 -> 40.sp
+                                len <= 10 -> 33.sp
+                                len <= 18 -> 27.sp
+                                len <= 28 -> 22.sp
+                                else -> 19.sp
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 28.dp)
+                            ) {
+                                Text(
+                                    text = word.korean,
+                                    style = TextStyle(
+                                        fontFamily = fontFamily,
+                                        fontSize = baseSize * fontOption.scaleFactor.coerceAtMost(1.2f),
+                                        lineHeight = (baseSize.value * 1.18f).sp,
+                                        color = theme.composeTextColor,
+                                        shadow = Shadow(
+                                            color = shadowColor,
+                                            offset = Offset(0f, 1.5f),
+                                            blurRadius = 6f
+                                        )
+                                    ),
+                                    textAlign = TextAlign.Center
+                                )
+
+                                val hasMeanings = (showNepali && word.nepali.isNotBlank()) ||
+                                    (showEnglish && word.english.isNotBlank())
+                                val hasExample = showExample && word.exampleKorean.isNotBlank()
+                                if (hasMeanings || hasExample) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(1.dp)
+                                            .background(theme.composeDividerColor)
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                }
+
+                                val useBoldMeaning = fontOption == WallpaperFontOption.SOBOKHEE_BOLD
+                                if (showNepali && word.nepali.isNotBlank()) {
+                                    Text(
+                                        text = word.nepali,
+                                        fontFamily = nepaliHandwritingFontFamily,
+                                        fontWeight = if (useBoldMeaning) FontWeight.Bold else FontWeight.Normal,
+                                        color = theme.composeTextColor,
+                                        fontSize = 17.sp,
+                                        lineHeight = 23.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                if (showEnglish && word.english.isNotBlank()) {
+                                    if (showNepali && word.nepali.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                    }
+                                    Text(
+                                        text = word.english,
+                                        fontFamily = englishHandwritingFontFamily,
+                                        fontWeight = if (useBoldMeaning) FontWeight.Bold else FontWeight.Normal,
+                                        color = theme.composeSecondaryTextColor,
+                                        fontSize = 17.sp,
+                                        lineHeight = 21.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                if (hasExample) {
+                                    if (hasMeanings) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
+                                    Text(
+                                        text = word.exampleKorean,
+                                        fontFamily = fontFamily,
+                                        fontSize = 14.sp * fontOption.scaleFactor.coerceAtMost(1.12f),
+                                        lineHeight = 19.sp,
+                                        color = theme.composeSecondaryTextColor,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (showNepali && word.exampleNepali.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = word.exampleNepali,
+                                            fontFamily = nepaliHandwritingFontFamily,
+                                            fontSize = 13.sp,
+                                            lineHeight = 17.sp,
+                                            color = theme.composeSecondaryTextColor.copy(alpha = 0.85f),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (entry != null) {
+                IconButton(
+                    onClick = onSpeak,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(48.dp)
+                        .testTag("wallpapers_speak_btn")
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = iconSurface,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = "Listen to Korean word",
+                                tint = theme.composeTextColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UploadGalleryGridCard(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("wallpapers_gallery_card")
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(9f / 13f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                .border(
+                    width = 1.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(16.dp)
+                )
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(22.dp)
+                )
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Outlined.AddPhotoAlternate,
+                        contentDescription = "Upload photo from gallery",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Upload",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "My Photo",
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun ThemeGridCard(
+    theme: WallpaperTheme,
+    customBgVersion: Long,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("wallpapers_theme_${theme.id}")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(9f / 13f)
+                .clip(RoundedCornerShape(16.dp))
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(16.dp)
+                )
+        ) {
+            WallpaperBackground(
+                theme = theme,
+                customBgVersion = customBgVersion,
+                thumbnailMode = true,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (selected) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(7.dp)
+                        .size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = theme.name,
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}

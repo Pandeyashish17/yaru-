@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,12 +27,34 @@ class GrammarRepository(
     private val grammarDao: GrammarDao
 ) {
     private val _rawItems = MutableStateFlow<List<GrammarItem>>(emptyList())
-    private val ioScope = CoroutineScope(Dispatchers.IO)
+    private val _isGrammarLoaded = MutableStateFlow(false)
+    val isGrammarLoaded: kotlinx.coroutines.flow.StateFlow<Boolean> = _isGrammarLoaded.asStateFlow()
+    private val _isGrammarLoading = MutableStateFlow(false)
+    val isGrammarLoading: kotlinx.coroutines.flow.StateFlow<Boolean> = _isGrammarLoading.asStateFlow()
+    private val loadLock = Any()
 
-    init {
-        ioScope.launch {
-            val loaded = GrammarAssetDataLoader.loadAllGrammarData(context)
-            _rawItems.value = loaded
+    val bookmarkedGrammarCount: Flow<Int> = grammarDao.getBookmarkedGrammarCount()
+    val bookmarkedWordCount: Flow<Int> = grammarDao.getBookmarkedWordCount()
+
+    suspend fun ensureGrammarLoaded() {
+        if (_isGrammarLoaded.value) return
+        val shouldStart = synchronized(loadLock) {
+            if (_isGrammarLoaded.value || _isGrammarLoading.value) {
+                false
+            } else {
+                _isGrammarLoading.value = true
+                true
+            }
+        }
+        if (!shouldStart) return
+        withContext(Dispatchers.IO) {
+            try {
+                val loaded = GrammarAssetDataLoader.loadAllGrammarData(context)
+                _rawItems.value = loaded
+                _isGrammarLoaded.value = true
+            } finally {
+                _isGrammarLoading.value = false
+            }
         }
     }
 
@@ -39,6 +62,7 @@ class GrammarRepository(
         _rawItems,
         grammarDao.getAllProgress()
     ) { items, progressEntities ->
+        if (items.isEmpty()) return@combine emptyList()
         val progressMap = progressEntities.associateBy { it.id }
         items.map { item ->
             val prog = progressMap[item.id]
@@ -54,14 +78,14 @@ class GrammarRepository(
                 item
             }
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     val allVocabularyWords: Flow<List<VocabularyWord>> = grammarDao.getAllBookmarkedWordIds().map { bookmarkedIds ->
         val bookmarkSet = bookmarkedIds.toSet()
         VocabularyData.allWords.map { word ->
             word.copy(isBookmarked = bookmarkSet.contains(word.id))
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     suspend fun toggleWordBookmark(wordId: String, currentBookmarked: Boolean) {
         if (currentBookmarked) {

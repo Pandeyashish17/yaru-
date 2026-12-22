@@ -29,6 +29,7 @@ import com.example.data.DialogueSearchHit
 import com.example.data.EarTrainingSearchHit
 import com.example.data.GrammarQuizSearchHit
 import com.example.data.HanjaRootSearchHit
+import com.example.data.HelplineSearchHit
 import com.example.data.HonorificChapterSearchHit
 import com.example.data.IndirectSpeechSearchHit
 import com.example.data.LoanwordSearchHit
@@ -40,6 +41,7 @@ import com.example.data.ParticleChapterSearchHit
 import com.example.data.PassiveCausativeSearchHit
 import com.example.data.ProverbSearchHit
 import com.example.data.QuestionChapterSearchHit
+import com.example.data.RealLifeLabelSearchHit
 import com.example.data.SafetySignSearchHit
 import com.example.data.SentenceBuildingSearchHit
 import com.example.data.ShortenedWordSearchHit
@@ -53,6 +55,8 @@ import com.example.data.TextingShorthandSearchHit
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
+import com.example.data.UniversalSavedItem
+
 @Composable
 private fun ExtendedCardShell(
     title: String,
@@ -60,13 +64,26 @@ private fun ExtendedCardShell(
     extraLine: String? = null,
     query: String,
     speakText: String? = null,
+    saveItem: UniversalSavedItem? = null,
     onSpeak: (String) -> Unit,
     onOpen: () -> Unit
 ) {
-    CleanResultCard(onClick = onOpen) {
+    val onQuickSave = rememberQuickSaveHandler()
+    val effectiveSave = saveItem ?: UniversalSavedItem(
+        id = "ext:${title.hashCode()}:${subtitle.hashCode()}",
+        sourceLabel = "Study Note",
+        primaryKo = title,
+        meaningEn = subtitle,
+        meaningNe = extraLine.orEmpty(),
+        speakText = speakText ?: title
+    )
+    CleanResultCard(
+        onClick = onOpen,
+        onLongClick = { onQuickSave(effectiveSave) }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -84,7 +101,7 @@ private fun ExtendedCardShell(
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         highlightColor = SearchYellowHighlight,
-                        maxLines = 2
+                        maxLines = 3
                     )
                 }
                 if (!extraLine.isNullOrBlank()) {
@@ -95,13 +112,16 @@ private fun ExtendedCardShell(
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = MinimalTextSecondary,
                         highlightColor = SearchYellowHighlight,
-                        maxLines = 2
+                        maxLines = 3
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!speakText.isNullOrBlank()) {
-                    IconButton(onClick = { onSpeak(speakText) }) {
+                    IconButton(
+                        onClick = { onSpeak(speakText) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Listen",
@@ -228,7 +248,7 @@ fun SearchSpokenFillersChapterCard(
 ) {
     val item = hit.item
     ExtendedCardShell(
-        title = "${item.expression} (${item.category})",
+        title = item.expression,
         subtitle = item.nepali,
         extraLine = item.english.takeIf { it.isNotBlank() },
         query = query,
@@ -247,7 +267,7 @@ fun SearchMimeticIdiomsChapterCard(
 ) {
     val item = hit.item
     ExtendedCardShell(
-        title = "${item.expression} (${item.category})",
+        title = item.expression,
         subtitle = item.nepali,
         extraLine = item.english.takeIf { it.isNotBlank() },
         query = query,
@@ -335,7 +355,7 @@ fun SearchPassiveCausativeCard(
         item.derivedNepali
     }
     ExtendedCardShell(
-        title = "${item.displayTitle} (${item.type})",
+        title = item.displayTitle,
         subtitle = subtitle,
         extraLine = item.derivedEnglish.takeIf { it.isNotBlank() },
         query = query,
@@ -640,7 +660,7 @@ fun SearchProverbCard(
 ) {
     val item = hit.entry
     ExtendedCardShell(
-        title = "${item.number}. ${item.korean} (${item.category.label})",
+        title = "${item.number}. ${item.korean}",
         subtitle = item.englishMeaning.ifBlank { item.nepaliMeaning },
         extraLine = item.nepaliMeaning.takeIf { it.isNotBlank() && item.englishMeaning.isNotBlank() },
         query = query,
@@ -677,10 +697,26 @@ fun SearchSafetySignCard(
     onOpen: (String) -> Unit
 ) {
     val sign = hit.sign
-    CleanResultCard(onClick = { onOpen(sign.id) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onOpen(sign.id) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "sign:${sign.id}",
+                    sourceLabel = "Safety Sign",
+                    primaryKo = sign.shortKo,
+                    meaningEn = sign.shortEn,
+                    meaningNe = sign.shortNe,
+                    extraNote = sign.descEn,
+                    speakText = sign.shortKo
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             SafetySignGraphic(
                 sign = sign,
@@ -715,7 +751,10 @@ fun SearchSafetySignCard(
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak(sign.shortKo) }) {
+            IconButton(
+                onClick = { onSpeak(sign.shortKo) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Listen to ${sign.shortEn}",
@@ -726,3 +765,64 @@ fun SearchSafetySignCard(
         }
     }
 }
+
+@Composable
+fun SearchRealLifeLabelCard(
+    hit: RealLifeLabelSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (String) -> Unit
+) {
+    val doc = hit.document
+    val line = hit.matchedLine
+    val subtitle = if (line != null) {
+        "${line.korean} — ${line.english}"
+    } else {
+        doc.titleEn
+    }
+    val extra = if (line != null) {
+        "${line.nepali} · ${doc.titleEn}"
+    } else {
+        doc.titleNe
+    }
+    ExtendedCardShell(
+        title = doc.titleKo,
+        subtitle = subtitle,
+        extraLine = extra,
+        query = query,
+        speakText = line?.korean ?: doc.titleKo,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(doc.id) }
+    )
+}
+
+@Composable
+fun SearchHelplineCard(
+    hit: HelplineSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (String) -> Unit
+) {
+    val entry = hit.entry
+    val script = hit.matchedScript
+    val subtitle = if (script != null) {
+        "${script.situationEn}: ${script.scriptKo}"
+    } else {
+        entry.descEn
+    }
+    val extra = if (script != null) {
+        "${script.scriptNe} · ${entry.hours}"
+    } else {
+        "${entry.titleNe} · ${entry.hours}"
+    }
+    ExtendedCardShell(
+        title = "${entry.number} · ${entry.titleKo} (${entry.titleEn})",
+        subtitle = subtitle,
+        extraLine = extra,
+        query = query,
+        speakText = script?.scriptKo ?: entry.titleKo,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(entry.id) }
+    )
+}
+

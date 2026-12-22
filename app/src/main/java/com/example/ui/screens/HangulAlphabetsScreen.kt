@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -59,8 +62,11 @@ import com.example.data.HangulAlphabetData
 import com.example.data.HangulConsonant
 import com.example.data.HangulVowel
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -84,7 +90,7 @@ fun HangulAlphabetsScreen(
     val listState = rememberPersistentLazyListState(
         key = "hangul_alphabets_list",
         isReady = true,
-        itemCount = 5
+        itemCount = 6
     )
 
     var activeQuickJump by remember {
@@ -96,11 +102,12 @@ fun HangulAlphabetsScreen(
     val combinedVowels = HangulAlphabetData.COMBINED_VOWELS
 
     // Item index mapping for quick-jump scrolling:
-    // Index 0: Consonants Table (19)
-    // Index 1: Basic Vowels Table (10)
-    // Index 2: Combined Vowels Table (11)
-    // Index 3: Basic Vowels Table (19 Consonants x 10 Basic Vowels)
-    // Index 4: Combined Vowels Table (19 Consonants x 11 Combined Vowels)
+    // Index 0: Section Intro Card
+    // Index 1: Consonants Table (19)
+    // Index 2: Basic Vowels Table (10)
+    // Index 3: Combined Vowels Table (11)
+    // Index 4: Basic Vowels Table (19 Consonants x 10 Basic Vowels)
+    // Index 5: Combined Vowels Table (19 Consonants x 11 Combined Vowels)
 
     Column(
         modifier = modifier
@@ -128,7 +135,9 @@ fun HangulAlphabetsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("hangul_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("hangul_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -143,14 +152,14 @@ fun HangulAlphabetsScreen(
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "19 consonants · 10 basic · 11 combined vowels",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -222,7 +231,7 @@ fun HangulAlphabetsScreen(
                             onClick = {
                                 activeQuickJump = "consonants"
                                 StudyProgressStore.putString(context, "hangul_quick_jump", "consonants")
-                                coroutineScope.launch { listState.animateScrollToItem(0) }
+                                coroutineScope.launch { listState.animateScrollToItem(1) }
                             }
                         )
                     }
@@ -233,7 +242,7 @@ fun HangulAlphabetsScreen(
                             onClick = {
                                 activeQuickJump = "basic_vowels"
                                 StudyProgressStore.putString(context, "hangul_quick_jump", "basic_vowels")
-                                coroutineScope.launch { listState.animateScrollToItem(1) }
+                                coroutineScope.launch { listState.animateScrollToItem(2) }
                             }
                         )
                     }
@@ -244,7 +253,7 @@ fun HangulAlphabetsScreen(
                             onClick = {
                                 activeQuickJump = "combined_vowels"
                                 StudyProgressStore.putString(context, "hangul_quick_jump", "combined_vowels")
-                                coroutineScope.launch { listState.animateScrollToItem(2) }
+                                coroutineScope.launch { listState.animateScrollToItem(3) }
                             }
                         )
                     }
@@ -255,7 +264,7 @@ fun HangulAlphabetsScreen(
                             onClick = {
                                 activeQuickJump = "table_basic"
                                 StudyProgressStore.putString(context, "hangul_quick_jump", "table_basic")
-                                coroutineScope.launch { listState.animateScrollToItem(3) }
+                                coroutineScope.launch { listState.animateScrollToItem(4) }
                             }
                         )
                     }
@@ -266,7 +275,7 @@ fun HangulAlphabetsScreen(
                             onClick = {
                                 activeQuickJump = "table_combined"
                                 StudyProgressStore.putString(context, "hangul_quick_jump", "table_combined")
-                                coroutineScope.launch { listState.animateScrollToItem(4) }
+                                coroutineScope.launch { listState.animateScrollToItem(5) }
                             }
                         )
                     }
@@ -275,15 +284,37 @@ fun HangulAlphabetsScreen(
         }
 
         // UNIFIED CONTINUOUS FLOW
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Item 0: 19 Korean Consonants Table
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp)
+                    .padding(horizontal = 14.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+            item(key = "hangul_intro") {
+                SectionIntroCard(
+                    spec = SectionIntroSpec(
+                        summaryNepali = "कोरियाली अक्षर (Hangul — 한글) पढ्न र लेख्न सिक्ने पहिलो आधारभूत पाइला। यहाँ १९ व्यञ्जन (१४ आधारभूत + ५ संयुक्त Consonants), १० आधारभूत स्वर (Basic Vowels) र ११ मिश्रित स्वर (Combined Vowels) को सही आकार, नेपाली उच्चारण र आवाज सुन्दै अभ्यास गर्न सकिन्छ।",
+                        examples = listOf(
+                            SectionIntroExample("ㄱ + ㅏ = 가 (गा/का)", "व्यञ्जन (Consonant) + स्वर (Vowel) मिलेर एउटा अक्षर बन्छ।"),
+                            SectionIntroExample("ㄴ + ㅏ + ㅁ = 남 (नाम)", "अक्षरको तल झुन्डिएर आउने व्यञ्जनलाई Batchim (받침) भनिन्छ।"),
+                            SectionIntroExample("ㄲ · ㄸ · ㅃ · ㅆ · ㅉ", "५ वटा कडा/संयुक्त व्यञ्जन (Double/Tense Consonants)।"),
+                            SectionIntroExample("ㅐ · ㅔ · ㅘ · ㅝ", "दुईवटा स्वर मिलेर बनेका संयुक्त स्वर (Combined Vowels)।")
+                        ),
+                        testTag = "hangul_intro_card"
+                    )
+                )
+            }
+
+            // Item 1: 19 Korean Consonants Table
             item(key = "consonants_section") {
                 ConsonantsUnifiedCard(
                     consonants = consonants,
@@ -331,6 +362,7 @@ fun HangulAlphabetsScreen(
                 )
             }
         }
+        }
     }
 }
 
@@ -348,7 +380,10 @@ private fun QuickJumpChip(
         shape = RoundedCornerShape(16.dp),
         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorder),
-        modifier = Modifier.clickable { onClick() }
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
     ) {
         Text(
             text = label,
@@ -449,13 +484,28 @@ private fun ConsonantsUnifiedCard(
             HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
             // Consonants Rows
+            val onQuickSave = rememberQuickSaveHandler()
             consonants.forEachIndexed { index, c ->
                 val rowBg = if (index % 2 == 1) com.example.ui.theme.LocalExtendedColors.current.alternatingRow else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(rowBg)
-                        .clickable { onSpeak(c.pronunciationSyllable) },
+                        .quickSaveClickable(
+                            onClick = { onSpeak(c.pronunciationSyllable) },
+                            onLongClick = {
+                                onQuickSave(
+                                    UniversalSavedItem(
+                                        id = "hangul_c:${c.char}",
+                                        sourceLabel = "Hangul Consonant",
+                                        primaryKo = "${c.char} (${c.pronunciationSyllable})",
+                                        meaningEn = c.soundEnglish,
+                                        meaningNe = c.soundNepali,
+                                        speakText = c.pronunciationSyllable
+                                    )
+                                )
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Cell 1: Korean Letter + Clickable Audio Icon (pronounces phonetic pronunciation)
@@ -477,7 +527,7 @@ private fun ConsonantsUnifiedCard(
                             )
                             IconButton(
                                 onClick = { onSpeak(c.pronunciationSyllable) },
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
@@ -630,13 +680,28 @@ private fun BasicVowelsUnifiedCard(
 
             HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
+            val onQuickSave = rememberQuickSaveHandler()
             basicVowels.forEachIndexed { index, v ->
                 val rowBg = if (index % 2 == 1) com.example.ui.theme.LocalExtendedColors.current.alternatingRow else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(rowBg)
-                        .clickable { onSpeak(v.char) },
+                        .quickSaveClickable(
+                            onClick = { onSpeak(v.char) },
+                            onLongClick = {
+                                onQuickSave(
+                                    UniversalSavedItem(
+                                        id = "hangul_v:${v.char}",
+                                        sourceLabel = "Basic Vowel",
+                                        primaryKo = v.char,
+                                        meaningEn = v.soundEnglish,
+                                        meaningNe = v.soundNepali,
+                                        speakText = v.char
+                                    )
+                                )
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Cell 1: Korean Vowel + Clickable Audio Icon
@@ -658,7 +723,7 @@ private fun BasicVowelsUnifiedCard(
                             )
                             IconButton(
                                 onClick = { onSpeak(v.char) },
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
@@ -811,13 +876,28 @@ private fun CombinedVowelsUnifiedCard(
 
             HorizontalDivider(color = MinimalBorder, thickness = 1.dp)
 
+            val onQuickSave = rememberQuickSaveHandler()
             combinedVowels.forEachIndexed { index, v ->
                 val rowBg = if (index % 2 == 1) com.example.ui.theme.LocalExtendedColors.current.alternatingRow else MaterialTheme.colorScheme.surface
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(rowBg)
-                        .clickable { onSpeak(v.char) },
+                        .quickSaveClickable(
+                            onClick = { onSpeak(v.char) },
+                            onLongClick = {
+                                onQuickSave(
+                                    UniversalSavedItem(
+                                        id = "hangul_cv:${v.char}",
+                                        sourceLabel = "Combined Vowel",
+                                        primaryKo = v.char,
+                                        meaningEn = v.soundEnglish,
+                                        meaningNe = v.soundNepali,
+                                        speakText = v.char
+                                    )
+                                )
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Cell 1: Korean Vowel + Clickable Audio Icon
@@ -839,7 +919,7 @@ private fun CombinedVowelsUnifiedCard(
                             )
                             IconButton(
                                 onClick = { onSpeak(v.char) },
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,

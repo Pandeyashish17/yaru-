@@ -11,14 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +47,8 @@ fun AppFooter(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .testTag("footer_instagram_link")
+                .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(8.dp))
                 .clickable {
                     try {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(instagramUrl))
@@ -53,7 +57,8 @@ fun AppFooter(
                         Toast.makeText(context, "Opening Instagram...", Toast.LENGTH_SHORT).show()
                     }
                 }
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .testTag("footer_instagram_link")
         ) {
             Text(
                 text = "Ashish Pandey",

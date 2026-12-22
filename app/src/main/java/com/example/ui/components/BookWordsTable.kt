@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.UniversalSavedItem
 import com.example.model.BookWord
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -125,20 +126,33 @@ fun BookSearchTableRow(
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
     }
 
+    val onQuickSave = rememberQuickSaveHandler()
+    val savedItem = UniversalSavedItem(
+        id = "bookword:${item.id}:${item.korean}",
+        sourceLabel = "Book Word",
+        primaryKo = item.korean,
+        meaningEn = item.english,
+        meaningNe = item.nepali,
+        speakText = item.korean
+    )
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(rowBackground)
+                .quickSaveClickable(
+                    onClick = { onSpeak(item.korean) },
+                    onLongClick = { onQuickSave(savedItem) }
+                )
                 .height(IntrinsicSize.Min)
         ) {
             // Col 1: Korean Word with Audio Icon
             Row(
                 modifier = Modifier
                     .weight(1.05f)
-                    .clickable { onSpeak(item.korean) }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 HighlightedText(
@@ -175,7 +189,7 @@ fun BookSearchTableRow(
                 modifier = Modifier
                     .weight(1.3f)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.CenterStart
+                contentAlignment = Alignment.TopStart
             ) {
                 HighlightedText(
                     text = item.nepali,
@@ -201,7 +215,7 @@ fun BookSearchTableRow(
                 modifier = Modifier
                     .weight(1.1f)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.CenterStart
+                contentAlignment = Alignment.TopStart
             ) {
                 HighlightedText(
                     text = if (item.english.isNotEmpty()) item.english else "—",

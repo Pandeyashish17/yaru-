@@ -70,7 +70,7 @@ fun VoiceSpeedTopButton(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        KoreanVoiceRuntime.init(context)
+        KoreanVoiceRuntime.loadSavedSpeedOnly(context)
     }
     val voiceState by KoreanVoiceRuntime.uiState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }

@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,12 +22,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,19 +43,203 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.components.LiquidColorMergeLoader
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+
+internal data class SectionIntroExample(
+    val korean: String,
+    val meaning: String
+)
+
+internal data class SectionIntroSpec(
+    val summaryNepali: String,
+    val examples: List<SectionIntroExample> = emptyList(),
+    val badge: String = "के हो? · What is this?",
+    val testTag: String? = null
+)
+
+internal object IntroAutoHideBus {
+    val nextTick = mutableIntStateOf(0)
+
+    fun notifyNextClicked() {
+        nextTick.intValue++
+    }
+
+    fun dismissKey(testTag: String): String = "intro_hidden_$testTag"
+
+    fun dismissPermanently(context: android.content.Context, testTag: String) {
+        StudyProgressStore.putBoolean(context, dismissKey(testTag), true)
+    }
+}
+
+@Composable
+internal fun SectionIntroCard(
+    spec: SectionIntroSpec,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val dismissKey = remember(spec.testTag, spec.badge, spec.summaryNepali) {
+        val raw = spec.testTag ?: "${spec.badge}_${spec.summaryNepali.hashCode()}"
+        "intro_hidden_$raw"
+    }
+    var isDismissed by remember(dismissKey) {
+        mutableStateOf(StudyProgressStore.getBoolean(context, dismissKey, false))
+    }
+    val initialNextTick = remember(dismissKey) { IntroAutoHideBus.nextTick.intValue }
+    val currentNextTick = IntroAutoHideBus.nextTick.intValue
+    LaunchedEffect(currentNextTick) {
+        if (!isDismissed &&
+            currentNextTick > initialNextTick &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            isDismissed = true
+            StudyProgressStore.putBoolean(context, dismissKey, true)
+        }
+    }
+
+    AnimatedVisibility(
+        visible = !isDismissed,
+        exit = fadeOut(tween(160)) + shrinkVertically(tween(200))
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MinimalBorderSubtle),
+            modifier = modifier
+                .fillMaxWidth()
+                .let { base ->
+                    val tag = spec.testTag
+                    if (tag != null) base.testTag(tag) else base
+                }
+        ) {
+            Column(
+                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = spec.badge,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = {
+                            isDismissed = true
+                            StudyProgressStore.putBoolean(context, dismissKey, true)
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("${spec.testTag ?: "section_intro"}_close_btn")
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Hide description forever",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text(
+                        text = spec.summaryNepali,
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+                    )
+                    if (spec.examples.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "उदाहरणहरू (Examples):",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MinimalTextMuted,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                            spec.examples.forEach { ex ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(0.8.dp, MinimalBorderSubtle),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = ex.korean,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 18.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = ex.meaning,
+                                            fontSize = 12.2.sp,
+                                            lineHeight = 17.5.sp,
+                                            color = MinimalTextSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun MinimalOthersTopBar(
@@ -83,10 +274,11 @@ internal fun MinimalOthersTopBar(
             }
             Text(
                 text = title,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
+                lineHeight = 21.sp,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
@@ -109,7 +301,7 @@ internal fun MinimalListNavigationRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
             .testTag(testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -117,26 +309,29 @@ internal fun MinimalListNavigationRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 16.5.sp,
+                fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
+                lineHeight = 21.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (secondary.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = secondary,
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     color = MinimalTextSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
+        Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = MinimalTextMuted,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
     HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
@@ -163,7 +358,7 @@ internal fun CleanProgressHeader(
     val rawProgress = ((currentIndex + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
     val animatedProgress = animateFloatAsState(
         targetValue = rawProgress,
-        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "clean_progress_header"
     ).value
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -175,28 +370,38 @@ internal fun CleanProgressHeader(
                 .fillMaxWidth()
                 .height(3.dp)
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "${currentIndex + 1} / $total",
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = MinimalTextMuted
-            )
-            if (!label.isNullOrBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp)
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = label,
+                    text = "${currentIndex + 1} / $total",
                     fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Bold,
+                    color = MinimalTextMuted
                 )
+                if (!label.isNullOrBlank()) {
+                    Text(
+                        text = label,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp)
+                    )
+                }
             }
         }
     }
@@ -212,52 +417,62 @@ internal fun FocusedPagerFooter(
     nextTag: String = "pager_next_btn"
 ) {
     HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(MaterialTheme.colorScheme.surface),
+        contentAlignment = Alignment.Center
     ) {
-        OutlinedButton(
-            onClick = onPrevious,
-            enabled = currentIndex > 0,
-            shape = RoundedCornerShape(12.dp),
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .defaultMinSize(minHeight = 48.dp)
-                .testTag(prevTag)
+                .fillMaxWidth()
+                .widthIn(max = 760.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Previous", fontWeight = FontWeight.SemiBold)
-        }
+            OutlinedButton(
+                onClick = onPrevious,
+                enabled = currentIndex > 0,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag(prevTag)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Previous", fontWeight = FontWeight.SemiBold)
+            }
 
-        Button(
-            onClick = onNext,
-            enabled = currentIndex < total - 1,
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .defaultMinSize(minHeight = 48.dp)
-                .testTag(nextTag)
-        ) {
-            Text("Next", fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
+            Button(
+                onClick = {
+                    IntroAutoHideBus.notifyNextClicked()
+                    onNext()
+                },
+                enabled = currentIndex < total - 1,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag(nextTag)
+            ) {
+                Text("Next", fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -268,16 +483,36 @@ internal fun CleanExampleRow(
     nepali: String,
     onSpeak: () -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onSpeak)
-            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            .quickSaveClickable(
+                onClick = onSpeak,
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "example:${korean.hashCode()}:${nepali.hashCode()}",
+                            sourceLabel = "Example Sentence",
+                            primaryKo = korean,
+                            meaningEn = "",
+                            meaningNe = nepali,
+                            speakText = korean
+                        )
+                    )
+                }
+            )
+            .padding(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 4.dp, end = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
                 text = korean,
                 fontSize = 15.5.sp,

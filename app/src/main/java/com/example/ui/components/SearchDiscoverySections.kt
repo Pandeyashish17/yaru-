@@ -129,8 +129,9 @@ fun SearchDiscoveryContent(
                     )
                     if (savedGrammar.isNotEmpty() && savedWords.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             SavedFilterMode.entries.forEach { mode ->
@@ -205,6 +206,7 @@ fun SearchDiscoveryContent(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MinimalBorderSubtle),
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(50))
                         .clickable {
@@ -302,7 +304,7 @@ private fun BentoSuggestionCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Text(
                     text = suggestion.query,
@@ -311,9 +313,14 @@ private fun BentoSuggestionCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 8.dp)
                 )
-                IconButton(onClick = onSpeak) {
+                IconButton(
+                    onClick = onSpeak,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = "Pronounce ${suggestion.query}",
@@ -359,7 +366,7 @@ private fun CleanSuggestionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -367,7 +374,7 @@ private fun CleanSuggestionCard(
                     fontSize = 16.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (suggestion.meaningHint.isNotBlank()) {
@@ -376,12 +383,15 @@ private fun CleanSuggestionCard(
                         text = suggestion.meaningHint,
                         fontSize = 12.5.sp,
                         color = MinimalTextSecondary,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            IconButton(onClick = onSpeak) {
+            IconButton(
+                onClick = onSpeak,
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Pronounce ${suggestion.query}",
@@ -394,7 +404,7 @@ private fun CleanSuggestionCard(
                 contentDescription = null,
                 tint = MinimalTextMuted,
                 modifier = Modifier
-                    .padding(end = 6.dp)
+                    .padding(top = 15.dp, end = 6.dp)
                     .size(16.dp)
             )
         }
@@ -472,7 +482,7 @@ private fun SavedDiscoveryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -487,12 +497,15 @@ private fun SavedDiscoveryRow(
                         text = meaningText,
                         fontSize = 12.5.sp,
                         color = MinimalTextSecondary,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            IconButton(onClick = onSpeak) {
+            IconButton(
+                onClick = onSpeak,
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Listen to $koreanText",
@@ -500,7 +513,10 @@ private fun SavedDiscoveryRow(
                     modifier = Modifier.size(19.dp)
                 )
             }
-            IconButton(onClick = onToggleBookmark) {
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Bookmark,
                     contentDescription = "Remove bookmark for $koreanText",

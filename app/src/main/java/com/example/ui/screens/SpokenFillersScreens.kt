@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -201,7 +203,7 @@ fun SpokenFillersListScreen(
             val listState = rememberPersistentLazyListState(
                 key = "spoken_fillers_list_$selectedCategory",
                 isReady = filteredItems.isNotEmpty(),
-                itemCount = filteredItems.size + 1
+                itemCount = filteredItems.size + 2
             )
 
             Box(
@@ -215,6 +217,23 @@ fun SpokenFillersListScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "spoken_fillers_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली मान्छेहरू आपसमा कुराकानी गर्दा सोच्न समय लिँदा, वाक्य सुरु गर्दा वा अगाडिको कुरामा प्रतिक्रिया दिँदा ('उम्...', 'खै त...', 'अँ साँच्ची!', 'त्यसो भए') प्रयोग गर्ने शब्दहरूलाई Spoken Fillers & Reactions (추임새) भनिन्छ। किताबमा नभए पनि वास्तविक कोरियाली बोलीमा यी एकदमै धेरै सुनिन्छन्।",
+                                examples = listOf(
+                                    SectionIntroExample("음... / 그...", "उम्... / त्यो... (अर्को शब्द सोच्दै गर्दा समय लिन)।"),
+                                    SectionIntroExample("글쎄요...", "खै, भन्न गाह्रो छ (पक्का थाहा नभएको वा अलमलिएको बेला)।"),
+                                    SectionIntroExample("아, 맞다!", "अँ, हो त नि! (एक्कासि केही कुरा सम्झिएको बेला)।"),
+                                    SectionIntroExample("진짜요? / 대박!", "साँच्चै हो? / गजब / वाउ! (आश्चर्य वा प्रतिक्रिया दिँदा)।")
+                                ),
+                                testTag = "spoken_fillers_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
+
                     if (resumeItem != null) {
                         item(key = "spoken_fillers_resume") {
                             Surface(
@@ -237,7 +256,7 @@ fun SpokenFillersListScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Continue · ${resumeItem.category}",
+                                            text = "Continue",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
@@ -279,6 +298,7 @@ fun SpokenFillersListScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpokenFillerRow(
     item: SpokenFillerItem,
@@ -290,45 +310,29 @@ private fun SpokenFillerRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+            .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
             .testTag("spoken_filler_row_${item.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = item.expression,
-                    fontSize = 16.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = item.category,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            Text(
+                text = item.expression,
+                fontSize = 16.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 22.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
 
             if (item.nepali.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = item.nepali,
                     fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -337,8 +341,9 @@ private fun SpokenFillerRow(
                 Text(
                     text = item.english,
                     fontSize = 12.sp,
+                    lineHeight = 17.sp,
                     color = MinimalTextMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -450,8 +455,7 @@ fun SpokenFillerDetailScreen(
         } else if (currentItem != null) {
             CleanProgressHeader(
                 currentIndex = safeIndex,
-                total = list.size,
-                label = currentItem.category
+                total = list.size
             )
 
             val scrollState = rememberPersistentScrollState(
@@ -479,26 +483,24 @@ fun SpokenFillerDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                ) {
-                                    Text(
-                                        text = currentItem.category,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
+                                Text(
+                                    text = currentItem.expression,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 30.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(top = 4.dp, end = 6.dp)
+                                )
 
                                 IconButton(
                                     onClick = {
@@ -517,14 +519,6 @@ fun SpokenFillerDetailScreen(
                                     )
                                 }
                             }
-
-                            Text(
-                                text = currentItem.expression,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 30.sp
-                            )
 
                             HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
 
@@ -684,7 +678,7 @@ private fun SpokenDialogueLineRow(
             .fillMaxWidth()
             .clickable(onClick = onSpeak)
             .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         if (!line.speaker.isNullOrBlank()) {
             val isSpeakerA = line.speaker == "A"

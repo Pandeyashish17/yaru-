@@ -13,11 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.StudyProgressStore
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 
-@OptIn(FlowPreview::class)
 @Composable
 fun rememberPersistentScrollState(
     key: String,
@@ -37,13 +35,14 @@ fun rememberPersistentScrollState(
         }
     }
 
+    // Save only when scrolling settles (never on every pixel during drag/fling)
     LaunchedEffect(key, scrollState) {
-        snapshotFlow { scrollState.value }
+        snapshotFlow { scrollState.isScrollInProgress }
             .distinctUntilChanged()
-            .debounce(150L)
-            .collect { value ->
+            .filter { !it }
+            .collect {
                 if (hasRestored) {
-                    StudyProgressStore.saveScrollValue(context, key, value)
+                    StudyProgressStore.saveScrollValue(context, key, scrollState.value)
                 }
             }
     }
@@ -59,7 +58,6 @@ fun rememberPersistentScrollState(
     return scrollState
 }
 
-@OptIn(FlowPreview::class)
 @Composable
 fun rememberPersistentLazyListState(
     key: String,
@@ -84,13 +82,19 @@ fun rememberPersistentLazyListState(
         }
     }
 
+    // Save only when scrolling settles (zero Pair allocations or SharedPreferences writes per pixel)
     LaunchedEffect(key, listState) {
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+        snapshotFlow { listState.isScrollInProgress }
             .distinctUntilChanged()
-            .debounce(150L)
-            .collect { (idx, off) ->
+            .filter { !it }
+            .collect {
                 if (hasRestored) {
-                    StudyProgressStore.saveScrollPosition(context, key, idx, off)
+                    StudyProgressStore.saveScrollPosition(
+                        context,
+                        key,
+                        listState.firstVisibleItemIndex,
+                        listState.firstVisibleItemScrollOffset
+                    )
                 }
             }
     }
@@ -111,7 +115,6 @@ fun rememberPersistentLazyListState(
     return listState
 }
 
-@OptIn(FlowPreview::class)
 @Composable
 fun rememberPersistentLazyGridState(
     key: String,
@@ -136,13 +139,19 @@ fun rememberPersistentLazyGridState(
         }
     }
 
+    // Save only when scrolling settles (zero Pair allocations or SharedPreferences writes per pixel)
     LaunchedEffect(key, gridState) {
-        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+        snapshotFlow { gridState.isScrollInProgress }
             .distinctUntilChanged()
-            .debounce(150L)
-            .collect { (idx, off) ->
+            .filter { !it }
+            .collect {
                 if (hasRestored) {
-                    StudyProgressStore.saveScrollPosition(context, key, idx, off)
+                    StudyProgressStore.saveScrollPosition(
+                        context,
+                        key,
+                        gridState.firstVisibleItemIndex,
+                        gridState.firstVisibleItemScrollOffset
+                    )
                 }
             }
     }

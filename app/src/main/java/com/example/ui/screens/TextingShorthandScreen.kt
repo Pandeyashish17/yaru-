@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,7 +62,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StudyProgressStore
 import com.example.data.TextingShorthandEntry
 import com.example.data.TextingShorthandRepository
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -120,7 +127,7 @@ fun TextingShorthandScreen(
     val listState = rememberPersistentLazyListState(
         key = "texting_shorthand_list",
         isReady = entries != null,
-        itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
+        itemCount = if (filteredItems.isEmpty()) 2 else filteredItems.size + 1
     )
 
     LaunchedEffect(filteredItems, pendingScrollId) {
@@ -130,7 +137,7 @@ fun TextingShorthandScreen(
             if (targetIdx >= 0) {
                 expandedId = target
                 StudyProgressStore.putString(context, "texting_shorthand_expanded_id", target)
-                listState.scrollToItem(targetIdx)
+                listState.scrollToItem(targetIdx + 1)
             }
             pendingScrollId = ""
             StudyProgressStore.putString(context, "texting_shorthand_scroll_target_id", "")
@@ -211,6 +218,10 @@ fun TextingShorthandScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+
         if (entries == null) {
             Box(
                 modifier = Modifier
@@ -237,6 +248,22 @@ fun TextingShorthandScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "texting_shorthand_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली मान्छेहरू KakaoTalk, SMS वा Social Media मा च्याट गर्दा पूरै शब्द नलेखी छिटो टाइप गर्न शब्दका सुरुका व्यञ्जन (Consonants — 초성) वा छोटकरी रूप (Texting Shorthand) प्रयोग गर्छन्। साथी वा सहकर्मीले म्यासेज पठाउँदा यस्ता अक्षर आए अर्थ नबुझिने समस्या हटाउन यहाँ सबै मुख्य रूप उदाहरणसहित राखिएका छन्।",
+                                examples = listOf(
+                                    SectionIntroExample("ㅋㅋㅋ / ㅎㅎ", "हाहाहा (हाँस्दा — lol / hehe, धेरै हल्का र मैत्रीपूर्ण)।"),
+                                    SectionIntroExample("ㅠㅠ / ㅜㅜ", "रुनु / दुःखी हुनु (आँखाबाट आँसु बगेजस्तो चिह्न)।"),
+                                    SectionIntroExample("ㄱㅅ (감사) · ㅈㅅ (죄송)", "धन्यवाद (Thanks) · माफ गर्नुहोस् (Sorry)।"),
+                                    SectionIntroExample("ㅇㅇ (응) · ㅇㅈ (인정) · ㄴㄴ (노노)", "अँ/हुन्छ (Yeah) · सही हो (Agreed) · होइन/नाइँ (No)।")
+                                ),
+                                testTag = "texting_shorthand_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+
                     if (filteredItems.isEmpty()) {
                         item(key = "texting_shorthand_empty") {
                             Text(
@@ -268,6 +295,7 @@ fun TextingShorthandScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TextingShorthandAccordionItem(
     item: TextingShorthandEntry,
@@ -279,6 +307,7 @@ private fun TextingShorthandAccordionItem(
         targetValue = if (isExpanded) 180f else 0f,
         label = "texting_shorthand_chevron"
     )
+    val onQuickSave = rememberQuickSaveHandler()
 
     Column(
         modifier = Modifier
@@ -294,15 +323,30 @@ private fun TextingShorthandAccordionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(start = 20.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                .quickSaveClickable(
+                    onClick = onToggle,
+                    onLongClick = {
+                        onQuickSave(
+                            UniversalSavedItem(
+                                id = "texting:${item.id}",
+                                sourceLabel = "Texting Slang",
+                                primaryKo = "${item.shorthand} (${item.fullForm})",
+                                meaningEn = item.english,
+                                meaningNe = item.nepali,
+                                extraNote = item.note,
+                                speakText = item.speakableText
+                            )
+                        )
+                    }
+                )
+                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
                 .testTag("texting_shorthand_row_${item.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
@@ -317,8 +361,9 @@ private fun TextingShorthandAccordionItem(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = MinimalTextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                     }
                 }
@@ -331,7 +376,8 @@ private fun TextingShorthandAccordionItem(
                         .joinToString(" · "),
                     fontSize = 13.5.sp,
                     color = MinimalTextSecondary,
-                    maxLines = if (isExpanded) 3 else 1,
+                    lineHeight = 19.sp,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -377,7 +423,7 @@ private fun TextingShorthandAccordionItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 14.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HorizontalDivider(
@@ -385,12 +431,38 @@ private fun TextingShorthandAccordionItem(
                     thickness = 0.8.dp
                 )
 
-                if (item.fullForm.isNotBlank() && !item.fullForm.equals(item.shorthand, ignoreCase = true)) {
-                    Text(
-                        text = "Full form · ${item.fullForm}",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (item.fullForm.isNotBlank() && !item.fullForm.equals(item.shorthand, ignoreCase = true)) {
+                            Text(
+                                text = "Full form · ${item.fullForm}",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        } else {
+                            Text(
+                                text = "Save to Study Deck",
+                                fontSize = 12.sp,
+                                color = MinimalTextMuted
+                            )
+                        }
+                    }
+                    SavedBookmarkIconButton(
+                        item = UniversalSavedItem(
+                            id = "texting:${item.id}",
+                            sourceLabel = "Texting Slang",
+                            primaryKo = "${item.shorthand} (${item.fullForm})",
+                            meaningEn = item.english,
+                            meaningNe = item.nepali,
+                            extraNote = item.note,
+                            speakText = item.speakableText
+                        ),
+                        testTag = "texting_shorthand_bookmark_${item.id}"
                     )
                 }
 

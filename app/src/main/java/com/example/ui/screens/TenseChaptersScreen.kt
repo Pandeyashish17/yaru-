@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -140,13 +142,14 @@ fun TenseChaptersScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tense (시제 · काल)",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -268,8 +271,9 @@ fun TenseChaptersScreen(
                                             text = resumeChapter.title,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 19.sp,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -396,9 +400,10 @@ private fun QuickTenseReferenceCard(onSpeak: (String) -> Unit) {
                             color = MinimalTextSecondary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 text = row.exampleKorean,
@@ -416,7 +421,7 @@ private fun QuickTenseReferenceCard(onSpeak: (String) -> Unit) {
 
                     IconButton(
                         onClick = { onSpeak(row.exampleKorean) },
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -500,8 +505,9 @@ private fun TenseChapterCard(
                         Text(
                             text = chapter.preview,
                             fontSize = 12.sp,
+                            lineHeight = 17.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,7 +59,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.CounterItem
 import com.example.data.CountersData
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -197,17 +203,38 @@ fun KoreanCountersScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "tip_$selectedTab") {
-                        Text(
-                            text = quickTip,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 20.dp, vertical = 12.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियामा मान्छे, सामान, जनावर, कप, बोतल वा किताब गन्दा संख्याको पछाडि गन्ने एकाइ (Counter Words — 단위 명사) अनिवार्य राखिन्छ (नेपालीको 'वटा, जना, थान' जस्तै)। मुख्य नियम: कुन वस्तु गन्दैछौँ भन्ने अनुसार Pure Korean संख्या (하나→한, 둘→두, 셋→세, 넷→네) वा Sino-Korean संख्या (일, 이, 삼...) लाग्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("사과 두 개 / 커피 세 잔", "स्याउ २ वटा / कफी ३ कप (Native: 개, 잔, 병, 권)।"),
+                                        SectionIntroExample("사람 네 명 / 학생 한 분", "मान्छे ४ जना / विद्यार्थी १ जना (नम्र: 분)।"),
+                                        SectionIntroExample("자동차 한 대 / 강아지 두 마리", "गाडी १ वटा (मेसिन: 대) / कुकुर २ वटा (जनावर: 마리)।"),
+                                        SectionIntroExample("삼 층 / 오 분 / 이만 원", "३ तल्ला / ५ मिनेट / २० हजार वोन (Sino: 층, 분, 원)।")
+                                    ),
+                                    testTag = "counters_intro_card"
+                                ),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            Text(
+                                text = quickTip,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                            LongPressSaveTip(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     items(currentList, key = { it.id }) { item ->
@@ -244,21 +271,38 @@ private fun CleanCounterRow(
     val displayTitle = remember(item.title) {
         item.title.replace(Regex("^\\d+\\.\\s*"), "")
     }
+    val onQuickSave = rememberQuickSaveHandler()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onToggle)
-            .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp)
+            .quickSaveClickable(
+                onClick = onToggle,
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "counter:${item.id}",
+                            sourceLabel = "Counter (${item.unit})",
+                            primaryKo = item.unit,
+                            meaningEn = displayTitle,
+                            meaningNe = item.ruleDescription,
+                            speakText = item.unit
+                        )
+                    )
+                }
+            )
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -276,7 +320,7 @@ private fun CleanCounterRow(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -284,7 +328,7 @@ private fun CleanCounterRow(
                     text = item.ruleDescription,
                     fontSize = 13.sp,
                     color = MinimalTextSecondary,
-                    maxLines = if (isExpanded) 4 else 1,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -315,19 +359,44 @@ private fun CleanCounterRow(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HorizontalDivider(color = MinimalBorderSubtle)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Unit · ${item.unit}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MinimalTextMuted
+                    )
+                    SavedBookmarkIconButton(
+                        item = UniversalSavedItem(
+                            id = "counter:${item.id}",
+                            sourceLabel = "Counter (${item.unit})",
+                            primaryKo = item.unit,
+                            meaningEn = displayTitle,
+                            meaningNe = item.ruleDescription,
+                            speakText = item.unit
+                        ),
+                        testTag = "counter_bookmark_${item.id}"
+                    )
+                }
                 if (item.forms.isNotEmpty()) {
                     item.forms.forEach { form ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clickable { onSpeak(form.substringBefore("→").trim()) }
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Text(
                                 text = form,
                                 fontSize = 14.sp,
+                                lineHeight = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f)
@@ -336,7 +405,7 @@ private fun CleanCounterRow(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "Speak form",
                                 tint = MinimalTextMuted,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.padding(top = 2.dp).size(16.dp)
                             )
                         }
                     }
@@ -386,7 +455,7 @@ private fun QuickMapAndRulesSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -414,7 +483,7 @@ private fun QuickMapAndRulesSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -437,9 +506,9 @@ private fun QuickMapAndRulesSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
                     Text(
                         text = cat,

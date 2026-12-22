@@ -92,8 +92,8 @@ fun ChapterAudioBottomSheet(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -119,7 +119,9 @@ fun ChapterAudioBottomSheet(
                             text = "Chapter $chapterNumber Audio",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (chapterTitle.isNotBlank()) {
@@ -129,13 +131,11 @@ fun ChapterAudioBottomSheet(
                             },
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
 
                 Button(
                     onClick = onDownloadAllChapter,
@@ -155,7 +155,7 @@ fun ChapterAudioBottomSheet(
                         }
                     ),
                     modifier = Modifier
-                        .heightIn(min = 42.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("chapter_audio_download_all_btn")
                 ) {
                     if (isAnyInChapterDownloading) {
@@ -288,7 +288,10 @@ fun ChapterAudioBottomSheet(
                                             text = track.title,
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
                                         if (isCurrentTrack) {
                                             Spacer(modifier = Modifier.width(6.dp))
@@ -361,7 +364,7 @@ fun ChapterAudioBottomSheet(
                                                 ).show()
                                             },
                                             modifier = Modifier
-                                                .size(40.dp)
+                                                .size(48.dp)
                                                 .testTag("audio_delete_btn_${track.trackNumber}")
                                         ) {
                                             Icon(

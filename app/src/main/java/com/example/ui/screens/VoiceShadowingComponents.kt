@@ -183,7 +183,7 @@ internal fun ShadowingBrowseSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 380.dp, max = 640.dp)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -318,7 +318,7 @@ internal fun ShadowingBrowseSheet(
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onBackground,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -327,7 +327,7 @@ internal fun ShadowingBrowseSheet(
                                     text = passage.korean,
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }

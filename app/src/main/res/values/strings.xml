@@ -7,4 +7,6 @@
     <string name="search_title">Search</string>
     <string name="search_placeholder">Search Korean, 초성 (ㄱㅅ), Nepali, English…</string>
     <string name="search_saved_empty_hint">Bookmark any word or grammar rule to pin it here</string>
+    <string name="live_wallpaper_label">Yaru Korean Words</string>
+    <string name="live_wallpaper_description">Shows a fresh random Korean word with Nepali and English meanings automatically.</string>
 </resources>

@@ -120,7 +120,7 @@ fun ConfusingGrammarScreen(
     val listState = rememberPersistentLazyListState(
         key = "cg_list",
         isReady = guide != null,
-        itemCount = (if (filteredChapters.isEmpty()) 1 else filteredChapters.size) + 2
+        itemCount = (if (filteredChapters.isEmpty()) 1 else filteredChapters.size) + 3
     )
 
     Column(
@@ -158,20 +158,21 @@ fun ConfusingGrammarScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Confusing Grammar",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${allChapters.size.takeIf { it > 0 } ?: 37} Parts · नेपाली व्याख्या र उदाहरण",
                                 fontSize = 11.5.sp,
                                 color = MinimalTextSecondary,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -260,6 +261,21 @@ fun ConfusingGrammarScreen(
                     contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item(key = "cg_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली सिक्दा धेरै विद्यार्थीलाई झुक्याउने र उस्तै-उस्तै लाग्ने Grammar Patterns र Particles बीचको ठीक भिन्नता यहाँ आमने-सामने राखेर सरल नेपालीमा छुट्याइएको छ। परीक्षामा गलत विकल्प छान्ने र बोल्दा गल्ती गर्ने बानी हटाउन यी तुलनाहरू उदाहरणसहित पढ्नुहोस्।",
+                                examples = listOf(
+                                    SectionIntroExample("에 vs 에서", "'에' = ठाउँमा हुनु वा जानु (집에 있어요) · '에서' = काम गर्ने ठाउँ (집에서 자요)।"),
+                                    SectionIntroExample("안 vs 못", "'안' = नगर्नु (आफ्नै इच्छाले) · '못' = गर्न नसक्नु (बाध्यता वा क्षमता नहुँदा)।"),
+                                    SectionIntroExample("은/는 vs 이/가", "'은/는' = विषय वा तुलना · '이/가' = कर्ता वा नयाँ जानकारीमा जोड।"),
+                                    SectionIntroExample("-(으)니까 vs -아서/어서", "दुवैको अर्थ 'त्यसैले/कारणले', तर आदेश वा प्रस्ताव गर्दा '-(으)니까' मात्र लाग्छ।")
+                                ),
+                                testTag = "confusing_grammar_intro_card"
+                            )
+                        )
+                    }
+
                     if (resumeChapter != null && searchQuery.isBlank()) {
                         item(key = "cg_resume") {
                             Surface(
@@ -400,7 +416,7 @@ private fun ConfusingChapterCard(
                             text = chapter.preview,
                             fontSize = 12.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -497,20 +513,21 @@ fun ConfusingGrammarDetailScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = currentChapter?.title ?: "Confusing Grammar",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = currentChapter?.badge ?: "व्याकरण तुलना",
                             fontSize = 11.5.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -669,7 +686,7 @@ fun ConfusingGrammarDetailScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (safeIndex > 0) {
@@ -682,6 +699,7 @@ fun ConfusingGrammarDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("confusing_prev_chapter_btn")
                                 ) {
@@ -691,10 +709,16 @@ fun ConfusingGrammarDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(prev.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = prev.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.weight(1f))
                             }
 
                             if (safeIndex + 1 < chapters.size) {
@@ -707,10 +731,17 @@ fun ConfusingGrammarDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("confusing_next_chapter_btn")
                                 ) {
-                                    Text(next.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = next.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -718,6 +749,8 @@ fun ConfusingGrammarDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

@@ -92,7 +92,7 @@ fun SpeechLevelsScreen(
             val listState = rememberPersistentLazyListState(
                 key = "speech_list",
                 isReady = true,
-                itemCount = sections!!.size
+                itemCount = sections!!.size + 1
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
@@ -100,6 +100,23 @@ fun SpeechLevelsScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "speech_levels_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियामा कोसँग बोल्दैछौँ — हाकिम/अपरिचित, सामान्य परिचित, वा मिल्ने साथी/भाइबहिनी — भन्ने अनुसार क्रिया र वाक्यको अन्त्य (Speech Levels — 높임말 / 반말) बदलिन्छ। गलत स्तर प्रयोग गरे असभ्य वा अनौठो सुनिन्छ। यहाँ औपचारिक (-ㅂ니다), नम्र (-아요/어요) र अनौपचारिक (반말) बीचको फरक तुलना गरेर सिक्न सकिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("먹습니다 (Formal — -ㅂ니다/습니다)", "औपचारिक नम्र: मिटिङ, समाचार, अफिस वा अपरिचितसँग।"),
+                                    SectionIntroExample("먹어요 (Polite — -아요/어요)", "सामान्य नम्र: दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने।"),
+                                    SectionIntroExample("먹어 (Casual — 반말)", "अनौपचारिक: मिल्ने साथी वा आफूभन्दा सानो भाइबहिनीसँग।"),
+                                    SectionIntroExample("드시세요 / 드십니다 (Honorific)", "अति आदरसूचक: बुवाआमा, हजुरबुवा वा वरिष्ठ मान्यजनलाई।")
+                                ),
+                                testTag = "speech_levels_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     itemsIndexed(sections!!, key = { _, sec -> sec.id }) { _, sec ->
                         MinimalListNavigationRow(
                             title = sec.title,
@@ -215,7 +232,7 @@ fun SpeechLevelDetailScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(20.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
@@ -304,7 +321,7 @@ fun SpeechLevelDetailScreen(
                                         updateIndex(idx)
                                         updateCardMode(true)
                                     }
-                                    .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                    .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -314,7 +331,7 @@ fun SpeechLevelDetailScreen(
                                         fontSize = 15.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     if (item.form.isNotBlank()) {
@@ -322,7 +339,7 @@ fun SpeechLevelDetailScreen(
                                             text = item.form,
                                             fontSize = 13.5.sp,
                                             color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -381,7 +398,7 @@ fun ShortenedWordsScreen(
             val listState = rememberPersistentLazyListState(
                 key = "shortened_list",
                 isReady = true,
-                itemCount = categories!!.size
+                itemCount = categories!!.size + 1
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
@@ -389,6 +406,23 @@ fun ShortenedWordsScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "shortened_words_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली मान्छेहरू बोल्दा छिटो र सहज बनाउन लामा शब्द वा नाम + कणलाई जोडेर छोटो बनाउँछन् — यसलाई Shortened Words / Contractions (줄임말) भनिन्छ। किताबमा पूरा रूप देखिए पनि वास्तविक बोलचाल, नाटक र टिभीमा यही छोटो रूप धेरै सुनिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("이것을 → 이걸", "यो कुरालाई ('이것은 → 이건', '그것을 → 그걸')।"),
+                                    SectionIntroExample("나는 → 난 · 너는 → 넌", "म त / तिमी त (दैनिक बोलचालको छोटो रूप)।"),
+                                    SectionIntroExample("무엇 → 뭐 · 어떻게 → 어떡해", "के / अब के गर्ने (बोल्दा सधैँ छोटो प्रयोग हुन्छ)।"),
+                                    SectionIntroExample("아르바이트 → 알바 · 편의점 → 편돌이", "पार्ट-टाइम काम / कन्भिनियन्स स्टोरसँग जोडिएका छोटकरी शब्द।")
+                                ),
+                                testTag = "shortened_words_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     itemsIndexed(categories!!, key = { _, cat -> cat.id }) { _, cat ->
                         MinimalListNavigationRow(
                             title = cat.title,
@@ -503,7 +537,7 @@ fun ShortenedWordsDetailScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(22.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
@@ -599,7 +633,7 @@ fun ShortenedWordsDetailScreen(
                                         updateIndex(idx)
                                         updateCardMode(true)
                                     }
-                                    .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                    .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -614,7 +648,7 @@ fun ShortenedWordsDetailScreen(
                                         text = item.nepali,
                                         fontSize = 13.5.sp,
                                         color = MinimalTextSecondary,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }

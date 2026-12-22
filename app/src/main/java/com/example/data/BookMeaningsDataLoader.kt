@@ -91,10 +91,16 @@ object BookMeaningsDataLoader {
         )
     }
 
+    private val chapterWordsCache = java.util.concurrent.ConcurrentHashMap<Int, List<BookWord>>()
+
     fun loadChapterWords(context: Context, chapterNumber: Int): List<BookWord> {
+        chapterWordsCache[chapterNumber]?.let { return it }
         val list = mutableListOf<BookWord>()
         try {
-            val jsonString = context.assets.open("book_meanings/$chapterNumber.json").bufferedReader().use { it.readText() }
+            val jsonString = context.applicationContext.assets
+                .open("book_meanings/$chapterNumber.json")
+                .bufferedReader()
+                .use { it.readText() }
             val array = JSONArray(jsonString)
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
@@ -103,6 +109,9 @@ object BookMeaningsDataLoader {
                 val en = obj.optString("english", "").trim()
                 val np = obj.optString("nepali", "").trim()
                 list.add(BookWord(id = id, korean = kr, english = en, nepali = np))
+            }
+            if (list.isNotEmpty()) {
+                chapterWordsCache[chapterNumber] = list
             }
         } catch (e: Exception) {
             e.printStackTrace()

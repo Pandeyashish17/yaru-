@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
@@ -68,7 +72,7 @@ fun BasicMeaningsCategoriesScreen(
     val listState = rememberPersistentLazyListState(
         key = "basic_meanings_hub",
         isReady = true,
-        itemCount = 12 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
+        itemCount = 13 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
     )
 
     Column(
@@ -111,7 +115,10 @@ fun BasicMeaningsCategoriesScreen(
                         text = "Basic Meaning (기초 표현)",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -131,14 +138,35 @@ fun BasicMeaningsCategoriesScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+            item(key = "basic_meanings_intro") {
+                SectionIntroCard(
+                    spec = SectionIntroSpec(
+                        summaryNepali = "कोरियाली भाषा सुरु गर्दा र दैनिक जीवनमा सबैभन्दा पहिले चाहिने आधारभूत शब्द र तालिकाहरू (Basic Expressions & Vocabulary) यहाँ एकै ठाउँमा राखिएका छन्। बार, महिना, संख्या, समय, परिवार, क्रिया, समानार्थी शब्द (Synonyms), विपरीतार्थी शब्द (Antonyms) र सामान गन्ने एकाइ (Counters) सजिलै छानेर उच्चारण सुन्दै सिक्न सक्नुहुन्छ।",
+                        examples = listOf(
+                            SectionIntroExample("월요일 · 화요일 · 수요일", "सोमबार · मङ्गलबार · बुधबार (बार र समयका शब्द)।"),
+                            SectionIntroExample("하나 / 일 · 둘 / 이", "Pure Korean र Sino-Korean दुवै संख्या प्रणाली।"),
+                            SectionIntroExample("사다 ↔ 팔다", "किन्नु ↔ बेच्नु (दैनिक विपरीतार्थी शब्दजोडी)।"),
+                            SectionIntroExample("한 개 · 두 명 · 세 잔", "१ वटा · २ जना · ३ कप (गन्ने एकाइ — Counters)।")
+                        ),
+                        testTag = "basic_meanings_intro_card"
+                    )
+                )
+            }
+
             // Section 1: Core Basic Meanings
             item(key = "header_core_basic_meanings") {
                 SectionLabel(text = "Basic Expressions (기초 필수 표현)")
@@ -242,6 +270,7 @@ fun BasicMeaningsCategoriesScreen(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
             }
+            }
         }
     }
 }
@@ -267,20 +296,20 @@ private fun CategoryRowCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 15.dp),
+                .padding(horizontal = 16.dp, vertical = 13.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -289,17 +318,23 @@ private fun CategoryRowCard(
                     text = title,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = MinimalTextSecondary
+                        color = MinimalTextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,

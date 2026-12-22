@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.SafetySign
+import com.example.data.UniversalSavedItem
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -64,30 +65,48 @@ fun SafetySignPreviewDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "${sign.id} · ${sign.category.label}",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MinimalTextMuted,
-                        modifier = Modifier.padding(start = 6.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 6.dp)
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("safety_sign_preview_close")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close preview",
-                            tint = MaterialTheme.colorScheme.onSurface
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SavedBookmarkIconButton(
+                            item = UniversalSavedItem(
+                                id = "sign:${sign.id}",
+                                sourceLabel = "Safety Sign · ${sign.category.label}",
+                                primaryKo = sign.shortKo,
+                                meaningEn = sign.shortEn,
+                                meaningNe = sign.shortNe,
+                                extraNote = listOf(sign.badgeText, sign.descEn).filter { it.isNotBlank() }.joinToString(" · "),
+                                speakText = sign.shortKo
+                            ),
+                            testTag = "safety_sign_preview_bookmark"
                         )
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("safety_sign_preview_close")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close preview",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
 

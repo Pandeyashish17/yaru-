@@ -33,10 +33,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.AmbientLiquidScreenOverlay
 import com.example.ui.components.AppNavTransitions
 import com.example.ui.components.AppUpdateDialog
-import com.example.ui.components.liquidTouchRipples
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateDialogState
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +59,7 @@ import com.example.ui.screens.CollocationDetailScreen
 import com.example.ui.screens.CollocationsScreen
 import com.example.ui.screens.ConfusingGrammarDetailScreen
 import com.example.ui.screens.ConfusingGrammarScreen
+import com.example.ui.screens.ConnectorDetailScreen
 import com.example.ui.screens.ConnectorsScreen
 import com.example.ui.screens.DemonstrativesQuestionsScreen
 import com.example.ui.screens.DialogueDetailScreen
@@ -75,6 +74,7 @@ import com.example.ui.screens.GrammarQuizScreen
 import com.example.ui.screens.HangulAlphabetsScreen
 import com.example.ui.screens.HanjaRootDetailScreen
 import com.example.ui.screens.HanjaRootsScreen
+import com.example.ui.screens.HelplinesScreen
 import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HonorificsChaptersScreen
 import com.example.ui.screens.HonorificsDetailScreen
@@ -87,6 +87,9 @@ import com.example.ui.screens.IrregularVerbsScreen
 import com.example.ui.screens.KoreanCountersScreen
 import com.example.ui.screens.LibraryBooksScreen
 import com.example.ui.screens.LibraryPdfViewerScreen
+import com.example.ui.screens.ListeningConversationScreen
+import com.example.ui.screens.ListeningPracticeScreen
+import com.example.ui.screens.WallpapersScreen
 import com.example.ui.screens.LoanwordsScreen
 import com.example.ui.screens.MimeticIdiomDetailScreen
 import com.example.ui.screens.MimeticIdiomsListScreen
@@ -109,6 +112,7 @@ import com.example.ui.screens.PracticeTimeScreen
 import com.example.ui.screens.ProverbsScreen
 import com.example.ui.screens.QuestionsChaptersScreen
 import com.example.ui.screens.QuestionsDetailScreen
+import com.example.ui.screens.RealLifeLabelsScreen
 import com.example.ui.screens.SafetySignsScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
@@ -168,8 +172,9 @@ fun KoreanGrammarApp(
 
     var updateDialogState by remember { mutableStateOf<AppUpdateDialogState?>(null) }
 
-    // Silent offline-first automatic update check once per app open
+    // Silent offline-first automatic update check once per app open (after launch settles)
     LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1800L)
         val available = AppUpdateChecker.checkForUpdate(context)
         if (available != null) {
             updateDialogState = AppUpdateDialogState.Available(available)
@@ -199,9 +204,7 @@ fun KoreanGrammarApp(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .liquidTouchRipples(isDark = isDarkTheme)
+        modifier = Modifier.fillMaxSize()
     ) {
         NavHost(
             navController = navController,
@@ -247,6 +250,7 @@ fun KoreanGrammarApp(
                 onNavigateToCounters = { navController.navigate(Screen.KoreanCounters.route) },
                 onNavigateToBookMeanings = { navController.navigate(Screen.BookMeanings.route) },
                 onNavigateToBooks = { navController.navigate(Screen.BooksPdfList.route) },
+                onNavigateToListeningPractice = { navController.navigate(Screen.ListeningPractice.route) },
                 onNavigateToPhrases = { navController.navigate(Screen.PhrasesCategories.route) },
                 onNavigateToIrregularVerbs = { navController.navigate(Screen.IrregularVerbs.route) },
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
@@ -286,7 +290,10 @@ fun KoreanGrammarApp(
                 onNavigateToHanjaRoots = { navController.navigate(Screen.HanjaRoots.route) },
                 onNavigateToCollocations = { navController.navigate(Screen.Collocations.route) },
                 onNavigateToVoiceShadowing = { navController.navigate(Screen.VoiceShadowing.route) },
-                onNavigateToSafetySigns = { navController.navigate(Screen.SafetySigns.route) }
+                onNavigateToSafetySigns = { navController.navigate(Screen.SafetySigns.route) },
+                onNavigateToRealLifeLabels = { navController.navigate(Screen.RealLifeLabels.route) },
+                onNavigateToHelplines = { navController.navigate(Screen.Helplines.route) },
+                onNavigateToWallpapers = { navController.navigate(Screen.Wallpapers.route) }
             )
         }
 
@@ -622,9 +629,8 @@ fun KoreanGrammarApp(
                     navController.navigate(Screen.Adverbs.route)
                 },
                 onNavigateToConnectorDetail = { itemId ->
-                    com.example.data.StudyProgressStore.putString(context, "connectors_scroll_target_id", itemId)
-                    com.example.data.StudyProgressStore.putString(context, "connectors_expanded_id", itemId)
-                    navController.navigate(Screen.Connectors.route)
+                    val groupId = com.example.data.WordStudyLoader.findConnectorGroupIdForEntry(context, itemId)
+                    navController.navigate(Screen.ConnectorDetail.createRoute(groupId))
                 },
                 onNavigateToSpeechLevelDetail = { sectionId, itemIdx ->
                     com.example.data.StudyProgressStore.putInt(context, "speech_idx_$sectionId", itemIdx)
@@ -679,6 +685,16 @@ fun KoreanGrammarApp(
                     com.example.data.StudyProgressStore.putString(context, "safety_sign_expanded_id", signId)
                     navController.navigate(Screen.SafetySigns.route)
                 },
+                onNavigateToRealLifeLabel = { docId ->
+                    com.example.data.StudyProgressStore.putString(context, "real_life_label_scroll_target_id", docId)
+                    com.example.data.StudyProgressStore.putString(context, "real_life_label_expanded_id", docId)
+                    navController.navigate(Screen.RealLifeLabels.route)
+                },
+                onNavigateToHelpline = { helplineId ->
+                    com.example.data.StudyProgressStore.putString(context, "helpline_scroll_target_id", helplineId)
+                    com.example.data.StudyProgressStore.putString(context, "helpline_expanded_id", helplineId)
+                    navController.navigate(Screen.Helplines.route)
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -729,6 +745,37 @@ fun KoreanGrammarApp(
             val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
             PdfViewerScreen(
                 chapterNumber = chapterNumber,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Listening Practice Screen (60 lessons x Conversation 1 & 2 grid cards)
+        composable(Screen.ListeningPractice.route) {
+            ListeningPracticeScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() },
+                onOpenConversation = { chapterNumber, pageNumber ->
+                    navController.navigate(
+                        Screen.ListeningConversation.createRoute(chapterNumber, pageNumber)
+                    )
+                }
+            )
+        }
+
+        // Dedicated full-screen Listening Conversation & Audio Player page
+        composable(
+            route = Screen.ListeningConversation.route,
+            arguments = listOf(
+                navArgument("chapterNumber") { type = NavType.IntType },
+                navArgument("pageNumber") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
+            val pageNumber = backStackEntry.arguments?.getInt("pageNumber") ?: 4
+            ListeningConversationScreen(
+                chapterNumber = chapterNumber,
+                initialPageNumber = pageNumber,
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
@@ -1220,10 +1267,25 @@ fun KoreanGrammarApp(
             )
         }
 
-        // Sentence Connectors (inline accordion)
+        // Sentence Connectors (grouped by meaning -> separate detail page)
         composable(Screen.Connectors.route) {
             ConnectorsScreen(
+                onOpenGroup = { groupId ->
+                    navController.navigate(Screen.ConnectorDetail.createRoute(groupId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.ConnectorDetail.route,
+            arguments = listOf(navArgument("groupId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+            ConnectorDetailScreen(
+                groupId = groupId,
                 viewModel = viewModel,
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1448,13 +1510,29 @@ fun KoreanGrammarApp(
                 onBackClick = { navController.popBackStack() }
             )
         }
-    }
 
-    if (!isSplash) {
-        AmbientLiquidScreenOverlay(
-            isDark = isDarkTheme,
-            modifier = Modifier.fillMaxSize()
-        )
+        // Real-Life Korean Labels & Slips (medicine, pay stubs, bills, bank, parcel)
+        composable(Screen.RealLifeLabels.route) {
+            RealLifeLabelsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Korean Helplines & Emergency Scripts (offline numbers & spoken scripts)
+        composable(Screen.Helplines.route) {
+            HelplinesScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Offline aesthetic Korean word wallpapers studio
+        composable(Screen.Wallpapers.route) {
+            WallpapersScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
     }
 
     val activeUpdateState = updateDialogState

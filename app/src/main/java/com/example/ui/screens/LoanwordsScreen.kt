@@ -9,6 +9,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +54,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.LoanwordCategory
 import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -63,6 +70,7 @@ private fun cleanSpeakableKorean(raw: String): String {
     return raw.substringBefore("/").substringBefore("(").trim()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoanwordsScreen(
     viewModel: GrammarViewModel,
@@ -118,7 +126,7 @@ fun LoanwordsScreen(
     val listState = rememberPersistentLazyListState(
         key = "loan_list_$selectedCatId",
         isReady = categories != null,
-        itemCount = displayedItems.size
+        itemCount = displayedItems.size + 1
     )
 
     Column(
@@ -206,6 +214,10 @@ fun LoanwordsScreen(
         }
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
+
         if (categories == null) {
             CenteredLoader(Modifier.weight(1f))
         } else {
@@ -215,35 +227,82 @@ fun LoanwordsScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "loanwords_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "अंग्रेजी वा अन्य विदेशी भाषाबाट कोरियाली उच्चारणमा भित्रिएका शब्दहरूलाई Loanwords (외래어) भनिन्छ। कतिपय शब्द अंग्रेजी जस्तै सुनिन्छन्, तर कतिपय शब्द कोरियालीमै अलग अर्थमा प्रयोग हुन्छन् — त्यसलाई Konglish (कोरियाली अंग्रेजी) भनिन्छ। यी चिन्नाले कोरियामा पसल, अफिस र रेस्टुरेन्टमा एकदमै छिटो बुझ्न सकिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("커피 · 버스 · 택시", "कफी (Coffee) · बस (Bus) · ट्याक्सी (Taxi)।"),
+                                    SectionIntroExample("노트북 (Notebook)", "कपि होइन! कोरियामा 'ल्यापटप (Laptop)' लाई 노트북 भनिन्छ।"),
+                                    SectionIntroExample("아르바이트 / 알바", "जर्मन शब्दबाट आएको: पार्ट-टाइम काम (Part-time job)।"),
+                                    SectionIntroExample("에어컨 · 핸드폰 · 와이파이", "एसी (AC) · मोबाइल फोन (Mobile) · वाइफाइ (Wi-Fi)।")
+                                ),
+                                testTag = "loanwords_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     items(displayedItems, key = { (catId, item) -> "${catId}_${item.korean}" }) { (catId, item) ->
                         val rowKey = "${catId}_${item.korean}"
                         val isExpanded = expandedKey == rowKey
+                        val onQuickSave = rememberQuickSaveHandler()
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .clickable {
-                                    val nextExpanded = if (isExpanded) null else rowKey
-                                    expandedKey = nextExpanded
-                                    StudyProgressStore.putString(context, "loan_expanded", nextExpanded ?: "")
-                                }
-                                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp)
+                                .quickSaveClickable(
+                                    onClick = {
+                                        val nextExpanded = if (isExpanded) null else rowKey
+                                        expandedKey = nextExpanded
+                                        StudyProgressStore.putString(context, "loan_expanded", nextExpanded ?: "")
+                                    },
+                                    onLongClick = {
+                                        onQuickSave(
+                                            UniversalSavedItem(
+                                                id = "loanword:$rowKey",
+                                                sourceLabel = "Loanword · ${item.origin}",
+                                                primaryKo = item.korean,
+                                                meaningEn = item.origin,
+                                                meaningNe = item.nepali,
+                                                extraNote = item.exampleKorean,
+                                                speakText = cleanSpeakableKorean(item.korean)
+                                            )
+                                        )
+                                    }
+                                )
+                                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "${item.korean} · ${item.origin}",
-                                        fontSize = 16.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = item.korean,
+                                            fontSize = 16.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (item.origin.isNotBlank()) {
+                                            Text(
+                                                text = item.origin,
+                                                fontSize = 13.5.sp,
+                                                color = MinimalTextSecondary,
+                                                modifier = Modifier.align(Alignment.CenterVertically)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = item.nepali,
                                         fontSize = 13.5.sp,
+                                        lineHeight = 19.sp,
                                         color = MinimalTextSecondary
                                     )
                                 }
@@ -263,7 +322,30 @@ fun LoanwordsScreen(
                             AnimatedVisibility(visible = isExpanded) {
                                 Column(modifier = Modifier.padding(top = 10.dp)) {
                                     HorizontalDivider(color = MinimalBorderSubtle)
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Example",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MinimalTextSecondary
+                                        )
+                                        SavedBookmarkIconButton(
+                                            item = UniversalSavedItem(
+                                                id = "loanword:$rowKey",
+                                                sourceLabel = "Loanword · ${item.origin}",
+                                                primaryKo = item.korean,
+                                                meaningEn = item.origin,
+                                                meaningNe = item.nepali,
+                                                extraNote = item.exampleKorean,
+                                                speakText = cleanSpeakableKorean(item.korean)
+                                            ),
+                                            testTag = "loanword_bookmark_$rowKey"
+                                        )
+                                    }
                                     CleanExampleRow(
                                         korean = item.exampleKorean,
                                         nepali = item.exampleNepali,

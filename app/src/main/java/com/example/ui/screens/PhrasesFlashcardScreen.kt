@@ -12,14 +12,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -37,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -209,6 +215,7 @@ fun PhrasesFlashcardScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top App Bar
         Surface(
@@ -224,7 +231,9 @@ fun PhrasesFlashcardScreen(
             ) {
                 IconButton(
                     onClick = onBackClick,
-                    modifier = Modifier.testTag("phrase_flashcard_back_btn")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("phrase_flashcard_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -241,7 +250,7 @@ fun PhrasesFlashcardScreen(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -266,7 +275,9 @@ fun PhrasesFlashcardScreen(
                         StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
                         StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
                     },
-                    modifier = Modifier.testTag("phrase_flashcard_switch_direction_btn")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("phrase_flashcard_switch_direction_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.SwapHoriz,
@@ -278,7 +289,9 @@ fun PhrasesFlashcardScreen(
                 // Shuffle button
                 IconButton(
                     onClick = { shuffleDeck() },
-                    modifier = Modifier.testTag("phrase_flashcard_shuffle_btn")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("phrase_flashcard_shuffle_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -305,102 +318,114 @@ fun PhrasesFlashcardScreen(
                 )
             }
         } else {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                // Direction Badge
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                Column(
                     modifier = Modifier
-                        .clickable {
-                            val nextDir = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
-                                PhraseFlashcardDirection.ENGLISH_TO_KOREAN
-                            } else {
-                                PhraseFlashcardDirection.KOREAN_TO_ENGLISH
-                            }
-                            direction = nextDir
-                            isMeaningRevealed = false
-                            StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
-                            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
-                        }
-                        .padding(bottom = 8.dp)
+                        .fillMaxSize()
+                        .widthIn(max = 580.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
-                                "🇰🇷 Korean  ➔  🇬🇧 English (Click to flip mode)"
-                            } else {
-                                "🇬🇧 English  ➔  🇰🇷 Korean (Click to flip mode)"
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                // Interactive Flashcard Card
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable {
-                        val nextRev = !isMeaningRevealed
-                        isMeaningRevealed = nextRev
-                        StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
-                    }
-                        .testTag("phrase_flashcard_main_card"),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(
+                    // Direction Badge
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .padding(bottom = 10.dp)
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable {
+                                val nextDir = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                    PhraseFlashcardDirection.ENGLISH_TO_KOREAN
+                                } else {
+                                    PhraseFlashcardDirection.KOREAN_TO_ENGLISH
+                                }
+                                direction = nextDir
+                                isMeaningRevealed = false
+                                StudyProgressStore.putString(context, "${keyPrefix}_dir", nextDir.name)
+                                StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", false)
+                            }
                     ) {
-                        // Top row inside card: Category & Audio
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Card #${safeIndex + 1}",
+                                text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                    "🇰🇷 Korean  ➔  🇬🇧 English (Click to flip mode)"
+                                } else {
+                                    "🇬🇧 English  ➔  🇰🇷 Korean (Click to flip mode)"
+                                },
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MinimalTextMuted
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center
                             )
+                        }
+                    }
 
-                            currentPhrase?.let { p ->
-                                IconButton(
-                                    onClick = { viewModel.speakKorean(p.korean) },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.VolumeUp,
-                                        contentDescription = "Speak Korean",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                    // Interactive Flashcard Card
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable {
+                                val nextRev = !isMeaningRevealed
+                                isMeaningRevealed = nextRev
+                                StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
+                            }
+                            .testTag("phrase_flashcard_main_card"),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            // Top row inside card: Category & Audio
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Card #${safeIndex + 1}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MinimalTextMuted
+                                )
+
+                                currentPhrase?.let { p ->
+                                    IconButton(
+                                        onClick = { viewModel.speakKorean(p.korean) },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.VolumeUp,
+                                            contentDescription = "Speak Korean",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
 
                         // Middle: Prompt (Front)
                         Column(
@@ -494,20 +519,20 @@ fun PhrasesFlashcardScreen(
                 // Bottom Controls: Prev, Flip, Next
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
                         onClick = { previousCard() },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Prev")
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Prev", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-
-                    Spacer(modifier = Modifier.width(12.dp))
 
                     Button(
                         onClick = {
@@ -520,24 +545,27 @@ fun PhrasesFlashcardScreen(
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1.2f)
+                        modifier = Modifier
+                            .weight(1.2f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text(if (isMeaningRevealed) "Hide" else "Reveal")
+                        Text(if (isMeaningRevealed) "Hide" else "Reveal", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-
-                    Spacer(modifier = Modifier.width(12.dp))
 
                     Button(
                         onClick = { nextCard() },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Next")
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.width(4.dp))
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                 }
+            }
             }
         }
     }

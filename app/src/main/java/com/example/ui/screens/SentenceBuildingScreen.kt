@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.OthersContentLoader
@@ -268,7 +270,7 @@ fun SentenceBuildingScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(18.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
@@ -280,7 +282,8 @@ fun SentenceBuildingScreen(
                                         text = currentExercise.level,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MinimalTextMuted
+                                        color = MinimalTextMuted,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     TextButton(
                                         onClick = {
@@ -424,9 +427,10 @@ fun SentenceBuildingScreen(
                                 },
                                 enabled = selectedIndices.isNotEmpty(),
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("Clear")
+                                Text("Clear", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
 
                             Button(
@@ -454,6 +458,7 @@ fun SentenceBuildingScreen(
                                 },
                                 enabled = selectedIndices.size == currentExercise.tokens.size,
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -463,7 +468,7 @@ fun SentenceBuildingScreen(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("sb_check_btn")
                             ) {
-                                Text("Check", fontWeight = FontWeight.Bold)
+                                Text("Check", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
 
                             OutlinedButton(
@@ -477,9 +482,10 @@ fun SentenceBuildingScreen(
                                     persistChecked(currentExercise.id, null)
                                 },
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("Answer")
+                                Text("Answer", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -494,7 +500,7 @@ fun SentenceBuildingScreen(
                             ) {
                                 Row(
                                     modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalAlignment = Alignment.Top,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
@@ -533,7 +539,7 @@ fun SentenceBuildingScreen(
                         // Prev / Next Navigation
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
                         ) {
                             OutlinedButton(
                                 onClick = {
@@ -541,9 +547,11 @@ fun SentenceBuildingScreen(
                                 },
                                 enabled = currentIndex > 0,
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("Previous")
+                                Text("Previous", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Button(
                                 onClick = {
@@ -556,10 +564,15 @@ fun SentenceBuildingScreen(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 modifier = Modifier
+                                    .weight(1f)
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("sb_next_btn")
                             ) {
-                                Text(if (currentIndex + 1 < filteredExercises.size) "Next" else "Restart")
+                                Text(
+                                    if (currentIndex + 1 < filteredExercises.size) "Next" else "Restart",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,

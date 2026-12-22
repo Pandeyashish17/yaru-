@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,7 +58,10 @@ import androidx.compose.ui.unit.sp
 import com.example.data.DialoguePassageEntry
 import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
@@ -67,6 +72,7 @@ import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DialoguesPassagesListScreen(
     onOpenItem: (String) -> Unit,
@@ -103,11 +109,12 @@ fun DialoguesPassagesListScreen(
         )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             tabs.forEach { (key, label) ->
                 val isSelected = selectedType == key
@@ -148,7 +155,7 @@ fun DialoguesPassagesListScreen(
             val listState = rememberPersistentLazyListState(
                 key = "dp_list_$selectedType",
                 isReady = items != null,
-                itemCount = filtered.size
+                itemCount = filtered.size + 1
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
@@ -156,6 +163,23 @@ fun DialoguesPassagesListScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "dp_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "वास्तविक जीवनमा कोरियाली मान्छेहरू कसरी कुराकानी गर्छन् (Dialogues — 대화) र EPS-TOPIK परीक्षामा आउने लामा अनुच्छेदहरू (Reading Passages — 지문) कसरी पढेर बुझ्ने भन्ने अभ्यास यहाँ छ। हरेक लाइनमा थिचेर आवाज सुन्न र नेपाली अनुवाद मिलाएर बुझ्न सकिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("대화 (Dialogue — संवाद)", "पसल, रेस्टुरेन्ट, अस्पताल वा कम्पनीमा दुईजनाबीचको स्वाभाविक कुराकानी।"),
+                                    SectionIntroExample("지문 (Reading Passage)", "EPS-TOPIK परीक्षामा जस्तै छोटो र लामो अनुच्छेद पढ्ने अभ्यास।"),
+                                    SectionIntroExample("Tap line → अडियो सुन्नुहोस्", "उच्चारण, गति र बोल्ने लय राम्ररी सुन्दै सँगै दोहोर्‍याउनुहोस्।"),
+                                    SectionIntroExample("नेपाली अनुवाद हेर्नुहोस्", "अप्ठ्यारा वाक्य र Grammar को पूरा अर्थ नेपालीमा मिलाएर बुझ्नुहोस्।")
+                                ),
+                                testTag = "dialogues_passages_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     itemsIndexed(filtered, key = { _, item -> item.id }) { index, item ->
                         MinimalListNavigationRow(
                             title = "${index + 1}. ${item.title}",
@@ -275,14 +299,30 @@ fun DialogueDetailScreen(
                     }
                     HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+                    val onQuickSave = rememberQuickSaveHandler()
                     entry.lines.forEach { line ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .clickable { viewModel.speakKorean(line.korean) }
-                                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .quickSaveClickable(
+                                    onClick = { viewModel.speakKorean(line.korean) },
+                                    onLongClick = {
+                                        onQuickSave(
+                                            UniversalSavedItem(
+                                                id = "dp_line:$itemId:${line.korean.hashCode()}",
+                                                sourceLabel = "Reading · ${entry.title}",
+                                                primaryKo = line.korean,
+                                                meaningEn = "",
+                                                meaningNe = line.nepali,
+                                                extraNote = line.speaker,
+                                                speakText = line.korean
+                                            )
+                                        )
+                                    }
+                                )
+                                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 if (line.speaker.isNotBlank()) {
@@ -331,7 +371,7 @@ fun DialogueDetailScreen(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MinimalTextMuted,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         entry.keyVocab.forEach { v ->
@@ -339,15 +379,30 @@ fun DialogueDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
-                                    .clickable { viewModel.speakKorean(v.korean) }
-                                    .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .quickSaveClickable(
+                                        onClick = { viewModel.speakKorean(v.korean) },
+                                        onLongClick = {
+                                            onQuickSave(
+                                                UniversalSavedItem(
+                                                    id = "dp_vocab:${v.korean}",
+                                                    sourceLabel = "Reading Vocab · ${entry.title}",
+                                                    primaryKo = v.korean,
+                                                    meaningEn = "",
+                                                    meaningNe = v.nepali,
+                                                    speakText = v.korean
+                                                )
+                                            )
+                                        }
+                                    )
+                                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Text(
                                     text = "${v.korean} — ${v.nepali}",
                                     fontSize = 14.5.sp,
+                                    lineHeight = 20.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).padding(top = 10.dp)
                                 )
                                 IconButton(
                                     onClick = { viewModel.speakKorean(v.korean) },
@@ -371,7 +426,7 @@ fun DialogueDetailScreen(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MinimalTextMuted,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         entry.questions.forEachIndexed { qIdx, q ->
@@ -380,7 +435,7 @@ fun DialogueDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
-                                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(

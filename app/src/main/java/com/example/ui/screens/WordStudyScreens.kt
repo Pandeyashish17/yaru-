@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -57,10 +58,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.ConnectorGroup
 import com.example.data.StudyProgressStore
 import com.example.data.StudyWordEntry
+import com.example.data.UniversalSavedItem
 import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -78,6 +85,15 @@ fun AdverbsScreen(
         studyType = "adverbs",
         title = "Adverbs",
         searchPlaceholder = "Search e.g. 아주, 빨리, 아직",
+        intro = SectionIntroSpec(
+            summaryNepali = "कुनै काम कति बेला, कति पटक, कति मात्रामा वा कसरी भयो (जस्तै धेरै, छिटो, अझै, सधैँ, एकदमै) भनेर क्रिया वा विशेषणको तरिका खुलाउने शब्दलाई Adverbs (부사 — क्रियाविशेषण) भनिन्छ। यी शब्दले वाक्यलाई स्पष्ट र स्वाभाविक बनाउँछन्।",
+            examples = listOf(
+                SectionIntroExample("아주 / 너무 / 정말", "धेरै / अति / साँच्चै (Very / Too much / Really)।"),
+                SectionIntroExample("빨리 / 천천히", "छिटो / बिस्तारै (Quickly / Slowly)।"),
+                SectionIntroExample("항상 / 자주 / 가끔", "सधैँ / प्रायः / कहिलेकाहीँ (Frequency)।"),
+                SectionIntroExample("아직 / 이미 / 벌써", "अझै / पहिले नै / अहिले नै भइसक्यो (Time)।")
+            )
+        ),
         viewModel = viewModel,
         onBackClick = onBackClick,
         modifier = modifier
@@ -86,18 +102,269 @@ fun AdverbsScreen(
 
 @Composable
 fun ConnectorsScreen(
-    viewModel: GrammarViewModel,
+    onOpenGroup: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WordStudyAccordionScreen(
-        studyType = "connectors",
-        title = "Connectors",
-        searchPlaceholder = "Search e.g. 그리고, 그래서, 근데, 하지만",
-        viewModel = viewModel,
-        onBackClick = onBackClick,
-        modifier = modifier
+    BackHandler { onBackClick() }
+
+    val context = LocalContext.current
+    val groups by produceState<List<ConnectorGroup>?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) {
+            WordStudyLoader.loadConnectorGroups(context)
+        }
+    }
+
+    var showSearch by remember {
+        mutableStateOf(StudyProgressStore.getBoolean(context, "connectors_search_open", false))
+    }
+    var searchQuery by remember {
+        mutableStateOf(StudyProgressStore.getString(context, "connectors_query", ""))
+    }
+
+    val allGroups = groups.orEmpty()
+    val filteredGroups = remember(allGroups, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            allGroups
+        } else {
+            allGroups.filter { grp ->
+                grp.sharedNepaliMeaning.contains(q, ignoreCase = true) ||
+                    grp.items.any { item ->
+                        item.korean.contains(q, ignoreCase = true) ||
+                            item.nepaliMeaning.contains(q, ignoreCase = true) ||
+                            item.explanationNepali.contains(q, ignoreCase = true) ||
+                            item.examples.any { ex ->
+                                ex.korean.contains(q, ignoreCase = true) ||
+                                    ex.nepali.contains(q, ignoreCase = true)
+                            }
+                    }
+            }
+        }
+    }
+
+    val listState = rememberPersistentLazyListState(
+        key = "connectors_grouped_list",
+        isReady = groups != null,
+        itemCount = if (filteredGroups.isEmpty()) 2 else filteredGroups.size + 1
     )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("connectors_back_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Connectors",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (allGroups.isNotEmpty()) {
+                                Text(
+                                    text = "${filteredGroups.size} meanings",
+                                    fontSize = 11.5.sp,
+                                    color = MinimalTextSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            val nextOpen = !showSearch
+                            if (!nextOpen) {
+                                searchQuery = ""
+                                StudyProgressStore.putString(context, "connectors_query", "")
+                            }
+                            showSearch = nextOpen
+                            StudyProgressStore.putBoolean(context, "connectors_search_open", nextOpen)
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("connectors_search_toggle_btn")
+                    ) {
+                        Icon(
+                            imageVector = if (showSearch) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = if (showSearch) "Close search" else "Search",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                AnimatedVisibility(visible = showSearch) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = {
+                            searchQuery = it
+                            StudyProgressStore.putString(context, "connectors_query", it)
+                        },
+                        placeholder = { Text("Search e.g. 그리고, 그래서, 근데, 하지만", fontSize = 14.sp) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        searchQuery = ""
+                                        StudyProgressStore.putString(context, "connectors_query", "")
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                            .testTag("connectors_search_input")
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+        if (groups == null) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(bottom = 28.dp)
+                ) {
+                    item(key = "connectors_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "दुईवटा वाक्य वा विचारलाई जोड्न ('र', 'त्यसैले', 'तर', 'त्यो भए पनि', 'अथवा') वाक्यको सुरुमा आउने शब्दहरूलाई Connectors (접속사 — संयोजक शब्द) भनिन्छ। एउटै नेपाली अर्थ दिने कोरियाली संयोजकहरू एकै लाइनमा राखिएका छन्; कुनै लाइनमा थिचेर अलग पेजमा सबैको सूक्ष्म फरक, नेपाली व्याख्या र उदाहरण पढ्नुहोस्।",
+                                examples = listOf(
+                                    SectionIntroExample("그리고 · 그래서", "अनि / र (थप कुरा जोड्दा) · त्यसैले (परिणाम बताउँदा)।"),
+                                    SectionIntroExample("근데 · 그런데 · 하지만", "तर / अनि नि (विपरीत कुरा वा विषय बदल्दा)।"),
+                                    SectionIntroExample("그래도 · 그렇지만", "त्यो भए पनि / तैपनि (Even so / Nevertheless)।"),
+                                    SectionIntroExample("그러면 · 그럼 · 그러니까", "त्यसो भए / त्यसो हुनाले (Then / So)।")
+                                ),
+                                testTag = "connectors_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
+                    if (filteredGroups.isEmpty()) {
+                        item(key = "connectors_empty") {
+                            Text(
+                                text = "कुनै शब्द भेटिएन।",
+                                fontSize = 15.sp,
+                                color = MinimalTextSecondary,
+                                modifier = Modifier.padding(24.dp)
+                            )
+                        }
+                    } else {
+                        items(filteredGroups, key = { it.id }) { group ->
+                            ConnectorGroupRow(
+                                group = group,
+                                onClick = { onOpenGroup(group.id) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectorGroupRow(
+    group: ConnectorGroup,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag("connectors_group_${group.id}"),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = group.items.joinToString("  ·  ") { it.korean },
+                fontSize = 17.5.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 25.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = group.sharedNepaliMeaning,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = MinimalTextSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Open ${group.sharedNepaliMeaning}",
+            tint = MinimalTextMuted,
+            modifier = Modifier.size(22.dp)
+        )
+    }
 }
 
 @Composable
@@ -105,6 +372,7 @@ private fun WordStudyAccordionScreen(
     studyType: String,
     title: String,
     searchPlaceholder: String,
+    intro: SectionIntroSpec,
     viewModel: GrammarViewModel,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -156,7 +424,7 @@ private fun WordStudyAccordionScreen(
     val listState = rememberPersistentLazyListState(
         key = "${studyType}_list",
         isReady = entries != null,
-        itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
+        itemCount = if (filteredItems.isEmpty()) 2 else filteredItems.size + 1
     )
 
     // When arriving from Search with a specific target word, expand and scroll to it once loaded
@@ -167,7 +435,7 @@ private fun WordStudyAccordionScreen(
             if (targetIdx >= 0) {
                 expandedId = target
                 StudyProgressStore.putString(context, "${studyType}_expanded_id", target)
-                listState.scrollToItem(targetIdx)
+                listState.scrollToItem(targetIdx + 1)
             }
             pendingScrollId = ""
             StudyProgressStore.putString(context, "${studyType}_scroll_target_id", "")
@@ -209,13 +477,13 @@ private fun WordStudyAccordionScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = title,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (allItems.isNotEmpty()) {
@@ -286,6 +554,10 @@ private fun WordStudyAccordionScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+
         if (entries == null) {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -308,6 +580,13 @@ private fun WordStudyAccordionScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "${studyType}_intro") {
+                        SectionIntroCard(
+                            spec = intro.copy(testTag = "${studyType}_intro_card"),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+
                     if (filteredItems.isEmpty()) {
                         item(key = "${studyType}_empty") {
                             Text(
@@ -352,6 +631,7 @@ private fun WordStudyAccordionItem(
         targetValue = if (isExpanded) 180f else 0f,
         label = "accordion_chevron"
     )
+    val onQuickSave = rememberQuickSaveHandler()
 
     Column(
         modifier = Modifier
@@ -367,8 +647,23 @@ private fun WordStudyAccordionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(start = 20.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                .quickSaveClickable(
+                    onClick = onToggle,
+                    onLongClick = {
+                        onQuickSave(
+                            UniversalSavedItem(
+                                id = "study:$studyType:${item.id}",
+                                sourceLabel = if (studyType == "adverbs") "Adverb (부사)" else "Connector (접속사)",
+                                primaryKo = item.korean,
+                                meaningEn = "",
+                                meaningNe = item.nepaliMeaning,
+                                extraNote = item.explanationNepali,
+                                speakText = item.korean
+                            )
+                        )
+                    }
+                )
+                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
                 .testTag("${studyType}_row_${item.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -384,8 +679,9 @@ private fun WordStudyAccordionItem(
                 Text(
                     text = item.nepaliMeaning,
                     fontSize = 14.sp,
+                    lineHeight = 19.sp,
                     color = MinimalTextSecondary,
-                    maxLines = if (isExpanded) 3 else 1,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -431,7 +727,7 @@ private fun WordStudyAccordionItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 12.dp, bottom = 14.dp)
+                    .padding(start = 16.dp, end = 12.dp, bottom = 14.dp)
             ) {
                 HorizontalDivider(
                     color = MinimalBorderSubtle,
@@ -439,13 +735,33 @@ private fun WordStudyAccordionItem(
                     modifier = Modifier.padding(end = 8.dp, bottom = 10.dp)
                 )
 
-                if (item.explanationNepali.isNotBlank()) {
-                    Text(
-                        text = item.explanationNepali,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
-                        modifier = Modifier.padding(end = 8.dp, bottom = if (item.examples.isNotEmpty()) 10.dp else 0.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (item.explanationNepali.isNotBlank()) {
+                            Text(
+                                text = item.explanationNepali,
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                                modifier = Modifier.padding(end = 4.dp, bottom = if (item.examples.isNotEmpty()) 10.dp else 0.dp)
+                            )
+                        }
+                    }
+                    SavedBookmarkIconButton(
+                        item = UniversalSavedItem(
+                            id = "study:$studyType:${item.id}",
+                            sourceLabel = if (studyType == "adverbs") "Adverb (부사)" else "Connector (접속사)",
+                            primaryKo = item.korean,
+                            meaningEn = "",
+                            meaningNe = item.nepaliMeaning,
+                            extraNote = item.explanationNepali,
+                            speakText = item.korean
+                        ),
+                        testTag = "${studyType}_bookmark_${item.id}"
                     )
                 }
 

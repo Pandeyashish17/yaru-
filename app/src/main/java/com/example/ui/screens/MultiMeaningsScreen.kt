@@ -7,15 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,9 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.UniversalSavedItem
 import com.example.model.MultiMeaningWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -63,17 +71,20 @@ fun MultiMeaningsScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureMultiMeaningsLoaded() }
+
     val allMulti by viewModel.multiMeaningsList.collectAsStateWithLifecycle()
     val listState = rememberPersistentLazyListState(
         key = "multi_meanings_list",
         isReady = allMulti.isNotEmpty(),
-        itemCount = allMulti.size
+        itemCount = allMulti.size + 1
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -97,7 +108,9 @@ fun MultiMeaningsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("multi_meanings_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("multi_meanings_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -114,7 +127,7 @@ fun MultiMeaningsScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -181,10 +194,15 @@ fun MultiMeaningsScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
+
         if (allMulti.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -195,18 +213,42 @@ fun MultiMeaningsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(allMulti, key = { it.word }) { item ->
-                    MultiMeaningCardItem(
-                        item = item,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "multi_meanings_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "एउटै कोरियाली शब्दको हिज्जे र उच्चारण उस्तै भए पनि वाक्यको प्रसंग (Context) अनुसार फरक-फरक अर्थ लाग्छ — यसलाई Multiple Meanings (다의어 — बहुअर्थी शब्द) भनिन्छ। परीक्षामा र कुराकानीमा गलत अर्थ नबुझ्न एउटै शब्दका सबै मुख्य प्रयोग उदाहरणसहित यहाँ हेर्न सकिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("손", "हात (Hand) · काम गर्ने मान्छे (일손) · सहायता।"),
+                                    SectionIntroExample("타다", "गाडी चढ्नु (Ride) · तलब/पैसा पाउनु · घामले डढ्नु · चिया घोल्नु।"),
+                                    SectionIntroExample("쓰다", "लेख्नु (Write) · टोपी/चस्मा लगाउनु · पैसा खर्च गर्नु · तीतो हुनु।"),
+                                    SectionIntroExample("눈", "आँखा (Eye) · हिउँ (Snow) — वाक्य हेरेर अर्थ छुट्टिन्छ।")
+                                ),
+                                testTag = "multi_meanings_intro_card"
+                            )
+                        )
+                    }
+
+                    items(allMulti, key = { it.word }) { item ->
+                        MultiMeaningCardItem(
+                            item = item,
+                            onSpeak = { viewModel.speakKorean(it) }
+                        )
+                    }
                 }
             }
         }
@@ -218,8 +260,23 @@ private fun MultiMeaningCardItem(
     item: MultiMeaningWord,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
+    val savedItem = UniversalSavedItem(
+        id = "multi:${item.word}",
+        sourceLabel = "Multiple Meanings",
+        primaryKo = item.word,
+        meaningEn = item.meanings.mapNotNull { it.english.takeIf { s -> s.isNotBlank() } }.joinToString(" / "),
+        meaningNe = item.meanings.joinToString(" / ") { it.nepali },
+        speakText = item.word
+    )
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .quickSaveClickable(
+                onClick = { onSpeak(item.word) },
+                onLongClick = { onQuickSave(savedItem) }
+            ),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MinimalBorderSubtle),
@@ -230,25 +287,32 @@ private fun MultiMeaningCardItem(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Text(
                     text = item.word,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
 
-                IconButton(
-                    onClick = { onSpeak(item.word) },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = "Pronounce",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SavedBookmarkIconButton(
+                        item = savedItem,
+                        testTag = "multi_bookmark_${item.word}"
                     )
+                    IconButton(
+                        onClick = { onSpeak(item.word) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "Pronounce",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -262,10 +326,11 @@ private fun MultiMeaningCardItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     Box(
                         modifier = Modifier
+                            .padding(top = 2.dp)
                             .size(20.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -284,14 +349,16 @@ private fun MultiMeaningCardItem(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = sub.nepali,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (sub.english.isNotEmpty()) {
                             Text(
                                 text = sub.english,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
                                 color = MinimalTextSecondary
                             )
                         }

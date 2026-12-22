@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -68,7 +67,7 @@ fun CuteSearchLoader(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(16.dp)
             .testTag("deep_search_loader_card"),
         contentAlignment = Alignment.Center
     ) {
@@ -97,7 +96,6 @@ fun SearchEmptyResultsView(
 ) {
     val revealAlpha = remember { Animatable(0f) }
     val revealScale = remember { Animatable(0.9f) }
-    val buttonInteraction = remember { MutableInteractionSource() }
 
     LaunchedEffect(query) {
         launch {
@@ -117,7 +115,7 @@ fun SearchEmptyResultsView(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp, vertical = 32.dp)
+            .padding(horizontal = 16.dp, vertical = 24.dp)
             .graphicsLayer {
                 alpha = revealAlpha.value
                 scaleX = revealScale.value
@@ -149,14 +147,9 @@ fun SearchEmptyResultsView(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(1.dp, MinimalBorder),
                 modifier = Modifier
-                    .pressScale(buttonInteraction)
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(50))
-                    .clickable(
-                        interactionSource = buttonInteraction,
-                        indication = androidx.compose.material3.ripple(),
-                        onClick = onClearQuery
-                    )
+                    .clickable(onClick = onClearQuery)
                     .testTag("empty_results_clear_button")
             ) {
                 Box(

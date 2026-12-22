@@ -10,9 +10,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -63,7 +67,12 @@ import com.example.data.ProverbCategory
 import com.example.data.ProverbEntry
 import com.example.data.ProverbsRepository
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -142,7 +151,7 @@ fun ProverbsScreen(
     val listState = rememberPersistentLazyListState(
         key = "proverbs_list_${selectedTab.name}",
         isReady = entries != null,
-        itemCount = if (filteredItems.isEmpty()) 1 else filteredItems.size
+        itemCount = if (filteredItems.isEmpty()) 2 else filteredItems.size + 1
     )
 
     LaunchedEffect(allItems, pendingScrollId) {
@@ -171,7 +180,7 @@ fun ProverbsScreen(
                 if (targetIdx >= 0) {
                     expandedId = target
                     StudyProgressStore.putString(context, "proverbs_expanded_id", target)
-                    listState.scrollToItem(targetIdx)
+                    listState.scrollToItem(targetIdx + 1)
                 }
             }
             pendingScrollId = ""
@@ -255,6 +264,7 @@ fun ProverbsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -290,6 +300,7 @@ fun ProverbsScreen(
                             Text(
                                 text = "${tab.label} ($count)",
                                 fontSize = 12.sp,
+                                maxLines = 1,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.onPrimary
@@ -304,6 +315,10 @@ fun ProverbsScreen(
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
 
         if (entries == null) {
             Box(
@@ -331,6 +346,22 @@ fun ProverbsScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "proverbs_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली समाजमा पुर्खौँदेखि बोलिने उखान-टुक्का (Proverbs — 속담) र परम्परागत मुहावरा (Idioms — 관용어) नेपालीमा वास्तविक अर्थ र उदाहरण वाक्यसहित यहाँ राखिएका छन्। यस्ता भनाइको शब्दशः अर्थ भन्दा भित्री भाव अलग हुन्छ; यी जान्नाले कोरियाली संस्कृति र बोलचाल अझ गहिराइमा बुझिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("가는 말이 고와야 오는 말이 곱다", "राम्रो बोले मात्र राम्रो जवाफ पाइन्छ (जस्तो व्यवहार, त्यस्तै फल)।"),
+                                    SectionIntroExample("식은 죽 먹기", "धेरै सजिलो काम (अक्षरशः 'चिसो जाउलो खानु')।"),
+                                    SectionIntroExample("티끌 모아 태산", "थोरै-थोरै जम्मा गरे ठूलो पहाड बन्छ (थोपा-थोपाले समुद्र)।"),
+                                    SectionIntroExample("백지장도 맞들면 낫다", "साधारण कागज पनि मिलेर उठाए हल्का हुन्छ (मिलेर काम गर्दा सजिलो)।")
+                                ),
+                                testTag = "proverbs_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+
                     if (filteredItems.isEmpty()) {
                         item(key = "proverbs_empty") {
                             Text(
@@ -345,7 +376,6 @@ fun ProverbsScreen(
                             val isExpanded = expandedId == item.id
                             ProverbAccordionItem(
                                 item = item,
-                                showTypeBadge = selectedTab == ProverbFilterTab.ALL,
                                 isExpanded = isExpanded,
                                 onToggle = {
                                     val nextId = if (isExpanded) "" else item.id
@@ -366,7 +396,6 @@ fun ProverbsScreen(
 @Composable
 private fun ProverbAccordionItem(
     item: ProverbEntry,
-    showTypeBadge: Boolean,
     isExpanded: Boolean,
     onToggle: () -> Unit,
     onSpeak: (String) -> Unit
@@ -375,6 +404,7 @@ private fun ProverbAccordionItem(
         targetValue = if (isExpanded) 180f else 0f,
         label = "proverb_chevron"
     )
+    val onQuickSave = rememberQuickSaveHandler()
 
     Column(
         modifier = Modifier
@@ -390,34 +420,35 @@ private fun ProverbAccordionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(start = 20.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                .quickSaveClickable(
+                    onClick = onToggle,
+                    onLongClick = {
+                        onQuickSave(
+                            UniversalSavedItem(
+                                id = "proverb:${item.id}",
+                                sourceLabel = if (item.category == ProverbCategory.IDIOM) "Idiom (관용어)" else "Proverb (속담)",
+                                primaryKo = item.korean,
+                                meaningEn = item.englishMeaning,
+                                meaningNe = item.nepaliMeaning,
+                                extraNote = item.nepaliMessage.ifBlank { item.literalMeaning },
+                                speakText = item.korean
+                            )
+                        )
+                    }
+                )
+                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
                 .testTag("proverb_row_${item.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "${item.number}. ${item.korean}",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (showTypeBadge) {
-                        Text(
-                            text = if (item.category == ProverbCategory.IDIOM) "Idiom" else "Proverb",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextMuted
-                        )
-                    }
-                }
+                Text(
+                    text = "${item.number}. ${item.korean}",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 22.sp
+                )
 
                 Spacer(modifier = Modifier.height(3.dp))
 
@@ -425,7 +456,8 @@ private fun ProverbAccordionItem(
                     text = item.englishMeaning.ifBlank { item.nepaliMeaning },
                     fontSize = 13.sp,
                     color = MinimalTextSecondary,
-                    maxLines = if (isExpanded) 3 else 1,
+                    lineHeight = 18.sp,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -471,7 +503,7 @@ private fun ProverbAccordionItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 14.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HorizontalDivider(
@@ -479,10 +511,37 @@ private fun ProverbAccordionItem(
                     thickness = 0.8.dp
                 )
 
-                if (item.literalMeaning.isNotBlank()) {
-                    ProverbDetailBlock(
-                        label = "직역 · Literal",
-                        body = item.literalMeaning
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (item.literalMeaning.isNotBlank()) {
+                            ProverbDetailBlock(
+                                label = "직역 · Literal",
+                                body = item.literalMeaning
+                            )
+                        } else if (item.nepaliMeaning.isNotBlank()) {
+                            Text(
+                                text = if (item.category == ProverbCategory.IDIOM) "नेपाली अर्थ" else "नेपालीमा वास्तविक अर्थ",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MinimalTextMuted
+                            )
+                        }
+                    }
+                    SavedBookmarkIconButton(
+                        item = UniversalSavedItem(
+                            id = "proverb:${item.id}",
+                            sourceLabel = if (item.category == ProverbCategory.IDIOM) "Idiom (관용어)" else "Proverb (속담)",
+                            primaryKo = item.korean,
+                            meaningEn = item.englishMeaning,
+                            meaningNe = item.nepaliMeaning,
+                            extraNote = item.nepaliMessage.ifBlank { item.literalMeaning },
+                            speakText = item.korean
+                        ),
+                        testTag = "proverb_bookmark_${item.id}"
                     )
                 }
 

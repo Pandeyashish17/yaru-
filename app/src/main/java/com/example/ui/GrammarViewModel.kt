@@ -22,7 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,7 +32,13 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     private val db = GrammarDatabase.getDatabase(application)
     val repository = GrammarRepository(application, db.grammarDao())
-    private val tts = KoreanTTS(application)
+    @Volatile
+    private var ttsInstance: KoreanTTS? = null
+    private fun getTts(): KoreanTTS {
+        return ttsInstance ?: synchronized(this) {
+            ttsInstance ?: KoreanTTS(getApplication()).also { ttsInstance = it }
+        }
+    }
     private val themePrefs = application.getSharedPreferences("yaru_ui_prefs", android.content.Context.MODE_PRIVATE)
     private val searchPrefs = application.getSharedPreferences("yaru_search_prefs", android.content.Context.MODE_PRIVATE)
 
@@ -47,8 +55,28 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     // ==========================================
     val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(emptyList())
 
+    val universalSavedItems: StateFlow<List<com.example.data.UniversalSavedItem>> =
+        com.example.data.UniversalSavedStore.savedItems
+
+    // Lightweight SQL COUNT(*) badge for HomeScreen — zero JSON parsing or full-list allocation
+    val savedBadgeCount: StateFlow<Int> = combine(
+        repository.bookmarkedWordCount,
+        repository.bookmarkedGrammarCount,
+        universalSavedItems
+    ) { wordCount, grammarCount, universal ->
+        wordCount + grammarCount + universal.size
+    }.flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
     init {
-        searchPrefs.edit().remove("search_history_json").apply()
+        viewModelScope.launch(Dispatchers.IO) {
+            com.example.data.UniversalSavedStore.init(application)
+            searchPrefs.edit().remove("search_history_json").apply()
+        }
     }
 
     fun recordSearchQuery(rawQuery: String) {
@@ -66,7 +94,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ==========================================
-    // EXTENDED OFFLINE WORDS (Antonyms, Synonyms, Homonyms, Multi-meanings, Verbs)
+    // EXTENDED OFFLINE WORDS — TRUE LAZY LOAD ON CLICK
     // ==========================================
     val antonymsList = MutableStateFlow<List<AntonymPair>>(emptyList())
     val synonymsList = MutableStateFlow<List<SynonymGroup>>(emptyList())
@@ -75,15 +103,68 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     val verbsList = MutableStateFlow<List<ExtendedVerb>>(emptyList())
     val everydayWordsList = MutableStateFlow<List<EverydayWord>>(emptyList())
 
-    init {
+    @Volatile private var everydayLoaded = false
+    @Volatile private var antonymsLoaded = false
+    @Volatile private var synonymsLoaded = false
+    @Volatile private var homonymsLoaded = false
+    @Volatile private var multiMeaningsLoaded = false
+    @Volatile private var verbsLoaded = false
+
+    fun ensureEverydayWordsLoaded() {
+        if (everydayLoaded) return
+        everydayLoaded = true
         viewModelScope.launch(Dispatchers.IO) {
-            everydayWordsList.value = ExtendedWordsDataLoader.loadEverydayWords(application)
-            antonymsList.value = ExtendedWordsDataLoader.loadAntonyms(application)
-            synonymsList.value = ExtendedWordsDataLoader.loadSynonyms(application)
-            homonymsList.value = ExtendedWordsDataLoader.loadHomonyms(application)
-            multiMeaningsList.value = ExtendedWordsDataLoader.loadMultiMeanings(application)
-            verbsList.value = ExtendedWordsDataLoader.loadVerbs(application)
+            everydayWordsList.value = ExtendedWordsDataLoader.loadEverydayWords(getApplication())
         }
+    }
+
+    fun ensureAntonymsLoaded() {
+        if (antonymsLoaded) return
+        antonymsLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            antonymsList.value = ExtendedWordsDataLoader.loadAntonyms(getApplication())
+        }
+    }
+
+    fun ensureSynonymsLoaded() {
+        if (synonymsLoaded) return
+        synonymsLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            synonymsList.value = ExtendedWordsDataLoader.loadSynonyms(getApplication())
+        }
+    }
+
+    fun ensureHomonymsLoaded() {
+        if (homonymsLoaded) return
+        homonymsLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            homonymsList.value = ExtendedWordsDataLoader.loadHomonyms(getApplication())
+        }
+    }
+
+    fun ensureMultiMeaningsLoaded() {
+        if (multiMeaningsLoaded) return
+        multiMeaningsLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            multiMeaningsList.value = ExtendedWordsDataLoader.loadMultiMeanings(getApplication())
+        }
+    }
+
+    fun ensureVerbsLoaded() {
+        if (verbsLoaded) return
+        verbsLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            verbsList.value = ExtendedWordsDataLoader.loadVerbs(getApplication())
+        }
+    }
+
+    fun ensureAllExtendedWordsLoaded() {
+        ensureEverydayWordsLoaded()
+        ensureAntonymsLoaded()
+        ensureSynonymsLoaded()
+        ensureHomonymsLoaded()
+        ensureMultiMeaningsLoaded()
+        ensureVerbsLoaded()
     }
 
     // ==========================================
@@ -131,11 +212,12 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
             matchesCategory && matchesBookmark && matchesQuery
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = VocabularyData.allWords
-    )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = VocabularyData.allWords
+        )
 
     val selectedVocabWord = MutableStateFlow<VocabularyWord?>(null)
 
@@ -177,16 +259,25 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun speakKorean(text: String) {
-        tts.speak(text)
+        getTts().speak(text)
     }
 
     fun speakKoreanAtSpeed(text: String, speed: Float) {
-        tts.speakAtSpeed(text, speed)
+        getTts().speakAtSpeed(text, speed)
     }
 
     // ==========================================
-    // 2. GRAMMAR & PATTERNS STATE
+    // 2. GRAMMAR & PATTERNS STATE — TRUE LAZY LOAD ON CLICK
     // ==========================================
+
+    val isGrammarLoaded: StateFlow<Boolean> = repository.isGrammarLoaded
+    val isGrammarLoading: StateFlow<Boolean> = repository.isGrammarLoading
+
+    fun ensureGrammarLoaded() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.ensureGrammarLoaded()
+        }
+    }
 
     val allItems: StateFlow<List<GrammarItem>> = repository.allGrammarItems
         .stateIn(
@@ -214,9 +305,12 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         selectedTopic,
         selectedStatusFilter
     ) { items, query, category, topic, status ->
+        val q = query.trim().lowercase()
         items.filter { item ->
             val matchesCategory = (category == "All" || item.category == category)
+            if (!matchesCategory) return@filter false
             val matchesTopic = (topic == "All" || item.topic == topic)
+            if (!matchesTopic) return@filter false
 
             val matchesStatus = when (status) {
                 FilterStatus.ALL -> true
@@ -225,37 +319,36 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
                 FilterStatus.UNREVIEWED -> !item.isKnown && !item.isLearning
                 FilterStatus.BOOKMARKED -> item.isBookmarked
             }
+            if (!matchesStatus) return@filter false
 
-            val q = query.trim().lowercase()
-            val matchesQuery = q.isEmpty() ||
-                    item.koreanWord.lowercase().contains(q) ||
-                    item.category.lowercase().contains(q) ||
-                    item.topic.lowercase().contains(q) ||
-                    item.explanation.lowercase().contains(q) ||
-                    item.primaryNepaliMeaning.lowercase().contains(q) ||
-                    item.primaryEnglishMeaning.lowercase().contains(q) ||
-                    item.primaryNepaliDefinition.lowercase().contains(q) ||
-                    item.synonyms.any { it.lowercase().contains(q) } ||
-                    item.antonyms.any { it.lowercase().contains(q) } ||
-                    item.allRelatedWords.any { it.lowercase().contains(q) } ||
-                    item.meanings.any { m ->
-                        m.englishMeaning.lowercase().contains(q) ||
-                        m.nepaliMeaning.lowercase().contains(q) ||
-                        m.nepaliDefinition.lowercase().contains(q) ||
-                        m.relatedWords.any { rw -> rw.lowercase().contains(q) }
-                    } ||
-                    item.examples.any { ex ->
-                        ex.korean.lowercase().contains(q) ||
-                        ex.nepali.lowercase().contains(q)
-                    }
-
-            matchesCategory && matchesTopic && matchesStatus && matchesQuery
+            q.isEmpty() ||
+                item.koreanWord.lowercase().contains(q) ||
+                item.category.lowercase().contains(q) ||
+                item.topic.lowercase().contains(q) ||
+                item.explanation.lowercase().contains(q) ||
+                item.primaryNepaliMeaning.lowercase().contains(q) ||
+                item.primaryEnglishMeaning.lowercase().contains(q) ||
+                item.primaryNepaliDefinition.lowercase().contains(q) ||
+                item.synonyms.any { it.lowercase().contains(q) } ||
+                item.antonyms.any { it.lowercase().contains(q) } ||
+                item.allRelatedWords.any { it.lowercase().contains(q) } ||
+                item.meanings.any { m ->
+                    m.englishMeaning.lowercase().contains(q) ||
+                    m.nepaliMeaning.lowercase().contains(q) ||
+                    m.nepaliDefinition.lowercase().contains(q) ||
+                    m.relatedWords.any { rw -> rw.lowercase().contains(q) }
+                } ||
+                item.examples.any { ex ->
+                    ex.korean.lowercase().contains(q) ||
+                    ex.nepali.lowercase().contains(q)
+                }
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     // Detail view selection
     private val selectedDetailItemId = MutableStateFlow<String?>(
@@ -479,9 +572,134 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     val audioDownloadProgress = MutableStateFlow(0f)
     val audioDownloadStatus = MutableStateFlow("")
 
-    init {
-        refreshDownloadedPdfs()
-        refreshDownloadedAudio()
+    // ==========================================
+    // LISTENING PRACTICE PAGES (60 lessons x pages 4 & 7)
+    // ==========================================
+    val cachedListeningPages = MutableStateFlow<Set<String>>(emptySet())
+    val downloadingListeningChapters = MutableStateFlow<Set<Int>>(emptySet())
+    val isDownloadingAllListeningPages = MutableStateFlow(false)
+    val listeningDownloadProgress = MutableStateFlow(0f)
+    val listeningDownloadStatus = MutableStateFlow("")
+    private var listeningDownloadAllJob: kotlinx.coroutines.Job? = null
+
+    val isOfflineBooksStatusLoaded = MutableStateFlow(false)
+    val isListeningCacheStatusLoaded = MutableStateFlow(false)
+
+    fun ensureOfflineBooksStatusLoaded() {
+        if (isOfflineBooksStatusLoaded.value) return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (isOfflineBooksStatusLoaded.value) return@launch
+            val pdfSet = mutableSetOf<Int>()
+            for (ch in bookChapters) {
+                if (com.example.data.BookMeaningsDataLoader.isPdfDownloaded(getApplication(), ch.chapterNumber)) {
+                    pdfSet.add(ch.chapterNumber)
+                }
+            }
+            downloadedPdfs.value = pdfSet
+            downloadedAudioTracks.value = com.example.data.BookAudioRepository.getDownloadedTrackNumbers(getApplication())
+            isOfflineBooksStatusLoaded.value = true
+        }
+    }
+
+    fun ensureListeningCacheStatusLoaded() {
+        if (isListeningCacheStatusLoaded.value) return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (isListeningCacheStatusLoaded.value) return@launch
+            cachedListeningPages.value = com.example.data.ListeningPracticeRepository.getCachedPageKeys(getApplication())
+            isListeningCacheStatusLoaded.value = true
+        }
+    }
+
+    fun refreshCachedListeningPages() {
+        viewModelScope.launch(Dispatchers.IO) {
+            cachedListeningPages.value = com.example.data.ListeningPracticeRepository
+                .getCachedPageKeys(getApplication())
+        }
+    }
+
+    fun downloadListeningChapter(
+        chapterNumber: Int,
+        onComplete: (Boolean) -> Unit = {}
+    ) {
+        val ch = bookChapters.firstOrNull { it.chapterNumber == chapterNumber } ?: run {
+            onComplete(false)
+            return
+        }
+        if (downloadingListeningChapters.value.contains(chapterNumber)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            downloadingListeningChapters.value = downloadingListeningChapters.value + chapterNumber
+            val ok = com.example.data.ListeningPracticeRepository.ensureChapterPagesCached(
+                context = getApplication(),
+                chapter = ch
+            )
+            if (ok) {
+                val updated = cachedListeningPages.value.toMutableSet()
+                for (spec in com.example.data.ListeningPracticeRepository.pageSpecs) {
+                    if (com.example.data.ListeningPracticeRepository.isPageCached(getApplication(), chapterNumber, spec.pageNumber)) {
+                        updated.add(com.example.data.ListeningPracticeRepository.pageKey(chapterNumber, spec.pageNumber))
+                    }
+                }
+                cachedListeningPages.value = updated
+            }
+            downloadingListeningChapters.value = downloadingListeningChapters.value - chapterNumber
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onComplete(ok)
+            }
+        }
+    }
+
+    fun downloadAllListeningPages() {
+        if (isDownloadingAllListeningPages.value) return
+        listeningDownloadAllJob = viewModelScope.launch(Dispatchers.IO) {
+            isDownloadingAllListeningPages.value = true
+            listeningDownloadProgress.value = 0f
+            val total = bookChapters.size
+            var processed = 0
+            try {
+                for (ch in bookChapters) {
+                    if (!kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!.isActive) break
+                    val alreadyDone = com.example.data.ListeningPracticeRepository.isChapterCached(getApplication(), ch.chapterNumber)
+                    if (!alreadyDone) {
+                        downloadingListeningChapters.value = downloadingListeningChapters.value + ch.chapterNumber
+                        val ok = com.example.data.ListeningPracticeRepository.ensureChapterPagesCached(
+                            context = getApplication(),
+                            chapter = ch,
+                            onStageChange = { msg -> listeningDownloadStatus.value = msg }
+                        )
+                        if (ok) {
+                            val updated = cachedListeningPages.value.toMutableSet()
+                            for (spec in com.example.data.ListeningPracticeRepository.pageSpecs) {
+                                if (com.example.data.ListeningPracticeRepository.isPageCached(getApplication(), ch.chapterNumber, spec.pageNumber)) {
+                                    updated.add(com.example.data.ListeningPracticeRepository.pageKey(ch.chapterNumber, spec.pageNumber))
+                                }
+                            }
+                            cachedListeningPages.value = updated
+                        }
+                        downloadingListeningChapters.value = downloadingListeningChapters.value - ch.chapterNumber
+                    }
+                    processed++
+                    listeningDownloadProgress.value = processed.toFloat() / total.toFloat()
+                    listeningDownloadStatus.value = "Prepared $processed / $total lessons (${cachedListeningPages.value.size} / 120 pages)"
+                }
+            } finally {
+                refreshCachedListeningPages()
+                isDownloadingAllListeningPages.value = false
+                listeningDownloadAllJob = null
+                val totalSaved = cachedListeningPages.value.size
+                listeningDownloadStatus.value = if (totalSaved >= 120) {
+                    "All 120 pages ready offline."
+                } else {
+                    "$totalSaved / 120 pages saved offline."
+                }
+            }
+        }
+    }
+
+    fun cancelDownloadAllListeningPages() {
+        listeningDownloadAllJob?.cancel()
+        listeningDownloadAllJob = null
+        isDownloadingAllListeningPages.value = false
+        downloadingListeningChapters.value = emptySet()
     }
 
     fun refreshDownloadedPdfs() {
@@ -587,8 +805,15 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun playBookAudioTrack(track: com.example.model.BookAudioTrack) {
-        val playlist = getAudioTracksForChapter(track.chapterNumber)
+    fun playBookAudioTrack(
+        track: com.example.model.BookAudioTrack,
+        singleTrackOnly: Boolean = false
+    ) {
+        val playlist = if (singleTrackOnly) {
+            listOf(track)
+        } else {
+            getAudioTracksForChapter(track.chapterNumber)
+        }
         audioPlayerController.playTrack(track, playlist)
     }
 
@@ -722,7 +947,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         super.onCleared()
-        tts.shutdown()
+        ttsInstance?.shutdown()
         audioPlayerController.release()
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -217,6 +219,7 @@ private fun EarLibraryFilterChip(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EarGroupAccordionItem(
     group: EarPairGroup,
@@ -250,30 +253,29 @@ private fun EarGroupAccordionItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onToggle)
-                .padding(start = 20.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)
                 .testTag("ear_group_row_${group.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "${group.number}. ${group.title}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                     Text(
                         text = group.contrastLabel,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = MinimalTextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                 }
 
@@ -283,7 +285,7 @@ private fun EarGroupAccordionItem(
                     text = previewGloss,
                     fontSize = 13.sp,
                     color = MinimalTextSecondary,
-                    maxLines = if (isExpanded) 2 else 1,
+                    maxLines = if (isExpanded) 3 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -329,7 +331,7 @@ private fun EarGroupAccordionItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 14.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
@@ -381,33 +383,36 @@ private fun EarGroupAccordionItem(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
                                             text = item.korean,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.align(Alignment.CenterVertically)
                                         )
                                         Text(
                                             text = item.spoken,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.align(Alignment.CenterVertically)
                                         )
                                         if (item.roman.isNotBlank()) {
                                             Text(
                                                 text = item.roman,
                                                 fontSize = 12.sp,
-                                                color = MinimalTextMuted
+                                                color = MinimalTextMuted,
+                                                modifier = Modifier.align(Alignment.CenterVertically)
                                             )
                                         }
                                     }
@@ -446,7 +451,7 @@ private fun EarGroupAccordionItem(
                                         .clickable { onSpeak(item.exampleKo) }
                                         .padding(top = 2.dp, bottom = 2.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Column(
                                         modifier = Modifier.weight(1f),

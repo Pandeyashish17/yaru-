@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -62,10 +65,15 @@ import com.example.data.SafetySign
 import com.example.data.SafetySignCategory
 import com.example.data.SafetySignsRepository
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SafetySignGraphic
 import com.example.ui.components.SafetySignPreviewDialog
+import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -105,7 +113,7 @@ fun SafetySignsScreen(
             expandedSignId = expId.ifBlank { targetId }
             val idx = allSigns.indexOfFirst { it.id == targetId }
             if (idx >= 0) {
-                listState.scrollToItem(idx)
+                listState.scrollToItem(idx + 1)
             }
         }
     }
@@ -125,7 +133,9 @@ fun SafetySignsScreen(
         ) {
             IconButton(
                 onClick = onBackClick,
-                modifier = Modifier.testTag("safety_signs_back_btn")
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("safety_signs_back_btn")
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -141,7 +151,7 @@ fun SafetySignsScreen(
                         fontSize = 18.sp
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -159,7 +169,9 @@ fun SafetySignsScreen(
                     }
                     searchOpen = !searchOpen
                 },
-                modifier = Modifier.testTag("safety_signs_search_toggle")
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("safety_signs_search_toggle")
             ) {
                 Icon(
                     imageVector = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
@@ -195,7 +207,10 @@ fun SafetySignsScreen(
                 ),
                 trailingIcon = {
                     if (localQuery.isNotEmpty()) {
-                        IconButton(onClick = { localQuery = "" }) {
+                        IconButton(
+                            onClick = { localQuery = "" },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Clear filter",
@@ -247,6 +262,10 @@ fun SafetySignsScreen(
             }
         }
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
         if (filteredSigns.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -261,24 +280,46 @@ fun SafetySignsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(filteredSigns, key = { it.id }) { sign ->
-                    SafetySignCard(
-                        sign = sign,
-                        isExpanded = expandedSignId == sign.id,
-                        onToggleExpand = {
-                            expandedSignId = if (expandedSignId == sign.id) null else sign.id
-                        },
-                        onPreviewImage = { previewSign = it },
-                        onSpeak = { text -> viewModel.speakKorean(text) }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "safety_signs_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाको फ्याक्ट्री, निर्माण स्थल (Construction Site), गोदाम र सार्वजनिक ठाउँमा देखिने सबै मुख्य सुरक्षा चिह्नहरू (Safety Signs — 안전표지) यहाँ छन्। EPS-TOPIK परीक्षामा चित्र देखाएर अर्थ सोध्ने प्रश्न र कामको सुरक्षाका लागि निषेध (Prohibition), चेतावनी (Warning), अनिवार्य (Mandatory) र आपत्कालीन (Emergency) चिह्नहरू चिन्न अत्यावश्यक हुन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("출입금지 (Prohibition — निषेध)", "प्रवेश निषेध (रातो गोलो घेरा र छड्के धर्का)।"),
+                                    SectionIntroExample("감전 주의 (Warning — चेतावनी)", "करेन्ट लाग्ने खतरा (पहेंलो त्रिकोण चिह्न)।"),
+                                    SectionIntroExample("안전모 착용 (Mandatory — अनिवार्य)", "सेफ्टी हेलमेट लगाउनु अनिवार्य (नीलो गोलो चिह्न)।"),
+                                    SectionIntroExample("비상구 (Emergency — आकस्मिक)", "आपत्कालीन बाहिर निस्कने ढोका (हरियो चिह्न)।")
+                                ),
+                                testTag = "safety_signs_intro_card"
+                            )
+                        )
+                    }
+
+                    items(filteredSigns, key = { it.id }) { sign ->
+                        SafetySignCard(
+                            sign = sign,
+                            isExpanded = expandedSignId == sign.id,
+                            onToggleExpand = {
+                                expandedSignId = if (expandedSignId == sign.id) null else sign.id
+                            },
+                            onPreviewImage = { previewSign = it },
+                            onSpeak = { text -> viewModel.speakKorean(text) }
+                        )
+                    }
                 }
             }
         }
@@ -293,6 +334,7 @@ fun SafetySignsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SafetySignCard(
     sign: SafetySign,
@@ -301,6 +343,7 @@ private fun SafetySignCard(
     onPreviewImage: (SafetySign) -> Unit,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -311,7 +354,22 @@ private fun SafetySignCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .clickable { onToggleExpand() }
+            .quickSaveClickable(
+                onClick = { onToggleExpand() },
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "sign:${sign.id}",
+                            sourceLabel = "Safety Sign · ${sign.category.label}",
+                            primaryKo = sign.shortKo,
+                            meaningEn = sign.shortEn,
+                            meaningNe = sign.shortNe,
+                            extraNote = listOf(sign.badgeText, sign.descEn).filter { it.isNotBlank() }.joinToString(" · "),
+                            speakText = sign.shortKo
+                        )
+                    )
+                }
+            )
             .testTag("safety_sign_card_${sign.id}")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -320,7 +378,7 @@ private fun SafetySignCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Box(
                     modifier = Modifier
@@ -365,7 +423,9 @@ private fun SafetySignCard(
                 }
                 IconButton(
                     onClick = { onSpeak(sign.shortKo) },
-                    modifier = Modifier.testTag("safety_sign_speak_${sign.id}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("safety_sign_speak_${sign.id}")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -374,12 +434,17 @@ private fun SafetySignCard(
                         modifier = Modifier.size(22.dp)
                     )
                 }
-                Icon(
-                    imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (isExpanded) "Collapse details" else "Expand details",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(
+                    modifier = Modifier.size(48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (isExpanded) "Collapse details" else "Expand details",
+                        tint = MinimalTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             // Expanded tri-lingual explanation panel
@@ -398,7 +463,7 @@ private fun SafetySignCard(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
                         Box(
                             modifier = Modifier
@@ -413,7 +478,7 @@ private fun SafetySignCard(
                                 size = 88.dp
                             )
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "${sign.id} · ${sign.category.label}",
@@ -428,30 +493,50 @@ private fun SafetySignCard(
                                 color = MinimalTextSecondary
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f),
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { onSpeak("${sign.shortKo}. ${sign.descKo}") }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f),
+                                    modifier = Modifier
+                                        .align(Alignment.CenterVertically)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable { onSpeak("${sign.shortKo}. ${sign.descKo}") }
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                        contentDescription = "Read Korean explanation",
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Listen explanation",
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = "Read Korean explanation",
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Listen explanation",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                                Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                                    SavedBookmarkIconButton(
+                                        item = UniversalSavedItem(
+                                            id = "sign:${sign.id}",
+                                            sourceLabel = "Safety Sign · ${sign.category.label}",
+                                            primaryKo = sign.shortKo,
+                                            meaningEn = sign.shortEn,
+                                            meaningNe = sign.shortNe,
+                                            extraNote = listOf(sign.badgeText, sign.descEn).filter { it.isNotBlank() }.joinToString(" · "),
+                                            speakText = sign.shortKo
+                                        ),
+                                        testTag = "safety_sign_bookmark_${sign.id}"
                                     )
                                 }
                             }

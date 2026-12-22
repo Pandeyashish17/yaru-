@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -161,13 +162,14 @@ fun TenseDetailScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = currentChapter?.title ?: "Tense (시제)",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -239,6 +241,7 @@ fun TenseDetailScreen(
                                 if (selected) MaterialTheme.colorScheme.primary else MinimalBorder
                             ),
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .defaultMinSize(minHeight = 36.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .clickable { currentChapterIndex = idx }
@@ -340,7 +343,7 @@ fun TenseDetailScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (safeIndex > 0) {
@@ -355,6 +358,7 @@ fun TenseDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("tense_prev_chapter_btn")
                                 ) {
@@ -364,10 +368,16 @@ fun TenseDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(prev.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = prev.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.weight(1f))
                             }
 
                             if (safeIndex + 1 < chapters.size) {
@@ -382,10 +392,17 @@ fun TenseDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("tense_next_chapter_btn")
                                 ) {
-                                    Text(next.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = next.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -393,6 +410,8 @@ fun TenseDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -466,7 +485,7 @@ internal fun TenseBlockRenderer(
                             .size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = block.label,
                             fontSize = 12.5.sp,
@@ -502,7 +521,7 @@ internal fun TenseBlockRenderer(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -512,11 +531,13 @@ internal fun TenseBlockRenderer(
                             fontWeight = FontWeight.Medium,
                             lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 4.dp)
                         )
                         IconButton(
                             onClick = { onSpeak(speakable) },
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -581,7 +602,7 @@ private fun TenseTableCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = if (needsHorizontalScroll) {
-                            Modifier.width(142.dp).padding(end = 8.dp)
+                            Modifier.width(176.dp).padding(end = 8.dp)
                         } else {
                             Modifier.weight(1f).padding(end = 8.dp)
                         }
@@ -603,16 +624,16 @@ private fun TenseTableCard(
                             if (rIdx % 2 == 1) ext.alternatingRow else MaterialTheme.colorScheme.surface,
                             RoundedCornerShape(6.dp)
                         )
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
                     for (c in 0 until colCount) {
                         val cellText = row.getOrNull(c).orEmpty()
                         val cellSpeak = TenseDataLoader.extractSpeakableKorean(cellText)
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Top,
                             modifier = (if (needsHorizontalScroll) {
-                                Modifier.width(142.dp)
+                                Modifier.width(176.dp)
                             } else {
                                 Modifier.weight(1f)
                             })
@@ -674,84 +695,102 @@ private fun TenseExampleCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(bottom = 11.dp)
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.Top
-            ) {
-                if (!block.numberPrefix.isNullOrBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.padding(top = 1.dp)
-                    ) {
-                        Text(
-                            text = block.numberPrefix,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
+            if (block.korean.isNotBlank() || !block.numberPrefix.isNullOrBlank() || speakText.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 12.dp,
+                            end = if (speakText.isNotEmpty()) 2.dp else 12.dp,
+                            top = if (speakText.isNotEmpty()) 2.dp else 10.dp
+                        ),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    if (!block.numberPrefix.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.padding(top = if (speakText.isNotEmpty()) 11.dp else 1.dp)
+                        ) {
+                            Text(
+                                text = block.numberPrefix,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
-                }
 
-                Column(modifier = Modifier.weight(1f)) {
                     if (block.korean.isNotBlank()) {
                         Text(
                             text = block.korean,
                             fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 21.sp
+                            lineHeight = 22.sp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(top = if (speakText.isNotEmpty()) 9.dp else 0.dp, end = 4.dp)
                         )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
-                    if (!block.nepaliMeaning.isNullOrBlank()) {
-                        if (block.korean.isNotBlank()) Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = block.nepaliMeaning,
-                            fontSize = 13.5.sp,
-                            color = if (block.korean.isNotBlank()) {
-                                MinimalTextSecondary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            lineHeight = 19.sp
-                        )
-                    }
-                    if (!block.explanation.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "व्याख्या: ${block.explanation}",
-                            fontSize = 12.sp,
-                            color = MinimalTextMuted,
-                            lineHeight = 17.sp
-                        )
+
+                    if (speakText.isNotEmpty()) {
+                        IconButton(
+                            onClick = { onSpeak(speakText) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = "Speak ${block.korean}",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
                 }
+            } else {
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
-            if (speakText.isNotEmpty()) {
-                IconButton(
-                    onClick = { onSpeak(speakText) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Speak ${block.korean}",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(19.dp)
+            if (!block.nepaliMeaning.isNullOrBlank()) {
+                Text(
+                    text = block.nepaliMeaning,
+                    fontSize = 13.5.sp,
+                    color = if (block.korean.isNotBlank()) {
+                        MinimalTextSecondary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    lineHeight = 19.sp,
+                    modifier = Modifier.padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = if (block.korean.isNotBlank()) 2.dp else 0.dp
                     )
-                }
+                )
+            }
+
+            if (!block.explanation.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "व्याख्या: ${block.explanation}",
+                    fontSize = 12.sp,
+                    color = MinimalTextMuted,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
             }
         }
     }
@@ -770,7 +809,7 @@ private fun TenseBulletCard(
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items.forEach { item ->
                 val speakText = TenseDataLoader.extractSpeakableKorean(item)
@@ -787,11 +826,13 @@ private fun TenseBulletCard(
                             }
                         )
                         .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = if (speakText.isNotEmpty()) 10.dp else 2.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
@@ -812,13 +853,13 @@ private fun TenseBulletCard(
                     if (speakText.isNotEmpty()) {
                         IconButton(
                             onClick = { onSpeak(speakText) },
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "Speak",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }

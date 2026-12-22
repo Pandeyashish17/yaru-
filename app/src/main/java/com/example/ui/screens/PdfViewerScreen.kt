@@ -148,12 +148,24 @@ fun PdfViewerScreen(
         }
     }
 
+    // Stop book audio automatically when exiting the PDF viewer (keep playing on screen rotation)
+    DisposableEffect(Unit) {
+        onDispose {
+            val isRotating = context.findActivity()?.isChangingConfigurations == true
+            if (!isRotating) {
+                viewModel.dismissAudioPlayer()
+            }
+        }
+    }
+
     val chapter = remember(chapterNumber) {
         viewModel.bookChapters.firstOrNull { it.chapterNumber == chapterNumber }
     }
     val chapterAudioTracks = remember(chapterNumber) {
         viewModel.getAudioTracksForChapter(chapterNumber)
     }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureOfflineBooksStatusLoaded() }
 
     val downloadedAudioTracks by viewModel.downloadedAudioTracks.collectAsStateWithLifecycle()
     val downloadingAudioTracks by viewModel.downloadingAudioTracks.collectAsStateWithLifecycle()
@@ -279,7 +291,7 @@ fun PdfViewerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(32.dp)
+                        .padding(16.dp)
                         .pointerInput(Unit) {
                             detectTapGestures(onTap = { isFullScreen = !isFullScreen })
                         },
@@ -453,7 +465,7 @@ fun PdfViewerScreen(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -499,7 +511,8 @@ fun PdfViewerScreen(
                                 Text(
                                     text = "Audio",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }

@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.GrammarQuizQuestion
@@ -173,6 +174,21 @@ fun GrammarQuizScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (currentIndex == 0) {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "यो बहुवैकल्पिक अभ्यास (Multiple-Choice Quiz) ले तपाईंले सिकेको कोरियाली व्याकरण (Grammar), कण (Particles) र शब्दको अर्थ जाँच गर्छ। प्रश्नमा दिइएको वाक्यको खाली ठाउँ वा नेपाली अर्थ ध्यान दिएर पढ्नुहोस्, चारवटा विकल्प (A, B, C, D) मध्ये सही उत्तर छान्नुहोस् र तुरुन्तै तल आउने व्याख्या (Explanation) पढ्नुहोस्। यो परिचय पहिलो प्रश्नमा मात्र देखिन्छ; अर्को प्रश्नमा जाँदा स्वतः हट्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("학교___ 가요. → 에", "दिशा वा जाने ठाउँ जनाउन '에' कण लाग्छ (म स्कूल जान्छु)।"),
+                                    SectionIntroExample("밥___ 먹어요. → 을", "कर्म (Object) जनाउन batchim भएको शब्दमा '을' लाग्छ (भात खान्छु)।"),
+                                    SectionIntroExample("비가 와___ 안 나갔어요. → 서", "कारण जनाउन '-아서/어서' लाग्छ (पानी परेर बाहिर गइनँ)।"),
+                                    SectionIntroExample("어제 영화를 ___. → 봤어요", "भूतकाल (Past Tense) जनाउने शब्द '어제 (हिजो)' भएकाले '봤어요 (हेरेँ)' हुन्छ।")
+                                ),
+                                testTag = "grammar_quiz_intro_card"
+                            )
+                        )
+                    }
+
                     // Minimalist Question Card
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -181,7 +197,7 @@ fun GrammarQuizScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
@@ -332,7 +348,7 @@ fun GrammarQuizScreen(
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -373,57 +389,73 @@ fun GrammarQuizScreen(
 
             // Bottom Previous / Next Navigation Bar
             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center
             ) {
-                OutlinedButton(
-                    onClick = { navigateToIndex(currentIndex - 1) },
-                    enabled = currentIndex > 0,
-                    shape = RoundedCornerShape(12.dp),
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("quiz_prev_btn")
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Previous", fontWeight = FontWeight.SemiBold)
-                }
+                    OutlinedButton(
+                        onClick = { navigateToIndex(currentIndex - 1) },
+                        enabled = currentIndex > 0,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("quiz_prev_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Previous",
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                Button(
-                    onClick = {
-                        val nextIdx = if (currentIndex + 1 < questions.size) currentIndex + 1 else 0
-                        navigateToIndex(nextIdx)
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("quiz_next_btn")
-                ) {
-                    Text(
-                        text = if (currentIndex + 1 < questions.size) "Next" else "Restart",
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Button(
+                        onClick = {
+                            IntroAutoHideBus.dismissPermanently(context, "grammar_quiz_intro_card")
+                            IntroAutoHideBus.notifyNextClicked()
+                            val nextIdx = if (currentIndex + 1 < questions.size) currentIndex + 1 else 0
+                            navigateToIndex(nextIdx)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("quiz_next_btn")
+                    ) {
+                        Text(
+                            text = if (currentIndex + 1 < questions.size) "Next" else "Restart",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

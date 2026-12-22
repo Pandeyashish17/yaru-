@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -52,13 +55,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.IrregularVerbsData
+import com.example.data.UniversalSavedItem
 import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.model.IrregularVerbConjugation
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -105,19 +112,25 @@ fun IrregularVerbDetailScreen(
                             text = category.koreanTitle,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = category.nepaliTitle,
                             fontSize = 12.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
                 navigationIcon = {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("irregular_detail_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("irregular_detail_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -133,7 +146,9 @@ fun IrregularVerbDetailScreen(
                             clipboardManager.setText(AnnotatedString(text))
                             Toast.makeText(context, "Copied verbs to clipboard!", Toast.LENGTH_SHORT).show()
                         },
-                        modifier = Modifier.testTag("copy_irregular_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("copy_irregular_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
@@ -144,7 +159,9 @@ fun IrregularVerbDetailScreen(
                     }
                     IconButton(
                         onClick = { tts.speak(category.koreanTitle) },
-                        modifier = Modifier.testTag("tts_type_title_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("tts_type_title_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.VolumeUp,
@@ -160,13 +177,20 @@ fun IrregularVerbDetailScreen(
         }
     ) { paddingValues ->
         // Single continuous scrollable view - NO TABS!
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.TopCenter
+        ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .widthIn(max = 760.dp)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 10.dp, bottom = 40.dp)
         ) {
             // SECTION 1: RULE EXPLANATION & SUMMARY
@@ -354,6 +378,7 @@ fun IrregularVerbDetailScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -401,10 +426,27 @@ private fun IrregularVerbConjugationCard(
     verb: IrregularVerbConjugation,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp)),
+            .clip(RoundedCornerShape(14.dp))
+            .quickSaveClickable(
+                onClick = { onSpeak(verb.base) },
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "irr_verb:${verb.base}",
+                            sourceLabel = "Irregular Verb",
+                            primaryKo = verb.base,
+                            meaningEn = "",
+                            meaningNe = verb.meaning,
+                            extraNote = "${verb.informal} · ${verb.past} · ${verb.future}",
+                            speakText = verb.base
+                        )
+                    )
+                }
+            ),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -415,17 +457,20 @@ private fun IrregularVerbConjugationCard(
             // Header Row: Verb base + Meaning + Audio icon
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = verb.base,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = verb.meaning,
                         fontSize = 13.5.sp,
@@ -436,7 +481,7 @@ private fun IrregularVerbConjugationCard(
 
                 IconButton(
                     onClick = { onSpeak(verb.base) },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.VolumeUp,
@@ -482,7 +527,10 @@ private fun ConjugationPill(
         border = if (highlight) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
         } else null,
-        modifier = Modifier.clickable { onSpeak(value) }
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onSpeak(value) }
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -513,6 +561,7 @@ private fun ConjugationPill(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IrregularExceptionItemCard(
     exception: IrregularException,
@@ -530,48 +579,44 @@ private fun IrregularExceptionItemCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = exception.base,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "(${exception.meaning})",
                         fontSize = 13.sp,
                         color = MinimalTextSecondary
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                    ) {
-                        Text(
-                            text = "→ ${exception.informal}",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                    Text(
+                        text = "→ ${exception.informal}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = exception.note,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
                     color = MinimalTextMuted
                 )
             }
 
             IconButton(
                 onClick = { onSpeak(exception.base) },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.VolumeUp,

@@ -132,12 +132,14 @@ fun VoiceShadowingScreen(
         }
     }
 
+    var hasMovedPassage by remember { mutableStateOf(false) }
     val loadPassage: (ShadowingPassage) -> Unit = { next ->
         recorder.stopPlayback()
         if (recorderState.isRecording) recorder.stopRecording()
         KoreanVoiceRuntime.stopAudio()
         recorder.clearError()
         currentPassage = next
+        hasMovedPassage = true
         ShadowingPassagesRepository.saveLastPassageId(context, next.id)
     }
 
@@ -281,7 +283,9 @@ fun VoiceShadowingScreen(
                         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .height(36.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .clickable {
                             selectedCategory = category
                             if (category != ShadowingCategory.ALL && currentPassage.category != category) {
@@ -325,8 +329,24 @@ fun VoiceShadowingScreen(
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
+                if (!hasMovedPassage) {
+                    SectionIntroCard(
+                        spec = SectionIntroSpec(
+                            summaryNepali = "Voice Shadowing भनेको कोरियाली आवाज सुन्दै नरोकी सँगसँगै ठूलो स्वरमा दोहोर्‍याएर बोल्ने (Listen & Repeat) अभ्यास हो। पहिले पूरै अनुच्छेद सुन्नुहोस्, त्यसपछि फेरि प्ले गरेर आवाजको लय, गति र उच्चारण नक्कल गर्दै बोल्नुहोस् र आफ्नो आवाज रेकर्ड गरेर तुलना गर्नुहोस्। अर्को अनुच्छेद (Passage) मा जाँदा यो परिचय स्वतः हट्छ।",
+                            examples = listOf(
+                                SectionIntroExample("१. Listen (सुन्नुहोस्)", "पहिले Play थिचेर पूरै वाक्य/अनुच्छेद ध्यानले सुन्नुहोस्।"),
+                                SectionIntroExample("२. Speed मिलाउनुहोस् (0.75x / 1.0x)", "सुरुमा छिटो लागे गति घटाएर सुन्नुहोस् र बुझ्नुहोस्।"),
+                                SectionIntroExample("३. Shadowing (सँगै बोल्नुहोस्)", "आवाजको पछि-पछि नरोकी लय र उच्चारण मिलाएर ठूलो स्वरमा बोल्नुहोस्।"),
+                                SectionIntroExample("४. Record & Check (रेकर्ड र तुलना)", "आफ्नो आवाज रेकर्ड गरी फेरि सुनेर कोरियाली आवाजसँग तुलना गर्नुहोस्।")
+                            ),
+                            testTag = "voice_shadowing_intro_card"
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
                 AnimatedContent(
                     targetState = currentPassage,
                     transitionSpec = {
@@ -376,9 +396,9 @@ fun VoiceShadowingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val isActiveAudio = recorderState.isRecording || recorderState.isPlaying || voiceState.isSpeaking
             val durationMs = when {
@@ -394,7 +414,9 @@ fun VoiceShadowingScreen(
 
             if (isActiveAudio || recorderState.hasRecording) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -595,7 +617,11 @@ fun VoiceShadowingScreen(
 
             // Quiet Next Random Button
             OutlinedButton(
-                onClick = { nextRandom(true) },
+                onClick = {
+                    IntroAutoHideBus.dismissPermanently(context, "voice_shadowing_intro_card")
+                    IntroAutoHideBus.notifyNextClicked()
+                    nextRandom(true)
+                },
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier

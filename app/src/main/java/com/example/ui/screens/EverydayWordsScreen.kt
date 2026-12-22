@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -49,9 +51,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.UniversalSavedItem
 import com.example.model.EverydayWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -65,17 +72,20 @@ fun EverydayWordsScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureEverydayWordsLoaded() }
+
     val allWords by viewModel.everydayWordsList.collectAsStateWithLifecycle()
     val listState = rememberPersistentLazyListState(
         key = "everyday_words_list",
         isReady = allWords.isNotEmpty(),
-        itemCount = allWords.size
+        itemCount = allWords.size + 1
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -99,7 +109,9 @@ fun EverydayWordsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("everyday_words_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("everyday_words_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -116,7 +128,7 @@ fun EverydayWordsScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -189,10 +201,15 @@ fun EverydayWordsScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+
         if (allWords.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -203,19 +220,43 @@ fun EverydayWordsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(allWords, key = { it.id }) { word ->
-                    EverydayWordCardItem(
-                        word = word,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item(key = "everyday_words_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "घर, काम, बाटो, बजार र साथीभाइसँगको दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने आवश्यक कोरियाली शब्दहरू (Everyday Words) नेपाली र English अर्थसहित यहाँ राखिएका छन्। माथि खोजेर वा सिधै सुन्दै अभ्यास गर्नुहोस्; कुनै शब्द लामो समय थिचेर Save (Bookmark) पनि गर्न सक्नुहुन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("시간", "समय (Time) — 시간이 없어요 (समय छैन)।"),
+                                    SectionIntroExample("약속", "बाचा / भेट्ने समय (Appointment) — 약속이 있어요।"),
+                                    SectionIntroExample("준비", "तयारी (Preparation) — 준비됐어요 (तयार भयो)।"),
+                                    SectionIntroExample("문제", "समस्या / प्रश्न (Problem / Question) — 문제없어요 (केही समस्या छैन)।")
+                                ),
+                                testTag = "everyday_words_intro_card"
+                            ),
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+
+                    items(allWords, key = { it.id }) { word ->
+                        EverydayWordCardItem(
+                            word = word,
+                            onSpeak = { viewModel.speakKorean(it) }
+                        )
+                    }
                 }
             }
         }
@@ -227,11 +268,26 @@ private fun EverydayWordCardItem(
     word: EverydayWord,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onSpeak(word.korean) }
+            .quickSaveClickable(
+                onClick = { onSpeak(word.korean) },
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "everyday:${word.id}",
+                            sourceLabel = "Everyday Word",
+                            primaryKo = word.korean,
+                            meaningEn = word.english,
+                            meaningNe = word.nepali,
+                            speakText = word.korean
+                        )
+                    )
+                }
+            )
             .testTag("everyday_word_card_${word.id}"),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -241,8 +297,8 @@ private fun EverydayWordCardItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -269,7 +325,19 @@ private fun EverydayWordCardItem(
                 }
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+
+            SavedBookmarkIconButton(
+                item = UniversalSavedItem(
+                    id = "everyday:${word.id}",
+                    sourceLabel = "Everyday Word",
+                    primaryKo = word.korean,
+                    meaningEn = word.english,
+                    meaningNe = word.nepali,
+                    speakText = word.korean
+                ),
+                testTag = "everyday_word_bookmark_${word.id}"
+            )
 
             IconButton(
                 onClick = { onSpeak(word.korean) },

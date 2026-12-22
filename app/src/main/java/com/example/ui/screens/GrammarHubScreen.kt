@@ -1,21 +1,28 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +71,10 @@ fun GrammarHubScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureGrammarLoaded() }
+
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
+    val isGrammarLoaded by viewModel.isGrammarLoaded.collectAsStateWithLifecycle()
 
     val nounItems = remember(allGrammar) {
         allGrammar.filter { it.category.contains("Noun") }
@@ -75,6 +87,7 @@ fun GrammarHubScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Single, Clean Top Bar (White background, black text)
         Surface(
@@ -95,7 +108,9 @@ fun GrammarHubScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("grammar_hub_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("grammar_hub_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -106,17 +121,21 @@ fun GrammarHubScreen(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Grammar (문법)",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${allGrammar.size} patterns total",
                             fontSize = 12.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -141,13 +160,20 @@ fun GrammarHubScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // Main Content Area: Search trigger + Noun, Particles, and Verb cards
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             // Full-width, clean Search Trigger -> goes to SearchScreen
             GlobalSearchBarTrigger(
                 onClick = onNavigateToSearch,
@@ -155,13 +181,29 @@ fun GrammarHubScreen(
                 testTag = "grammar_hub_search_trigger"
             )
 
+            SectionIntroCard(
+                spec = SectionIntroSpec(
+                    summaryNepali = "कोरियाली वाक्य बनाउन नाम (Noun) सँग कणहरू (Particles) जोडिन्छन् र क्रिया (Verb/Adjective) को अन्त्यको '다' हटाएर इच्छा, कारण, समय वा अनुमति जनाउने व्याकरण (Grammar Endings) लगाइन्छ। यहाँबाट Noun र Verb व्याकरण अलग-अलग हेर्न, खोज्न र Saved (Bookmark) गर्न सक्नुहुन्छ।",
+                    examples = listOf(
+                        SectionIntroExample("학교 + 에 가요.", "स्कूल जान्छु (Noun + Particle '에' = दिशा/ठाउँ)।"),
+                        SectionIntroExample("밥 + 을 먹어요.", "भात खान्छु (Noun + Object Particle '을')।"),
+                        SectionIntroExample("먹 + 고 싶어요.", "खान चाहन्छु (Verb + '-고 싶다' = इच्छा)।"),
+                        SectionIntroExample("피곤하 + 니까 쉬세요.", "थकाइ लागेकाले आराम गर्नुहोस् (Verb/Adj + '-(으)니까' = कारण)।")
+                    ),
+                    testTag = "grammar_hub_intro_card"
+                )
+            )
+
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }
             GrammarCategoryCard(
                 title = "Noun (नाम)",
                 subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
-                countText = "${nounItems.size} patterns",
-                savedHint = if (nounSaved > 0) "$nounSaved saved" else "",
+                countText = when {
+                    !isGrammarLoaded -> "Loading..."
+                    nounSaved > 0 -> "${nounItems.size} patterns · $nounSaved saved"
+                    else -> "${nounItems.size} patterns"
+                },
                 onClick = onNavigateToNounList,
                 testTag = "grammar_card_noun"
             )
@@ -171,7 +213,6 @@ fun GrammarHubScreen(
                 title = "Particles (조사)",
                 subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
                 countText = "41 parts",
-                savedHint = "",
                 onClick = onNavigateToParticles,
                 testTag = "grammar_card_particles"
             )
@@ -181,13 +222,17 @@ fun GrammarHubScreen(
             GrammarCategoryCard(
                 title = "Verb (क्रिया)",
                 subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
-                countText = "${verbItems.size} patterns",
-                savedHint = if (verbSaved > 0) "$verbSaved saved" else "",
+                countText = when {
+                    !isGrammarLoaded -> "Loading..."
+                    verbSaved > 0 -> "${verbItems.size} patterns · $verbSaved saved"
+                    else -> "${verbItems.size} patterns"
+                },
                 onClick = onNavigateToVerbList,
                 testTag = "grammar_card_verb"
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+            }
         }
     }
 }
@@ -197,7 +242,6 @@ private fun GrammarCategoryCard(
     title: String,
     subtitle: String,
     countText: String,
-    savedHint: String,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -211,56 +255,49 @@ private fun GrammarCategoryCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 20.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                if (savedHint.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = savedHint,
-                            fontSize = 11.sp,
-                            color = MinimalTextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Text(
+                    text = countText,
+                    fontSize = 12.5.sp,
+                    color = MinimalTextMuted
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = subtitle,
+                    fontSize = 13.sp,
+                    color = MinimalTextSecondary,
+                    lineHeight = 18.sp
+                )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = countText,
-                fontSize = 13.sp,
-                color = MinimalTextSecondary
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = subtitle,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.secondary,
-                fontWeight = FontWeight.Medium
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MinimalTextMuted,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

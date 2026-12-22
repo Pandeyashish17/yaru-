@@ -64,7 +64,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -98,7 +97,6 @@ import com.example.data.LibraryBooksRepository
 import com.example.data.QuestionsPracticeLink
 import com.example.data.StudyProgressStore
 import com.example.ui.components.LiquidColorMergeLoader
-import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -289,10 +287,13 @@ fun LibraryBooksScreen(
                         singleLine = true,
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = {
-                                    searchQuery = ""
-                                    StudyProgressStore.putString(context, "lib_search_query", "")
-                                }) {
+                                IconButton(
+                                    onClick = {
+                                        searchQuery = ""
+                                        StudyProgressStore.putString(context, "lib_search_query", "")
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(Icons.Default.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -430,10 +431,11 @@ fun LibraryBooksScreen(
                                         .fillMaxWidth()
                                         .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
                                         .testTag("library_downloaded_section_header"),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
+                                        modifier = Modifier.weight(1f),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -447,7 +449,9 @@ fun LibraryBooksScreen(
                                             text = "Downloaded",
                                             fontSize = 14.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     Surface(
@@ -503,14 +507,17 @@ fun LibraryBooksScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 2.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
                                                 text = "Not Downloaded",
                                                 fontSize = 14.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onBackground
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
                                             )
                                             Text(
                                                 text = "${groupedNotDownloadedBooks.values.sumOf { it.size }} books",
@@ -618,17 +625,11 @@ private fun QuestionsPracticeLinksCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             links.forEachIndexed { index, link ->
-                val rowInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pressScale(rowInteraction, pressedScale = 0.98f)
                         .heightIn(min = 52.dp)
-                        .clickable(
-                            interactionSource = rowInteraction,
-                            indication = ripple(),
-                            onClick = { onLinkClick(link) }
-                        )
+                        .clickable(onClick = { onLinkClick(link) })
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .testTag("questions_practice_link_${link.id}"),
                     verticalAlignment = Alignment.CenterVertically
@@ -653,7 +654,7 @@ private fun QuestionsPracticeLinksCard(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -695,7 +696,6 @@ private fun LibraryBookGridCard(
             LibraryBooksRepository.loadCoverBitmap(context, book.coverAsset)
         }
     }
-    val cardInteraction = remember { MutableInteractionSource() }
     val coverAlpha by animateFloatAsState(
         targetValue = if (coverBitmap != null && !coverBitmap!!.isRecycled) 1f else 0f,
         animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
@@ -705,13 +705,8 @@ private fun LibraryBookGridCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(cardInteraction, pressedScale = 0.965f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(
-                interactionSource = cardInteraction,
-                indication = ripple(),
-                onClick = onCardClick
-            )
+            .clickable(onClick = onCardClick)
             .testTag("library_book_card_${book.id}"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

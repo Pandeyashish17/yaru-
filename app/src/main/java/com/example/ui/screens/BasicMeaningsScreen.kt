@@ -8,15 +8,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -35,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +99,7 @@ fun BasicMeaningsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // 1. Top Bar
         Surface(
@@ -115,7 +120,9 @@ fun BasicMeaningsScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("basic_meanings_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("basic_meanings_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -132,14 +139,14 @@ fun BasicMeaningsScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "दिन, बार, १-१०० नम्बर, १ लाख-१० करोड, समय",
                             fontSize = 11.sp,
                             color = MinimalTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -178,6 +185,7 @@ fun BasicMeaningsScreen(
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(20.dp))
                         .clickable {
                             selectedTab = tab
@@ -202,31 +210,39 @@ fun BasicMeaningsScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // 3. Tab Body Content
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            when (selectedTab) {
-                BasicTab.DAYS -> {
-                    item { DaysOfWeekSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.NUMBERS_TABLE -> {
-                    item { Numbers1To100TableSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.MONTHS -> {
-                    item { MonthsSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.DAYS_OF_MONTH -> {
-                    item { DaysOfMonthSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.LARGE_NUMBERS -> {
-                    item { LargeNumbersCountingSection(onSpeak = { viewModel.speakKorean(it) }) }
-                }
-                BasicTab.TIME -> {
-                    item { HowToTellTimeSection(onSpeak = { viewModel.speakKorean(it) }) }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                when (selectedTab) {
+                    BasicTab.DAYS -> {
+                        item { DaysOfWeekSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    BasicTab.NUMBERS_TABLE -> {
+                        item { Numbers1To100TableSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    BasicTab.MONTHS -> {
+                        item { MonthsSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    BasicTab.DAYS_OF_MONTH -> {
+                        item { DaysOfMonthSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    BasicTab.LARGE_NUMBERS -> {
+                        item { LargeNumbersCountingSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
+                    BasicTab.TIME -> {
+                        item { HowToTellTimeSection(onSpeak = { viewModel.speakKorean(it) }) }
+                    }
                 }
             }
         }
@@ -363,9 +379,9 @@ private fun Numbers1To100TableSection(onSpeak: (String) -> Unit) {
                         Text(item.pronunciation, fontSize = 11.sp, modifier = Modifier.width(150.dp), color = MinimalTextSecondary)
                         IconButton(
                             onClick = { onSpeak("${item.sino}, ${item.pure}") },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(15.dp))
+                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                         }
                     }
                     if (idx < numberList.size - 1) {
@@ -821,7 +837,7 @@ private fun VocabularyItemCard(
                     val cleanKr = korean.substringBefore("[").replace("⚠️", "").replace("⭐", "").trim()
                     onSpeak(cleanKr)
                 },
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
@@ -871,7 +887,7 @@ private fun NumberExplanationCard(
                 }
                 IconButton(
                     onClick = { onSpeak(korean) },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,

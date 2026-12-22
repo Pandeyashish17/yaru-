@@ -7,15 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,6 +104,7 @@ fun WordListScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Single, Clean Top Bar (White background, black text, no second row)
         Surface(
@@ -121,7 +125,9 @@ fun WordListScreen(
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("word_list_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("word_list_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -138,7 +144,7 @@ fun WordListScreen(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -238,11 +244,19 @@ fun WordListScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // Word List with Flashcard Banner Card at Top
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
+        ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .widthIn(max = 760.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Flashcard Mode Card with proper card icon
             item {
@@ -285,7 +299,7 @@ fun WordListScreen(
                                 }
                             }
 
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Flashcard Mode (फ्ल्यासकार्ड)",
                                     fontSize = 15.sp,
@@ -295,7 +309,7 @@ fun WordListScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Guess & practice ${categoryWords.size} words in this category",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = MinimalTextSecondary
                                 )
                             }
@@ -356,6 +370,7 @@ fun WordListScreen(
                     )
                 }
             }
+        }
         }
     }
 }

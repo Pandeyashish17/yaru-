@@ -16,13 +16,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,9 +88,12 @@ fun BooksPdfListScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureOfflineBooksStatusLoaded() }
+
     val context = LocalContext.current
     val chapters = viewModel.bookChapters
     val downloadedPdfs by viewModel.downloadedPdfs.collectAsStateWithLifecycle()
+    val isOfflineBooksStatusLoaded by viewModel.isOfflineBooksStatusLoaded.collectAsStateWithLifecycle()
     val isDownloadingAll by viewModel.isDownloadingAllPdfs.collectAsStateWithLifecycle()
     val downloadProgress by viewModel.downloadAllProgress.collectAsStateWithLifecycle()
     val statusMsg by viewModel.downloadStatusMessage.collectAsStateWithLifecycle()
@@ -100,7 +106,7 @@ fun BooksPdfListScreen(
     val audioDownloadStatus by viewModel.audioDownloadStatus.collectAsStateWithLifecycle()
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
 
-    var showPromptDialog by remember { mutableStateOf(downloadedPdfs.isEmpty()) }
+    var showPromptDialog by remember { mutableStateOf(true) }
     var downloadingChapterId by remember { mutableStateOf<Int?>(null) }
     var selectedAudioChapterNumber by remember { mutableStateOf<Int?>(null) }
     var chapterOptionsTarget by remember { mutableStateOf<BookChapter?>(null) }
@@ -108,7 +114,7 @@ fun BooksPdfListScreen(
     val listState = rememberPersistentLazyListState(
         key = "books_pdf_list",
         isReady = chapters.isNotEmpty(),
-        itemCount = chapters.size
+        itemCount = chapters.size + 1
     )
 
     Box(
@@ -116,7 +122,11 @@ fun BooksPdfListScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+        ) {
             // Top Bar
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -126,12 +136,14 @@ fun BooksPdfListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.testTag("books_back_btn")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("books_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -147,7 +159,9 @@ fun BooksPdfListScreen(
                             text = "Books (교재 PDF)",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (downloadedPdfs.isNotEmpty() || downloadedAudioTracks.isNotEmpty()) {
@@ -156,7 +170,9 @@ fun BooksPdfListScreen(
                                 "60 chapters · PDF & Audio"
                             },
                             fontSize = 12.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -165,7 +181,7 @@ fun BooksPdfListScreen(
                             viewModel.refreshDownloadedPdfs()
                             viewModel.refreshDownloadedAudio()
                         },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -227,6 +243,8 @@ fun BooksPdfListScreen(
                                         )
                                     }
 
+                                    Spacer(modifier = Modifier.width(10.dp))
+
                                     Button(
                                         onClick = {
                                             if (!isDownloadingAll) {
@@ -238,7 +256,10 @@ fun BooksPdfListScreen(
                                             containerColor = MaterialTheme.colorScheme.primary
                                         ),
                                         shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.testTag("download_all_pdfs_btn")
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("download_all_pdfs_btn")
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
@@ -248,9 +269,11 @@ fun BooksPdfListScreen(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = if (isDownloadingAll) "Downloading..." else "Download All PDFs",
+                                                text = if (isDownloadingAll) "Downloading..." else "Download All",
                                                 fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -306,6 +329,8 @@ fun BooksPdfListScreen(
                                         )
                                     }
 
+                                    Spacer(modifier = Modifier.width(10.dp))
+
                                     Button(
                                         onClick = {
                                             if (!isDownloadingAllAudio) {
@@ -317,7 +342,10 @@ fun BooksPdfListScreen(
                                             containerColor = MaterialTheme.colorScheme.secondary
                                         ),
                                         shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.testTag("download_all_audio_btn")
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("download_all_audio_btn")
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
@@ -327,9 +355,11 @@ fun BooksPdfListScreen(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = if (isDownloadingAllAudio) "Saving Audio..." else "Save All Audio",
+                                                text = if (isDownloadingAllAudio) "Saving..." else "Save All Audio",
                                                 fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -361,46 +391,54 @@ fun BooksPdfListScreen(
             }
 
             // All 60 Chapter PDFs & Audio Drawer Triggers
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(
-                    top = 10.dp,
-                    bottom = if (audioPlayerState.currentTrack != null) 172.dp else 18.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(chapters, key = { it.chapterNumber }) { ch ->
-                    val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
-                    val isDownloadingThis = downloadingChapterId == ch.chapterNumber
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(
+                        top = 10.dp,
+                        bottom = if (audioPlayerState.currentTrack != null) 172.dp else 18.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(chapters, key = { it.chapterNumber }) { ch ->
+                        val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
+                        val isDownloadingThis = downloadingChapterId == ch.chapterNumber
 
-                    PdfChapterCard(
-                        chapter = ch,
-                        isDownloaded = isDownloaded,
-                        isDownloading = isDownloadingThis,
-                        onOpen = {
-                            if (!isDownloadingThis) {
-                                chapterOptionsTarget = ch
-                            }
-                        },
-                        onDownload = {
-                            downloadingChapterId = ch.chapterNumber
-                            viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
-                                downloadingChapterId = null
-                                if (success) {
-                                    Toast.makeText(
-                                        context,
-                                        "Chapter ${ch.chapterNumber} downloaded!",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
+                        PdfChapterCard(
+                            chapter = ch,
+                            isDownloaded = isDownloaded,
+                            isDownloading = isDownloadingThis,
+                            onOpen = {
+                                if (!isDownloadingThis) {
+                                    chapterOptionsTarget = ch
+                                }
+                            },
+                            onDownload = {
+                                downloadingChapterId = ch.chapterNumber
+                                viewModel.downloadSinglePdf(ch.chapterNumber) { success ->
+                                    downloadingChapterId = null
+                                    if (success) {
+                                        Toast.makeText(
+                                            context,
+                                            "Chapter ${ch.chapterNumber} downloaded!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -539,8 +577,8 @@ fun BooksPdfListScreen(
         )
     }
 
-    // Prompt Dialog on First Enter if no PDFs downloaded
-    if (showPromptDialog && downloadedPdfs.isEmpty()) {
+    // Prompt Dialog on First Enter if no PDFs downloaded (after lazy disk scan finishes)
+    if (isOfflineBooksStatusLoaded && showPromptDialog && downloadedPdfs.isEmpty()) {
         AlertDialog(
             onDismissRequest = { showPromptDialog = false },
             title = {
@@ -601,11 +639,11 @@ private fun PdfChapterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     modifier = Modifier.weight(1f)
                 ) {
                     Box(
@@ -633,7 +671,7 @@ private fun PdfChapterCard(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -641,7 +679,7 @@ private fun PdfChapterCard(
                         text = chapter.nepaliTitle,
                         fontSize = 12.sp,
                         color = MinimalTextSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

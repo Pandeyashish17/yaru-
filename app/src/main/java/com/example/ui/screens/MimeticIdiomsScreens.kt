@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -196,7 +198,7 @@ fun MimeticIdiomsListScreen(
             val listState = rememberPersistentLazyListState(
                 key = "mimetic_idioms_list_$selectedCategory",
                 isReady = filteredItems.isNotEmpty(),
-                itemCount = filteredItems.size + 1
+                itemCount = filteredItems.size + 2
             )
 
             Box(
@@ -210,6 +212,23 @@ fun MimeticIdiomsListScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "mimetic_idioms_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली बोलीलाई रसिलो र स्वाभाविक बनाउन दोहोरिएर आउने आवाज/चाल/भावना जनाउने शब्द (Mimetic Words — 의성어/의태어, नेपालीको 'ढुकढुक, टिलिक्क, झिलिमिली' जस्तै) र शरीरका अङ्ग प्रयोग गरेर अलग भाव दिने मुहावराहरू (Body Idioms — 관용어) यहाँ उदाहरणसहित राखिएका छन्।",
+                                examples = listOf(
+                                    SectionIntroExample("두근두근", "ढुकढुक (मुटु छिटो धड्किनु — डर वा उत्साह हुँदा)।"),
+                                    SectionIntroExample("반짝반짝", "झिलिमिली / टिलिक्क (तारा वा बत्ती चम्किनु)।"),
+                                    SectionIntroExample("발이 넓다", "चिनजान धेरै हुनु (अक्षरशः 'खुट्टा फराकिलो हुनु' — Body Idiom)।"),
+                                    SectionIntroExample("눈이 높다", "छनोट एकदम उच्च/महँगो हुनु (अक्षरशः 'आँखा अग्लो हुनु')।")
+                                ),
+                                testTag = "mimetic_idioms_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
+
                     if (resumeItem != null) {
                         item(key = "mimetic_idioms_resume") {
                             Surface(
@@ -232,7 +251,7 @@ fun MimeticIdiomsListScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Continue · ${resumeItem.category}",
+                                            text = "Continue",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
@@ -274,6 +293,7 @@ fun MimeticIdiomsListScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MimeticIdiomRow(
     item: MimeticIdiomItem,
@@ -285,45 +305,29 @@ private fun MimeticIdiomRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+            .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
             .testTag("mimetic_idiom_row_${item.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = item.expression,
-                    fontSize = 16.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = item.category,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            Text(
+                text = item.expression,
+                fontSize = 16.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 22.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
 
             if (item.nepali.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = item.nepali,
                     fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -332,8 +336,9 @@ private fun MimeticIdiomRow(
                 Text(
                     text = item.english,
                     fontSize = 12.sp,
+                    lineHeight = 17.sp,
                     color = MinimalTextMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -445,8 +450,7 @@ fun MimeticIdiomDetailScreen(
         } else if (currentItem != null) {
             CleanProgressHeader(
                 currentIndex = safeIndex,
-                total = list.size,
-                label = currentItem.category
+                total = list.size
             )
 
             val scrollState = rememberPersistentScrollState(
@@ -473,26 +477,24 @@ fun MimeticIdiomDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                ) {
-                                    Text(
-                                        text = currentItem.category,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
+                                Text(
+                                    text = currentItem.expression,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 30.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(top = 4.dp, end = 6.dp)
+                                )
 
                                 IconButton(
                                     onClick = {
@@ -511,14 +513,6 @@ fun MimeticIdiomDetailScreen(
                                     )
                                 }
                             }
-
-                            Text(
-                                text = currentItem.expression,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 30.sp
-                            )
 
                             HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
 
@@ -645,7 +639,7 @@ private fun MimeticExampleCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f),

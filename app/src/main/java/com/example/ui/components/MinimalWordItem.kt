@@ -1,12 +1,17 @@
 package com.example.ui.components
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +35,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +51,7 @@ import com.example.model.VocabularyWord
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MinimalWordItem(
     word: VocabularyWord,
@@ -50,33 +61,54 @@ fun MinimalWordItem(
     onToggleBookmark: (VocabularyWord) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onToggleExpand)
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .combinedClickable(
+                onClick = onToggleExpand,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggleBookmark(word)
+                    val msg = if (!word.isBookmarked) {
+                        "Saved to Study Deck: ${word.koreanRaw}"
+                    } else {
+                        "Removed from Saved: ${word.koreanRaw}"
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
+            )
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .testTag("word_item_${word.id}")
     ) {
+        val chevronRotation by animateFloatAsState(
+            targetValue = if (isExpanded) 180f else 0f,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            label = "word_chevron_rotation"
+        )
         // Main row: Korean word + speaker & expand indicator
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top
         ) {
             Text(
                 text = word.koreanRaw,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 10.dp)
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = { onSpeak(word.koreanRaw) },
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(48.dp)
                         .testTag("speak_${word.id}")
                 ) {
                     Icon(
@@ -87,13 +119,16 @@ fun MinimalWordItem(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(2.dp))
 
                 Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = if (isExpanded) "Collapse" else "Expand",
                     tint = MinimalTextMuted,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(20.dp)
+                        .graphicsLayer { rotationZ = chevronRotation }
                 )
             }
         }
@@ -101,8 +136,8 @@ fun MinimalWordItem(
         // Expanded meaning view (only English and Nepali, NO romanization)
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160, easing = FastOutSlowInEasing)) + fadeOut(tween(120))
         ) {
             Column(
                 modifier = Modifier
@@ -129,24 +164,28 @@ fun MinimalWordItem(
 
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         Row(
-                                            verticalAlignment = Alignment.CenterVertically
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.Top,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
                                                 text = "${i + 1}. $kw",
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(top = 12.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(6.dp))
                                             IconButton(
                                                 onClick = { onSpeak(kw) },
-                                                modifier = Modifier.size(20.dp)
+                                                modifier = Modifier.size(48.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.VolumeUp,
                                                     contentDescription = "Speak",
                                                     tint = MaterialTheme.colorScheme.onSurface,
-                                                    modifier = Modifier.size(14.dp)
+                                                    modifier = Modifier.size(16.dp)
                                                 )
                                             }
                                         }
@@ -187,7 +226,7 @@ fun MinimalWordItem(
                     IconButton(
                         onClick = { onToggleBookmark(word) },
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .testTag("bookmark_${word.id}")
                     ) {
                         Icon(

@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,8 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.model.BatchimWord
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -160,16 +165,18 @@ fun BatchimRuleDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
                                     text = currentRule.koreanBadge.ifBlank { "Rule ${currentRule.ruleNumber}" },
@@ -184,9 +191,9 @@ fun BatchimRuleDetailScreen(
                                     text = currentRule.nepaliTitle,
                                     fontSize = 13.sp,
                                     color = MinimalTextSecondary,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
                         }
@@ -256,20 +263,23 @@ fun BatchimRuleDetailScreen(
                                 .padding(top = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
                                     text = "${group.consonant} · ${group.nepaliSound}",
                                     fontSize = 14.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                                 Text(
                                     text = "(${group.words.size})",
                                     fontSize = 12.5.sp,
-                                    color = MinimalTextMuted
+                                    color = MinimalTextMuted,
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
                             if (group.explanation.isNotBlank()) {
@@ -309,6 +319,7 @@ private fun BatchimExampleCard(
     word: BatchimWord,
     onSpeak: () -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -316,39 +327,59 @@ private fun BatchimExampleCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onSpeak)
+            .quickSaveClickable(
+                onClick = onSpeak,
+                onLongClick = {
+                    val pron = if (word.pronounced.isNotBlank()) " [${word.pronounced}]" else ""
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "batchim:${word.korean}",
+                            sourceLabel = "Batchim Rule",
+                            primaryKo = "${word.korean}$pron",
+                            meaningEn = word.english,
+                            meaningNe = word.nepali,
+                            extraNote = word.note,
+                            speakText = word.korean
+                        )
+                    )
+                }
+            )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = word.korean,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                     if (word.pronounced.isNotBlank()) {
                         Text(
                             text = "→",
                             fontSize = 15.sp,
-                            color = MinimalTextMuted
+                            color = MinimalTextMuted,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         Text(
                             text = "[${word.pronounced}]",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                     }
                 }

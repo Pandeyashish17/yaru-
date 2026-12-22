@@ -40,6 +40,12 @@ interface GrammarDao {
     @Query("SELECT wordId FROM vocabulary_bookmarks")
     fun getAllBookmarkedWordIds(): Flow<List<String>>
 
+    @Query("SELECT COUNT(*) FROM user_grammar_progress WHERE isBookmarked = 1")
+    fun getBookmarkedGrammarCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM vocabulary_bookmarks")
+    fun getBookmarkedWordCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWordBookmark(bookmark: VocabularyBookmarkEntity)
 

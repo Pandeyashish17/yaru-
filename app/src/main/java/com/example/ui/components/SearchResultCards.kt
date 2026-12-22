@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningSearchHit
@@ -51,6 +56,7 @@ import com.example.data.CounterSearchHit
 import com.example.data.HangulSearchHit
 import com.example.data.IrregularSearchHit
 import com.example.data.PhraseSearchHit
+import com.example.data.UniversalSavedItem
 import com.example.model.AntonymPair
 import com.example.model.EverydayWord
 import com.example.model.ExtendedVerb
@@ -77,8 +83,8 @@ fun SearchSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -111,7 +117,8 @@ fun SearchFilterPill(
             color = if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
         ),
         modifier = Modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .minimumInteractiveComponentSize()
+            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
     ) {
@@ -120,7 +127,9 @@ fun SearchFilterPill(
             fontSize = 12.5.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
 }
@@ -128,9 +137,15 @@ fun SearchFilterPill(
 @Composable
 fun CleanResultCard(
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val clickMod = if (onLongClick != null) {
+        Modifier.quickSaveClickable(onClick = onClick, onLongClick = onLongClick)
+    } else {
+        Modifier.clickable(onClick = onClick)
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -139,7 +154,7 @@ fun CleanResultCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .then(clickMod)
     ) {
         Column(
             modifier = Modifier
@@ -160,16 +175,21 @@ fun SearchWordCard(
     onToggleBookmark: () -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     CleanResultCard(
         onClick = {
             onSpeak(word.koreanRaw)
             isExpanded = !isExpanded
+        },
+        onLongClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onToggleBookmark()
         }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -197,7 +217,10 @@ fun SearchWordCard(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSpeak(word.koreanRaw) }) {
+                IconButton(
+                    onClick = { onSpeak(word.koreanRaw) },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = "Listen to Korean word",
@@ -205,7 +228,10 @@ fun SearchWordCard(
                         modifier = Modifier.size(19.dp)
                     )
                 }
-                IconButton(onClick = onToggleBookmark) {
+                IconButton(
+                    onClick = onToggleBookmark,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = if (word.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         contentDescription = "Save word",
@@ -259,10 +285,24 @@ fun SearchEverydayWordCard(
     query: String,
     onSpeak: (String) -> Unit
 ) {
-    CleanResultCard(onClick = { onSpeak(word.korean) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(word.korean) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "everyday:${word.id}",
+                    sourceLabel = "Everyday Word",
+                    primaryKo = word.korean,
+                    meaningEn = word.english,
+                    meaningNe = word.nepali
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -289,7 +329,10 @@ fun SearchEverydayWordCard(
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak(word.korean) }) {
+            IconButton(
+                onClick = { onSpeak(word.korean) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Listen",
@@ -309,16 +352,28 @@ fun SearchBookWordCard(
     onOpenChapter: (Int) -> Unit
 ) {
     val word = hit.word
+    val onQuickSave = rememberQuickSaveHandler()
 
     CleanResultCard(
         onClick = {
             if (hit.chapterNumber != null) onOpenChapter(hit.chapterNumber) else onSpeak(word.korean)
         },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "bookword:${word.korean.trim()}",
+                    sourceLabel = hit.chapterTitle,
+                    primaryKo = word.korean,
+                    meaningEn = word.english,
+                    meaningNe = word.nepali
+                )
+            )
+        },
         modifier = Modifier.testTag("search_book_word_card_${word.id}")
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -346,7 +401,10 @@ fun SearchBookWordCard(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSpeak(word.korean) }) {
+                IconButton(
+                    onClick = { onSpeak(word.korean) },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = "Listen",
@@ -378,17 +436,30 @@ fun SearchBookPdfCard(
 ) {
     val ch = hit.chapter
     val extended = LocalExtendedColors.current
+    val onQuickSave = rememberQuickSaveHandler()
 
     CleanResultCard(
         onClick = {
             if (hit.isDownloaded) onOpenPdf(ch.chapterNumber) else onOpenChapterMeanings(ch.chapterNumber)
+        },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "bookpdf:${ch.chapterNumber}",
+                    sourceLabel = "Book Ch.${ch.chapterNumber}",
+                    primaryKo = ch.koreanTitle,
+                    meaningEn = ch.englishTitle,
+                    meaningNe = ch.nepaliTitle,
+                    extraNote = hit.snippet
+                )
+            )
         }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -425,10 +496,23 @@ fun SearchPhraseCard(
     onSpeak: (String) -> Unit
 ) {
     val phrase = hit.phrase
-    CleanResultCard(onClick = { onSpeak(phrase.korean) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(phrase.korean) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "phrase:${hit.categoryFilename}:${phrase.id}",
+                    sourceLabel = hit.categoryTitle,
+                    primaryKo = phrase.korean,
+                    meaningEn = phrase.english
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -447,7 +531,10 @@ fun SearchPhraseCard(
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak(phrase.korean) }) {
+            IconButton(
+                onClick = { onSpeak(phrase.korean) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = "Listen",
@@ -468,11 +555,30 @@ fun SearchIrregularCard(
 ) {
     val cat = hit.category
     val speakTarget = hit.verb?.base ?: hit.exception?.base ?: cat.koreanTitle
+    val onQuickSave = rememberQuickSaveHandler()
 
-    CleanResultCard(onClick = { onOpenDetail(cat.id) }) {
+    CleanResultCard(
+        onClick = { onOpenDetail(cat.id) },
+        onLongClick = {
+            val ko = hit.verb?.let { "${it.base} → ${it.informal}" }
+                ?: hit.exception?.let { "${it.base} → ${it.informal}" }
+                ?: cat.koreanTitle
+            val enOrNe = hit.verb?.meaning ?: hit.exception?.meaning ?: cat.fullRuleNepali
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "irregular:${cat.id}:${hit.verb?.base ?: hit.exception?.base ?: "rule"}",
+                    sourceLabel = "Irregular Verb",
+                    primaryKo = ko,
+                    meaningEn = "",
+                    meaningNe = enOrNe,
+                    speakText = speakTarget
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 when {
@@ -533,7 +639,10 @@ fun SearchIrregularCard(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSpeak(speakTarget) }) {
+                IconButton(
+                    onClick = { onSpeak(speakTarget) },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = "Listen",
@@ -561,12 +670,29 @@ fun SearchCounterCard(
     onSpeak: (String) -> Unit,
     onOpenCounters: () -> Unit
 ) {
-    CleanResultCard(onClick = onOpenCounters) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = onOpenCounters,
+        onLongClick = {
+            val ko = hit.item?.unit ?: hit.quickMapPair?.first ?: "Counter"
+            val en = hit.item?.title ?: hit.quickMapPair?.second ?: ""
+            val note = hit.item?.ruleDescription ?: ""
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "counter:$ko",
+                    sourceLabel = "Counter",
+                    primaryKo = ko,
+                    meaningEn = en,
+                    extraNote = note
+                )
+            )
+        }
+    ) {
         if (hit.item != null) {
             val c = hit.item
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     HighlightedText(
@@ -596,7 +722,10 @@ fun SearchCounterCard(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onSpeak(c.unit) }) {
+                    IconButton(
+                        onClick = { onSpeak(c.unit) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Listen",
@@ -636,11 +765,29 @@ fun SearchBatchimCard(
     onOpenRule: (String) -> Unit
 ) {
     val word = hit.word
+    val onQuickSave = rememberQuickSaveHandler()
 
-    CleanResultCard(onClick = { onOpenRule(hit.rule.id) }) {
+    CleanResultCard(
+        onClick = { onOpenRule(hit.rule.id) },
+        onLongClick = {
+            val ko = word?.let { "${it.korean} [${it.pronounced}]" } ?: hit.rule.title
+            val en = word?.english ?: hit.rule.summary
+            val ne = word?.nepali ?: ""
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "batchim:${hit.rule.id}:${word?.korean ?: "rule"}",
+                    sourceLabel = "Batchim Rule",
+                    primaryKo = ko,
+                    meaningEn = en,
+                    meaningNe = ne,
+                    speakText = word?.korean ?: hit.rule.title
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 if (word != null) {
@@ -689,7 +836,10 @@ fun SearchBatchimCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (word != null) {
-                    IconButton(onClick = { onSpeak(word.korean) }) {
+                    IconButton(
+                        onClick = { onSpeak(word.korean) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Listen",
@@ -720,11 +870,18 @@ fun SearchGrammarCard(
     onToggleBookmark: () -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
-    CleanResultCard(onClick = onNavigateToDetail) {
+    CleanResultCard(
+        onClick = onNavigateToDetail,
+        onLongClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onToggleBookmark()
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -754,7 +911,10 @@ fun SearchGrammarCard(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSpeak(item.koreanWord) }) {
+                IconButton(
+                    onClick = { onSpeak(item.koreanWord) },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = "Listen",
@@ -762,7 +922,10 @@ fun SearchGrammarCard(
                         modifier = Modifier.size(19.dp)
                     )
                 }
-                IconButton(onClick = onToggleBookmark) {
+                IconButton(
+                    onClick = onToggleBookmark,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = if (item.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         contentDescription = "Bookmark",
@@ -770,7 +933,10 @@ fun SearchGrammarCard(
                         modifier = Modifier.size(19.dp)
                     )
                 }
-                IconButton(onClick = { isExpanded = !isExpanded }) {
+                IconButton(
+                    onClick = { isExpanded = !isExpanded },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
@@ -826,7 +992,7 @@ fun SearchGrammarCard(
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         HighlightedText(
@@ -845,7 +1011,10 @@ fun SearchGrammarCard(
                                             highlightColor = SearchYellowHighlight
                                         )
                                     }
-                                    IconButton(onClick = { onSpeak(ex.korean) }) {
+                                    IconButton(
+                                        onClick = { onSpeak(ex.korean) },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                             contentDescription = "Listen to example",
@@ -865,10 +1034,25 @@ fun SearchGrammarCard(
 
 @Composable
 fun SearchAntonymCard(pair: AntonymPair, query: String, onSpeak: (String) -> Unit) {
-    CleanResultCard(onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "antonym:${pair.id}",
+                    sourceLabel = "Antonym",
+                    primaryKo = "${pair.firstWord} ↔ ${pair.secondWord}",
+                    meaningEn = "${pair.firstEnglish} ↔ ${pair.secondEnglish}",
+                    meaningNe = "${pair.firstNepali} ↔ ${pair.secondNepali}",
+                    speakText = "${pair.firstWord}, ${pair.secondWord}"
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -887,7 +1071,10 @@ fun SearchAntonymCard(pair: AntonymPair, query: String, onSpeak: (String) -> Uni
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") }) {
+            IconButton(
+                onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }
@@ -897,10 +1084,25 @@ fun SearchAntonymCard(pair: AntonymPair, query: String, onSpeak: (String) -> Uni
 @Composable
 fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> Unit) {
     val joined = group.synonyms.joinToString(" • ")
-    CleanResultCard(onClick = { onSpeak(group.synonyms.firstOrNull().orEmpty()) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(group.synonyms.firstOrNull().orEmpty()) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "synonym:${group.id}",
+                    sourceLabel = "Synonym",
+                    primaryKo = joined,
+                    meaningEn = group.english,
+                    meaningNe = group.nepali,
+                    speakText = group.synonyms.firstOrNull().orEmpty()
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -919,7 +1121,10 @@ fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> U
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak(group.synonyms.joinToString(", ")) }) {
+            IconButton(
+                onClick = { onSpeak(group.synonyms.joinToString(", ")) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }
@@ -928,10 +1133,25 @@ fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> U
 
 @Composable
 fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> Unit) {
-    CleanResultCard(onClick = { onSpeak(group.words.firstOrNull() ?: group.word) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(group.words.firstOrNull() ?: group.word) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "homonym:${group.word}",
+                    sourceLabel = "Homonym",
+                    primaryKo = group.word,
+                    meaningEn = group.meanings.joinToString(" · ") { "${it.korean}: ${it.english}" },
+                    meaningNe = group.meanings.joinToString(" · ") { "${it.korean}: ${it.nepali}" },
+                    speakText = group.words.firstOrNull() ?: group.word
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -952,7 +1172,10 @@ fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> U
                     )
                 }
             }
-            IconButton(onClick = { onSpeak(group.words.firstOrNull() ?: group.word) }) {
+            IconButton(
+                onClick = { onSpeak(group.words.firstOrNull() ?: group.word) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }
@@ -961,10 +1184,24 @@ fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> U
 
 @Composable
 fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (String) -> Unit) {
-    CleanResultCard(onClick = { onSpeak(item.word) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(item.word) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "multi:${item.word}",
+                    sourceLabel = "Multi-Meaning",
+                    primaryKo = item.word,
+                    meaningEn = item.meanings.joinToString(" · ") { it.english },
+                    meaningNe = item.meanings.joinToString(" · ") { it.nepali }
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -985,7 +1222,10 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
                     )
                 }
             }
-            IconButton(onClick = { onSpeak(item.word) }) {
+            IconButton(
+                onClick = { onSpeak(item.word) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }
@@ -994,10 +1234,24 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
 
 @Composable
 fun SearchExtendedVerbCard(verb: ExtendedVerb, query: String, onSpeak: (String) -> Unit) {
-    CleanResultCard(onClick = { onSpeak(verb.korean) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onSpeak(verb.korean) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "verb:${verb.korean}:${verb.english}",
+                    sourceLabel = "Verb / Adj",
+                    primaryKo = verb.korean,
+                    meaningEn = verb.english,
+                    meaningNe = verb.nepali
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -1016,7 +1270,10 @@ fun SearchExtendedVerbCard(verb: ExtendedVerb, query: String, onSpeak: (String) 
                     highlightColor = SearchYellowHighlight
                 )
             }
-            IconButton(onClick = { onSpeak(verb.korean) }) {
+            IconButton(
+                onClick = { onSpeak(verb.korean) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }
@@ -1031,10 +1288,24 @@ fun SearchBasicMeaningCard(
     onOpenDetail: (String) -> Unit
 ) {
     val e = hit.entry
-    CleanResultCard(onClick = { onOpenDetail(e.categoryId) }) {
+    val onQuickSave = rememberQuickSaveHandler()
+    CleanResultCard(
+        onClick = { onOpenDetail(e.categoryId) },
+        onLongClick = {
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "basic:${e.categoryId}:${e.korean}",
+                    sourceLabel = "Basic Meaning",
+                    primaryKo = e.korean,
+                    meaningEn = e.english,
+                    meaningNe = e.nepali
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
@@ -1054,7 +1325,10 @@ fun SearchBasicMeaningCard(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSpeak(e.korean) }) {
+                IconButton(
+                    onClick = { onSpeak(e.korean) },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
                 }
                 Icon(
@@ -1074,11 +1348,29 @@ fun SearchHangulCard(hit: HangulSearchHit, query: String, onSpeak: (String) -> U
         ?: hit.vowel?.char
         ?: hit.combination?.syllable
         ?: ""
+    val onQuickSave = rememberQuickSaveHandler()
 
-    CleanResultCard(onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) }) {
+    CleanResultCard(
+        onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) },
+        onLongClick = {
+            val ko = hit.consonant?.char ?: hit.vowel?.char ?: hit.combination?.syllable ?: return@CleanResultCard
+            val en = hit.consonant?.soundEnglish ?: hit.vowel?.soundEnglish ?: hit.combination?.englishPronunciation ?: ""
+            val ne = hit.consonant?.soundNepali ?: hit.vowel?.soundNepali ?: hit.combination?.nepaliPronunciation ?: ""
+            onQuickSave(
+                UniversalSavedItem(
+                    id = "hangul:$ko",
+                    sourceLabel = "Hangul",
+                    primaryKo = ko,
+                    meaningEn = en,
+                    meaningNe = ne,
+                    speakText = speakText.ifBlank { ko }
+                )
+            )
+        }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 when {
@@ -1114,7 +1406,10 @@ fun SearchHangulCard(hit: HangulSearchHit, query: String, onSpeak: (String) -> U
                     }
                 }
             }
-            IconButton(onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) }) {
+            IconButton(
+                onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) },
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
             }
         }

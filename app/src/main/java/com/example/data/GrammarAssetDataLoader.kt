@@ -9,11 +9,22 @@ import org.json.JSONObject
 
 object GrammarAssetDataLoader {
 
-    fun loadAllGrammarData(context: Context): List<GrammarItem> {
-        val nounItems = loadFromFile(context, "grammar/noun_grammar.json", "Noun (नामसँग जोडिने)")
-        val verbItems = loadFromFile(context, "grammar/verb_grammar.json", "Verb / Adjective (क्रियासँग जोडिने)")
+    private val SANITIZE_REGEX = Regex("[^a-zA-Z0-9가-힣]")
 
-        return nounItems + verbItems
+    @Volatile
+    private var cachedItems: List<GrammarItem>? = null
+
+    fun loadAllGrammarData(context: Context): List<GrammarItem> {
+        cachedItems?.let { return it }
+        synchronized(this) {
+            cachedItems?.let { return it }
+            val appContext = context.applicationContext
+            val nounItems = loadFromFile(appContext, "grammar/noun_grammar.json", "Noun (नामसँग जोडिने)")
+            val verbItems = loadFromFile(appContext, "grammar/verb_grammar.json", "Verb / Adjective (क्रियासँग जोडिने)")
+            val combined = nounItems + verbItems
+            cachedItems = combined
+            return combined
+        }
     }
 
     private fun loadFromFile(context: Context, relativePath: String, categoryName: String): List<GrammarItem> {
@@ -117,7 +128,7 @@ object GrammarAssetDataLoader {
 
     private fun generateUniqueId(category: String, koreanWord: String, index: Int): String {
         val catPrefix = if (category.contains("Noun")) "noun" else "verb"
-        val sanitizedWord = koreanWord.replace(Regex("[^a-zA-Z0-9가-힣]"), "_")
+        val sanitizedWord = koreanWord.replace(SANITIZE_REGEX, "_")
         return "${catPrefix}_${sanitizedWord}_$index"
     }
 }

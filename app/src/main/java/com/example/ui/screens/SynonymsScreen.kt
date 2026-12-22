@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -49,9 +53,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.UniversalSavedItem
 import com.example.model.SynonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -66,17 +75,20 @@ fun SynonymsScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureSynonymsLoaded() }
+
     val allSynonyms by viewModel.synonymsList.collectAsStateWithLifecycle()
     val listState = rememberPersistentLazyListState(
         key = "synonyms_list",
         isReady = allSynonyms.isNotEmpty(),
-        itemCount = allSynonyms.size
+        itemCount = allSynonyms.size + 1
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -100,7 +112,9 @@ fun SynonymsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("synonyms_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("synonyms_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -117,7 +131,7 @@ fun SynonymsScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -182,10 +196,15 @@ fun SynonymsScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
+
         if (allSynonyms.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -196,18 +215,42 @@ fun SynonymsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(allSynonyms, key = { it.id }) { group ->
-                    SynonymCardItem(
-                        group = group,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "synonyms_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "अलग-अलग शब्द भए पनि उस्तै वा मिल्दोजुल्दो अर्थ दिने शब्दहरूलाई Synonyms (유의어 / 동의어 — समानार्थी शब्द) भनिन्छ। EPS-TOPIK परीक्षामा 'यही अर्थ दिने अर्को शब्द कुन हो?' भन्ने प्रश्न हल गर्न र एउटै वाक्यलाई फरक शब्दमा भन्न यो भाग एकदमै उपयोगी हुन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("시작하다 ≈ 출발하다", "सुरु गर्नु / प्रस्थान गर्नु (To start / depart)।"),
+                                    SectionIntroExample("조용하다 ≈ 고요하다", "शान्त हुनु (To be quiet / calm)।"),
+                                    SectionIntroExample("가게 ≈ 상점", "पसल (Shop / Store — बोलचाल र औपचारिक रूप)।"),
+                                    SectionIntroExample("고치다 ≈ 수리하다", "मर्मत गर्नु / सुधार्नु (To fix / repair)।")
+                                ),
+                                testTag = "synonyms_intro_card"
+                            )
+                        )
+                    }
+
+                    items(allSynonyms, key = { it.id }) { group ->
+                        SynonymCardItem(
+                            group = group,
+                            onSpeak = { viewModel.speakKorean(it) }
+                        )
+                    }
                 }
             }
         }
@@ -220,8 +263,20 @@ private fun SynonymCardItem(
     group: SynonymGroup,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
+    val groupSaved = UniversalSavedItem(
+        id = "synonym:${group.id}",
+        sourceLabel = "Synonym Group",
+        primaryKo = group.synonyms.joinToString(" · "),
+        meaningEn = group.english,
+        meaningNe = group.nepali,
+        speakText = group.synonyms.firstOrNull().orEmpty()
+    )
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .quickSaveClickable(onClick = {}, onLongClick = { onQuickSave(groupSaved) }),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MinimalBorderSubtle),
@@ -229,20 +284,30 @@ private fun SynonymCardItem(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             // Meaning Header
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = group.nepali,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (group.english.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = group.english,
-                        fontSize = 12.sp,
-                        color = MinimalTextSecondary
+                        text = group.nepali,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (group.english.isNotEmpty()) {
+                        Text(
+                            text = group.english,
+                            fontSize = 12.sp,
+                            color = MinimalTextSecondary
+                        )
+                    }
                 }
+                SavedBookmarkIconButton(
+                    item = groupSaved,
+                    testTag = "synonym_bookmark_${group.id}"
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -258,8 +323,24 @@ private fun SynonymCardItem(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSpeak(word) }
+                            .quickSaveClickable(
+                                onClick = { onSpeak(word) },
+                                onLongClick = {
+                                    onQuickSave(
+                                        UniversalSavedItem(
+                                            id = "synonym_word:${group.id}:$word",
+                                            sourceLabel = "Synonym",
+                                            primaryKo = word,
+                                            meaningEn = group.english,
+                                            meaningNe = group.nepali,
+                                            extraNote = "Synonyms: ${group.synonyms.joinToString(", ")}",
+                                            speakText = word
+                                        )
+                                    )
+                                }
+                            )
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

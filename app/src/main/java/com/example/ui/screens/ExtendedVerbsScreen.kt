@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -38,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,9 +56,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.model.ExtendedVerb
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -68,6 +76,8 @@ fun ExtendedVerbsScreen(
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureVerbsLoaded() }
 
     val context = LocalContext.current
     val allVerbs by viewModel.verbsList.collectAsStateWithLifecycle()
@@ -93,13 +103,14 @@ fun ExtendedVerbsScreen(
     val listState = rememberPersistentLazyListState(
         key = "extended_verbs_list_$selectedConsonant",
         isReady = filteredVerbs.isNotEmpty(),
-        itemCount = filteredVerbs.size
+        itemCount = filteredVerbs.size + 1
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -123,7 +134,9 @@ fun ExtendedVerbsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("verbs_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("verbs_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -140,7 +153,7 @@ fun ExtendedVerbsScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -221,6 +234,7 @@ fun ExtendedVerbsScreen(
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(16.dp))
                         .clickable {
                             selectedConsonant = consonant
@@ -250,10 +264,15 @@ fun ExtendedVerbsScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
+
         if (filteredVerbs.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -264,18 +283,42 @@ fun ExtendedVerbsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                items(filteredVerbs, key = { it.korean + it.english }) { verb ->
-                    VerbCardItem(
-                        verb = verb,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item(key = "extended_verbs_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "काम/गतिविधि बुझाउने शब्दलाई क्रिया (Verbs — जस्तै 가다, 먹다) र अवस्था/गुण बुझाउने शब्दलाई विशेषण (Adjectives — जस्तै 크다, 예쁘다) भनिन्छ। कोरियालीमा दुवैको मूल रूप '-다' मा टुङ्गिन्छ। माथि ㄱ देखि ㅎ सम्मका अक्षर छानेर शब्द छिटो खोज्न र उच्चारण सुन्न सक्नुहुन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("가다 / 오다 (Verb)", "जानु / आउनु (गति वा काम बुझाउने क्रिया)।"),
+                                    SectionIntroExample("먹다 / 마시다 (Verb)", "खानु / पिउनु (दैनिक क्रिया)।"),
+                                    SectionIntroExample("크다 / 작다 (Adjective)", "ठूलो हुनु / सानो हुनु (आकार वा गुण बुझाउने)।"),
+                                    SectionIntroExample("예쁘다 / 좋다 (Adjective)", "सुन्दर हुनु / राम्रो हुनु (अवस्था वा भावना बुझाउने)।")
+                                ),
+                                testTag = "extended_verbs_intro_card"
+                            )
+                        )
+                    }
+
+                    items(filteredVerbs, key = { it.korean + it.english }) { verb ->
+                        VerbCardItem(
+                            verb = verb,
+                            onSpeak = { viewModel.speakKorean(it) }
+                        )
+                    }
                 }
             }
         }
@@ -287,8 +330,26 @@ private fun VerbCardItem(
     verb: ExtendedVerb,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .quickSaveClickable(
+                onClick = { onSpeak(verb.korean) },
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "verb:${verb.korean}:${verb.english}",
+                            sourceLabel = "Verb (${verb.initialConsonant})",
+                            primaryKo = verb.korean,
+                            meaningEn = verb.english,
+                            meaningNe = verb.nepali,
+                            speakText = verb.korean
+                        )
+                    )
+                }
+            ),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MinimalBorderSubtle),
@@ -297,8 +358,8 @@ private fun VerbCardItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -311,29 +372,44 @@ private fun VerbCardItem(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = verb.nepali,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (verb.english.isNotEmpty()) {
                     Text(
                         text = verb.english,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
                         color = MinimalTextSecondary
                     )
                 }
             }
 
-            IconButton(
-                onClick = { onSpeak(verb.korean) },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Mic,
-                    contentDescription = "Pronounce",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SavedBookmarkIconButton(
+                    item = UniversalSavedItem(
+                        id = "verb:${verb.korean}:${verb.english}",
+                        sourceLabel = "Verb (${verb.initialConsonant})",
+                        primaryKo = verb.korean,
+                        meaningEn = verb.english,
+                        meaningNe = verb.nepali,
+                        speakText = verb.korean
+                    ),
+                    testTag = "verb_bookmark_${verb.korean}"
                 )
+                IconButton(
+                    onClick = { onSpeak(verb.korean) },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = "Pronounce",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

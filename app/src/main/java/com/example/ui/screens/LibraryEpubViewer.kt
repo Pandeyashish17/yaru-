@@ -210,7 +210,7 @@ fun LibraryEpubViewerContent(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -396,7 +396,7 @@ fun LibraryEpubViewerContent(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .padding(16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -522,7 +522,7 @@ fun LibraryEpubViewerContent(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                 )
                 HorizontalDivider(color = MinimalBorderSubtle)
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
@@ -543,8 +543,8 @@ fun LibraryEpubViewerContent(
                                         Color.Transparent
                                     }
                                 )
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Text(
                                 text = "${ch.index + 1}.",

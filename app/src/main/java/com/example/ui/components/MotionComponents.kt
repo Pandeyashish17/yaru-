@@ -61,89 +61,54 @@ object AuroraPalette {
  * Shared silky directional transitions for NavHost across the entire app.
  */
 object AppNavTransitions {
-    private const val ENTER_MS = 280
-    private const val EXIT_MS = 220
+    private const val ENTER_MS = 170
+    private const val EXIT_MS = 130
 
     val forwardEnter: EnterTransition =
         fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
                 animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialOffsetX = { (it * 0.14f).toInt() }
-            ) +
-            scaleIn(
-                animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialScale = 0.975f
+                initialOffsetX = { (it * 0.06f).toInt() }
             )
 
     val forwardExit: ExitTransition =
         fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(
                 animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetOffsetX = { -(it * 0.06f).toInt() }
-            ) +
-            scaleOut(
-                animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetScale = 0.985f
+                targetOffsetX = { -(it * 0.03f).toInt() }
             )
 
     val popEnter: EnterTransition =
         fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
                 animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialOffsetX = { -(it * 0.08f).toInt() }
-            ) +
-            scaleIn(
-                animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialScale = 0.985f
+                initialOffsetX = { -(it * 0.04f).toInt() }
             )
 
     val popExit: ExitTransition =
         fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(
                 animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetOffsetX = { (it * 0.16f).toInt() }
-            ) +
-            scaleOut(
-                animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetScale = 0.975f
+                targetOffsetX = { (it * 0.06f).toInt() }
             )
 
     val splashExit: ExitTransition =
-        fadeOut(tween(420, easing = FastOutSlowInEasing)) +
-            scaleOut(
-                animationSpec = tween(420, easing = FastOutSlowInEasing),
-                targetScale = 1.07f
-            )
+        fadeOut(tween(220, easing = FastOutSlowInEasing))
 
     val homeEnterFromSplash: EnterTransition =
-        fadeIn(tween(460, easing = FastOutSlowInEasing)) +
-            scaleIn(
-                animationSpec = tween(460, easing = FastOutSlowInEasing),
-                initialScale = 0.955f
-            )
+        fadeIn(tween(220, easing = FastOutSlowInEasing))
 }
 
 /**
- * Tactile spring press scale applied purely in graphicsLayer (no relayout, preserves ripple & semantics).
+ * Zero-overhead modifier kept for API compatibility.
+ * Previously used composed + collectIsPressedAsState + animateFloatAsState + graphicsLayer,
+ * which triggered recomposition and spring animations on every list scroll touch/cancel.
  */
+@Suppress("UNUSED_PARAMETER")
 fun Modifier.pressScale(
     interactionSource: InteractionSource,
-    pressedScale: Float = 0.968f
-): Modifier = composed {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "press_scale"
-    )
-    this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
+    pressedScale: Float = 0.972f
+): Modifier = this
 
 /**
  * Smooth staggered entrance animation for list/home cards.
@@ -152,9 +117,9 @@ fun Modifier.pressScale(
 fun Modifier.staggeredReveal(
     index: Int,
     key: Any = Unit,
-    baseDelayMs: Int = 26,
-    maxDelayMs: Int = 240,
-    translationDp: Float = 18f
+    baseDelayMs: Int = 16,
+    maxDelayMs: Int = 120,
+    translationDp: Float = 10f
 ): Modifier = composed {
     val progress = remember(key) { Animatable(0f) }
     LaunchedEffect(key) {
@@ -162,7 +127,7 @@ fun Modifier.staggeredReveal(
         if (wait > 0L) delay(wait)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
         )
     }
     this.graphicsLayer {

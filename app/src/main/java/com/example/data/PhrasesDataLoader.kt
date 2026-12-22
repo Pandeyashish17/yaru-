@@ -4,54 +4,51 @@ import android.content.Context
 import com.example.model.PhraseCategory
 import com.example.model.PhraseItem
 import org.json.JSONArray
-import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 object PhrasesDataLoader {
 
-    private val categoryCache = mutableListOf<PhraseCategory>()
-    private val phrasesCache = mutableMapOf<String, List<PhraseItem>>()
+    private val LEADING_NUMBER_REGEX = Regex("^\\d+_")
+
+    @Volatile
+    private var categoryCache: List<PhraseCategory>? = null
+    private val phrasesCache = ConcurrentHashMap<String, List<PhraseItem>>()
 
     fun getCategories(context: Context): List<PhraseCategory> {
-        if (categoryCache.isNotEmpty()) return categoryCache
-
-        try {
-            val list = context.assets.list("phrases") ?: emptyArray()
-            val sortedList = list.filter { it.endsWith(".json") }.sorted()
-
-            val result = sortedList.map { filename ->
-                val base = filename.removeSuffix(".json")
-                // remove leading numbers like "01_"
-                val clean = base.replace(Regex("^\\d+_"), "")
-                val words = clean.split("_").joinToString(" ") { word ->
-                    word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                }
-
-                val isBad = filename.contains("bad_words", ignoreCase = true) || filename.contains("swearing", ignoreCase = true)
-
-                // Quick count items
-                val count = try {
-                    val jsonStr = context.assets.open("phrases/$filename").bufferedReader().use { it.readText() }
-                    val jsonArray = JSONArray(jsonStr)
-                    jsonArray.length()
-                } catch (e: Exception) {
-                    0
-                }
-
-                PhraseCategory(
-                    filename = filename,
-                    title = words,
-                    itemCount = count,
-                    isBadWords = isBad
-                )
+        categoryCache?.let { return it }
+        synchronized(this) {
+            categoryCache?.let { return it }
+            val appContext = context.applicationContext
+            val result = try {
+                val list = appContext.assets.list("phrases") ?: emptyArray()
+                list.filter { it.endsWith(".json") }
+                    .sorted()
+                    .map { filename ->
+                        val base = filename.removeSuffix(".json")
+                        val clean = base.replace(LEADING_NUMBER_REGEX, "")
+                        val words = clean.split("_").joinToString(" ") { word ->
+                            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                        }
+                        val isBad = filename.contains("bad_words", ignoreCase = true) ||
+                            filename.contains("swearing", ignoreCase = true)
+                        // Populate phrasesCache once while counting so opening a category is instant.
+                        val loaded = getPhrasesForCategory(appContext, filename)
+                        PhraseCategory(
+                            filename = filename,
+                            title = words,
+                            itemCount = loaded.size,
+                            isBadWords = isBad
+                        )
+                    }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                emptyList()
             }
-
-            categoryCache.clear()
-            categoryCache.addAll(result)
-        } catch (e: Exception) {
-            e.printStackTrace()
+            if (result.isNotEmpty()) {
+                categoryCache = result
+            }
+            return result
         }
-
-        return categoryCache
     }
 
     fun getPhrasesForCategory(context: Context, filename: String): List<PhraseItem> {
@@ -59,7 +56,10 @@ object PhrasesDataLoader {
 
         val list = mutableListOf<PhraseItem>()
         try {
-            val jsonStr = context.assets.open("phrases/$filename").bufferedReader().use { it.readText() }
+            val jsonStr = context.applicationContext.assets
+                .open("phrases/$filename")
+                .bufferedReader()
+                .use { it.readText() }
             val jsonArray = JSONArray(jsonStr)
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)

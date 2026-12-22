@@ -56,7 +56,10 @@ import com.example.data.HanjaRootEntry
 import com.example.data.KoreanNepaliExample
 import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
+import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorderSubtle
@@ -97,7 +100,7 @@ fun HanjaRootsScreen(
     val listState = rememberPersistentLazyListState(
         key = "hanja_list",
         isReady = roots != null,
-        itemCount = filtered.size
+        itemCount = filtered.size + 1
     )
 
     Column(
@@ -158,6 +161,23 @@ fun HanjaRootsScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "hanja_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "धेरै कोरियाली शब्दहरू चिनियाँ मूलका अक्षर (Hanja Roots — 한자어) बाट बनेका हुन्छन्। नेपालीमा संस्कृत मूलका शब्द (जस्तै 'विद्या' → विद्यार्थी, विद्यालय) जस्तै, एउटा Hanja Root को अर्थ थाहा पाएपछि त्यसैबाट बनेका १०-२० वटा कोरियाली शब्द अनुमान गरेर सजिलै याद गर्न सकिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("학 (學 — पढाइ/अध्ययन)", "학교 (स्कूल) · 학생 (विद्यार्थी) · 학원 (कोचिङ/एकेडेमी)।"),
+                                    SectionIntroExample("실 (室 — कोठा)", "교실 (कक्षाकोठा) · 화장실 (ट्वाइलेट) · 사무실 (अफिस)।"),
+                                    SectionIntroExample("장 (場 — ठाउँ/मैदान)", "시장 (बजार) · 공장 (कारखाना) · 운동장 (खेलमैदान)।"),
+                                    SectionIntroExample("원 (院 — संस्था/घर)", "병원 (अस्पताल) · 미용원 (ब्यूटी पार्लर) · 대학원 (स्नातकोत्तर)।")
+                                ),
+                                testTag = "hanja_roots_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     items(filtered, key = { it.id }) { root ->
                         MinimalListNavigationRow(
                             title = "${root.syllable} (${root.hanja}) — ${root.meaningEnglish}",
@@ -233,7 +253,7 @@ fun HanjaRootDetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 20.dp, vertical = 20.dp)
+                                .padding(16.dp)
                         ) {
                             Text(
                                 text = "${root.syllable}  ${root.hanja}",
@@ -252,14 +272,29 @@ fun HanjaRootDetailScreen(
                     }
 
                     items(root.words, key = { "${root.id}_${it.korean}" }) { w ->
+                        val onQuickSave = rememberQuickSaveHandler()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
-                                .clickable { viewModel.speakKorean(w.korean) }
-                                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                .quickSaveClickable(
+                                    onClick = { viewModel.speakKorean(w.korean) },
+                                    onLongClick = {
+                                        onQuickSave(
+                                            UniversalSavedItem(
+                                                id = "hanja_word:${root.id}:${w.korean}",
+                                                sourceLabel = "Hanja Root · ${root.syllable}(${root.hanja})",
+                                                primaryKo = w.korean,
+                                                meaningEn = root.meaningEnglish,
+                                                meaningNe = w.nepali,
+                                                speakText = w.korean
+                                            )
+                                        )
+                                    }
+                                )
+                                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Top
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -347,7 +382,7 @@ fun CollocationsScreen(
             val listState = rememberPersistentLazyListState(
                 key = "colloc_list",
                 isReady = true,
-                itemCount = groups!!.size
+                itemCount = groups!!.size + 1
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
@@ -355,6 +390,23 @@ fun CollocationsScreen(
                     modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    item(key = "colloc_intro") {
+                        SectionIntroCard(
+                            spec = SectionIntroSpec(
+                                summaryNepali = "कोरियाली भाषामा सधैँ सँगै आउने नाम (Noun) र क्रिया (Verb) को स्वाभाविक जोडीलाई Verb-Noun Pairs (Collocations — जस्तै 사진 + 찍다) भनिन्छ। अंग्रेजी वा नेपालीबाट सिधै अनुवाद गर्दा गलत क्रिया पर्न सक्छ (जस्तै 'फोटो लिनु' होइन, 'फोटो खिच्नु')। त्यसैले शब्द एक्लै भन्दा सँगै आउने जोडी याद गर्दा बोली स्वाभाविक र सही सुनिन्छ।",
+                                examples = listOf(
+                                    SectionIntroExample("사진을 찍다", "फोटो खिच्नु (Take a photo — '찍다' नै लाग्छ)।"),
+                                    SectionIntroExample("약속을 지키다 / 어기다", "बाचा पूरा गर्नु / बाचा तोड्नु (Keep / Break a promise)।"),
+                                    SectionIntroExample("약을 먹다", "औषधि खानु (नेपाली जस्तै '먹다' लाग्छ, 'drink' होइन)।"),
+                                    SectionIntroExample("버스를 타다 / 갈아타다", "बस चढ्नु / बस फेर्नु (Board / Transfer a bus)।")
+                                ),
+                                testTag = "collocations_intro_card"
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
+
                     items(groups!!, key = { it.id }) { grp ->
                         MinimalListNavigationRow(
                             title = grp.verb,
@@ -470,13 +522,13 @@ fun CollocationDetailScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(22.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
                                         text = item.phrase,
@@ -554,17 +606,33 @@ fun CollocationDetailScreen(
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         itemsIndexed(group.items, key = { idx, it -> "${idx}_${it.phrase}" }) { idx, item ->
+                            val onQuickSave = rememberQuickSaveHandler()
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surface)
-                                    .clickable {
-                                        updateIndex(idx)
-                                        updateCardMode(true)
-                                    }
-                                    .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                    .quickSaveClickable(
+                                        onClick = {
+                                            updateIndex(idx)
+                                            updateCardMode(true)
+                                        },
+                                        onLongClick = {
+                                            onQuickSave(
+                                                UniversalSavedItem(
+                                                    id = "colloc:$groupId:${item.phrase}",
+                                                    sourceLabel = "Collocation",
+                                                    primaryKo = item.phrase,
+                                                    meaningEn = item.english,
+                                                    meaningNe = item.nepali,
+                                                    extraNote = item.exampleKorean,
+                                                    speakText = item.phrase
+                                                )
+                                            )
+                                        }
+                                    )
+                                    .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -577,7 +645,7 @@ fun CollocationDetailScreen(
                                         text = "${item.nepali} (${item.english})",
                                         fontSize = 13.5.sp,
                                         color = MinimalTextSecondary,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }

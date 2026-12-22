@@ -9,8 +9,17 @@ object StudyProgressStore {
 
     private const val PREFS_NAME = "yaru_study_progress"
 
-    private fun prefs(context: Context): SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    @Volatile
+    private var cachedPrefs: SharedPreferences? = null
+
+    private fun prefs(context: Context): SharedPreferences {
+        cachedPrefs?.let { return it }
+        return synchronized(this) {
+            cachedPrefs ?: context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .also { cachedPrefs = it }
+        }
+    }
 
     fun getInt(context: Context, key: String, default: Int = 0): Int =
         prefs(context).getInt(key, default)

@@ -229,6 +229,16 @@ data class SafetySignSearchHit(
     val sign: SafetySign
 )
 
+data class RealLifeLabelSearchHit(
+    val document: RealLifeDocument,
+    val matchedLine: DocumentLine?
+)
+
+data class HelplineSearchHit(
+    val entry: KoreanHelplineEntry,
+    val matchedScript: HelplineScript?
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -278,6 +288,8 @@ data class DeepSearchResults(
     val grammarQuiz: List<GrammarQuizSearchHit> = emptyList(),
     val earTraining: List<EarTrainingSearchHit> = emptyList(),
     val safetySigns: List<SafetySignSearchHit> = emptyList(),
+    val realLifeLabels: List<RealLifeLabelSearchHit> = emptyList(),
+    val helplines: List<HelplineSearchHit> = emptyList(),
     val scannedSourcesCount: Int = 0
 ) {
     val totalCount: Int
@@ -327,7 +339,9 @@ data class DeepSearchResults(
             dialoguesPassages.size +
             grammarQuiz.size +
             earTraining.size +
-            safetySigns.size
+            safetySigns.size +
+            realLifeLabels.size +
+            helplines.size
 }
 
 object DeepSearchEngine {
@@ -1170,6 +1184,83 @@ object DeepSearchEngine {
             .map { SafetySignSearchHit(sign = it) }
         sourcesScanned++
 
+        // 29. Real-Life Korean Labels & Slips (medicine packets, pay stubs, bills, bank forms)
+        onProgress("Scanning real-life labels & slips...")
+        val realLifeLabelMatches = RealLifeLabelsRepository.getAllDocuments()
+            .mapNotNull { doc ->
+                val matchedLine = doc.lines.firstOrNull { line ->
+                    match(
+                        line.code,
+                        line.korean,
+                        line.sampleValue,
+                        line.english,
+                        line.nepali,
+                        line.noteEn,
+                        line.noteNe
+                    )
+                }
+                val docMatched = match(
+                    doc.id,
+                    doc.titleKo,
+                    doc.titleEn,
+                    doc.titleNe,
+                    doc.summaryKo,
+                    doc.summaryEn,
+                    doc.summaryNe,
+                    doc.sampleHeader,
+                    doc.category.label,
+                    doc.category.koreanLabel
+                )
+                if (matchedLine != null || docMatched) {
+                    RealLifeLabelSearchHit(
+                        document = doc,
+                        matchedLine = matchedLine ?: doc.lines.firstOrNull()
+                    )
+                } else {
+                    null
+                }
+            }
+        sourcesScanned++
+
+        // 30. Korean Helplines & Emergency Scripts
+        onProgress("Scanning Korean helplines & emergency scripts...")
+        val helplineMatches = HelplinesRepository.getAllEntries()
+            .mapNotNull { entry ->
+                val matchedScript = entry.scripts.firstOrNull { script ->
+                    match(
+                        script.situationKo,
+                        script.situationEn,
+                        script.situationNe,
+                        script.scriptKo,
+                        script.scriptRoman,
+                        script.scriptEn,
+                        script.scriptNe
+                    )
+                }
+                val entryMatched = match(
+                    entry.id,
+                    entry.number,
+                    entry.titleKo,
+                    entry.titleEn,
+                    entry.titleNe,
+                    entry.descKo,
+                    entry.descEn,
+                    entry.descNe,
+                    entry.languages,
+                    entry.category.label,
+                    entry.category.koreanLabel
+                )
+                if (matchedScript != null || entryMatched) {
+                    HelplineSearchHit(
+                        entry = entry,
+                        matchedScript = matchedScript ?: entry.scripts.firstOrNull()
+                    )
+                } else {
+                    null
+                }
+            }
+        sourcesScanned++
+
         DeepSearchResults(
             query = q,
             vocabularyWords = vocabMatches,
@@ -1219,6 +1310,8 @@ object DeepSearchEngine {
             grammarQuiz = quizMatches,
             earTraining = earTrainingMatches,
             safetySigns = safetySignMatches,
+            realLifeLabels = realLifeLabelMatches,
+            helplines = helplineMatches,
             scannedSourcesCount = sourcesScanned
         )
     }

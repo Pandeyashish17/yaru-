@@ -7,15 +7,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,9 +53,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.UniversalSavedItem
 import com.example.model.HomonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -63,6 +74,8 @@ fun HomonymsScreen(
 ) {
     BackHandler { onBackClick() }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureHomonymsLoaded() }
+
     val allHomonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
     val listState = rememberPersistentLazyListState(
         key = "homonyms_list",
@@ -74,6 +87,7 @@ fun HomonymsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
         // Top Bar
         Surface(
@@ -97,7 +111,9 @@ fun HomonymsScreen(
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.testTag("homonyms_back_btn")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("homonyms_back_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -114,7 +130,7 @@ fun HomonymsScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -181,10 +197,15 @@ fun HomonymsScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
+
         if (allHomonyms.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -195,63 +216,88 @@ fun HomonymsScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                // Explanation Header Card
-                item(key = "homonyms_explainer_banner") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = "💡", fontSize = 16.sp)
-                                Spacer(modifier = Modifier.width(6.dp))
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Explanation Header Card
+                    item(key = "homonyms_explainer_banner") {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(text = "💡", fontSize = 16.sp)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "동음이의어 (Homonyms) भनेको के हो?",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "동음이의어 (Homonyms) भनेको के हो?",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "उस्तै सुनिने (वा एउटै अक्षर/ध्वनि भएका) तर बिल्कुलै फरक-फरक अर्थ हुने शब्दहरू हुन्।\n" +
+                                        "• जस्तै: 사다 (किन्नु) र 싸다 (सस्तो हुनु / प्याक गर्नु) — उच्चारण उस्तै सुनिन्छ तर अर्थ पूरै फरक छन्!\n" +
+                                        "• जस्तै: 배 — पेट, नाशपाती फल, वा समुद्रको जहाज।",
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "उस्तै सुनिने (वा एउटै अक्षर/ध्वनि भएका) तर बिल्कुलै फरक-फरक अर्थ हुने शब्दहरू हुन्।\n" +
-                                       "• जस्तै: 사다 (किन्नु) र 싸다 (सस्तो हुनु / प्याक गर्नु) — उच्चारण उस्तै सुनिन्छ तर अर्थ पूरै फरक छन्!\n" +
-                                       "• जस्तै: 배 — पेट, नाशपाती फल, वा समुद्रको जहाज।",
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
                         }
                     }
-                }
 
-                items(allHomonyms, key = { it.word }) { group ->
-                    HomonymCardItem(
-                        group = group,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
+                    items(allHomonyms, key = { it.word }) { group ->
+                        HomonymCardItem(
+                            group = group,
+                            onSpeak = { viewModel.speakKorean(it) }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomonymCardItem(
     group: HomonymGroup,
     onSpeak: (String) -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
+    val savedItem = UniversalSavedItem(
+        id = "homonym:${group.word}",
+        sourceLabel = "Homonym (동음이의어)",
+        primaryKo = group.word,
+        meaningEn = group.meanings.mapNotNull { it.english.takeIf { s -> s.isNotBlank() } }.joinToString(" / "),
+        meaningNe = group.meanings.joinToString(" / ") { it.nepali },
+        speakText = group.words.firstOrNull() ?: group.word.substringBefore("/").trim()
+    )
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .quickSaveClickable(
+                onClick = { onSpeak(savedItem.speakText) },
+                onLongClick = { onQuickSave(savedItem) }
+            ),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MinimalBorderSubtle),
@@ -262,12 +308,12 @@ private fun HomonymCardItem(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 // List of distinct words in this homonym group
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     val displayWords = if (group.words.isNotEmpty()) group.words else group.word.split("/").map { it.trim() }
@@ -276,7 +322,10 @@ private fun HomonymCardItem(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                            modifier = Modifier.clickable { onSpeak(w) }
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSpeak(w) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -284,7 +333,7 @@ private fun HomonymCardItem(
                             ) {
                                 Text(
                                     text = w,
-                                    fontSize = 18.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -300,19 +349,25 @@ private fun HomonymCardItem(
                     }
                 }
 
-                IconButton(
-                    onClick = {
-                        val firstWord = group.words.firstOrNull() ?: group.word.substringBefore("/").trim()
-                        onSpeak(firstWord)
-                    },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = "Pronounce",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SavedBookmarkIconButton(
+                        item = savedItem,
+                        testTag = "homonym_bookmark_${group.word}"
                     )
+                    IconButton(
+                        onClick = {
+                            val firstWord = group.words.firstOrNull() ?: group.word.substringBefore("/").trim()
+                            onSpeak(firstWord)
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "Pronounce",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -334,10 +389,11 @@ private fun HomonymCardItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
                         Box(
                             modifier = Modifier
+                                .padding(top = 2.dp)
                                 .size(24.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.primary),
@@ -354,14 +410,16 @@ private fun HomonymCardItem(
                         Spacer(modifier = Modifier.width(10.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(
                                     text = m.korean,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "➔ ${m.nepali}",
                                     fontSize = 13.sp,
@@ -373,7 +431,8 @@ private fun HomonymCardItem(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = m.english,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 16.sp,
                                     color = MinimalTextSecondary
                                 )
                             }
@@ -381,7 +440,7 @@ private fun HomonymCardItem(
 
                         IconButton(
                             onClick = { onSpeak(m.korean) },
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,

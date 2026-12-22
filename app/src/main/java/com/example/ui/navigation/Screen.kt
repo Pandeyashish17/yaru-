@@ -37,6 +37,11 @@ sealed class Screen(val route: String) {
     object PdfViewer : Screen("pdf_viewer/{chapterNumber}") {
         fun createRoute(chapterNumber: Int) = "pdf_viewer/$chapterNumber"
     }
+    object ListeningPractice : Screen("listening_practice")
+    object ListeningConversation : Screen("listening_conversation/{chapterNumber}/{pageNumber}") {
+        fun createRoute(chapterNumber: Int, pageNumber: Int) =
+            "listening_conversation/$chapterNumber/$pageNumber"
+    }
     object PhrasesCategories : Screen("phrases_categories")
     object PhrasesDetail : Screen("phrases_detail/{filename}") {
         fun createRoute(filename: String) = "phrases_detail/$filename"
@@ -111,6 +116,9 @@ sealed class Screen(val route: String) {
     }
     object Adverbs : Screen("adverbs")
     object Connectors : Screen("connectors")
+    object ConnectorDetail : Screen("connector_detail/{groupId}") {
+        fun createRoute(groupId: String) = "connector_detail/$groupId"
+    }
     object TextingShorthand : Screen("texting_shorthand")
     object Proverbs : Screen("proverbs")
     object LibraryBooks : Screen("library_books")
@@ -148,4 +156,7 @@ sealed class Screen(val route: String) {
     }
     object VoiceShadowing : Screen("voice_shadowing")
     object SafetySigns : Screen("safety_signs")
+    object RealLifeLabels : Screen("real_life_labels")
+    object Helplines : Screen("helplines")
+    object Wallpapers : Screen("wallpapers")
 }

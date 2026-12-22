@@ -149,13 +149,14 @@ fun ParticlesDetailScreen(
 
                     Spacer(modifier = Modifier.width(2.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = currentChapter?.title ?: "Particles (조사)",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -325,7 +326,7 @@ fun ParticlesDetailScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (safeIndex > 0) {
@@ -338,6 +339,7 @@ fun ParticlesDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("particles_prev_chapter_btn")
                                 ) {
@@ -347,10 +349,16 @@ fun ParticlesDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(prev.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = prev.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.weight(1f))
                             }
 
                             if (safeIndex + 1 < chapters.size) {
@@ -363,10 +371,17 @@ fun ParticlesDetailScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("particles_next_chapter_btn")
                                 ) {
-                                    Text(next.badge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = next.badge,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -374,6 +389,8 @@ fun ParticlesDetailScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

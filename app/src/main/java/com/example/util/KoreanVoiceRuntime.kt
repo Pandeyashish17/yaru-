@@ -44,6 +44,25 @@ object KoreanVoiceRuntime {
     private val _uiState = MutableStateFlow(VoiceSettingsUiState())
     val uiState: StateFlow<VoiceSettingsUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    private var speedLoaded = false
+
+    fun loadSavedSpeedOnly(context: Context) {
+        if (speedLoaded) return
+        val appContext = context.applicationContext
+        scope.launch {
+            if (repository == null) {
+                synchronized(this@KoreanVoiceRuntime) {
+                    if (repository == null) {
+                        repository = VoiceLibraryRepository(appContext)
+                    }
+                }
+            }
+            speedLoaded = true
+            refreshState()
+        }
+    }
+
     fun init(context: Context) {
         val appContext = context.applicationContext
         if (repository == null) {
@@ -57,6 +76,7 @@ object KoreanVoiceRuntime {
                 }
             }
         }
+        speedLoaded = true
         refreshState()
         ensurePhoneTtsInitialized(appContext)
     }

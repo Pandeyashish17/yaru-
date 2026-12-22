@@ -2,13 +2,14 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,8 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,7 +68,6 @@ import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
-import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -98,7 +96,6 @@ fun PassiveCausativeListScreen(
                 .takeIf { it in PassiveCausativeGuideLoader.TYPES } ?: "All"
         )
     }
-    var guideExpanded by rememberSaveable { mutableStateOf(false) }
 
     val filteredItems = remember(items, selectedType) {
         val all = items.orEmpty()
@@ -214,12 +211,8 @@ fun PassiveCausativeListScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
-                    // Collapsed-by-default Nepali explanation accordion so screen starts super clean
-                    item(key = "passive_causative_intro_accordion") {
-                        PassiveCausativeIntroAccordion(
-                            expanded = guideExpanded,
-                            onToggle = { guideExpanded = !guideExpanded }
-                        )
+                    item(key = "passive_causative_intro") {
+                        PassiveCausativeIntroCard()
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
                     }
 
@@ -245,7 +238,7 @@ fun PassiveCausativeListScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Continue · ${resumeItem.type}",
+                                            text = "Continue",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
@@ -288,116 +281,32 @@ fun PassiveCausativeListScreen(
 }
 
 @Composable
-private fun PassiveCausativeIntroAccordion(
-    expanded: Boolean,
-    onToggle: () -> Unit
-) {
-    val ext = LocalExtendedColors.current
+private fun PassiveCausativeIntroCard() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("passive_causative_intro_card"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 18.dp, vertical = 12.dp)
-                .testTag("passive_causative_intro_toggle"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "피동 · 사동 भनेको के हो? (Nepali Explanation)",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
+        SectionIntroCard(
+            spec = SectionIntroSpec(
+                badge = "피동 (Passive) · 사동 (Causative) — के हो?",
+                summaryNepali = "कोरियालीमा काम कसले गरिरहेको छ भन्ने आधारमा क्रियाको रूप दुई तरिकाले बदलिन्छ:\n" +
+                    "• Passive (피동 — कर्मवाच्य): काम कर्ताले नगरी आफैँ हुनु वा अरूबाट गरिनु ('खुल्नु, देखिनु, थुनिनु')। Verb मा -이/히/리/기 वा -아/어지다 / -되다 जोडिन्छ।\n" +
+                    "• Causative (사동 — प्रेरणार्थक): आफैँ नगरी अरूलाई काम गर्न लगाउनु ('खुवाउनु, पढाउनु, देखाउनु')। Verb मा -이/히/리/기/우/구/추 वा -게 하다 जोडिन्छ।",
+                examples = listOf(
+                    SectionIntroExample("문이 열려요. (Passive)", "ढोका आफैँ खुल्छ (열다 खोल्नु → 열리다 खुल्नु)।"),
+                    SectionIntroExample("글씨가 잘 보여요. (Passive)", "अक्षर राम्ररी देखिन्छ (보다 हेर्नु → 보이다 देखिनु)।"),
+                    SectionIntroExample("아이에게 밥을 먹여요. (Causative)", "बच्चालाई खाना खुवाउँछु (먹다 खानु → 먹이다 खुवाउनु)।"),
+                    SectionIntroExample("학생에게 책을 읽혀요. (Causative)", "विद्यार्थीलाई किताब पढाउँछु (읽다 पढ्नु → 읽히다 पढाउनु)।")
+                )
             )
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = if (expanded) "Collapse explanation" else "Expand explanation",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ext.noteBannerBg)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "१. Passive Verb (피동 — कर्मवाच्य)",
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "जब कर्ताले आफैँ काम नगरी, कामको असर ऊमाथि पर्छ वा कुनै कुरा आफैँ हुन्छ, त्यसलाई 피동 भनिन्छ।\n• 문을 열었어요. (मैले ढोका खोलेँ।) → 문이 열렸어요. (ढोका खुल्यो।)",
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    color = MinimalTextSecondary
-                )
-                Text(
-                    text = "प्रत्ययहरू: 이 · 히 · 리 · 기",
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                HorizontalDivider(color = ext.noteBannerBorder, thickness = 0.8.dp)
-
-                Text(
-                    text = "२. Causative Verb (사동 — प्रेरणार्थक)",
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "जब अरू कसैलाई वा कुनै वस्तुलाई केही काम गर्न लगाइन्छ वा त्यस्तो अवस्था बनाइन्छ, त्यसलाई 사동 भनिन्छ।\n• 아이가 밥을 먹어요. (बच्चाले खान्छ।) → 엄마가 아이에게 밥을 먹여요. (आमाले बच्चालाई खुवाउनुहुन्छ।)",
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    color = MinimalTextSecondary
-                )
-                Text(
-                    text = "प्रत्ययहरू: 이 · 히 · 리 · 기 · 우 · 구 · 추",
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                HorizontalDivider(color = ext.noteBannerBorder, thickness = 0.8.dp)
-
-                Text(
-                    text = "३. ध्यान दिनुपर्ने कुरा (-아/어지다, -되다)",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "सबै verb मा 이/히/리/기 लाग्दैन। कतिपय शब्दमा -아/어지다 वा -되다 प्रयोग हुन्छ:",
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
-                    color = MinimalTextSecondary
-                )
-                PassiveCausativeGuideLoader.EXTRA_CHANGE_OF_STATE_EXAMPLES.forEach { (pair, meaning) ->
-                    Text(
-                        text = "• $pair — $meaning",
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-            }
-        }
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PassiveCausativeRow(
     item: PassiveCausativeItem,
@@ -409,37 +318,20 @@ private fun PassiveCausativeRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+            .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
             .testTag("passive_causative_row_${item.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = item.displayTitle,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = item.type,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MinimalTextSecondary,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            Text(
+                text = item.displayTitle,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 22.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
 
             val nepaliLine = if (item.baseNepali.isNotBlank() && item.derivedNepali.isNotBlank()) {
                 "${item.baseNepali} → ${item.derivedNepali}"
@@ -447,12 +339,13 @@ private fun PassiveCausativeRow(
                 item.derivedNepali.replace("\n", " · ")
             }
             if (nepaliLine.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = nepaliLine,
                     fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -466,8 +359,9 @@ private fun PassiveCausativeRow(
                 Text(
                     text = engLine,
                     fontSize = 12.sp,
+                    lineHeight = 17.sp,
                     color = MinimalTextMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -578,8 +472,7 @@ fun PassiveCausativeDetailScreen(
         } else if (currentItem != null) {
             CleanProgressHeader(
                 currentIndex = safeIndex,
-                total = list.size,
-                label = currentItem.type
+                total = list.size
             )
 
             val scrollState = rememberPersistentScrollState(
@@ -606,21 +499,9 @@ fun PassiveCausativeDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                            ) {
-                                Text(
-                                    text = currentItem.type,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
 
                             if (currentItem.baseVerb.isNotBlank() && currentItem.baseNepali.isNotBlank()) {
                                 VerbMeaningBlock(
@@ -773,7 +654,7 @@ private fun PassiveCausativeExampleCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f),

@@ -51,8 +51,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.UniversalSavedItem
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -139,36 +143,46 @@ fun PhrasesDetailScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+        LongPressSaveTip(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+
         if (showFilterBox) {
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                placeholder = { Text("Filter in $title...", fontSize = 13.5.sp) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MinimalBorder
-                ),
-                trailingIcon = {
-                    if (filterQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { filterQuery = "" },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear filter",
-                                modifier = Modifier.size(18.dp)
-                            )
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = { Text("Filter in $title...", fontSize = 13.5.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MinimalBorder
+                    ),
+                    trailingIcon = {
+                        if (filterQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { filterQuery = "" },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear filter",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("phrases_detail_filter_input")
-            )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("phrases_detail_filter_input")
+                )
+            }
         }
 
         Box(
@@ -197,18 +211,8 @@ fun PhrasesDetailScreen(
                         .fillMaxSize()
                         .widthIn(max = 720.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item(key = "count_lbl") {
-                        Text(
-                            text = "${visiblePhrases.size} phrases",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextMuted,
-                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-                        )
-                    }
-
                     itemsIndexed(visiblePhrases, key = { idx, item -> "${item.id}_$idx" }) { _, item ->
                         CleanTopicPhraseCard(
                             item = item,
@@ -237,63 +241,96 @@ private fun CleanTopicPhraseCard(
     onSpeak: () -> Unit,
     onCopy: () -> Unit
 ) {
+    val onQuickSave = rememberQuickSaveHandler()
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onSpeak)
+            .clip(RoundedCornerShape(12.dp))
+            .quickSaveClickable(
+                onClick = onSpeak,
+                onLongClick = {
+                    onQuickSave(
+                        UniversalSavedItem(
+                            id = "phrase:${item.id}:${item.korean}",
+                            sourceLabel = "Phrase",
+                            primaryKo = item.korean,
+                            meaningEn = item.english,
+                            meaningNe = item.nepali,
+                            speakText = item.korean
+                        )
+                    )
+                }
+            )
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 2.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 11.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 2.dp, top = 2.dp),
+                verticalAlignment = Alignment.Top
             ) {
                 Text(
                     text = item.korean,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    lineHeight = 23.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 10.dp, end = 4.dp)
                 )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onSpeak,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Listen to ${item.korean}",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onCopy,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copy phrase",
+                            tint = MinimalTextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (item.english.isNotBlank()) {
                 Text(
                     text = item.english,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
-                    color = MinimalTextSecondary
+                    color = MinimalTextSecondary,
+                    modifier = Modifier.padding(horizontal = 14.dp)
                 )
             }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(
-                    onClick = onSpeak,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Listen to ${item.korean}",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onCopy,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy phrase",
-                        tint = MinimalTextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+            if (item.nepali.isNotBlank()) {
+                Text(
+                    text = item.nepali,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = MinimalTextMuted,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp)
+                )
             }
         }
     }

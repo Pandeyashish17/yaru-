@@ -1,64 +1,45 @@
 package com.example.ui.screens
 
 import android.app.Activity
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,14 +67,8 @@ fun SplashScreen(
     modifier: Modifier = Modifier
 ) {
     val contentReveal = remember { Animatable(0f) }
-    val brandScale = remember { Animatable(0.84f) }
     val progressAnim = remember { Animatable(0f) }
     val auraBloom = remember { Animatable(0f) }
-    var stageIndex by remember { mutableIntStateOf(0) }
-
-    val stages = remember {
-        listOf("Loading", "Preparing Hangul", "Ready")
-    }
 
     val motes = remember {
         listOf(
@@ -131,15 +106,6 @@ fun SplashScreen(
         ),
         label = "shimmer_shift"
     )
-    val ringSpin by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring_spin"
-    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -157,42 +123,47 @@ fun SplashScreen(
         }
     }
 
+    val skyBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF05050A),
+                Color(0xFF0B0B1B),
+                Color(0xFF101325),
+                Color(0xFF050508)
+            )
+        )
+    }
+    val vignetteBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0x8805050A),
+                Color(0x2205050A),
+                Color(0xAA050508)
+            )
+        )
+    }
+
     LaunchedEffect(Unit) {
         launch {
             contentReveal.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 540, easing = FastOutSlowInEasing)
-            )
-        }
-        launch {
-            brandScale.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
-                )
-            )
-        }
-        launch {
-            progressAnim.animateTo(
-                targetValue = 0.56f,
-                animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing)
-            )
-            stageIndex = 1
-            progressAnim.animateTo(
-                targetValue = 0.92f,
-                animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing)
-            )
-            stageIndex = 2
-            progressAnim.animateTo(
-                targetValue = 1f,
                 animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
             )
         }
-        delay(1520)
+        launch {
+            progressAnim.animateTo(
+                targetValue = 0.68f,
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+            )
+            progressAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+            )
+        }
+        delay(620)
         auraBloom.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing)
         )
         onFinishSplash()
     }
@@ -217,19 +188,8 @@ fun SplashScreen(
             val h = size.height
             val bloomBoost = auraBloom.value * 0.25f
 
-            // Subtle deep obsidian-indigo atmospheric sky wash
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF05050A),
-                        Color(0xFF0B0B1B),
-                        Color(0xFF101325),
-                        Color(0xFF050508)
-                    )
-                )
-            )
+            drawRect(brush = skyBrush)
 
-            // 5 drifting liquid-color orbs merging via Screen blend mode
             val orbSpecs = listOf(
                 Triple(
                     Offset(
@@ -276,17 +236,15 @@ fun SplashScreen(
             orbSpecs.forEach { (center, radius, color) ->
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(color, color.copy(alpha = color.alpha * 0.32f), Color.Transparent),
+                        colors = listOf(color, color.copy(alpha = color.alpha * 0.30f), Color.Transparent),
                         center = center,
                         radius = radius
                     ),
                     radius = radius,
-                    center = center,
-                    blendMode = BlendMode.Screen
+                    center = center
                 )
             }
 
-            // Rising twilight dust motes
             motes.forEach { mote ->
                 val yTravel = ((driftPhase / (2f * PI.toFloat())) * mote.speed + mote.phaseOffset) % 1f
                 val mx = w * (mote.xFraction + 0.018f * sin(driftPhase + mote.phaseOffset * 2f))
@@ -295,8 +253,7 @@ fun SplashScreen(
                 drawCircle(
                     color = mote.color.copy(alpha = twinkle * contentReveal.value),
                     radius = mote.radiusDp.dp.toPx(),
-                    center = Offset(mx, my),
-                    blendMode = BlendMode.Screen
+                    center = Offset(mx, my)
                 )
             }
         }
@@ -317,166 +274,29 @@ fun SplashScreen(
                 }
         )
 
-        // Subtle vignette so the brand mark pops cleanly
+        // Subtle vignette
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0x8805050A),
-                        Color(0x2205050A),
-                        Color(0xAA050508)
-                    )
-                )
-            )
+            drawRect(brush = vignetteBrush)
         }
 
-        // 3. Center Emblem + Color-Merge Wordmark + Glowing Progress Beam
+        // 3. Glowing Progress Beam + Loading Text Only (no logo, no title/subtitle text)
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .navigationBarsPadding()
-                .padding(bottom = 76.dp)
+                .padding(top = 48.dp)
                 .graphicsLayer {
                     val reveal = contentReveal.value
                     val exitFade = 1f - auraBloom.value * 0.85f
                     alpha = (reveal * exitFade).coerceIn(0f, 1f)
-                    val s = brandScale.value + auraBloom.value * 0.09f
-                    scaleX = s
-                    scaleY = s
-                    translationY = (1f - reveal) * 28.dp.toPx() - auraBloom.value * 18.dp.toPx()
+                    translationY = (1f - reveal) * 20.dp.toPx() - auraBloom.value * 14.dp.toPx()
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Glowing Liquid Color-Merge Crest Ring
-            Box(
-                modifier = Modifier.size(88.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val r = size.minDimension * 0.44f
-
-                    // Soft radial core glow behind emblem
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                AuroraPalette.Indigo.copy(alpha = 0.38f),
-                                AuroraPalette.Cyan.copy(alpha = 0.22f),
-                                Color.Transparent
-                            ),
-                            center = center,
-                            radius = size.minDimension * 0.62f
-                        ),
-                        radius = size.minDimension * 0.62f,
-                        center = center,
-                        blendMode = BlendMode.Screen
-                    )
-
-                    // Spinning merged-color halo ring
-                    rotate(degrees = ringSpin, pivot = center) {
-                        drawCircle(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    AuroraPalette.Indigo,
-                                    AuroraPalette.Cyan,
-                                    AuroraPalette.Violet,
-                                    AuroraPalette.Rose,
-                                    AuroraPalette.SoftGold,
-                                    AuroraPalette.Indigo
-                                ),
-                                center = center
-                            ),
-                            radius = r,
-                            center = center,
-                            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
-
-                    // Inner subtle glass backing
-                    drawCircle(
-                        color = Color(0xCC0D0E16),
-                        radius = r - 3.dp.toPx(),
-                        center = center
-                    )
-                }
-
-                Text(
-                    text = "한",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    style = TextStyle(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White,
-                                AuroraPalette.Cyan,
-                                AuroraPalette.Violet,
-                                Color.White
-                            ),
-                            start = Offset(shimmerShift * 140f, 0f),
-                            end = Offset((shimmerShift + 0.9f) * 140f, 120f)
-                        )
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            // Shimmering Brand Wordmark
-            Text(
-                text = "Yaru",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (1.5f + (1f - contentReveal.value) * 6f).sp,
-                style = TextStyle(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFFFFFFFF),
-                            Color(0xFFC4B5FD),
-                            Color(0xFF67E8F9),
-                            Color(0xFFFDA4AF),
-                            Color(0xFFFFFFFF)
-                        ),
-                        start = Offset(shimmerShift * 260f - 80f, 0f),
-                        end = Offset(shimmerShift * 260f + 180f, 40f)
-                    )
-                )
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0x33FFFFFF))
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                AuroraPalette.Indigo.copy(alpha = 0.65f),
-                                AuroraPalette.Cyan.copy(alpha = 0.65f),
-                                AuroraPalette.Rose.copy(alpha = 0.55f)
-                            )
-                        ),
-                        shape = RoundedCornerShape(50)
-                    )
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "한국어 · नेपाली",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp,
-                    color = Color(0xFFE4E4F0)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(34.dp))
-
-            // Sleek Glowing Color-Merge Progress Beam
             Canvas(
                 modifier = Modifier
-                    .width(196.dp)
+                    .width(204.dp)
                     .height(6.dp)
             ) {
                 val trackH = size.height
@@ -500,14 +320,12 @@ fun SplashScreen(
                     endX = size.width + shimmerShift * size.width * 0.3f
                 )
 
-                // Soft bloom under progress fill
                 drawRoundRect(
                     brush = beamBrush,
                     size = Size(fillW, trackH * 1.9f),
                     topLeft = Offset(0f, -trackH * 0.45f),
                     cornerRadius = CornerRadius(trackH, trackH),
-                    alpha = 0.32f,
-                    blendMode = BlendMode.Screen
+                    alpha = 0.28f
                 )
 
                 drawRoundRect(
@@ -516,7 +334,6 @@ fun SplashScreen(
                     cornerRadius = corner
                 )
 
-                // Bright spark head at progress tip
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color.White, AuroraPalette.Cyan.copy(alpha = 0.55f), Color.Transparent),
@@ -524,29 +341,19 @@ fun SplashScreen(
                         radius = trackH * 2.2f
                     ),
                     radius = trackH * 2.2f,
-                    center = Offset(fillW - trackH / 2f, trackH / 2f),
-                    blendMode = BlendMode.Screen
+                    center = Offset(fillW - trackH / 2f, trackH / 2f)
                 )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            AnimatedContent(
-                targetState = stages[stageIndex],
-                transitionSpec = {
-                    (fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 2 })
-                        .togetherWith(fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 2 })
-                },
-                label = "splash_stage_text"
-            ) { label ->
-                Text(
-                    text = label,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 0.9.sp,
-                    color = Color(0xFFC8CAD8)
-                )
-            }
+            Text(
+                text = "Loading...",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.9.sp,
+                color = Color(0xFFD6D8E4)
+            )
         }
     }
 }

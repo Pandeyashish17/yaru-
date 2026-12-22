@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ fun InteractiveChipGroup(
             val linked = isLinked(chipText)
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .testTag("chip_$chipText")
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (linked) chipColor else MaterialTheme.colorScheme.surface)
@@ -59,7 +61,8 @@ fun InteractiveChipGroup(
                         shape = RoundedCornerShape(12.dp)
                     )
                     .clickable { onChipClick(chipText) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -68,7 +71,8 @@ fun InteractiveChipGroup(
                             fontWeight = if (linked) FontWeight.SemiBold else FontWeight.Normal,
                             fontSize = 13.sp
                         ),
-                        color = if (linked) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (linked) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (linked) {
                         Spacer(modifier = Modifier.width(6.dp))

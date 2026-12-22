@@ -65,7 +65,7 @@ fun BatchimRulesScreen(
     val listState = rememberPersistentLazyListState(
         key = "batchim_rules_list",
         isReady = true,
-        itemCount = rules.size + 1
+        itemCount = rules.size + 2
     )
 
     Column(
@@ -109,19 +109,35 @@ fun BatchimRulesScreen(
                     .widthIn(max = 760.dp),
                 contentPadding = PaddingValues(bottom = 28.dp)
             ) {
+                item(key = "batchim_intro") {
+                    SectionIntroCard(
+                        spec = SectionIntroSpec(
+                            summaryNepali = "कोरियाली अक्षरको तल झुन्डिएर आउने अन्तिम व्यञ्जन (Final Consonant) लाई Batchim (받침) भनिन्छ। लेखाइमा धेरैवटा व्यञ्जन आए पनि उच्चारण गर्दा जम्मा ७ वटा आधारभूत ध्वनि (ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅇ) मा बदलिन्छन्। साथै पछाडि स्वर वा अर्को व्यञ्जन आउँदा आवाज कसरी जोडिन्छ वा फेरिन्छ (Liaison, Nasalization, Tensification) भन्ने पूरा नियम यहाँ उदाहरणसहित छ।",
+                            examples = listOf(
+                                SectionIntroExample("박 / 밖 / 부엌 → [박]", "ㄱ, ㄲ, ㅋ तीनवटै batchim को अन्त्यमा 'क' उच्चारण हुन्छ।"),
+                                SectionIntroExample("꽃 / 옷 / 낮 → [꼳 / 옫 / 낟]", "ㅊ, ㅅ, ㅈ अन्त्यमा आउँदा 'त/द' (ㄷ) जस्तो सुनिन्छ।"),
+                                SectionIntroExample("한국어 → [한구거]", "पछाडि 'ㅇ' स्वर आए batchim माथि सरेर जोडिन्छ (Liaison)।"),
+                                SectionIntroExample("먹습니다 → [먹씀니다]", "ㄱ पछि ㅅ कडा भएर र ㅂ पछि ㄴ नाकबाट 'ㅁ' सुनिन्छ (Nasalization)।")
+                            ),
+                            testTag = "batchim_intro_card"
+                        ),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+
                 if (resumeRule != null) {
                     item(key = "batchim_resume") {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             border = BorderStroke(
                                 1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onSelectRule(resumeRule.id) }
                                 .testTag("batchim_resume_btn")
                         ) {
@@ -181,9 +197,9 @@ private fun BatchimRuleRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("batchim_row_${rule.id}"),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Surface(
             shape = RoundedCornerShape(10.dp),
@@ -214,14 +230,14 @@ private fun BatchimRuleRow(
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = rule.summary,
                 fontSize = 13.sp,
                 color = MinimalTextSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
