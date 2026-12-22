@@ -1,5 +1,6 @@
 package com.example.util
 
+import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Context
@@ -22,12 +23,6 @@ import com.example.data.WallpaperFontOption
 import com.example.data.WallpaperTheme
 import com.example.data.WallpaperWordEntry
 import com.example.service.KoreanWordWallpaperService
-
-enum class WallpaperTarget(val label: String, val subtitle: String) {
-    HOME("Home Screen", "Static image · stays on this word"),
-    LOCK("Lock Screen", "Static image · stays on this word"),
-    BOTH("Both Screens", "Static image · stays on this word")
-}
 
 object WallpaperBitmapRenderer {
 
@@ -285,22 +280,73 @@ object WallpaperBitmapRenderer {
         return bitmap
     }
 
-    fun applyDeviceWallpaper(
-        context: Context,
-        bitmap: Bitmap,
-        target: WallpaperTarget
-    ): Result<Unit> = runCatching {
-        val manager = WallpaperManager.getInstance(context.applicationContext)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val flags = when (target) {
-                WallpaperTarget.HOME -> WallpaperManager.FLAG_SYSTEM
-                WallpaperTarget.LOCK -> WallpaperManager.FLAG_LOCK
-                WallpaperTarget.BOTH -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
-            }
-            manager.setBitmap(bitmap, null, true, flags)
+    fun isOurLiveWallpaperActive(context: Context): Boolean = runCatching {
+        val appContext = context.applicationContext
+        val manager = WallpaperManager.getInstance(appContext)
+        val expectedPackage = appContext.packageName
+        val expectedService = KoreanWordWallpaperService::class.java.name
+        val systemInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            manager.getWallpaperInfo(WallpaperManager.FLAG_SYSTEM)
         } else {
-            manager.setBitmap(bitmap)
+            @Suppress("DEPRECATION")
+            manager.wallpaperInfo
         }
+        val systemMatches = systemInfo?.packageName == expectedPackage &&
+            systemInfo.serviceName == expectedService
+        val lockMatches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val lockInfo = manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK)
+            lockInfo?.packageName == expectedPackage && lockInfo.serviceName == expectedService
+        } else {
+            false
+        }
+        systemMatches || lockMatches
+    }.getOrDefault(false)
+
+    fun shouldSyncLockScreen(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        return runCatching {
+            val appContext = context.applicationContext
+            val manager = WallpaperManager.getInstance(appContext)
+            if (!manager.isSetWallpaperAllowed) return false
+            val expectedPackage = appContext.packageName
+            val expectedService = KoreanWordWallpaperService::class.java.name
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val lockInfo = manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK)
+                val lockRunsOurLiveService = lockInfo?.packageName == expectedPackage &&
+                    lockInfo.serviceName == expectedService
+                !lockRunsOurLiveService
+            } else {
+                // On OEM skins (MIUI/HyperOS, ColorOS, Funtouch, OxygenOS) third-party live
+                // wallpapers usually run on Home only, or Android has a separate lock wallpaper ID.
+                if (isOemLockRestricted()) return true
+                val hasSeparateLockWallpaper = manager.getWallpaperId(WallpaperManager.FLAG_LOCK) >= 0
+                hasSeparateLockWallpaper
+            }
+        }.getOrDefault(false)
+    }
+
+    fun syncLockScreenBitmap(context: Context, bitmap: Bitmap): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        return runCatching {
+            val appContext = context.applicationContext
+            val manager = WallpaperManager.getInstance(appContext)
+            if (!manager.isSetWallpaperAllowed) return false
+            manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun isOemLockRestricted(): Boolean {
+        val brand = "${Build.MANUFACTURER} ${Build.BRAND}".lowercase()
+        return brand.contains("xiaomi") ||
+            brand.contains("redmi") ||
+            brand.contains("poco") ||
+            brand.contains("oppo") ||
+            brand.contains("realme") ||
+            brand.contains("oneplus") ||
+            brand.contains("vivo") ||
+            brand.contains("iqoo")
     }
 
     fun openLiveWallpaperPicker(context: Context): Result<Unit> = runCatching {
@@ -309,13 +355,17 @@ object WallpaperBitmapRenderer {
                 WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                 ComponentName(context, KoreanWordWallpaperService::class.java)
             )
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (context !is Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
         try {
             context.startActivity(directIntent)
         } catch (_: Exception) {
             val fallback = Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (context !is Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             }
             context.startActivity(fallback)
         }

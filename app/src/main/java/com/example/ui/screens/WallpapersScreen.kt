@@ -75,6 +75,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.WallpaperCategory
 import com.example.data.WallpaperFontOption
 import com.example.data.WallpaperRepository
@@ -89,16 +92,9 @@ import com.example.ui.components.nepaliHandwritingFontFamily
 import com.example.ui.components.wallpaperFontFamily
 import com.example.util.KoreanTTS
 import com.example.util.WallpaperBitmapRenderer
-import com.example.util.WallpaperTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private enum class WallpaperStepDialog {
-    NONE,
-    SETTINGS,
-    APPLY
-}
 
 private sealed class GridTile {
     data object UploadGallery : GridTile()
@@ -134,8 +130,8 @@ fun WallpapersScreen(
 
     var currentEntry by remember { mutableStateOf<WallpaperWordEntry?>(null) }
     var isLoadingWord by remember { mutableStateOf(true) }
-    var activeDialog by remember { mutableStateOf(WallpaperStepDialog.NONE) }
-    var isApplying by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var pendingPickerReturn by remember { mutableStateOf(false) }
 
     // Zero-permission Android Photo Picker
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -186,58 +182,79 @@ fun WallpapersScreen(
         loadNextWord(selectedSource)
     }
 
-    fun launchAutoChangingWallpaper() {
-        activeDialog = WallpaperStepDialog.NONE
-        currentEntry?.let { WallpaperRepository.saveLastEntry(context, it) }
-        val result = WallpaperBitmapRenderer.openLiveWallpaperPicker(context)
-        if (result.isFailure) {
-            Toast.makeText(
-                context,
-                "Live wallpaper picker isn't available on this device. Try a static snapshot.",
-                Toast.LENGTH_SHORT
-            ).show()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && pendingPickerReturn) {
+                pendingPickerReturn = false
+                scope.launch {
+                    val isActive = withContext(Dispatchers.IO) {
+                        WallpaperBitmapRenderer.isOurLiveWallpaperActive(context)
+                    }
+                    if (isActive) {
+                        val needLockSync = withContext(Dispatchers.IO) {
+                            WallpaperBitmapRenderer.shouldSyncLockScreen(context)
+                        }
+                        if (needLockSync) {
+                            val entry = currentEntry ?: withContext(Dispatchers.IO) {
+                                WallpaperRepository.getLastEntry(context)
+                            }
+                            if (entry != null) {
+                                val dm = context.resources.displayMetrics
+                                val w = dm.widthPixels.coerceIn(720, 1440)
+                                val h = dm.heightPixels.coerceIn(1280, 3200)
+                                val themeSnap = selectedTheme
+                                val fontSnap = selectedFont
+                                val enSnap = showEnglish
+                                val neSnap = showNepali
+                                val exSnap = showExample
+                                withContext(Dispatchers.IO) {
+                                    val bmp = WallpaperBitmapRenderer.renderWallpaperBitmap(
+                                        context = context,
+                                        theme = themeSnap,
+                                        fontOption = fontSnap,
+                                        entry = entry,
+                                        widthPx = w,
+                                        heightPx = h,
+                                        showEnglish = enSnap,
+                                        showNepali = neSnap,
+                                        showExample = exSnap
+                                    )
+                                    try {
+                                        WallpaperBitmapRenderer.syncLockScreenBitmap(context, bmp)
+                                    } finally {
+                                        bmp.recycle()
+                                    }
+                                }
+                            }
+                        }
+                        Toast.makeText(
+                            context,
+                            "Auto-changing wallpaper set for Home & Lock screen",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
-    fun applyStaticWallpaper(target: WallpaperTarget) {
-        val entry = currentEntry ?: return
-        activeDialog = WallpaperStepDialog.NONE
-        isApplying = true
-        val dm = context.resources.displayMetrics
-        val width = dm.widthPixels.coerceIn(720, 1440)
-        val height = dm.heightPixels.coerceIn(1280, 3200)
-        val themeSnap = selectedTheme
-        val fontSnap = selectedFont
-        val showEnSnap = showEnglish
-        val showNeSnap = showNepali
-        val showExSnap = showExample
-
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val bitmap = WallpaperBitmapRenderer.renderWallpaperBitmap(
-                    context = context,
-                    theme = themeSnap,
-                    fontOption = fontSnap,
-                    entry = entry,
-                    widthPx = width,
-                    heightPx = height,
-                    showEnglish = showEnSnap,
-                    showNepali = showNeSnap,
-                    showExample = showExSnap
-                )
-                try {
-                    WallpaperBitmapRenderer.applyDeviceWallpaper(context, bitmap, target)
-                } finally {
-                    bitmap.recycle()
-                }
-            }
-            isApplying = false
-            val msg = if (result.isSuccess) {
-                "Static wallpaper set on ${target.label}"
-            } else {
-                "Could not set wallpaper. Please try again."
-            }
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    fun launchAutoChangingWallpaper() {
+        showSettingsDialog = false
+        currentEntry?.let { WallpaperRepository.saveLastEntry(context, it) }
+        pendingPickerReturn = true
+        val result = WallpaperBitmapRenderer.openLiveWallpaperPicker(context)
+        if (result.isFailure) {
+            pendingPickerReturn = false
+            Toast.makeText(
+                context,
+                "Live wallpaper picker isn't available on this device.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -341,8 +358,7 @@ fun WallpapersScreen(
                         }
 
                         Button(
-                            onClick = { if (!isApplying) activeDialog = WallpaperStepDialog.SETTINGS },
-                            enabled = !isApplying,
+                            onClick = { showSettingsDialog = true },
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -353,28 +369,18 @@ fun WallpapersScreen(
                                 .height(50.dp)
                                 .testTag("wallpapers_next_step_btn")
                         ) {
-                            if (isApplying) {
-                                CircularProgressIndicator(
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Applying...", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            } else {
-                                Text(
-                                    text = "Customize & Set",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
+                            Text(
+                                text = "Customize & Set",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
                         }
                     }
                 }
@@ -535,67 +541,53 @@ fun WallpapersScreen(
         }
     }
 
-    when (activeDialog) {
-        WallpaperStepDialog.SETTINGS -> {
-            WallpaperSettingsDialog(
-                theme = selectedTheme,
-                customBgVersion = customBgVersion,
-                customTextTone = customTextTone,
-                entry = currentEntry,
-                selectedFont = selectedFont,
-                selectedSource = selectedSource,
-                selectedInterval = selectedInterval,
-                showNepali = showNepali,
-                showEnglish = showEnglish,
-                showExample = showExample,
-                onSelectTextTone = { tone ->
-                    customTextTone = tone
-                    WallpaperRepository.setCustomTextTone(context, tone)
-                    if (selectedTheme.isCustomGallery) {
-                        selectedTheme = WallpaperRepository.buildCustomTheme(context)
-                    }
-                },
-                onSelectFont = { font ->
-                    selectedFont = font
-                    WallpaperRepository.setSelectedFont(context, font)
-                },
-                onSelectSource = { filter ->
-                    selectedSource = filter
-                    WallpaperRepository.setSelectedSource(context, filter)
-                    loadNextWord(filter)
-                },
-                onSelectInterval = { interval ->
-                    selectedInterval = interval
-                    WallpaperRepository.setChangeInterval(context, interval)
-                },
-                onToggleNepali = { checked ->
-                    showNepali = checked
-                    WallpaperRepository.setShowNepali(context, checked)
-                },
-                onToggleEnglish = { checked ->
-                    showEnglish = checked
-                    WallpaperRepository.setShowEnglish(context, checked)
-                },
-                onToggleExample = { checked ->
-                    showExample = checked
-                    WallpaperRepository.setShowExample(context, checked)
-                },
-                onBack = { activeDialog = WallpaperStepDialog.NONE },
-                onProceedToSet = { activeDialog = WallpaperStepDialog.APPLY }
-            )
-        }
-
-        WallpaperStepDialog.APPLY -> {
-            WallpaperApplyDialog(
-                selectedInterval = selectedInterval,
-                onApplyAutoLive = { launchAutoChangingWallpaper() },
-                onApplyStatic = { target -> applyStaticWallpaper(target) },
-                onBackToSettings = { activeDialog = WallpaperStepDialog.SETTINGS },
-                onDismiss = { activeDialog = WallpaperStepDialog.NONE }
-            )
-        }
-
-        WallpaperStepDialog.NONE -> Unit
+    if (showSettingsDialog) {
+        WallpaperSettingsDialog(
+            theme = selectedTheme,
+            customBgVersion = customBgVersion,
+            customTextTone = customTextTone,
+            entry = currentEntry,
+            selectedFont = selectedFont,
+            selectedSource = selectedSource,
+            selectedInterval = selectedInterval,
+            showNepali = showNepali,
+            showEnglish = showEnglish,
+            showExample = showExample,
+            onSelectTextTone = { tone ->
+                customTextTone = tone
+                WallpaperRepository.setCustomTextTone(context, tone)
+                if (selectedTheme.isCustomGallery) {
+                    selectedTheme = WallpaperRepository.buildCustomTheme(context)
+                }
+            },
+            onSelectFont = { font ->
+                selectedFont = font
+                WallpaperRepository.setSelectedFont(context, font)
+            },
+            onSelectSource = { filter ->
+                selectedSource = filter
+                WallpaperRepository.setSelectedSource(context, filter)
+                loadNextWord(filter)
+            },
+            onSelectInterval = { interval ->
+                selectedInterval = interval
+                WallpaperRepository.setChangeInterval(context, interval)
+            },
+            onToggleNepali = { checked ->
+                showNepali = checked
+                WallpaperRepository.setShowNepali(context, checked)
+            },
+            onToggleEnglish = { checked ->
+                showEnglish = checked
+                WallpaperRepository.setShowEnglish(context, checked)
+            },
+            onToggleExample = { checked ->
+                showExample = checked
+                WallpaperRepository.setShowExample(context, checked)
+            },
+            onBack = { showSettingsDialog = false },
+            onProceedToSet = { launchAutoChangingWallpaper() }
+        )
     }
 }
 
