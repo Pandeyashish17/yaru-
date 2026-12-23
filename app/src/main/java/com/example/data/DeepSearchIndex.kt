@@ -2,10 +2,38 @@ package com.example.data
 
 import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
- * Reusable precomputed lowercase entry so deep search avoids repeated
- * lowercase/join/choseong allocations on every query.
+ * Precomputed query plan built once per search to avoid repeated splitting,
+ * Choseong extraction, Hangul Jamo decomposition, and Nepali folding per item.
+ */
+internal class SearchQueryPlan(rawQuery: String) {
+    val qRaw: String = rawQuery.trim()
+    val qLower: String = qRaw.lowercase()
+    val tokens: List<String> = qLower.split(DeepSearchIndex.WHITESPACE_REGEX).filter { it.isNotBlank() }.distinct()
+    val qChoseong: String = if (SearchIntelligence.isPureChoseongQuery(qRaw)) qRaw.replace(" ", "") else ""
+    val hasHangul: Boolean = FuzzyTextMatcher.hasHangulOrJamo(qLower)
+    val hasDevanagari: Boolean = FuzzyTextMatcher.hasDevanagari(qLower)
+    val hasIncompleteJamo: Boolean = hasHangul && qChoseong.isEmpty() && qLower.any { FuzzyTextMatcher.isStandaloneJamo(it) }
+    val qJamo: String = if (hasHangul && qChoseong.isEmpty()) FuzzyTextMatcher.decomposeHangulToJamo(qLower) else ""
+    val qNepaliNorm: String = if (hasDevanagari) FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower) else ""
+    val tokenJamos: Array<String> = Array(tokens.size) { i ->
+        val t = tokens[i]
+        if (FuzzyTextMatcher.hasHangulOrJamo(t)) FuzzyTextMatcher.decomposeHangulToJamo(t) else ""
+    }
+    val tokenNepaliNorms: Array<String> = Array(tokens.size) { i ->
+        val t = tokens[i]
+        if (FuzzyTextMatcher.hasDevanagari(t)) FuzzyTextMatcher.normalizeNepaliPreservingLength(t) else ""
+    }
+    val allowEditFuzzy: Boolean = qChoseong.isEmpty() && !hasIncompleteJamo &&
+        (tokens.size > 1 || qLower.length >= 3)
+}
+
+/**
+ * Reusable precomputed lowercase & fuzzy-tokenized entry so deep search avoids
+ * repeated lowercase/join/choseong/token allocations on every query.
  */
 internal class IndexedEntry<T>(
     val item: T,
@@ -14,7 +42,13 @@ internal class IndexedEntry<T>(
     val allLower: String,
     val primaryLength: Int = primaryLower.length,
     val choseongLower: String = "",
-    val boost: Int = 0
+    val boost: Int = 0,
+    val primaryRaw: String = primaryLower,
+    val secondaryRaw: String = secondaryLower,
+    val allRaw: String = allLower,
+    val nepaliNormSecondary: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(secondaryLower),
+    val nepaliNormAll: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(allLower),
+    val fuzzyTokens: Array<String> = FuzzyTextMatcher.extractFuzzyTokens(primaryLower, secondaryLower)
 )
 
 internal class ScoredHit<T>(
@@ -28,6 +62,55 @@ internal object DeepSearchIndex {
     val WHITESPACE_REGEX = Regex("\\s+")
     private val MD_NOISE_REGEX = Regex("(\\*\\*|`|#+\\s*|\\|)")
     private val MULTI_SPACE_REGEX = Regex("[ \\t]{2,}")
+    private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{N}]+")
+
+    private val SCORE_COMPARATOR = Comparator<ScoredHit<*>> { a, b ->
+        val cmp = b.score.compareTo(a.score)
+        if (cmp != 0) cmp else a.tieLen.compareTo(b.tieLen)
+    }
+
+    private val TIE_COMPARATOR = Comparator<ScoredHit<*>> { a, b ->
+        a.tieLen.compareTo(b.tieLen)
+    }
+
+    fun <T> buildIndexedEntry(
+        item: T,
+        primaryRaw: String,
+        secondaryRaw: String,
+        extraAllRaw: String = "",
+        primaryLength: Int = primaryRaw.length,
+        choseongSource: String = primaryRaw,
+        boost: Int = 0
+    ): IndexedEntry<T> {
+        val pL = primaryRaw.lowercase()
+        val sL = secondaryRaw.lowercase()
+        val allRawJoined = if (extraAllRaw.isEmpty()) {
+            if (sL.isEmpty()) primaryRaw else "$primaryRaw\n$secondaryRaw"
+        } else {
+            buildString(primaryRaw.length + secondaryRaw.length + extraAllRaw.length + 2) {
+                append(primaryRaw)
+                if (secondaryRaw.isNotEmpty()) append('\n').append(secondaryRaw)
+                append('\n').append(extraAllRaw)
+            }
+        }
+        val allL = if (extraAllRaw.isEmpty()) {
+            if (sL.isEmpty()) pL else "$pL\n$sL"
+        } else {
+            "$pL\n$sL\n${extraAllRaw.lowercase()}"
+        }
+        return IndexedEntry(
+            item = item,
+            primaryLower = pL,
+            secondaryLower = sL,
+            allLower = allL,
+            primaryLength = primaryLength,
+            choseongLower = SearchIntelligence.extractChoseong(choseongSource),
+            boost = boost,
+            primaryRaw = primaryRaw,
+            secondaryRaw = secondaryRaw,
+            allRaw = allRawJoined
+        )
+    }
 
     /** Fast check for whether [tokens] (size >= 2) are all present inside [haystackLower]. */
     fun allTokensPresent(haystackLower: String, tokens: List<String>): Boolean {
@@ -49,62 +132,152 @@ internal object DeepSearchIndex {
         if (fieldLower.contains(qLower)) return true
         if (qChoseong.isNotEmpty() && fieldChoseong.contains(qChoseong)) return true
         if (tokens.size > 1 && allTokensPresent(fieldLower, tokens)) return true
+        if (FuzzyTextMatcher.hasDevanagari(qLower)) {
+            val qNep = FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower)
+            val fNep = FuzzyTextMatcher.normalizeNepaliPreservingLength(fieldLower)
+            if (qNep.isNotEmpty() && fNep.isNotEmpty() && fNep.contains(qNep)) return true
+        }
         return false
     }
 
-    /**
-     * Computes a relevance score for [entry] once (never inside a sort comparator).
-     * Returns 0 if the entry does not match.
-     */
+    /** Overload kept for call-site compatibility; delegates to [SearchQueryPlan] scoring. */
     fun <T> scoreEntry(
         entry: IndexedEntry<T>,
         qLower: String,
         tokens: List<String>,
         qChoseong: String
     ): Int {
+        val raw = qChoseong.ifEmpty { qLower }
+        return scoreEntry(entry, SearchQueryPlan(raw))
+    }
+
+    /**
+     * Computes a relevance score for [entry] once (never inside a sort comparator).
+     * Combines exact, prefix, word-boundary, choseong, incomplete Hangul Jamo,
+     * Nepali orthographic folding, and bounded Damerau-Levenshtein typo tolerance.
+     * Exact & direct matches (26..140+) always outrank fuzzy matches (10..22).
+     * Returns 0 if the entry does not match.
+     */
+    fun <T> scoreEntry(
+        entry: IndexedEntry<T>,
+        plan: SearchQueryPlan
+    ): Int {
+        val qLower = plan.qLower
+        if (qLower.isEmpty()) return 0
         val p = entry.primaryLower
         val s = entry.secondaryLower
         val a = entry.allLower
 
-        // Fast reject on combined pre-lowercased blob unless pure Choseong query
-        val directInAll = a.contains(qLower)
-        if (!directInAll) {
-            if (qChoseong.isNotEmpty()) {
-                val ch = entry.choseongLower
-                if (ch.isNotEmpty()) {
-                    if (ch == qChoseong) return 96 + entry.boost
-                    if (ch.startsWith(qChoseong)) return 86 + entry.boost
-                    if (ch.contains(qChoseong)) return 68 + entry.boost
-                }
+        // 1. Direct literal match inside combined lowercase text
+        if (a.contains(qLower)) {
+            if (p == qLower) return 140 + entry.boost
+            if (p.startsWith(qLower)) return 108 + entry.boost
+
+            if (s.isNotEmpty() && s.contains(qLower)) {
+                if (matchesMeaningSegmentExact(s, qLower)) return 118 + entry.boost
+                if (matchesMeaningSegmentPrefix(s, qLower)) return 94 + entry.boost
             }
-            if (tokens.size > 1 && allTokensPresent(a, tokens)) {
-                return (if (allTokensPresent(p, tokens)) 56 else if (allTokensPresent(s, tokens)) 40 else 22) + entry.boost
+
+            if (p.contains(qLower)) {
+                return (if (isWordBoundaryMatch(p, qLower)) 86 else 72) + entry.boost
+            }
+
+            if (s.contains(qLower)) {
+                return (if (isWordBoundaryMatch(s, qLower)) 66 else 52) + entry.boost
+            }
+
+            return (if (isWordBoundaryMatch(a, qLower)) 36 else 26) + entry.boost
+        }
+
+        // 2. Pure Hangul Initials (Choseong) query: e.g. "ㄱㅅ" -> "감사"
+        val qChoseong = plan.qChoseong
+        if (qChoseong.isNotEmpty()) {
+            val ch = entry.choseongLower
+            if (ch.isNotEmpty()) {
+                if (ch == qChoseong) return 96 + entry.boost
+                if (ch.startsWith(qChoseong)) return 86 + entry.boost
+                if (ch.contains(qChoseong)) return 68 + entry.boost
             }
             return 0
         }
 
-        // Exact & prefix matches in primary (Korean / title)
-        if (p == qLower) return 140 + entry.boost
-        if (p.startsWith(qLower)) return 108 + entry.boost
-
-        // Exact / prefix segment match in secondary meanings (comma / slash / semicolon separated)
-        if (s.isNotEmpty() && s.contains(qLower)) {
-            if (matchesMeaningSegmentExact(s, qLower)) return 118 + entry.boost
-            if (matchesMeaningSegmentPrefix(s, qLower)) return 94 + entry.boost
+        // 3. Multi-word exact token AND match across pre-lowercased fields
+        val tokens = plan.tokens
+        if (tokens.size > 1 && allTokensPresent(a, tokens)) {
+            return (if (allTokensPresent(p, tokens)) 56 else if (allTokensPresent(s, tokens)) 40 else 28) + entry.boost
         }
 
-        // Word-boundary or substring match in primary
-        if (p.contains(qLower)) {
-            return (if (isWordBoundaryMatch(p, qLower)) 86 else 72) + entry.boost
+        // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사", "한ㄱ" -> "한국"
+        if (plan.hasIncompleteJamo && plan.qJamo.length >= 2) {
+            if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.primaryRaw, plan.qJamo)) {
+                return 82 + entry.boost
+            }
+            if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.secondaryRaw, plan.qJamo)) {
+                return 54 + entry.boost
+            }
+            if (entry.allRaw !== entry.primaryRaw && entry.allRaw !== entry.secondaryRaw &&
+                FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.allRaw, plan.qJamo)
+            ) {
+                return 30 + entry.boost
+            }
         }
 
-        // Word-boundary or substring match in secondary (visible meanings)
-        if (s.contains(qLower)) {
-            return (if (isWordBoundaryMatch(s, qLower)) 66 else 52) + entry.boost
+        // 5. Nepali Devanagari spelling normalization (श/ष/स, व/ब, ि/ी, ु/ू, ँ/ं)
+        val qNep = plan.qNepaliNorm
+        if (qNep.isNotEmpty() && entry.nepaliNormAll.isNotEmpty()) {
+            if (entry.nepaliNormSecondary.contains(qNep)) {
+                if (matchesMeaningSegmentExact(entry.nepaliNormSecondary, qNep)) return 112 + entry.boost
+                if (matchesMeaningSegmentPrefix(entry.nepaliNormSecondary, qNep)) return 90 + entry.boost
+                return (if (isWordBoundaryMatch(entry.nepaliNormSecondary, qNep)) 60 else 46) + entry.boost
+            }
+            if (entry.nepaliNormAll.contains(qNep)) {
+                return (if (isWordBoundaryMatch(entry.nepaliNormAll, qNep)) 32 else 24) + entry.boost
+            }
         }
 
-        // Match inside deep/hidden field (explanation, literal meaning, note, example, option, etc.)
-        return (if (isWordBoundaryMatch(a, qLower)) 36 else 26) + entry.boost
+        // 6. Fuzzy typo & spelling-mistake tolerance on concise primary/meaning tokens
+        if (plan.allowEditFuzzy && entry.fuzzyTokens.isNotEmpty()) {
+            if (tokens.size <= 1) {
+                val candTokens = entry.fuzzyTokens
+                var bestQuality = 0
+                for (i in candTokens.indices) {
+                    val q = FuzzyTextMatcher.fuzzyTokenQuality(qLower, candTokens[i])
+                    if (q == 1) {
+                        bestQuality = 1
+                        break
+                    } else if (q == 2 && bestQuality == 0) {
+                        bestQuality = 2
+                    }
+                }
+                if (bestQuality == 1) return 18 + entry.boost
+                if (bestQuality == 2) return 10 + entry.boost
+            } else {
+                // Multi-word query with partial / misspelled words (e.g. "korean gramar", "अंग्रजी भाषा"):
+                // Every token must match directly OR fuzzily so multi-word queries never dilute into unrelated OR hits.
+                var directCount = 0
+                var allMatched = true
+                for (i in tokens.indices) {
+                    val m = FuzzyTextMatcher.tokenMatchesAnySmart(
+                        qToken = tokens[i],
+                        qJamo = plan.tokenJamos[i],
+                        qNepaliNorm = plan.tokenNepaliNorms[i],
+                        candTokens = entry.fuzzyTokens,
+                        allLower = a,
+                        nepaliAllNorm = entry.nepaliNormAll
+                    )
+                    if (m == 0) {
+                        allMatched = false
+                        break
+                    }
+                    if (m == 2) directCount++
+                }
+                if (allMatched) {
+                    return (12 + directCount.coerceAtMost(4) * 2) + entry.boost
+                }
+            }
+        }
+
+        return 0
     }
 
     private fun matchesMeaningSegmentExact(textLower: String, qLower: String): Boolean {
@@ -156,24 +329,113 @@ internal object DeepSearchIndex {
         return beforeOk && afterOk
     }
 
-    /** Sorts pre-scored hits descending by score, then ascending by title length, returning unwrapped items. */
-    fun <T> unwrapSorted(hits: List<ScoredHit<T>>): List<T> {
-        if (hits.size <= 1) return hits.map { it.item }
-        val sorted = hits.toMutableList()
-        sorted.sortWith(
-            Comparator { a, b ->
-                val cmp = b.score.compareTo(a.score)
-                if (cmp != 0) cmp else a.tieLen.compareTo(b.tieLen)
+    /**
+     * Sorts pre-scored hits descending by score, then ascending by tieLen, returning unwrapped items.
+     * Uses O(N + K) score-bucket distribution for large result sets (>= 64 items) and zero-copy
+     * in-place sorting for smaller lists, keeping tie-order 100% deterministic and stable.
+     */
+    fun <T> unwrapSorted(hits: MutableList<ScoredHit<T>>): List<T> {
+        val size = hits.size
+        if (size == 0) return emptyList()
+        if (size == 1) return listOf(hits[0].item)
+        if (size < 64) {
+            hits.sortWith(SCORE_COMPARATOR)
+            return ArrayList<T>(size).apply {
+                for (i in 0 until size) add(hits[i].item)
             }
-        )
-        return ArrayList<T>(sorted.size).apply {
-            for (h in sorted) add(h.item)
         }
+
+        var minScore = Int.MAX_VALUE
+        var maxScore = Int.MIN_VALUE
+        for (i in 0 until size) {
+            val s = hits[i].score
+            if (s < minScore) minScore = s
+            if (s > maxScore) maxScore = s
+        }
+        val range = maxScore - minScore + 1
+        if (range <= 0 || range > 512) {
+            hits.sortWith(SCORE_COMPARATOR)
+            return ArrayList<T>(size).apply {
+                for (i in 0 until size) add(hits[i].item)
+            }
+        }
+
+        val buckets = arrayOfNulls<ArrayList<ScoredHit<T>>>(range)
+        for (i in 0 until size) {
+            val h = hits[i]
+            val idx = maxScore - h.score
+            var b = buckets[idx]
+            if (b == null) {
+                b = ArrayList(4)
+                buckets[idx] = b
+            }
+            b.add(h)
+        }
+
+        val out = ArrayList<T>(size)
+        for (bIdx in 0 until range) {
+            val bucket = buckets[bIdx] ?: continue
+            val bSize = bucket.size
+            if (bSize == 1) {
+                out.add(bucket[0].item)
+            } else {
+                bucket.sortWith(TIE_COMPARATOR)
+                for (j in 0 until bSize) {
+                    out.add(bucket[j].item)
+                }
+            }
+        }
+        return out
     }
 
     /**
-     * Extracts the exact sentence or line from [rawText] that contains [qLower]
-     * (or the first matching token in [tokens] for multi-word queries).
+     * Convenience helper that scores an indexed list against [plan], optionally checking
+     * coroutine cancellation every 512 items, and caps pure fuzzy-only fallback tails if needed.
+     */
+    suspend inline fun <T, R> scoreAndUnwrap(
+        indexed: List<IndexedEntry<T>>,
+        plan: SearchQueryPlan,
+        crossinline mapItem: (IndexedEntry<T>, Int) -> R
+    ): List<R> {
+        val scored = ArrayList<ScoredHit<R>>(32)
+        val fuzzyThreshold = 23
+        var directCount = 0
+        var fuzzyCount = 0
+        for (i in indexed.indices) {
+            if ((i and 511) == 0) currentCoroutineContext().ensureActive()
+            val entry = indexed[i]
+            val sc = scoreEntry(entry, plan)
+            if (sc > 0) {
+                if (sc >= fuzzyThreshold) {
+                    directCount++
+                } else {
+                    fuzzyCount++
+                }
+                scored.add(ScoredHit(sc, entry.primaryLength, mapItem(entry, sc)))
+            }
+        }
+        // Keep exact/direct matches untouched; if direct matches are abundant, prevent a flood
+        // of low-confidence fuzzy tail noise beyond top 18 fuzzy additions while keeping everything
+        // when fuzzy is the primary match path.
+        if (directCount >= 5 && fuzzyCount > 18) {
+            val trimmed = ArrayList<ScoredHit<R>>(directCount + 18)
+            var keptFuzzy = 0
+            for (h in scored) {
+                if (h.score >= fuzzyThreshold) {
+                    trimmed.add(h)
+                } else if (keptFuzzy < 18) {
+                    trimmed.add(h)
+                    keptFuzzy++
+                }
+            }
+            return unwrapSorted(trimmed)
+        }
+        return unwrapSorted(scored)
+    }
+
+    /**
+     * Extracts the exact sentence or line from [rawText] that contains [qLower],
+     * matching tokens, Nepali normalized text, or the closest fuzzy word span.
      */
     fun extractExactSentence(
         rawText: String,
@@ -186,6 +448,19 @@ internal object DeepSearchIndex {
         val lower = cleanedFull.lowercase()
         var idx = lower.indexOf(qLower)
         var matchLen = qLower.length
+
+        if (idx < 0 && FuzzyTextMatcher.hasDevanagari(qLower)) {
+            val qNep = FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower)
+            val tNep = FuzzyTextMatcher.normalizeNepaliPreservingLength(lower)
+            if (qNep.isNotEmpty() && tNep.isNotEmpty()) {
+                val ni = tNep.indexOf(qNep)
+                if (ni >= 0) {
+                    idx = ni
+                    matchLen = qNep.length
+                }
+            }
+        }
+
         if (idx < 0 && tokens.isNotEmpty()) {
             for (t in tokens) {
                 val ti = lower.indexOf(t)
@@ -196,6 +471,21 @@ internal object DeepSearchIndex {
                 }
             }
         }
+
+        if (idx < 0 && qLower.length >= 2) {
+            // Locate closest fuzzy word inside cleanedFull
+            for (m in WORD_SPAN_REGEX.findAll(lower)) {
+                val w = m.value
+                if (FuzzyTextMatcher.fuzzyTokenQuality(qLower, w) > 0 ||
+                    (tokens.size > 1 && tokens.any { FuzzyTextMatcher.fuzzyTokenQuality(it, w) > 0 })
+                ) {
+                    idx = m.range.first
+                    matchLen = w.length
+                    break
+                }
+            }
+        }
+
         if (idx < 0) {
             return cleanedFull.replace('\n', ' ').trim().let {
                 if (it.length > maxChars) it.take(maxChars).trimEnd() + "…" else it
@@ -235,10 +525,9 @@ internal object DeepSearchIndex {
         }
         if (sentence.length <= maxChars) return sentence
 
-        // Sentence is longer than maxChars: take a clean word-boundary window centered on the match
         val relIdx = sentence.lowercase().indexOf(qLower).takeIf { it >= 0 }
             ?: tokens.firstNotNullOfOrNull { sentence.lowercase().indexOf(it).takeIf { p -> p >= 0 } }
-            ?: 0
+            ?: (idx - sentStart).coerceIn(0, (sentence.length - 1).coerceAtLeast(0))
         var winStart = (relIdx - 65).coerceAtLeast(0)
         var winEnd = (relIdx + matchLen + 120).coerceAtMost(sentence.length)
         if (winStart > 0) {
@@ -263,7 +552,7 @@ internal object DeepSearchIndex {
     }
 
     /**
-     * Checks whether the match is already visible inside [visibleParts].
+     * Checks whether the match is already visible inside [visibleText].
      * If NOT visible on the card face, searches [candidates] (label to text) and returns
      * the exact matching sentence so every result card always shows where the query matched.
      */
@@ -275,8 +564,7 @@ internal object DeepSearchIndex {
         forceShowEvenIfVisible: Boolean = false
     ): String? {
         if (!forceShowEvenIfVisible && visibleText.isNotEmpty()) {
-            val visLower = visibleText.lowercase()
-            if (visLower.contains(qLower) || (tokens.size > 1 && allTokensPresent(visLower, tokens))) {
+            if (FuzzyTextMatcher.containsSmartMatch(visibleText, qLower, tokens)) {
                 return null
             }
         }
@@ -290,7 +578,7 @@ internal object DeepSearchIndex {
                 }
             }
         }
-        // Pass 2: multi-token match in a single candidate field
+        // Pass 2: multi-token literal match in a single candidate field
         if (tokens.size > 1) {
             for ((label, text) in candidates) {
                 if (text.isBlank()) continue
@@ -302,7 +590,19 @@ internal object DeepSearchIndex {
                     }
                 }
             }
-            // Pass 3: any single token match so user still sees relevant context
+        }
+        // Pass 3: smart match (Nepali orthographic equivalence, incomplete Hangul Jamo, fuzzy typo)
+        for ((label, text) in candidates) {
+            if (text.isBlank()) continue
+            if (FuzzyTextMatcher.containsSmartMatch(text, qLower, tokens)) {
+                val sentence = extractExactSentence(text, qLower, tokens)
+                if (sentence.isNotEmpty()) {
+                    return if (label.isNotEmpty()) "$label: $sentence" else sentence
+                }
+            }
+        }
+        // Pass 4: multi-token partial fallback (any single token match)
+        if (tokens.size > 1) {
             for ((label, text) in candidates) {
                 if (text.isBlank()) continue
                 val tLower = text.lowercase()
@@ -321,41 +621,38 @@ internal object DeepSearchIndex {
     fun buildGrammarIndex(items: List<GrammarItem>): List<IndexedEntry<GrammarItem>> {
         val out = ArrayList<IndexedEntry<GrammarItem>>(items.size)
         for (item in items) {
-            val pLower = item.koreanWord.lowercase()
-            val sLower = buildString {
-                if (item.primaryNepaliMeaning.isNotEmpty()) append(item.primaryNepaliMeaning.lowercase())
+            val sRaw = buildString {
+                if (item.primaryNepaliMeaning.isNotEmpty()) append(item.primaryNepaliMeaning)
                 if (item.primaryEnglishMeaning.isNotEmpty()) {
                     if (isNotEmpty()) append('\n')
-                    append(item.primaryEnglishMeaning.lowercase())
+                    append(item.primaryEnglishMeaning)
                 }
             }
-            val aLower = buildString(256) {
-                append(pLower)
-                if (sLower.isNotEmpty()) append('\n').append(sLower)
-                if (item.category.isNotEmpty()) append('\n').append(item.category.lowercase())
-                if (item.topic.isNotEmpty()) append('\n').append(item.topic.lowercase())
-                if (item.primaryNepaliDefinition.isNotEmpty()) append('\n').append(item.primaryNepaliDefinition.lowercase())
-                if (item.explanation.isNotEmpty()) append('\n').append(item.explanation.lowercase())
-                for (syn in item.synonyms) append('\n').append(syn.lowercase())
-                for (ant in item.antonyms) append('\n').append(ant.lowercase())
-                for (rel in item.allRelatedWords) append('\n').append(rel.lowercase())
+            val extraRaw = buildString(256) {
+                if (item.category.isNotEmpty()) append(item.category)
+                if (item.topic.isNotEmpty()) append('\n').append(item.topic)
+                if (item.primaryNepaliDefinition.isNotEmpty()) append('\n').append(item.primaryNepaliDefinition)
+                if (item.explanation.isNotEmpty()) append('\n').append(item.explanation)
+                for (syn in item.synonyms) append('\n').append(syn)
+                for (ant in item.antonyms) append('\n').append(ant)
+                for (rel in item.allRelatedWords) append('\n').append(rel)
                 for (m in item.meanings) {
-                    if (m.englishMeaning.isNotEmpty()) append('\n').append(m.englishMeaning.lowercase())
-                    if (m.nepaliMeaning.isNotEmpty()) append('\n').append(m.nepaliMeaning.lowercase())
-                    if (m.nepaliDefinition.isNotEmpty()) append('\n').append(m.nepaliDefinition.lowercase())
+                    if (m.englishMeaning.isNotEmpty()) append('\n').append(m.englishMeaning)
+                    if (m.nepaliMeaning.isNotEmpty()) append('\n').append(m.nepaliMeaning)
+                    if (m.nepaliDefinition.isNotEmpty()) append('\n').append(m.nepaliDefinition)
                 }
                 for (ex in item.examples) {
-                    append('\n').append(ex.korean.lowercase()).append(' ').append(ex.nepali.lowercase())
+                    append('\n').append(ex.korean).append(' ').append(ex.nepali)
                 }
             }
             out.add(
-                IndexedEntry(
+                buildIndexedEntry(
                     item = item,
-                    primaryLower = pLower,
-                    secondaryLower = sLower,
-                    allLower = aLower,
+                    primaryRaw = item.koreanWord,
+                    secondaryRaw = sRaw,
+                    extraAllRaw = extraRaw,
                     primaryLength = item.koreanWord.length,
-                    choseongLower = SearchIntelligence.extractChoseong(item.koreanWord),
+                    choseongSource = item.koreanWord,
                     boost = if (item.isBookmarked) 6 else 0
                 )
             )
@@ -367,30 +664,27 @@ internal object DeepSearchIndex {
     fun buildVocabIndex(words: List<VocabularyWord>): List<IndexedEntry<VocabularyWord>> {
         val out = ArrayList<IndexedEntry<VocabularyWord>>(words.size)
         for (w in words) {
-            val pLower = w.koreanRaw.lowercase()
-            val sLower = buildString {
-                if (w.englishMeaning.isNotEmpty()) append(w.englishMeaning.lowercase())
+            val sRaw = buildString {
+                if (w.englishMeaning.isNotEmpty()) append(w.englishMeaning)
                 if (w.nepaliMeaning.isNotEmpty()) {
                     if (isNotEmpty()) append('\n')
-                    append(w.nepaliMeaning.lowercase())
+                    append(w.nepaliMeaning)
                 }
             }
-            val aLower = buildString(128) {
-                append(pLower)
-                if (sLower.isNotEmpty()) append('\n').append(sLower)
-                if (w.romanization.isNotEmpty()) append('\n').append(w.romanization.lowercase())
-                if (w.notes.isNotEmpty()) append('\n').append(w.notes.lowercase())
-                if (w.categoryId.isNotEmpty()) append('\n').append(w.categoryId.lowercase())
-                for (kw in w.koreanWords) append('\n').append(kw.lowercase())
+            val extraRaw = buildString(128) {
+                if (w.romanization.isNotEmpty()) append(w.romanization)
+                if (w.notes.isNotEmpty()) append('\n').append(w.notes)
+                if (w.categoryId.isNotEmpty()) append('\n').append(w.categoryId)
+                for (kw in w.koreanWords) append('\n').append(kw)
             }
             out.add(
-                IndexedEntry(
+                buildIndexedEntry(
                     item = w,
-                    primaryLower = pLower,
-                    secondaryLower = sLower,
-                    allLower = aLower,
+                    primaryRaw = w.koreanRaw,
+                    secondaryRaw = sRaw,
+                    extraAllRaw = extraRaw,
                     primaryLength = w.koreanRaw.length,
-                    choseongLower = SearchIntelligence.extractChoseong(w.koreanRaw),
+                    choseongSource = w.koreanRaw,
                     boost = if (w.isBookmarked) 6 else 0
                 )
             )

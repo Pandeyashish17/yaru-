@@ -86,11 +86,13 @@ fun HighlightedText(
 }
 
 private val SPLIT_TOKENS_REGEX = Regex("\\s+")
+private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{N}]+")
 
 /**
  * Finds non-overlapping [start, end) character ranges in [lowerText] matching [lowerQuery].
- * Prefers full phrase matches; falls back to matching individual whitespace-separated tokens
- * when the full phrase does not appear literally (e.g. multi-word searches).
+ * Prefers exact phrase matches; falls back cleanly to multi-word tokens, Nepali orthographic
+ * equivalents (e.g. पानि -> पानी), incomplete Hangul Jamo prefixes (e.g. 감ㅅ -> 감사),
+ * and fuzzy typo word matches (e.g. aple -> Apple, 감서 -> 감사).
  */
 private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pair<Int, Int>> {
     val directIdx = lowerText.indexOf(lowerQuery)
@@ -105,21 +107,89 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
         return out
     }
 
-    if (!lowerQuery.contains(' ')) return emptyList()
-    val tokens = lowerQuery.split(SPLIT_TOKENS_REGEX).filter { it.isNotEmpty() }.distinct()
-    if (tokens.size <= 1) return emptyList()
+    val tokens = if (lowerQuery.contains(' ')) {
+        lowerQuery.split(SPLIT_TOKENS_REGEX).filter { it.isNotEmpty() }.distinct()
+    } else {
+        listOf(lowerQuery)
+    }
 
-    val raw = ArrayList<Pair<Int, Int>>(tokens.size * 2)
-    for (tok in tokens) {
-        var pos = lowerText.indexOf(tok)
-        val tLen = tok.length
-        while (pos >= 0 && pos < lowerText.length) {
-            raw.add(pos to (pos + tLen))
-            pos = lowerText.indexOf(tok, pos + tLen)
-            if (raw.size >= 48) break
+    // Fallback 1: literal multi-word tokens
+    val raw = ArrayList<Pair<Int, Int>>(8)
+    if (tokens.size > 1) {
+        for (tok in tokens) {
+            var pos = lowerText.indexOf(tok)
+            val tLen = tok.length
+            while (pos >= 0 && pos < lowerText.length) {
+                raw.add(pos to (pos + tLen))
+                pos = lowerText.indexOf(tok, pos + tLen)
+                if (raw.size >= 48) break
+            }
         }
     }
+
+    // Fallback 2: 1-to-1 Nepali orthographic equivalence
+    if (raw.isEmpty() && com.example.data.FuzzyTextMatcher.hasDevanagari(lowerQuery)) {
+        val normText = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(lowerText)
+        if (normText.isNotEmpty()) {
+            val normQ = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(lowerQuery)
+            if (normQ.isNotEmpty()) {
+                var pos = normText.indexOf(normQ)
+                while (pos >= 0 && pos < normText.length) {
+                    raw.add(pos to (pos + normQ.length))
+                    pos = normText.indexOf(normQ, pos + normQ.length)
+                    if (raw.size >= 24) break
+                }
+            }
+            if (raw.isEmpty() && tokens.size > 1) {
+                for (tok in tokens) {
+                    val normTok = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(tok)
+                    if (normTok.isNotEmpty()) {
+                        var pos = normText.indexOf(normTok)
+                        while (pos >= 0 && pos < normText.length) {
+                            raw.add(pos to (pos + normTok.length))
+                            pos = normText.indexOf(normTok, pos + normTok.length)
+                            if (raw.size >= 36) break
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback 3: Incomplete Hangul Jamo & fuzzy word matching
+    if (raw.isEmpty()) {
+        for (m in WORD_SPAN_REGEX.findAll(lowerText)) {
+            val word = m.value
+            val start = m.range.first
+            val end = m.range.last + 1
+            var matched = false
+            for (tok in tokens) {
+                if (word.contains(tok)) {
+                    val subIdx = word.indexOf(tok)
+                    raw.add((start + subIdx) to (start + subIdx + tok.length))
+                    matched = true
+                    break
+                }
+                if (com.example.data.FuzzyTextMatcher.hasHangulOrJamo(tok) && tok.any { com.example.data.FuzzyTextMatcher.isStandaloneJamo(it) }) {
+                    val tokJ = com.example.data.FuzzyTextMatcher.decomposeHangulToJamo(tok)
+                    if (tokJ.length >= 2 && com.example.data.FuzzyTextMatcher.matchesIncompleteHangulJamo(word, tokJ)) {
+                        raw.add(start to end)
+                        matched = true
+                        break
+                    }
+                }
+                if (com.example.data.FuzzyTextMatcher.fuzzyTokenQuality(tok, word) > 0) {
+                    raw.add(start to end)
+                    matched = true
+                    break
+                }
+            }
+            if (matched && raw.size >= 24) break
+        }
+    }
+
     if (raw.isEmpty()) return emptyList()
+    if (raw.size == 1) return raw
     raw.sortWith(compareBy<Pair<Int, Int>> { it.first }.thenByDescending { it.second })
 
     // Merge overlapping/adjacent ranges so spans never collide

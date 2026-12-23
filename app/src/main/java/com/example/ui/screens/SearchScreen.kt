@@ -83,6 +83,7 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SearchAddressTermsChapterCard
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
 import com.example.ui.components.SearchBasicMeaningCard
@@ -102,25 +103,22 @@ import com.example.ui.components.SearchExtendedVerbCard
 import com.example.ui.components.SearchFilterPill
 import com.example.ui.components.SearchGrammarCard
 import com.example.ui.components.SearchGrammarQuizCard
-import com.example.ui.components.SearchAddressTermsChapterCard
+import com.example.ui.components.SearchHangulCard
+import com.example.ui.components.SearchHanjaRootCard
+import com.example.ui.components.SearchHelplineCard
+import com.example.ui.components.SearchHomonymCard
 import com.example.ui.components.SearchHonorificChapterCard
 import com.example.ui.components.SearchIndirectSpeechChapterCard
+import com.example.ui.components.SearchIrregularCard
+import com.example.ui.components.SearchListeningConversationCard
+import com.example.ui.components.SearchLoanwordCard
 import com.example.ui.components.SearchMimeticIdiomsChapterCard
+import com.example.ui.components.SearchMultiMeaningCard
 import com.example.ui.components.SearchNegationChapterCard
 import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchNuanceEndingsChapterCard
 import com.example.ui.components.SearchParticleChapterCard
 import com.example.ui.components.SearchPassiveCausativeCard
-import com.example.ui.components.SearchSpokenFillersChapterCard
-import com.example.ui.components.SearchHangulCard
-import com.example.ui.components.SearchHanjaRootCard
-import com.example.ui.components.SearchHelplineCard
-import com.example.ui.components.SearchHomonymCard
-import com.example.ui.components.SearchIrregularCard
-import com.example.ui.components.SearchListeningConversationCard
-import com.example.ui.components.SearchLoanwordCard
-import com.example.ui.components.SearchMultiMeaningCard
-import com.example.ui.components.SearchNounModifyingCard
 import com.example.ui.components.SearchPhraseCard
 import com.example.ui.components.SearchPronounUsageCard
 import com.example.ui.components.SearchProverbCard
@@ -132,6 +130,7 @@ import com.example.ui.components.SearchSentenceBuildingCard
 import com.example.ui.components.SearchShortenedWordCard
 import com.example.ui.components.SearchSpacingRuleCard
 import com.example.ui.components.SearchSpeechLevelCard
+import com.example.ui.components.SearchSpokenFillersChapterCard
 import com.example.ui.components.SearchStudyWordCard
 import com.example.ui.components.SearchSurvivalGuideCard
 import com.example.ui.components.SearchSynonymCard
@@ -145,6 +144,7 @@ import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 private enum class DeepFilterTab(val label: String) {
@@ -328,6 +328,35 @@ fun SearchScreen(
         }
     }
 
+    // Pre-warm search indexes in background while user views discovery or types
+    LaunchedEffect(
+        allWords.size,
+        allGrammar.size,
+        everydayWords.size,
+        antonyms.size,
+        synonyms.size,
+        homonyms.size,
+        multiMeanings.size,
+        extendedVerbs.size
+    ) {
+        try {
+            DeepSearchEngine.warmUp(
+                context = context,
+                allVocabulary = allWords,
+                allGrammar = allGrammar,
+                everydayWordsInput = everydayWords,
+                antonymsInput = antonyms,
+                synonymsInput = synonyms,
+                homonymsInput = homonyms,
+                multiMeaningsInput = multiMeanings,
+                extendedVerbsInput = extendedVerbs
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     // 3s debounce for multi-file JSON & PDF Deep Search
     LaunchedEffect(query) {
         val trimmed = query.trim()
@@ -355,20 +384,25 @@ fun SearchScreen(
             return@LaunchedEffect
         }
         isSearching = true
-        val searchOutput = DeepSearchEngine.search(
-            context = context,
-            rawQuery = committedQuery,
-            allVocabulary = allWords,
-            allGrammar = allGrammar,
-            everydayWordsInput = everydayWords,
-            antonymsInput = antonyms,
-            synonymsInput = synonyms,
-            homonymsInput = homonyms,
-            multiMeaningsInput = multiMeanings,
-            extendedVerbsInput = extendedVerbs
-        )
-        results = searchOutput
-        isSearching = false
+        try {
+            val searchOutput = DeepSearchEngine.search(
+                context = context,
+                rawQuery = committedQuery,
+                allVocabulary = allWords,
+                allGrammar = allGrammar,
+                everydayWordsInput = everydayWords,
+                antonymsInput = antonyms,
+                synonymsInput = synonyms,
+                homonymsInput = homonyms,
+                multiMeaningsInput = multiMeanings,
+                extendedVerbsInput = extendedVerbs
+            )
+            results = searchOutput
+        } catch (e: CancellationException) {
+            throw e
+        } finally {
+            isSearching = false
+        }
     }
 
     fun commitQueryImmediately(target: String, hideIme: Boolean = true) {
@@ -396,6 +430,8 @@ fun SearchScreen(
     val categoryNameMap = remember(categories) {
         categories.associate { it.id to "${it.koreanTitle} • ${it.nepaliTitle}" }
     }
+    val latestWordMap = remember(allWords) { allWords.associateBy { it.id } }
+    val latestGrammarMap = remember(allGrammar) { allGrammar.associateBy { it.id } }
 
     val availableTabs = remember(results) {
         buildList {
@@ -744,13 +780,14 @@ fun SearchScreen(
                                 SearchSectionHeader("Vocabulary Words (शब्दार्थ)", results.vocabularyWords.size)
                             }
                             items(results.vocabularyWords, key = { "voc_${it.id}" }) { word ->
+                                val liveWord = latestWordMap[word.id] ?: word
                                 SearchWordCard(
-                                    word = word,
+                                    word = liveWord,
                                     query = effectiveQuery,
-                                    categoryName = categoryNameMap[word.categoryId] ?: word.categoryId,
-                                    matchSnippet = results.vocabMatchSnippets[word.id],
+                                    categoryName = categoryNameMap[liveWord.categoryId] ?: liveWord.categoryId,
+                                    matchSnippet = results.vocabMatchSnippets[liveWord.id],
                                     onSpeak = { viewModel.speakKorean(it) },
-                                    onToggleBookmark = { viewModel.toggleWordBookmark(word) }
+                                    onToggleBookmark = { viewModel.toggleWordBookmark(liveWord) }
                                 )
                             }
                         }
@@ -760,16 +797,17 @@ fun SearchScreen(
                                 SearchSectionHeader("Grammar Patterns (व्याकरण)", results.grammarItems.size)
                             }
                             items(results.grammarItems, key = { "grm_${it.id}" }) { item ->
+                                val liveItem = latestGrammarMap[item.id] ?: item
                                 SearchGrammarCard(
-                                    item = item,
+                                    item = liveItem,
                                     query = effectiveQuery,
-                                    matchSnippet = results.grammarMatchSnippets[item.id],
+                                    matchSnippet = results.grammarMatchSnippets[liveItem.id],
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onNavigateToDetail = {
-                                        viewModel.selectItemForDetail(item)
-                                        onNavigateToGrammarDetail(item)
+                                        viewModel.selectItemForDetail(liveItem)
+                                        onNavigateToGrammarDetail(liveItem)
                                     },
-                                    onToggleBookmark = { viewModel.toggleBookmark(item) }
+                                    onToggleBookmark = { viewModel.toggleBookmark(liveItem) }
                                 )
                             }
                         }
@@ -828,10 +866,7 @@ fun SearchScreen(
                             item(key = "hdr_irregular") {
                                 SearchSectionHeader("Irregular Verbs (불규칙 동사)", results.irregularVerbs.size)
                             }
-                            items(
-                                results.irregularVerbs.indices.toList(),
-                                key = { "irr_$it" }
-                            ) { idx ->
+                            items(count = results.irregularVerbs.size, key = { "irr_$it" }) { idx ->
                                 SearchIrregularCard(
                                     hit = results.irregularVerbs[idx],
                                     query = effectiveQuery,
@@ -845,10 +880,7 @@ fun SearchScreen(
                             item(key = "hdr_counters") {
                                 SearchSectionHeader("Counters (단위 명사)", results.counters.size)
                             }
-                            items(
-                                results.counters.indices.toList(),
-                                key = { "cnt_$it" }
-                            ) { idx ->
+                            items(count = results.counters.size, key = { "cnt_$it" }) { idx ->
                                 SearchCounterCard(
                                     hit = results.counters[idx],
                                     query = effectiveQuery,
@@ -862,10 +894,7 @@ fun SearchScreen(
                             item(key = "hdr_batchim") {
                                 SearchSectionHeader("Batchim Rules (받침 · 발음)", results.batchim.size)
                             }
-                            items(
-                                results.batchim.indices.toList(),
-                                key = { "bat_$it" }
-                            ) { idx ->
+                            items(count = results.batchim.size, key = { "bat_$it" }) { idx ->
                                 SearchBatchimCard(
                                     hit = results.batchim[idx],
                                     query = effectiveQuery,
@@ -910,10 +939,7 @@ fun SearchScreen(
                             item(key = "hdr_homonyms") {
                                 SearchSectionHeader("Homonyms (동음이의어)", results.homonyms.size)
                             }
-                            items(
-                                results.homonyms.indices.toList(),
-                                key = { "hom_$it" }
-                            ) { idx ->
+                            items(count = results.homonyms.size, key = { "hom_$it" }) { idx ->
                                 SearchHomonymCard(
                                     group = results.homonyms[idx],
                                     query = effectiveQuery,
@@ -926,10 +952,7 @@ fun SearchScreen(
                             item(key = "hdr_multi") {
                                 SearchSectionHeader("Multiple Meanings (다의어)", results.multiMeanings.size)
                             }
-                            items(
-                                results.multiMeanings.indices.toList(),
-                                key = { "mul_$it" }
-                            ) { idx ->
+                            items(count = results.multiMeanings.size, key = { "mul_$it" }) { idx ->
                                 SearchMultiMeaningCard(
                                     item = results.multiMeanings[idx],
                                     query = effectiveQuery,
@@ -942,10 +965,7 @@ fun SearchScreen(
                             item(key = "hdr_ext_verbs") {
                                 SearchSectionHeader("Verbs (동사)", results.extendedVerbs.size)
                             }
-                            items(
-                                results.extendedVerbs.indices.toList(),
-                                key = { "evb_$it" }
-                            ) { idx ->
+                            items(count = results.extendedVerbs.size, key = { "evb_$it" }) { idx ->
                                 val verb = results.extendedVerbs[idx]
                                 SearchExtendedVerbCard(
                                     verb = verb,
@@ -960,10 +980,7 @@ fun SearchScreen(
                             item(key = "hdr_basic") {
                                 SearchSectionHeader("Days, Numbers & Time", results.basicMeanings.size)
                             }
-                            items(
-                                results.basicMeanings.indices.toList(),
-                                key = { "bas_$it" }
-                            ) { idx ->
+                            items(count = results.basicMeanings.size, key = { "bas_$it" }) { idx ->
                                 SearchBasicMeaningCard(
                                     hit = results.basicMeanings[idx],
                                     query = effectiveQuery,
@@ -977,10 +994,7 @@ fun SearchScreen(
                             item(key = "hdr_hangul") {
                                 SearchSectionHeader("Hangul (한글)", results.hangul.size)
                             }
-                            items(
-                                results.hangul.indices.toList(),
-                                key = { "hng_$it" }
-                            ) { idx ->
+                            items(count = results.hangul.size, key = { "hng_$it" }) { idx ->
                                 SearchHangulCard(
                                     hit = results.hangul[idx],
                                     query = effectiveQuery,
@@ -993,7 +1007,7 @@ fun SearchScreen(
                             item(key = "hdr_confusing") {
                                 SearchSectionHeader("Confusing Grammar Guide", results.confusingGrammar.size)
                             }
-                            items(results.confusingGrammar.indices.toList(), key = { "cfg_$it" }) { idx ->
+                            items(count = results.confusingGrammar.size, key = { "cfg_$it" }) { idx ->
                                 SearchConfusingGrammarCard(
                                     hit = results.confusingGrammar[idx],
                                     query = effectiveQuery,
@@ -1006,7 +1020,7 @@ fun SearchScreen(
                             item(key = "hdr_tense") {
                                 SearchSectionHeader("Tense Guide (시제)", results.tenseChapters.size)
                             }
-                            items(results.tenseChapters.indices.toList(), key = { "tns_$it" }) { idx ->
+                            items(count = results.tenseChapters.size, key = { "tns_$it" }) { idx ->
                                 SearchTenseChapterCard(
                                     hit = results.tenseChapters[idx],
                                     query = effectiveQuery,
@@ -1019,7 +1033,7 @@ fun SearchScreen(
                             item(key = "hdr_questions") {
                                 SearchSectionHeader("How to Ask Questions", results.questionChapters.size)
                             }
-                            items(results.questionChapters.indices.toList(), key = { "qst_$it" }) { idx ->
+                            items(count = results.questionChapters.size, key = { "qst_$it" }) { idx ->
                                 SearchQuestionChapterCard(
                                     hit = results.questionChapters[idx],
                                     query = effectiveQuery,
@@ -1032,7 +1046,7 @@ fun SearchScreen(
                             item(key = "hdr_particles") {
                                 SearchSectionHeader("Particles (조사)", results.particleChapters.size)
                             }
-                            items(results.particleChapters.indices.toList(), key = { "prt_$it" }) { idx ->
+                            items(count = results.particleChapters.size, key = { "prt_$it" }) { idx ->
                                 SearchParticleChapterCard(
                                     hit = results.particleChapters[idx],
                                     query = effectiveQuery,
@@ -1045,7 +1059,7 @@ fun SearchScreen(
                             item(key = "hdr_negation") {
                                 SearchSectionHeader("Negation & Refusals", results.negationChapters.size)
                             }
-                            items(results.negationChapters.indices.toList(), key = { "neg_$it" }) { idx ->
+                            items(count = results.negationChapters.size, key = { "neg_$it" }) { idx ->
                                 SearchNegationChapterCard(
                                     hit = results.negationChapters[idx],
                                     query = effectiveQuery,
@@ -1058,7 +1072,7 @@ fun SearchScreen(
                             item(key = "hdr_honorifics") {
                                 SearchSectionHeader("Special Honorifics (특수 높임말)", results.honorificChapters.size)
                             }
-                            items(results.honorificChapters.indices.toList(), key = { "hon_$it" }) { idx ->
+                            items(count = results.honorificChapters.size, key = { "hon_$it" }) { idx ->
                                 SearchHonorificChapterCard(
                                     hit = results.honorificChapters[idx],
                                     query = effectiveQuery,
@@ -1071,7 +1085,7 @@ fun SearchScreen(
                             item(key = "hdr_spoken_fillers") {
                                 SearchSectionHeader("Fillers & Spoken Words", results.spokenFillersChapters.size)
                             }
-                            items(results.spokenFillersChapters.indices.toList(), key = { "spk_$it" }) { idx ->
+                            items(count = results.spokenFillersChapters.size, key = { "spk_$it" }) { idx ->
                                 SearchSpokenFillersChapterCard(
                                     hit = results.spokenFillersChapters[idx],
                                     query = effectiveQuery,
@@ -1085,7 +1099,7 @@ fun SearchScreen(
                             item(key = "hdr_mimetic_idioms") {
                                 SearchSectionHeader("Mimetic Words & Body Idioms", results.mimeticIdiomsChapters.size)
                             }
-                            items(results.mimeticIdiomsChapters.indices.toList(), key = { "mim_$it" }) { idx ->
+                            items(count = results.mimeticIdiomsChapters.size, key = { "mim_$it" }) { idx ->
                                 SearchMimeticIdiomsChapterCard(
                                     hit = results.mimeticIdiomsChapters[idx],
                                     query = effectiveQuery,
@@ -1099,7 +1113,7 @@ fun SearchScreen(
                             item(key = "hdr_indirect_speech") {
                                 SearchSectionHeader("Indirect Speech (간접화법)", results.indirectSpeechChapters.size)
                             }
-                            items(results.indirectSpeechChapters.indices.toList(), key = { "ind_$it" }) { idx ->
+                            items(count = results.indirectSpeechChapters.size, key = { "ind_$it" }) { idx ->
                                 SearchIndirectSpeechChapterCard(
                                     hit = results.indirectSpeechChapters[idx],
                                     query = effectiveQuery,
@@ -1112,7 +1126,7 @@ fun SearchScreen(
                             item(key = "hdr_nuance_endings") {
                                 SearchSectionHeader("Nuance & Emotion Endings (종결어미)", results.nuanceEndingsChapters.size)
                             }
-                            items(results.nuanceEndingsChapters.indices.toList(), key = { "nue_$it" }) { idx ->
+                            items(count = results.nuanceEndingsChapters.size, key = { "nue_$it" }) { idx ->
                                 SearchNuanceEndingsChapterCard(
                                     hit = results.nuanceEndingsChapters[idx],
                                     query = effectiveQuery,
@@ -1125,7 +1139,7 @@ fun SearchScreen(
                             item(key = "hdr_auxiliary_verbs") {
                                 SearchSectionHeader("Auxiliary Verbs (보조 용언)", results.auxiliaryVerbsChapters.size)
                             }
-                            items(results.auxiliaryVerbsChapters.indices.toList(), key = { "aux_$it" }) { idx ->
+                            items(count = results.auxiliaryVerbsChapters.size, key = { "aux_$it" }) { idx ->
                                 SearchAuxiliaryVerbsChapterCard(
                                     hit = results.auxiliaryVerbsChapters[idx],
                                     query = effectiveQuery,
@@ -1138,7 +1152,7 @@ fun SearchScreen(
                             item(key = "hdr_address_terms") {
                                 SearchSectionHeader("Address Terms & Ranks (호칭)", results.addressTermsChapters.size)
                             }
-                            items(results.addressTermsChapters.indices.toList(), key = { "adr_$it" }) { idx ->
+                            items(count = results.addressTermsChapters.size, key = { "adr_$it" }) { idx ->
                                 SearchAddressTermsChapterCard(
                                     hit = results.addressTermsChapters[idx],
                                     query = effectiveQuery,
@@ -1151,7 +1165,7 @@ fun SearchScreen(
                             item(key = "hdr_passive_causative") {
                                 SearchSectionHeader("Passive & Causative (피동 · 사동)", results.passiveCausativeItems.size)
                             }
-                            items(results.passiveCausativeItems.indices.toList(), key = { "pc_$it" }) { idx ->
+                            items(count = results.passiveCausativeItems.size, key = { "pc_$it" }) { idx ->
                                 SearchPassiveCausativeCard(
                                     hit = results.passiveCausativeItems[idx],
                                     query = effectiveQuery,
@@ -1165,7 +1179,7 @@ fun SearchScreen(
                             item(key = "hdr_survival") {
                                 SearchSectionHeader("Korean Phrases · Situations", results.survivalGuides.size)
                             }
-                            items(results.survivalGuides.indices.toList(), key = { "sv_$it" }) { idx ->
+                            items(count = results.survivalGuides.size, key = { "sv_$it" }) { idx ->
                                 SearchSurvivalGuideCard(
                                     hit = results.survivalGuides[idx],
                                     query = effectiveQuery,
@@ -1179,7 +1193,7 @@ fun SearchScreen(
                             item(key = "hdr_texting_shorthand") {
                                 SearchSectionHeader("Texting Shorthand (카톡 줄임말)", results.textingShorthand.size)
                             }
-                            items(results.textingShorthand.indices.toList(), key = { "ts_$it" }) { idx ->
+                            items(count = results.textingShorthand.size, key = { "ts_$it" }) { idx ->
                                 SearchTextingShorthandCard(
                                     hit = results.textingShorthand[idx],
                                     query = effectiveQuery,
@@ -1193,7 +1207,7 @@ fun SearchScreen(
                             item(key = "hdr_proverbs") {
                                 SearchSectionHeader("Proverbs & Idioms (속담 · 관용어)", results.proverbs.size)
                             }
-                            items(results.proverbs.indices.toList(), key = { "prv_$it" }) { idx ->
+                            items(count = results.proverbs.size, key = { "prv_$it" }) { idx ->
                                 SearchProverbCard(
                                     hit = results.proverbs[idx],
                                     query = effectiveQuery,
@@ -1207,7 +1221,7 @@ fun SearchScreen(
                             item(key = "hdr_adverbs") {
                                 SearchSectionHeader("Adverbs (부사)", results.adverbs.size)
                             }
-                            items(results.adverbs.indices.toList(), key = { "adv_$it" }) { idx ->
+                            items(count = results.adverbs.size, key = { "adv_$it" }) { idx ->
                                 SearchStudyWordCard(
                                     hit = results.adverbs[idx],
                                     query = effectiveQuery,
@@ -1221,7 +1235,7 @@ fun SearchScreen(
                             item(key = "hdr_connectors") {
                                 SearchSectionHeader("Sentence Connectors (접속사)", results.connectors.size)
                             }
-                            items(results.connectors.indices.toList(), key = { "con_$it" }) { idx ->
+                            items(count = results.connectors.size, key = { "con_$it" }) { idx ->
                                 SearchStudyWordCard(
                                     hit = results.connectors[idx],
                                     query = effectiveQuery,
@@ -1235,7 +1249,7 @@ fun SearchScreen(
                             item(key = "hdr_speech_levels") {
                                 SearchSectionHeader("Speech Levels (존댓말/반말)", results.speechLevels.size)
                             }
-                            items(results.speechLevels.indices.toList(), key = { "spl_$it" }) { idx ->
+                            items(count = results.speechLevels.size, key = { "spl_$it" }) { idx ->
                                 SearchSpeechLevelCard(
                                     hit = results.speechLevels[idx],
                                     query = effectiveQuery,
@@ -1249,7 +1263,7 @@ fun SearchScreen(
                             item(key = "hdr_shortened") {
                                 SearchSectionHeader("Shortened Words (줄임말)", results.shortenedWords.size)
                             }
-                            items(results.shortenedWords.indices.toList(), key = { "shr_$it" }) { idx ->
+                            items(count = results.shortenedWords.size, key = { "shr_$it" }) { idx ->
                                 SearchShortenedWordCard(
                                     hit = results.shortenedWords[idx],
                                     query = effectiveQuery,
@@ -1263,7 +1277,7 @@ fun SearchScreen(
                             item(key = "hdr_hanja") {
                                 SearchSectionHeader("Hanja Roots (한자)", results.hanjaRoots.size)
                             }
-                            items(results.hanjaRoots.indices.toList(), key = { "hnj_$it" }) { idx ->
+                            items(count = results.hanjaRoots.size, key = { "hnj_$it" }) { idx ->
                                 SearchHanjaRootCard(
                                     hit = results.hanjaRoots[idx],
                                     query = effectiveQuery,
@@ -1277,7 +1291,7 @@ fun SearchScreen(
                             item(key = "hdr_collocations") {
                                 SearchSectionHeader("Verb Collocations (연어)", results.collocations.size)
                             }
-                            items(results.collocations.indices.toList(), key = { "col_$it" }) { idx ->
+                            items(count = results.collocations.size, key = { "col_$it" }) { idx ->
                                 SearchCollocationCard(
                                     hit = results.collocations[idx],
                                     query = effectiveQuery,
@@ -1291,7 +1305,7 @@ fun SearchScreen(
                             item(key = "hdr_spacing") {
                                 SearchSectionHeader("Spacing Rules (띄어쓰기)", results.spacingRules.size)
                             }
-                            items(results.spacingRules.indices.toList(), key = { "spc_$it" }) { idx ->
+                            items(count = results.spacingRules.size, key = { "spc_$it" }) { idx ->
                                 SearchSpacingRuleCard(
                                     hit = results.spacingRules[idx],
                                     query = effectiveQuery,
@@ -1305,7 +1319,7 @@ fun SearchScreen(
                             item(key = "hdr_noun_mod") {
                                 SearchSectionHeader("Noun Modifying (관형형)", results.nounModifying.size)
                             }
-                            items(results.nounModifying.indices.toList(), key = { "nmd_$it" }) { idx ->
+                            items(count = results.nounModifying.size, key = { "nmd_$it" }) { idx ->
                                 SearchNounModifyingCard(
                                     hit = results.nounModifying[idx],
                                     query = effectiveQuery,
@@ -1319,7 +1333,7 @@ fun SearchScreen(
                             item(key = "hdr_demonstratives") {
                                 SearchSectionHeader("Demonstratives & Questions (이/그/저)", results.demonstratives.size)
                             }
-                            items(results.demonstratives.indices.toList(), key = { "dem_$it" }) { idx ->
+                            items(count = results.demonstratives.size, key = { "dem_$it" }) { idx ->
                                 SearchDemonstrativeCard(
                                     hit = results.demonstratives[idx],
                                     query = effectiveQuery,
@@ -1333,7 +1347,7 @@ fun SearchScreen(
                             item(key = "hdr_loanwords") {
                                 SearchSectionHeader("Loanwords & Konglish (외래어)", results.loanwords.size)
                             }
-                            items(results.loanwords.indices.toList(), key = { "lnw_$it" }) { idx ->
+                            items(count = results.loanwords.size, key = { "lnw_$it" }) { idx ->
                                 SearchLoanwordCard(
                                     hit = results.loanwords[idx],
                                     query = effectiveQuery,
@@ -1347,7 +1361,7 @@ fun SearchScreen(
                             item(key = "hdr_sentence_build") {
                                 SearchSectionHeader("Sentence Building", results.sentenceBuilding.size)
                             }
-                            items(results.sentenceBuilding.indices.toList(), key = { "sbd_$it" }) { idx ->
+                            items(count = results.sentenceBuilding.size, key = { "sbd_$it" }) { idx ->
                                 SearchSentenceBuildingCard(
                                     hit = results.sentenceBuilding[idx],
                                     query = effectiveQuery,
@@ -1361,7 +1375,7 @@ fun SearchScreen(
                             item(key = "hdr_dialogues") {
                                 SearchSectionHeader("Dialogues & Passages", results.dialoguesPassages.size)
                             }
-                            items(results.dialoguesPassages.indices.toList(), key = { "dlg_$it" }) { idx ->
+                            items(count = results.dialoguesPassages.size, key = { "dlg_$it" }) { idx ->
                                 SearchDialogueCard(
                                     hit = results.dialoguesPassages[idx],
                                     query = effectiveQuery,
@@ -1375,7 +1389,7 @@ fun SearchScreen(
                             item(key = "hdr_quiz") {
                                 SearchSectionHeader("Grammar Quiz Questions", results.grammarQuiz.size)
                             }
-                            items(results.grammarQuiz.indices.toList(), key = { "qiz_$it" }) { idx ->
+                            items(count = results.grammarQuiz.size, key = { "qiz_$it" }) { idx ->
                                 SearchGrammarQuizCard(
                                     hit = results.grammarQuiz[idx],
                                     query = effectiveQuery,
@@ -1389,7 +1403,7 @@ fun SearchScreen(
                             item(key = "hdr_ear_training") {
                                 SearchSectionHeader("Ear-Training & Minimal Pairs (받아쓰기)", results.earTraining.size)
                             }
-                            items(results.earTraining.indices.toList(), key = { "ear_$it" }) { idx ->
+                            items(count = results.earTraining.size, key = { "ear_$it" }) { idx ->
                                 SearchEarTrainingCard(
                                     hit = results.earTraining[idx],
                                     query = effectiveQuery,
@@ -1403,7 +1417,7 @@ fun SearchScreen(
                             item(key = "hdr_safety_signs") {
                                 SearchSectionHeader("Safety Signs & Symbols (안전 표지판 · 기호)", results.safetySigns.size)
                             }
-                            items(results.safetySigns.indices.toList(), key = { "sign_${results.safetySigns[it].sign.id}" }) { idx ->
+                            items(count = results.safetySigns.size, key = { "sign_${results.safetySigns[it].sign.id}" }) { idx ->
                                 SearchSafetySignCard(
                                     hit = results.safetySigns[idx],
                                     query = effectiveQuery,
@@ -1417,7 +1431,7 @@ fun SearchScreen(
                             item(key = "hdr_real_life_labels") {
                                 SearchSectionHeader("Real-Life Labels & Slips (약 봉투 · 급여 · 고지서)", results.realLifeLabels.size)
                             }
-                            items(results.realLifeLabels.indices.toList(), key = { "lbl_${results.realLifeLabels[it].document.id}" }) { idx ->
+                            items(count = results.realLifeLabels.size, key = { "lbl_${results.realLifeLabels[it].document.id}" }) { idx ->
                                 SearchRealLifeLabelCard(
                                     hit = results.realLifeLabels[idx],
                                     query = effectiveQuery,
@@ -1431,7 +1445,7 @@ fun SearchScreen(
                             item(key = "hdr_helplines") {
                                 SearchSectionHeader("Korean Helplines & Scripts (긴급 연락 · 신고)", results.helplines.size)
                             }
-                            items(results.helplines.indices.toList(), key = { "hlp_${results.helplines[it].entry.id}" }) { idx ->
+                            items(count = results.helplines.size, key = { "hlp_${results.helplines[it].entry.id}" }) { idx ->
                                 SearchHelplineCard(
                                     hit = results.helplines[idx],
                                     query = effectiveQuery,
@@ -1445,7 +1459,7 @@ fun SearchScreen(
                             item(key = "hdr_verb_transformer") {
                                 SearchSectionHeader("Verb Transformer (동사 활용 연습)", results.verbTransformer.size)
                             }
-                            items(results.verbTransformer.indices.toList(), key = { "vtr_${results.verbTransformer[it].verb.id}" }) { idx ->
+                            items(count = results.verbTransformer.size, key = { "vtr_${results.verbTransformer[it].verb.id}" }) { idx ->
                                 SearchVerbTransformerCard(
                                     hit = results.verbTransformer[idx],
                                     query = effectiveQuery,
@@ -1459,7 +1473,7 @@ fun SearchScreen(
                             item(key = "hdr_pronoun_usage") {
                                 SearchSectionHeader("Pronouns & Subject Drop (सर्वनाम · कर्ता)", results.pronounUsage.size)
                             }
-                            items(results.pronounUsage.indices.toList(), key = { "prn_${results.pronounUsage[it].chapter.number}" }) { idx ->
+                            items(count = results.pronounUsage.size, key = { "prn_${results.pronounUsage[it].chapter.number}" }) { idx ->
                                 SearchPronounUsageCard(
                                     hit = results.pronounUsage[idx],
                                     query = effectiveQuery,
@@ -1473,7 +1487,7 @@ fun SearchScreen(
                                 SearchSectionHeader("Listening Practice (듣기 연습)", results.listeningConversations.size)
                             }
                             items(
-                                results.listeningConversations.indices.toList(),
+                                count = results.listeningConversations.size,
                                 key = { "lst_${results.listeningConversations[it].chapterNumber}_${results.listeningConversations[it].pageNumber}" }
                             ) { idx ->
                                 SearchListeningConversationCard(
@@ -1490,7 +1504,7 @@ fun SearchScreen(
                                 SearchSectionHeader("Voice Shadowing Check (쉐도잉 · 말하기)", results.voiceShadowing.size)
                             }
                             items(
-                                results.voiceShadowing.indices.toList(),
+                                count = results.voiceShadowing.size,
                                 key = { "vsh_${results.voiceShadowing[it].passage.id}" }
                             ) { idx ->
                                 SearchVoiceShadowingCard(

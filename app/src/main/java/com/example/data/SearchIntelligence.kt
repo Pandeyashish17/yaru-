@@ -189,7 +189,16 @@ object SearchIntelligence {
             if (targetChoseong.contains(qChoseong)) return 68 to "Jamo Match"
         }
 
-        // 4. Exact English or Nepali meaning
+        // 3b. Incomplete Hangul Jamo (e.g. "감ㅅ" -> "감사")
+        if (!isJamoQuery && FuzzyTextMatcher.hasHangulOrJamo(qLower) && qLower.any { FuzzyTextMatcher.isStandaloneJamo(it) }) {
+            val qJ = FuzzyTextMatcher.decomposeHangulToJamo(qLower)
+            if (qJ.length >= 2) {
+                if (FuzzyTextMatcher.matchesIncompleteHangulJamo(koreanPrimary, qJ)) return 82 to "Hangul Prefix"
+                if (FuzzyTextMatcher.matchesIncompleteHangulJamo(nepaliPrimary, qJ)) return 52 to "Hangul Prefix"
+            }
+        }
+
+        // 4. Exact English or Nepali meaning (with Nepali spelling normalization)
         val enParts = enLower.split(',', '/', ';').map { it.trim() }.filter { it.isNotEmpty() }
         val npParts = npLower.split(',', '/', ';').map { it.trim() }.filter { it.isNotEmpty() }
         if (enParts.any { it == qLower } || npParts.any { it == qLower }) {
@@ -197,6 +206,14 @@ object SearchIntelligence {
         }
         if (enParts.any { it.startsWith(qLower) } || npParts.any { it.startsWith(qLower) }) {
             return 74 to "Meaning Prefix"
+        }
+        val qNepNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower)
+        if (qNepNorm.isNotEmpty()) {
+            val npNormParts = npParts.map { FuzzyTextMatcher.normalizeNepaliPreservingLength(it).ifEmpty { it } }
+            if (npNormParts.any { it == qNepNorm }) return 88 to "Nepali Meaning"
+            if (npNormParts.any { it.startsWith(qNepNorm) }) return 70 to "Nepali Prefix"
+            val fullNpNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(npLower)
+            if (fullNpNorm.contains(qNepNorm)) return 50 to "Nepali Match"
         }
 
         // 5. Direct substring matches
@@ -214,32 +231,33 @@ object SearchIntelligence {
             }
         }
 
-        // 7. Multi-token AND match across primary text
-        val tokens = qLower.split(Regex("\\s+")).filter { it.length >= 2 }
+        // 7. Multi-token AND match across primary text (supports mixed exact + fuzzy tokens)
+        val tokens = qLower.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
         if (tokens.size > 1) {
             val combined = "$krLower $enLower $npLower ${extraFields.joinToString(" ").lowercase()}"
             if (tokens.all { combined.contains(it) }) {
                 return 48 to "Multi-Term"
             }
+            if (FuzzyTextMatcher.containsSmartMatch(combined, qLower, tokens)) {
+                return 32 to "Fuzzy Multi-Term"
+            }
         }
 
-        // 8. Fuzzy edit distance for spelling tolerance (latin/korean queries >= 3 chars)
+        // 8. Fuzzy Damerau-Levenshtein & Jamo typo tolerance
         if (qLower.length >= 3 && !isJamoQuery) {
-            val maxDist = if (qLower.length >= 6) 2 else 1
-            val candidates = buildList {
-                if (krClean.isNotEmpty()) add(krClean)
-                enParts.forEach { part ->
-                    part.split(' ').forEach { w -> if (w.length >= 3) add(w) }
+            val candidates = FuzzyTextMatcher.extractFuzzyTokens(krClean, enLower, npLower)
+            var bestQuality = 0
+            for (cand in candidates) {
+                val quality = FuzzyTextMatcher.fuzzyTokenQuality(qLower, cand)
+                if (quality == 1) {
+                    bestQuality = 1
+                    break
+                } else if (quality == 2) {
+                    bestQuality = 2
                 }
             }
-            var bestDist = maxDist + 1
-            for (cand in candidates) {
-                val dist = levenshteinBounded(qLower, cand, maxDist)
-                if (dist < bestDist) bestDist = dist
-            }
-            if (bestDist <= maxDist) {
-                return (38 - bestDist * 8) to "Fuzzy"
-            }
+            if (bestQuality == 1) return 30 to "Fuzzy"
+            if (bestQuality == 2) return 22 to "Fuzzy"
         }
 
         return 0 to ""
