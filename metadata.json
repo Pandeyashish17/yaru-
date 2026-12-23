@@ -1,5 +1,5 @@
 {
-  "name": "Yaru ",
+  "name": "Yaru",
   "description": "Korean learning app for Nepali speakers featuring vocabulary categories (Fruits, Vegetables, Animals) with multi-word meanings, audio speech, and noun and verb grammar lessons.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
