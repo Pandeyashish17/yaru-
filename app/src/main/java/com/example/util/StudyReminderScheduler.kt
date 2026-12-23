@@ -44,6 +44,10 @@ object StudyReminderScheduler {
     const val ACTION_WORD_OF_DAY = "com.aistudio.koreangrammar.kgnp.ACTION_WORD_OF_DAY"
     const val ACTION_GRAMMAR_OF_DAY = "com.aistudio.koreangrammar.kgnp.ACTION_GRAMMAR_OF_DAY"
     const val EXTRA_SLOT_ID = "extra_slot_id"
+    const val EXTRA_DAILY_LESSON_TYPE = "extra_daily_lesson_type"
+    const val EXTRA_DAILY_LESSON_KEY = "extra_daily_lesson_key"
+    const val LESSON_TYPE_WORD = DailyLessonNotification.LESSON_TYPE_WORD
+    const val LESSON_TYPE_GRAMMAR = DailyLessonNotification.LESSON_TYPE_GRAMMAR
 
     const val WORD_OF_DAY_SLOT_ID = 2001
     const val GRAMMAR_OF_DAY_SLOT_ID = 2002
@@ -328,8 +332,17 @@ object StudyReminderScheduler {
         if (!force && !isDailyLessonsEnabled(appContext)) return false
         if (!hasNotificationPermission(appContext)) return false
         ensureChannel(appContext)
-        val lesson = DailyStudyContentPicker.pickWordOfTheDay(appContext)
-        postNotification(appContext, DAILY_LESSONS_CHANNEL_ID, notificationId, lesson.title, lesson.summary, lesson.bigText)
+        val lesson = DailyStudyContentPicker.pickWordOfTheDay(appContext, forceFresh = force)
+        postNotification(
+            context = appContext,
+            channelId = DAILY_LESSONS_CHANNEL_ID,
+            notificationId = notificationId,
+            title = lesson.title,
+            summaryText = lesson.summary,
+            bigText = lesson.bigText,
+            lessonType = lesson.lessonType,
+            lessonKey = lesson.lessonKey
+        )
         return true
     }
 
@@ -338,8 +351,17 @@ object StudyReminderScheduler {
         if (!force && !isDailyLessonsEnabled(appContext)) return false
         if (!hasNotificationPermission(appContext)) return false
         ensureChannel(appContext)
-        val lesson = DailyStudyContentPicker.pickGrammarOfTheDay(appContext)
-        postNotification(appContext, DAILY_LESSONS_CHANNEL_ID, notificationId, lesson.title, lesson.summary, lesson.bigText)
+        val lesson = DailyStudyContentPicker.pickGrammarOfTheDay(appContext, forceFresh = force)
+        postNotification(
+            context = appContext,
+            channelId = DAILY_LESSONS_CHANNEL_ID,
+            notificationId = notificationId,
+            title = lesson.title,
+            summaryText = lesson.summary,
+            bigText = lesson.bigText,
+            lessonType = lesson.lessonType,
+            lessonKey = lesson.lessonKey
+        )
         return true
     }
 
@@ -358,17 +380,34 @@ object StudyReminderScheduler {
     fun sendTestGrammarOfTheDay(context: Context): Boolean =
         showGrammarOfTheDayNotification(context, TEST_GRAMMAR_NOTIFICATION_ID, force = true)
 
+    internal fun buildContentLaunchIntent(
+        context: Context,
+        lessonType: String? = null,
+        lessonKey: String? = null
+    ): Intent {
+        return Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (!lessonType.isNullOrBlank()) {
+                action = "com.aistudio.koreangrammar.kgnp.OPEN_DAILY_LESSON_$lessonType"
+                putExtra(EXTRA_DAILY_LESSON_TYPE, lessonType)
+                putExtra(EXTRA_DAILY_LESSON_KEY, lessonKey.orEmpty())
+            }
+        }
+    }
+
     private fun postNotification(
         context: Context,
         channelId: String,
         notificationId: Int,
         title: String,
         summaryText: String,
-        bigText: String
+        bigText: String,
+        lessonType: String? = null,
+        lessonKey: String? = null
     ) {
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val launchIntent = buildContentLaunchIntent(context, lessonType, lessonKey)
         val contentIntent = PendingIntent.getActivity(
             context,
             notificationId,

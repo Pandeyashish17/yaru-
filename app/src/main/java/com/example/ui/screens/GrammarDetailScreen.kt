@@ -4,9 +4,11 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,28 +17,29 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +48,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ExampleSentenceCard
+import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.InteractiveChipGroup
+import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.MinimalBorderSubtle
+import com.example.ui.theme.MinimalTextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,12 +61,12 @@ fun GrammarDetailScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureGrammarLoaded() }
+    LaunchedEffect(Unit) { viewModel.ensureGrammarLoaded() }
     val currentItemState by viewModel.selectedDetailItem.collectAsStateWithLifecycle()
     val item = currentItemState ?: return
 
     val context = LocalContext.current
-    val scrollState = com.example.ui.components.rememberPersistentScrollState(
+    val listState = rememberPersistentLazyListState(
         key = "grammar_detail_${item.id}",
         isReady = true
     )
@@ -84,13 +91,11 @@ fun GrammarDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "व्याकरण विवरण",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        ),
+                        text = item.koreanWord,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 },
@@ -107,6 +112,22 @@ fun GrammarDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val cleanKo = item.koreanWord
+                                .replace(Regex("^(V/A|N/V/A|V|A|N)\\s*\\+\\s*"), "")
+                                .trim()
+                            viewModel.speakKorean(cleanKo.ifBlank { item.koreanWord })
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Pronounce",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                     IconButton(
                         onClick = { viewModel.toggleBookmark(item) },
                         modifier = Modifier.size(48.dp)
@@ -136,224 +157,233 @@ fun GrammarDetailScreen(
                 .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.TopCenter
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 760.dp)
-                .verticalScroll(scrollState)
-                .padding(16.dp)
-        ) {
-            // Header Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 780.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    if (item.topic.isNotBlank() && item.topic != item.category) {
+                // Clean open Header block
+                item(key = "header_${item.id}") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = item.topic,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = item.koreanWord,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 28.sp,
+                            lineHeight = 36.sp,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        if (item.primaryNepaliMeaning.isNotBlank()) {
+                            Text(
+                                text = item.primaryNepaliMeaning,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 18.sp,
+                                lineHeight = 26.sp,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
+                            )
+                        }
+                        if (item.primaryEnglishMeaning.isNotBlank()) {
+                            Text(
+                                text = item.primaryEnglishMeaning,
+                                fontSize = 13.5.sp,
+                                lineHeight = 19.sp,
+                                color = MinimalTextSecondary
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(18.dp))
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                }
 
-                    Text(
-                        text = item.koreanWord,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = item.primaryNepaliMeaning,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 28.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    if (item.primaryEnglishMeaning.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "English: ${item.primaryEnglishMeaning}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 14.sp
+                // Rendered Markdown: Nepali Definition & Rule Guide
+                if (item.primaryNepaliDefinition.isNotBlank()) {
+                    item(key = "primary_def_${item.id}") {
+                        Spacer(modifier = Modifier.height(18.dp))
+                        GrammarMarkdownView(
+                            markdown = item.primaryNepaliDefinition,
+                            onSpeakKorean = { text -> viewModel.speakKorean(text) }
                         )
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Nepali Definition & Breakdown Section
-            if (item.primaryNepaliDefinition.isNotEmpty()) {
-                Text(
-                    text = "नेपाली अर्थ र नियम",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 16.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Text(
-                        text = item.primaryNepaliDefinition,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 24.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                // Rendered Markdown: Full Detailed Explanation
+                if (item.explanation.isNotBlank() && item.explanation != item.primaryNepaliDefinition) {
+                    item(key = "explanation_${item.id}") {
+                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        GrammarMarkdownView(
+                            markdown = item.explanation,
+                            onSpeakKorean = { text -> viewModel.speakKorean(text) }
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
 
-            // Full Explanation Paragraph
-            if (item.explanation.isNotEmpty()) {
-                Text(
-                    text = "विस्तृत विवरण (Explanation)",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 16.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Text(
-                        text = item.explanation,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 24.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                // Additional Meanings (if item has multiple distinct meanings)
+                if (item.meanings.size > 1) {
+                    item(key = "extra_meanings_hdr_${item.id}") {
+                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Text(
+                            text = "अन्य अर्थहरू (More Meanings)",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    itemsIndexed(
+                        items = item.meanings.drop(1),
+                        key = { idx, _ -> "extra_meaning_${item.id}_$idx" }
+                    ) { idx, extra ->
+                        Column(
+                            modifier = Modifier.padding(top = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "${idx + 2}. ${extra.nepaliMeaning.ifBlank { extra.englishMeaning }}",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            if (extra.englishMeaning.isNotBlank() && extra.nepaliMeaning.isNotBlank()) {
+                                Text(
+                                    text = "(${extra.englishMeaning})",
+                                    fontSize = 13.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+                            if (extra.nepaliDefinition.isNotBlank()) {
+                                GrammarMarkdownView(
+                                    markdown = extra.nepaliDefinition,
+                                    onSpeakKorean = { text -> viewModel.speakKorean(text) }
+                                )
+                            }
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
 
-            // Interactive Synonyms & Antonyms Chips
-            if (item.synonyms.isNotEmpty() || item.antonyms.isNotEmpty() || item.allRelatedWords.isNotEmpty()) {
-                Text(
-                    text = "सम्बन्धित र पर्यायवाची शब्दहरू",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 16.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        if (item.synonyms.isNotEmpty()) {
+                // Synonyms / Antonyms / Related Chips
+                if (item.synonyms.isNotEmpty() || item.antonyms.isNotEmpty() || item.allRelatedWords.isNotEmpty()) {
+                    item(key = "related_${item.id}") {
+                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = "पर्यायवाची (Synonyms):",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "सम्बन्धित र मिल्दाजुल्दा रूपहरू",
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onBackground
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            InteractiveChipGroup(
-                                title = "Synonyms",
-                                chips = item.synonyms,
-                                onChipClick = onChipClicked,
-                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, MinimalBorderSubtle),
+                                color = MaterialTheme.colorScheme.surface
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    if (item.synonyms.isNotEmpty()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = "मिल्दाजुल्दा (Synonyms)",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MinimalTextSecondary
+                                            )
+                                            InteractiveChipGroup(
+                                                title = "Synonyms",
+                                                chips = item.synonyms,
+                                                onChipClick = onChipClicked,
+                                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                    if (item.antonyms.isNotEmpty()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = "विपरीत (Antonyms)",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MinimalTextSecondary
+                                            )
+                                            InteractiveChipGroup(
+                                                title = "Antonyms",
+                                                chips = item.antonyms,
+                                                onChipClick = onChipClicked,
+                                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                    if (item.allRelatedWords.isNotEmpty()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = "सम्बन्धित शब्दहरू",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MinimalTextSecondary
+                                            )
+                                            InteractiveChipGroup(
+                                                title = "Related Words",
+                                                chips = item.allRelatedWords,
+                                                onChipClick = onChipClicked,
+                                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
+                                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
+                    }
+                }
 
-                        if (item.antonyms.isNotEmpty()) {
-                            Text(
-                                text = "विपरीतार्थी (Antonyms):",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            InteractiveChipGroup(
-                                title = "Antonyms",
-                                chips = item.antonyms,
-                                onChipClick = onChipClicked,
-                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                        }
-
-                        if (item.allRelatedWords.isNotEmpty()) {
-                            Text(
-                                text = "सम्बन्धित शब्दहरू (Related Words):",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            InteractiveChipGroup(
-                                title = "Related Words",
-                                chips = item.allRelatedWords,
-                                onChipClick = onChipClicked,
-                                isLinked = { word -> viewModel.isGrammarLinkAvailable(word, item.id) },
-                                chipColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface
+                // Example Sentences Section
+                if (item.examples.isNotEmpty()) {
+                    item(key = "examples_hdr_${item.id}") {
+                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Text(
+                            text = "उदाहरणहरू",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                    itemsIndexed(
+                        items = item.examples,
+                        key = { idx, _ -> "example_${item.id}_$idx" },
+                        contentType = { _, _ -> "grammar_example_row" }
+                    ) { idx, ex ->
+                        ExampleSentenceCard(
+                            example = ex,
+                            onSpeak = { viewModel.speakKorean(ex.korean) }
+                        )
+                        if (idx < item.examples.lastIndex) {
+                            HorizontalDivider(
+                                color = MinimalBorderSubtle.copy(alpha = 0.6f),
+                                thickness = 0.75.dp
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
 
-            // Example Sentences Section
-            if (item.examples.isNotEmpty()) {
-                Text(
-                    text = "उदाहरणात्मक वाक्यहरू (Example Sentences)",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 16.sp
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                item.examples.forEachIndexed { idx, ex ->
-                    ExampleSentenceCard(
-                        example = ex,
-                        index = idx + 1
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                item(key = "bottom_spacer_${item.id}") {
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
-        }
         }
     }
 }

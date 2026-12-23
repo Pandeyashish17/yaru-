@@ -276,7 +276,44 @@ private fun HighlightedText(
     modifier: Modifier = Modifier
 ) {
     val q = query.trim()
-    if (q.isEmpty() || !text.contains(q, ignoreCase = true)) {
+    val extColors = com.example.ui.theme.LocalExtendedColors.current
+    val highlightBg = extColors.highlightBg
+    val highlightText = extColors.highlightText
+    val annotated = remember(text, q, highlightBg, highlightText) {
+        if (q.isEmpty() || !text.contains(q, ignoreCase = true)) {
+            null
+        } else {
+            buildAnnotatedString {
+                val lowerText = text.lowercase()
+                val lowerQuery = q.lowercase()
+                var startIndex = 0
+
+                while (startIndex < text.length) {
+                    val matchIndex = lowerText.indexOf(lowerQuery, startIndex)
+                    if (matchIndex == -1) {
+                        append(text.substring(startIndex))
+                        break
+                    } else {
+                        if (matchIndex > startIndex) {
+                            append(text.substring(startIndex, matchIndex))
+                        }
+                        withStyle(
+                            SpanStyle(
+                                background = highlightBg,
+                                color = highlightText,
+                                fontWeight = FontWeight.Bold
+                            )
+                        ) {
+                            append(text.substring(matchIndex, matchIndex + q.length))
+                        }
+                        startIndex = matchIndex + q.length
+                    }
+                }
+            }
+        }
+    }
+
+    if (annotated == null) {
         Text(
             text = text,
             fontSize = fontSize,
@@ -285,44 +322,14 @@ private fun HighlightedText(
             lineHeight = (fontSize.value * 1.3f).sp,
             modifier = modifier
         )
-        return
+    } else {
+        Text(
+            text = annotated,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            color = defaultColor,
+            lineHeight = (fontSize.value * 1.3f).sp,
+            modifier = modifier
+        )
     }
-
-    val annotated = buildAnnotatedString {
-        val lowerText = text.lowercase()
-        val lowerQuery = q.lowercase()
-        var startIndex = 0
-
-        while (startIndex < text.length) {
-            val matchIndex = lowerText.indexOf(lowerQuery, startIndex)
-            if (matchIndex == -1) {
-                append(text.substring(startIndex))
-                break
-            } else {
-                if (matchIndex > startIndex) {
-                    append(text.substring(startIndex, matchIndex))
-                }
-                val extColors = com.example.ui.theme.LocalExtendedColors.current
-                withStyle(
-                    SpanStyle(
-                        background = extColors.highlightBg,
-                        color = extColors.highlightText,
-                        fontWeight = FontWeight.Bold
-                    )
-                ) {
-                    append(text.substring(matchIndex, matchIndex + q.length))
-                }
-                startIndex = matchIndex + q.length
-            }
-        }
-    }
-
-    Text(
-        text = annotated,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        color = defaultColor,
-        lineHeight = (fontSize.value * 1.3f).sp,
-        modifier = modifier
-    )
 }

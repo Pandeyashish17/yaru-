@@ -328,7 +328,7 @@ fun SearchScreen(
         }
     }
 
-    // 3-Second Debounce for full multi-file JSON & PDF Deep Research
+    // 3s debounce for multi-file JSON & PDF Deep Search
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -748,6 +748,7 @@ fun SearchScreen(
                                     word = word,
                                     query = effectiveQuery,
                                     categoryName = categoryNameMap[word.categoryId] ?: word.categoryId,
+                                    matchSnippet = results.vocabMatchSnippets[word.id],
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onToggleBookmark = { viewModel.toggleWordBookmark(word) }
                                 )
@@ -762,6 +763,7 @@ fun SearchScreen(
                                 SearchGrammarCard(
                                     item = item,
                                     query = effectiveQuery,
+                                    matchSnippet = results.grammarMatchSnippets[item.id],
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onNavigateToDetail = {
                                         viewModel.selectItemForDetail(item)
@@ -944,9 +946,11 @@ fun SearchScreen(
                                 results.extendedVerbs.indices.toList(),
                                 key = { "evb_$it" }
                             ) { idx ->
+                                val verb = results.extendedVerbs[idx]
                                 SearchExtendedVerbCard(
-                                    verb = results.extendedVerbs[idx],
+                                    verb = verb,
                                     query = effectiveQuery,
+                                    matchSnippet = results.extendedVerbMatchSnippets["${verb.korean}|${verb.english}"],
                                     onSpeak = { viewModel.speakKorean(it) }
                                 )
                             }

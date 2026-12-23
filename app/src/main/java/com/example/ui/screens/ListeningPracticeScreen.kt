@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,12 +105,6 @@ fun ListeningPracticeScreen(
         }
     }
 
-    val listState = rememberPersistentLazyListState(
-        key = "listening_practice_list_${selectedRange.name}",
-        isReady = filteredChapters.isNotEmpty(),
-        itemCount = filteredChapters.size + 1
-    )
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -162,26 +158,43 @@ fun ListeningPracticeScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val isWideFilterBar = maxWidth >= 720.dp
+            val lessonsPerRow = when {
+                maxWidth >= 1060.dp -> 3
+                maxWidth >= 680.dp -> 2
+                else -> 1
+            }
+            val horizontalPadding = if (lessonsPerRow > 1) 24.dp else 16.dp
+            val rowSpacing = if (lessonsPerRow > 1) 24.dp else 20.dp
+            val chapterRows = remember(filteredChapters, lessonsPerRow) {
+                filteredChapters.chunked(lessonsPerRow)
+            }
+            val listState = rememberPersistentLazyListState(
+                key = "listening_practice_list_${selectedRange.name}_c$lessonsPerRow",
+                isReady = chapterRows.isNotEmpty(),
+                itemCount = chapterRows.size + 1
+            )
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = 1400.dp)
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = horizontalPadding,
+                    end = horizontalPadding,
                     top = 12.dp,
                     bottom = 28.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(rowSpacing)
             ) {
                 item(key = "filter_header") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
@@ -222,11 +235,11 @@ fun ListeningPracticeScreen(
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                                 focusedContainerColor = MaterialTheme.colorScheme.surface
                             ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("listening_practice_search_input")
+                            modifier = fieldModifier.testTag("listening_practice_search_input")
                         )
+                    }
 
+                    val rangeChips: @Composable () -> Unit = {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(LessonRangeFilter.entries) { filter ->
                                 val selected = filter == selectedRange
@@ -265,9 +278,25 @@ fun ListeningPracticeScreen(
                             }
                         }
                     }
+
+                    if (isWideFilterBar) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            searchField(Modifier.weight(1f))
+                            rangeChips()
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            searchField(Modifier.fillMaxWidth())
+                            rangeChips()
+                        }
+                    }
                 }
 
-                if (filteredChapters.isEmpty()) {
+                if (chapterRows.isEmpty()) {
                     item(key = "empty_state") {
                         Column(
                             modifier = Modifier
@@ -290,15 +319,31 @@ fun ListeningPracticeScreen(
                         }
                     }
                 } else {
-                    items(filteredChapters, key = { it.chapterNumber }) { chapter ->
-                        LessonConversationGridSection(
-                            chapter = chapter,
-                            activeTrackNumber = audioPlayerState.currentTrack?.trackNumber,
-                            isAudioPlaying = audioPlayerState.isPlaying,
-                            onOpenConversation = { pageNum ->
-                                onOpenConversation(chapter.chapterNumber, pageNum)
+                    items(
+                        items = chapterRows,
+                        key = { rowChapters -> "row_${rowChapters.first().chapterNumber}" }
+                    ) { rowChapters ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            rowChapters.forEach { chapter ->
+                                LessonConversationGridSection(
+                                    chapter = chapter,
+                                    activeTrackNumber = audioPlayerState.currentTrack?.trackNumber,
+                                    isAudioPlaying = audioPlayerState.isPlaying,
+                                    alignHeaderHeight = lessonsPerRow > 1,
+                                    onOpenConversation = { pageNum ->
+                                        onOpenConversation(chapter.chapterNumber, pageNum)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                        )
+                            repeat(lessonsPerRow - rowChapters.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
@@ -311,16 +356,20 @@ private fun LessonConversationGridSection(
     chapter: BookChapter,
     activeTrackNumber: Int?,
     isAudioPlaying: Boolean,
-    onOpenConversation: (Int) -> Unit
+    alignHeaderHeight: Boolean,
+    onOpenConversation: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (alignHeaderHeight) Modifier.heightIn(min = 44.dp) else Modifier),
             verticalAlignment = Alignment.Top
         ) {
             Surface(

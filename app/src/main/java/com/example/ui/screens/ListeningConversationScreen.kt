@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,8 +38,6 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay5
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -51,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -120,8 +116,7 @@ fun ListeningConversationScreen(
         )
     }
 
-    // By default hide translations so users read and listen in Korean first, then tap to reveal
-    var hideTranslations by remember { mutableStateOf(true) }
+    // Translations stay hidden by default; tap any dialogue line to reveal or hide
     var revealedLines by remember(chapterNumber, selectedPageNumber) {
         mutableStateOf(emptySet<Int>())
     }
@@ -252,70 +247,6 @@ fun ListeningConversationScreen(
             }
         }
 
-        // Hide Translations toggle row (default ON)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable {
-                    val next = !hideTranslations
-                    hideTranslations = next
-                    if (next) revealedLines = emptySet()
-                }
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .testTag("listening_conv_hide_translations_toggle"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = if (hideTranslations) {
-                        Icons.Outlined.VisibilityOff
-                    } else {
-                        Icons.Outlined.Visibility
-                    },
-                    contentDescription = null,
-                    tint = if (hideTranslations) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MinimalTextSecondary
-                    },
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column {
-                    Text(
-                        text = "Hide Translations",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (hideTranslations) {
-                            "Tap any dialogue line to reveal"
-                        } else {
-                            "All English translations shown"
-                        },
-                        fontSize = 11.sp,
-                        color = MinimalTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Switch(
-                checked = hideTranslations,
-                onCheckedChange = { checked ->
-                    hideTranslations = checked
-                    if (checked) revealedLines = emptySet()
-                },
-                modifier = Modifier.testTag("listening_conv_hide_translations_switch")
-            )
-        }
-
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         // Single unified background conversation script (NO separate cards per line)
@@ -360,8 +291,8 @@ fun ListeningConversationScreen(
                 ) {
                     conversationLines.forEachIndexed { index, line ->
                         val hasTranslation = line.english.isNotBlank()
-                        val showTranslation = hasTranslation && (!hideTranslations || index in revealedLines)
-                        val canTapLine = hasTranslation && hideTranslations
+                        val showTranslation = hasTranslation && index in revealedLines
+                        val canTapLine = hasTranslation
 
                         Row(
                             modifier = Modifier

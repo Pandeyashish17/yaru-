@@ -135,17 +135,22 @@ fun GrammarCardItem(
             )
 
             if (item.primaryNepaliDefinition.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                HighlightedText(
-                    text = item.primaryNepaliDefinition,
-                    query = searchQuery,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        lineHeight = 18.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
+                val plainPreview = androidx.compose.runtime.remember(item.primaryNepaliDefinition) {
+                    stripMarkdownToPlainPreview(item.primaryNepaliDefinition, maxChars = 160)
+                }
+                if (plainPreview.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    HighlightedText(
+                        text = plainPreview,
+                        query = searchQuery,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            lineHeight = 18.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             // If query matches an example sentence, display that matching example with yellow highlight

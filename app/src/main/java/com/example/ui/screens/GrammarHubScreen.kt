@@ -181,19 +181,6 @@ fun GrammarHubScreen(
                 testTag = "grammar_hub_search_trigger"
             )
 
-            SectionIntroCard(
-                spec = SectionIntroSpec(
-                    summaryNepali = "कोरियाली वाक्य बनाउन नाम (Noun) सँग कणहरू (Particles) जोडिन्छन् र क्रिया (Verb/Adjective) को अन्त्यको '다' हटाएर इच्छा, कारण, समय वा अनुमति जनाउने व्याकरण (Grammar Endings) लगाइन्छ। यहाँबाट Noun र Verb व्याकरण अलग-अलग हेर्न, खोज्न र Saved (Bookmark) गर्न सक्नुहुन्छ।",
-                    examples = listOf(
-                        SectionIntroExample("학교 + 에 가요.", "स्कूल जान्छु (Noun + Particle '에' = दिशा/ठाउँ)।"),
-                        SectionIntroExample("밥 + 을 먹어요.", "भात खान्छु (Noun + Object Particle '을')।"),
-                        SectionIntroExample("먹 + 고 싶어요.", "खान चाहन्छु (Verb + '-고 싶다' = इच्छा)।"),
-                        SectionIntroExample("피곤하 + 니까 쉬세요.", "थकाइ लागेकाले आराम गर्नुहोस् (Verb/Adj + '-(으)니까' = कारण)।")
-                    ),
-                    testTag = "grammar_hub_intro_card"
-                )
-            )
-
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }
             GrammarCategoryCard(

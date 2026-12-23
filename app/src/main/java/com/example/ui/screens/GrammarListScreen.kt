@@ -220,7 +220,11 @@ fun GrammarListScreen(
                     HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
 
-                items(categoryPatterns, key = { it.id }) { item ->
+                items(
+                    items = categoryPatterns,
+                    key = { it.id },
+                    contentType = { "grammar_item" }
+                ) { item ->
                     MinimalGrammarItem(
                         item = item,
                         isExpanded = false,

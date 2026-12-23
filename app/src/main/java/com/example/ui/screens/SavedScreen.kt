@@ -325,9 +325,13 @@ fun SavedScreen(
                                     group = StudyDeckFilter.GRAMMAR,
                                     sourceLabel = "Grammar · ${g.category}",
                                     frontKo = g.koreanWord,
-                                    meaningEn = g.primaryEnglishMeaning.ifBlank { g.explanation },
+                                    meaningEn = g.primaryEnglishMeaning.ifBlank {
+                                        com.example.ui.components.stripMarkdownToPlainPreview(g.explanation, 140)
+                                    },
                                     meaningNe = g.primaryNepaliMeaning,
-                                    extraNote = firstExample.ifBlank { g.explanation },
+                                    extraNote = firstExample.ifBlank {
+                                        com.example.ui.components.stripMarkdownToPlainPreview(g.explanation, 160)
+                                    },
                                     speakText = g.koreanWord
                                 )
                             )

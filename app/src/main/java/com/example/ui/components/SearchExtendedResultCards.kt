@@ -66,6 +66,7 @@ private fun ExtendedCardShell(
     title: String,
     subtitle: String,
     extraLine: String? = null,
+    matchSnippet: String? = null,
     query: String,
     speakText: String? = null,
     saveItem: UniversalSavedItem? = null,
@@ -118,6 +119,9 @@ private fun ExtendedCardShell(
                         highlightColor = SearchYellowHighlight,
                         maxLines = 3
                     )
+                }
+                if (!matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -255,6 +259,7 @@ fun SearchSpokenFillersChapterCard(
         title = item.expression,
         subtitle = item.nepali,
         extraLine = item.english.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.expression,
         onSpeak = onSpeak,
@@ -274,6 +279,7 @@ fun SearchMimeticIdiomsChapterCard(
         title = item.expression,
         subtitle = item.nepali,
         extraLine = item.english.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.expression,
         onSpeak = onSpeak,
@@ -362,6 +368,7 @@ fun SearchPassiveCausativeCard(
         title = item.displayTitle,
         subtitle = subtitle,
         extraLine = item.derivedEnglish.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.derivedVerb,
         onSpeak = onSpeak,
@@ -381,6 +388,7 @@ fun SearchSurvivalGuideCard(
         title = p.korean,
         subtitle = p.nepali,
         extraLine = "${p.english} · ${hit.category.badge} (${hit.scenarioTitle})",
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = p.korean,
         onSpeak = onSpeak,
@@ -400,6 +408,7 @@ fun SearchStudyWordCard(
         title = e.korean,
         subtitle = e.nepaliMeaning,
         extraLine = e.examples.firstOrNull()?.let { "${it.korean} — ${it.nepali}" } ?: e.explanationNepali,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = e.korean,
         onSpeak = onSpeak,
@@ -422,6 +431,7 @@ fun SearchSpeechLevelCard(
         title = title,
         subtitle = subtitle,
         extraLine = example,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item?.exampleKorean?.ifBlank { item.form },
         onSpeak = onSpeak,
@@ -444,6 +454,7 @@ fun SearchShortenedWordCard(
         title = title,
         subtitle = subtitle,
         extraLine = example,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item?.shortForm?.ifBlank { item.fullForm },
         onSpeak = onSpeak,
@@ -470,6 +481,7 @@ fun SearchHanjaRootCard(
     ExtendedCardShell(
         title = title,
         subtitle = subtitle,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = speak,
         onSpeak = onSpeak,
@@ -492,6 +504,7 @@ fun SearchCollocationCard(
         title = title,
         subtitle = subtitle,
         extraLine = example,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item?.phrase ?: hit.group.verb,
         onSpeak = onSpeak,
@@ -548,6 +561,7 @@ fun SearchDemonstrativeCard(
         title = item?.korean ?: hit.group.title,
         subtitle = item?.nepali ?: hit.group.ruleNepali,
         extraLine = item?.exampleKorean?.takeIf { it.isNotBlank() }?.let { "$it — ${item.exampleNepali}" },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item?.korean,
         onSpeak = onSpeak,
@@ -567,6 +581,7 @@ fun SearchLoanwordCard(
         title = "${item.korean} (${item.origin})",
         subtitle = item.nepali,
         extraLine = item.exampleKorean.takeIf { it.isNotBlank() }?.let { "$it — ${item.exampleNepali}" },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.korean,
         onSpeak = onSpeak,
@@ -586,6 +601,7 @@ fun SearchSentenceBuildingCard(
         title = ex.answer,
         subtitle = ex.nepaliPrompt,
         extraLine = ex.hint.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = ex.answer,
         onSpeak = onSpeak,
@@ -624,6 +640,7 @@ fun SearchGrammarQuizCard(
         title = "${q.pattern} — ${q.questionKorean}",
         subtitle = q.questionNepali,
         extraLine = q.explanationNepali.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = q.questionKorean.replace("___", ""),
         onSpeak = onSpeak,
@@ -648,6 +665,7 @@ fun SearchTextingShorthandCard(
         title = header,
         subtitle = item.english,
         extraLine = item.nepali.takeIf { it.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.speakableText,
         onSpeak = onSpeak,
@@ -667,6 +685,7 @@ fun SearchProverbCard(
         title = "${item.number}. ${item.korean}",
         subtitle = item.englishMeaning.ifBlank { item.nepaliMeaning },
         extraLine = item.nepaliMeaning.takeIf { it.isNotBlank() && item.englishMeaning.isNotBlank() },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.korean,
         onSpeak = onSpeak,
@@ -686,6 +705,7 @@ fun SearchEarTrainingCard(
         title = "${item.korean} ${item.spoken} · (${hit.group.title})",
         subtitle = "${item.english} — ${item.nepali}",
         extraLine = item.exampleKo.takeIf { it.isNotBlank() }?.let { "$it (${item.exampleEn})" },
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = item.korean,
         onSpeak = onSpeak,
@@ -754,6 +774,9 @@ fun SearchSafetySignCard(
                     color = MinimalTextMuted,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                }
             }
             IconButton(
                 onClick = { onSpeak(sign.shortKo) },
@@ -793,6 +816,7 @@ fun SearchRealLifeLabelCard(
         title = doc.titleKo,
         subtitle = subtitle,
         extraLine = extra,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = line?.korean ?: doc.titleKo,
         onSpeak = onSpeak,
@@ -823,6 +847,7 @@ fun SearchHelplineCard(
         title = "${entry.number} · ${entry.titleKo} (${entry.titleEn})",
         subtitle = subtitle,
         extraLine = extra,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = script?.scriptKo ?: entry.titleKo,
         onSpeak = onSpeak,
@@ -842,6 +867,7 @@ fun SearchVerbTransformerCard(
         title = "${hit.verb.dictionary} (${hit.verb.baseMeaningNe}) → ${form.fullForm}",
         subtitle = "${hit.matchedEnding.shortLabelNe} (${hit.matchedEnding.pattern}): ${form.nepali}",
         extraLine = "${form.exampleKo} — ${form.exampleNe}",
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = form.fullForm,
         onSpeak = onSpeak,
@@ -886,6 +912,7 @@ fun SearchListeningConversationCard(
         title = "${hit.lessonTitle} · ${hit.pageLabel}",
         subtitle = subtitle,
         extraLine = extra,
+        matchSnippet = hit.matchSnippet,
         query = query,
         speakText = line?.korean,
         onSpeak = onSpeak,

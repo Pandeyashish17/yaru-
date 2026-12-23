@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -298,14 +300,17 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         com.example.data.StudyProgressStore.putString(getApplication(), "grammar_selected_cat", category)
     }
 
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val filteredItems: StateFlow<List<GrammarItem>> = combine(
         allItems,
-        searchQuery,
+        searchQuery
+            .debounce { if (it.isBlank()) 0L else 120L }
+            .distinctUntilChanged(),
         selectedCategory,
         selectedTopic,
         selectedStatusFilter
     ) { items, query, category, topic, status ->
-        val q = query.trim().lowercase()
+        val q = query.trim()
         items.filter { item ->
             val matchesCategory = (category == "All" || item.category == category)
             if (!matchesCategory) return@filter false
@@ -322,25 +327,25 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             if (!matchesStatus) return@filter false
 
             q.isEmpty() ||
-                item.koreanWord.lowercase().contains(q) ||
-                item.category.lowercase().contains(q) ||
-                item.topic.lowercase().contains(q) ||
-                item.explanation.lowercase().contains(q) ||
-                item.primaryNepaliMeaning.lowercase().contains(q) ||
-                item.primaryEnglishMeaning.lowercase().contains(q) ||
-                item.primaryNepaliDefinition.lowercase().contains(q) ||
-                item.synonyms.any { it.lowercase().contains(q) } ||
-                item.antonyms.any { it.lowercase().contains(q) } ||
-                item.allRelatedWords.any { it.lowercase().contains(q) } ||
+                item.koreanWord.contains(q, ignoreCase = true) ||
+                item.primaryNepaliMeaning.contains(q, ignoreCase = true) ||
+                item.primaryEnglishMeaning.contains(q, ignoreCase = true) ||
+                item.category.contains(q, ignoreCase = true) ||
+                item.topic.contains(q, ignoreCase = true) ||
+                item.primaryNepaliDefinition.contains(q, ignoreCase = true) ||
+                item.explanation.contains(q, ignoreCase = true) ||
+                item.synonyms.any { it.contains(q, ignoreCase = true) } ||
+                item.antonyms.any { it.contains(q, ignoreCase = true) } ||
+                item.allRelatedWords.any { it.contains(q, ignoreCase = true) } ||
                 item.meanings.any { m ->
-                    m.englishMeaning.lowercase().contains(q) ||
-                    m.nepaliMeaning.lowercase().contains(q) ||
-                    m.nepaliDefinition.lowercase().contains(q) ||
-                    m.relatedWords.any { rw -> rw.lowercase().contains(q) }
+                    m.englishMeaning.contains(q, ignoreCase = true) ||
+                    m.nepaliMeaning.contains(q, ignoreCase = true) ||
+                    m.nepaliDefinition.contains(q, ignoreCase = true) ||
+                    m.relatedWords.any { rw -> rw.contains(q, ignoreCase = true) }
                 } ||
                 item.examples.any { ex ->
-                    ex.korean.lowercase().contains(q) ||
-                    ex.nepali.lowercase().contains(q)
+                    ex.korean.contains(q, ignoreCase = true) ||
+                    ex.nepali.contains(q, ignoreCase = true)
                 }
         }
     }.flowOn(Dispatchers.Default)
@@ -460,6 +465,16 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             detailHistory.add(item.id)
         }
         selectedDetailItemId.value = item?.id
+        persistDetailState()
+    }
+
+    fun openGrammarById(id: String) {
+        val cleanId = id.trim()
+        if (cleanId.isEmpty()) return
+        ensureGrammarLoaded()
+        detailHistory.clear()
+        detailHistory.add(cleanId)
+        selectedDetailItemId.value = cleanId
         persistDetailState()
     }
 

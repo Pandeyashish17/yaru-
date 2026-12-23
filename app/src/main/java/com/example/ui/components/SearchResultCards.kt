@@ -167,10 +167,32 @@ fun CleanResultCard(
 }
 
 @Composable
+fun MatchedSnippetLine(
+    snippet: String,
+    query: String,
+    maxLines: Int = 3
+) {
+    Spacer(modifier = Modifier.height(3.dp))
+    HighlightedText(
+        text = snippet,
+        query = query,
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontSize = 12.sp,
+            lineHeight = 17.sp
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        highlightColor = SearchYellowHighlight,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
 fun SearchWordCard(
     word: VocabularyWord,
     query: String,
     categoryName: String,
+    matchSnippet: String? = null,
     onSpeak: (String) -> Unit,
     onToggleBookmark: () -> Unit
 ) {
@@ -215,6 +237,9 @@ fun SearchWordCard(
                     color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = matchSnippet, query = query)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
@@ -399,6 +424,9 @@ fun SearchBookWordCard(
                     color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
@@ -530,6 +558,9 @@ fun SearchPhraseCard(
                     color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                }
             }
             IconButton(
                 onClick = { onSpeak(phrase.korean) },
@@ -628,7 +659,7 @@ fun SearchIrregularCard(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         HighlightedText(
-                            text = cat.fullRuleNepali,
+                            text = hit.ruleNoteMatch?.takeIf { it.isNotBlank() } ?: cat.fullRuleNepali,
                             query = query,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                             color = MinimalTextSecondary,
@@ -719,6 +750,9 @@ fun SearchCounterCard(
                             color = MinimalTextSecondary,
                             highlightColor = SearchYellowHighlight
                         )
+                    }
+                    if (!hit.matchSnippet.isNullOrBlank()) {
+                        MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -811,6 +845,9 @@ fun SearchBatchimCard(
                         color = MinimalTextSecondary,
                         highlightColor = SearchYellowHighlight
                     )
+                    if (!hit.matchSnippet.isNullOrBlank()) {
+                        MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                    }
                 } else {
                     val heading = if (hit.rule.koreanBadge.isNotBlank()) {
                         "${hit.rule.title} (${hit.rule.koreanBadge})"
@@ -865,6 +902,7 @@ fun SearchBatchimCard(
 fun SearchGrammarCard(
     item: GrammarItem,
     query: String,
+    matchSnippet: String? = null,
     onSpeak: (String) -> Unit,
     onNavigateToDetail: () -> Unit,
     onToggleBookmark: () -> Unit
@@ -908,6 +946,9 @@ fun SearchGrammarCard(
                         color = MinimalTextSecondary,
                         highlightColor = SearchYellowHighlight
                     )
+                }
+                if (!matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -968,14 +1009,22 @@ fun SearchGrammarCard(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text("Explanation", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MinimalTextSecondary)
-                            Spacer(modifier = Modifier.height(3.dp))
-                            HighlightedText(
-                                text = item.explanation,
-                                query = query,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                highlightColor = SearchYellowHighlight
-                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            if (looksLikeMarkdown(item.explanation)) {
+                                GrammarMarkdownView(
+                                    markdown = item.explanation,
+                                    compact = true,
+                                    onSpeakKorean = onSpeak
+                                )
+                            } else {
+                                HighlightedText(
+                                    text = item.explanation,
+                                    query = query,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    highlightColor = SearchYellowHighlight
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1233,7 +1282,12 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
 }
 
 @Composable
-fun SearchExtendedVerbCard(verb: ExtendedVerb, query: String, onSpeak: (String) -> Unit) {
+fun SearchExtendedVerbCard(
+    verb: ExtendedVerb,
+    query: String,
+    matchSnippet: String? = null,
+    onSpeak: (String) -> Unit
+) {
     val onQuickSave = rememberQuickSaveHandler()
     CleanResultCard(
         onClick = { onSpeak(verb.korean) },
@@ -1269,6 +1323,9 @@ fun SearchExtendedVerbCard(verb: ExtendedVerb, query: String, onSpeak: (String) 
                     color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = matchSnippet, query = query)
+                }
             }
             IconButton(
                 onClick = { onSpeak(verb.korean) },
@@ -1323,6 +1380,9 @@ fun SearchBasicMeaningCard(
                     color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight
                 )
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(

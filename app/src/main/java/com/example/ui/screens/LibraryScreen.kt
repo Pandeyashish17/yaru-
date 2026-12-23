@@ -316,13 +316,20 @@ fun MinimalGrammarItem(
                 )
 
                 if (item.explanation.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = item.explanation,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = MinimalTextSecondary
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (com.example.ui.components.looksLikeMarkdown(item.explanation)) {
+                        com.example.ui.components.GrammarMarkdownView(
+                            markdown = item.explanation,
+                            compact = true
+                        )
+                    } else {
+                        Text(
+                            text = item.explanation,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = MinimalTextSecondary
+                        )
+                    }
                 }
 
                 if (item.examples.isNotEmpty()) {

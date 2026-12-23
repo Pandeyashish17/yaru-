@@ -61,42 +61,34 @@ object AuroraPalette {
  * Shared silky directional transitions for NavHost across the entire app.
  */
 object AppNavTransitions {
-    private const val ENTER_MS = 170
-    private const val EXIT_MS = 130
+    private const val ENTER_MS = 115
+    private const val EXIT_MS = 90
 
     val forwardEnter: EnterTransition =
         fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
                 animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialOffsetX = { (it * 0.06f).toInt() }
+                initialOffsetX = { (it * 0.04f).toInt() }
             )
 
     val forwardExit: ExitTransition =
-        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
-            slideOutHorizontally(
-                animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetOffsetX = { -(it * 0.03f).toInt() }
-            )
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing))
 
     val popEnter: EnterTransition =
-        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
-            slideInHorizontally(
-                animationSpec = tween(ENTER_MS, easing = FastOutSlowInEasing),
-                initialOffsetX = { -(it * 0.04f).toInt() }
-            )
+        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing))
 
     val popExit: ExitTransition =
         fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(
                 animationSpec = tween(EXIT_MS, easing = FastOutSlowInEasing),
-                targetOffsetX = { (it * 0.06f).toInt() }
+                targetOffsetX = { (it * 0.04f).toInt() }
             )
 
     val splashExit: ExitTransition =
-        fadeOut(tween(220, easing = FastOutSlowInEasing))
+        fadeOut(tween(150, easing = FastOutSlowInEasing))
 
     val homeEnterFromSplash: EnterTransition =
-        fadeIn(tween(220, easing = FastOutSlowInEasing))
+        fadeIn(tween(150, easing = FastOutSlowInEasing))
 }
 
 /**

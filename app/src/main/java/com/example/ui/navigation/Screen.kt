@@ -164,4 +164,6 @@ sealed class Screen(val route: String) {
         fun createRoute(chapterIndex: Int) = "pronoun_usage_detail/$chapterIndex"
     }
     object VerbTransformer : Screen("verb_transformer")
+    object Homework : Screen("homework")
+    object GrammarCheatSheet : Screen("grammar_cheat_sheet")
 }

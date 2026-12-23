@@ -108,6 +108,7 @@ import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.util.StudyReminderScheduler
 
+import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Wallpaper
 
@@ -185,6 +186,8 @@ fun HomeScreen(
     onNavigateToWallpapers: () -> Unit = {},
     onNavigateToPronounUsage: () -> Unit = {},
     onNavigateToVerbTransformer: () -> Unit = {},
+    onNavigateToHomework: () -> Unit = {},
+    onNavigateToGrammarCheatSheet: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -240,7 +243,8 @@ fun HomeScreen(
         onNavigateToBatchim,
         onNavigateToBasicMeanings,
         onNavigateToEarTraining,
-        onNavigateToVoiceShadowing
+        onNavigateToVoiceShadowing,
+        onNavigateToGrammarCheatSheet
     ) { listOf(
         StudyModuleItem(
             number = 1,
@@ -273,13 +277,22 @@ fun HomeScreen(
             testTag = "home_card_voice_shadowing",
             section = HomeSectionTab.BASICS,
             onClick = onNavigateToVoiceShadowing
+        ),
+        StudyModuleItem(
+            number = 5,
+            title = "Grammar Cheat Sheet (문법 요약)",
+            subtitle = "",
+            testTag = "home_card_grammar_cheat_sheet",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToGrammarCheatSheet
         )
     ) }
 
     val booksModules = remember(
         onNavigateToBooks,
         onNavigateToBookMeanings,
-        onNavigateToListeningPractice
+        onNavigateToListeningPractice,
+        onNavigateToLibraryBooks
     ) { listOf(
         StudyModuleItem(
             number = 5,
@@ -304,6 +317,14 @@ fun HomeScreen(
             testTag = "home_card_listening_practice",
             section = HomeSectionTab.BOOKS,
             onClick = onNavigateToListeningPractice
+        ),
+        StudyModuleItem(
+            number = 8,
+            title = "Books Library (किताब · PDF)",
+            subtitle = "",
+            testTag = "home_card_books_library",
+            section = HomeSectionTab.BOOKS,
+            onClick = onNavigateToLibraryBooks
         )
     ) }
 
@@ -666,6 +687,10 @@ fun HomeScreen(
         )
     ) }
 
+    val numberedBooksModules = remember(booksModules, foundationsModules.size) {
+        val offset = foundationsModules.size + 1
+        booksModules.mapIndexed { idx, item -> item.copy(number = offset + idx) }
+    }
     val numberedGrammarModules = remember(grammarModules, foundationsModules.size, booksModules.size) {
         val offset = foundationsModules.size + booksModules.size + 1
         grammarModules.mapIndexed { idx, item -> item.copy(number = offset + idx) }
@@ -847,6 +872,12 @@ fun HomeScreen(
                             )
                         }
 
+                        item(key = "home_daily_homework", contentType = "homework") {
+                            DailyHomeworkSectionCard(
+                                onClick = onNavigateToHomework
+                            )
+                        }
+
                         if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
                             item(key = "home_hero_hangul", contentType = "hero") {
                                 FeaturedBannerCard(
@@ -873,7 +904,7 @@ fun HomeScreen(
                                 SectionHeaderTitle("Books & Audio")
                             }
                             items(
-                                items = booksModules,
+                                items = numberedBooksModules,
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
@@ -920,16 +951,7 @@ fun HomeScreen(
 
         val fabInteraction = remember { MutableInteractionSource() }
         var fabMenuExpanded by remember { mutableStateOf(false) }
-        val fabScale = remember { Animatable(0.5f) }
-        LaunchedEffect(Unit) {
-            fabScale.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
-        }
+        val fabScale = remember { Animatable(1f) }
         BackHandler(enabled = fabMenuExpanded) {
             fabMenuExpanded = false
         }
@@ -1009,15 +1031,6 @@ fun HomeScreen(
                             onNavigateToWallpapers()
                         }
                     )
-                    FabMenuPill(
-                        label = "Library",
-                        icon = Icons.Outlined.AutoStories,
-                        testTag = "home_fab_option_library",
-                        onClick = {
-                            fabMenuExpanded = false
-                            onNavigateToLibraryBooks()
-                        }
-                    )
                 }
             }
 
@@ -1049,7 +1062,7 @@ fun HomeScreen(
                 ) { expanded ->
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.Close else Icons.Outlined.GridView,
-                        contentDescription = if (expanded) "Close quick menu" else "Open Notifications, Wallpapers, Library or Saved",
+                        contentDescription = if (expanded) "Close quick menu" else "Open Notifications, Wallpapers or Saved",
                         modifier = Modifier.size(23.dp)
                     )
                 }
@@ -1345,6 +1358,66 @@ private fun FeaturedBannerCard(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = "Open Hangul Guide",
             tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun DailyHomeworkSectionCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cardShape = remember { RoundedCornerShape(16.dp) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface, cardShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), cardShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag("home_card_homework"),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AssignmentTurnedIn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+
+            Text(
+                text = "Daily Homework",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = "Open Daily Homework",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp)
         )
     }

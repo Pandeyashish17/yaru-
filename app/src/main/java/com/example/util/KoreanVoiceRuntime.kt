@@ -64,6 +64,7 @@ object KoreanVoiceRuntime {
     }
 
     fun init(context: Context) {
+        if (speedLoaded && repository != null && phoneTts != null) return
         val appContext = context.applicationContext
         if (repository == null) {
             synchronized(this) {
@@ -76,8 +77,10 @@ object KoreanVoiceRuntime {
                 }
             }
         }
-        speedLoaded = true
-        refreshState()
+        if (!speedLoaded) {
+            speedLoaded = true
+            refreshState()
+        }
         ensurePhoneTtsInitialized(appContext)
     }
 

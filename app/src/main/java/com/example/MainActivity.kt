@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,10 +36,15 @@ import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppNavTransitions
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.DailyLessonDetailDialog
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateDialogState
+import com.example.util.DailyLessonDetail
+import com.example.util.DailyStudyContentPicker
+import com.example.util.StudyReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AddressTermsChaptersScreen
 import com.example.ui.screens.AddressTermsDetailScreen
@@ -67,6 +73,7 @@ import com.example.ui.screens.DialoguesPassagesListScreen
 import com.example.ui.screens.EarTrainingScreen
 import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
+import com.example.ui.screens.GrammarCheatSheetScreen
 import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
@@ -79,6 +86,7 @@ import com.example.ui.screens.HomonymsScreen
 import com.example.ui.screens.HonorificsChaptersScreen
 import com.example.ui.screens.HonorificsDetailScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.HomeworkScreen
 import com.example.ui.screens.IndirectSpeechChaptersScreen
 import com.example.ui.screens.IndirectSpeechDetailScreen
 import com.example.ui.screens.IrregularVerbDetailScreen
@@ -137,13 +145,22 @@ import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
 import com.example.ui.theme.KoreanGrammarTheme
 
+data class DailyLessonLaunchRequest(
+    val lessonType: String,
+    val lessonKey: String,
+    val requestNonce: Long
+)
+
 class MainActivity : ComponentActivity() {
 
     private val viewModel: GrammarViewModel by viewModels()
+    private var pendingLessonLaunch by mutableStateOf<DailyLessonLaunchRequest?>(null)
+    private var lessonRequestCounter = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleDailyLessonIntent(intent)
 
         setContent {
             val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
@@ -152,9 +169,39 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    KoreanGrammarApp(viewModel = viewModel, isDarkTheme = isDarkTheme)
+                    KoreanGrammarApp(
+                        viewModel = viewModel,
+                        isDarkTheme = isDarkTheme,
+                        pendingLessonLaunch = pendingLessonLaunch,
+                        onDismissDailyLesson = { pendingLessonLaunch = null }
+                    )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDailyLessonIntent(intent)
+    }
+
+    private fun handleDailyLessonIntent(incomingIntent: Intent?) {
+        val lessonType = incomingIntent?.getStringExtra(StudyReminderScheduler.EXTRA_DAILY_LESSON_TYPE)
+            ?.trim()
+            .orEmpty()
+        if (lessonType == StudyReminderScheduler.LESSON_TYPE_WORD ||
+            lessonType == StudyReminderScheduler.LESSON_TYPE_GRAMMAR
+        ) {
+            val lessonKey = incomingIntent?.getStringExtra(StudyReminderScheduler.EXTRA_DAILY_LESSON_KEY).orEmpty()
+            incomingIntent?.removeExtra(StudyReminderScheduler.EXTRA_DAILY_LESSON_TYPE)
+            incomingIntent?.removeExtra(StudyReminderScheduler.EXTRA_DAILY_LESSON_KEY)
+            lessonRequestCounter += 1L
+            pendingLessonLaunch = DailyLessonLaunchRequest(
+                lessonType = lessonType,
+                lessonKey = lessonKey,
+                requestNonce = lessonRequestCounter
+            )
         }
     }
 }
@@ -162,7 +209,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KoreanGrammarApp(
     viewModel: GrammarViewModel,
-    isDarkTheme: Boolean = true
+    isDarkTheme: Boolean = true,
+    pendingLessonLaunch: DailyLessonLaunchRequest? = null,
+    onDismissDailyLesson: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -173,6 +222,26 @@ fun KoreanGrammarApp(
     val isSplash = currentRoute == null || currentRoute == Screen.Splash.route
 
     var updateDialogState by remember { mutableStateOf<AppUpdateDialogState?>(null) }
+    var dailyLessonDetail by remember { mutableStateOf<DailyLessonDetail?>(null) }
+    var dailyLessonLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingLessonLaunch?.requestNonce) {
+        if (pendingLessonLaunch != null) {
+            dailyLessonLoading = true
+            dailyLessonDetail = null
+            dailyLessonDetail = withContext(Dispatchers.IO) {
+                DailyStudyContentPicker.loadLessonDetail(
+                    context = context,
+                    lessonType = pendingLessonLaunch.lessonType,
+                    lessonKey = pendingLessonLaunch.lessonKey
+                )
+            }
+            dailyLessonLoading = false
+        } else {
+            dailyLessonDetail = null
+            dailyLessonLoading = false
+        }
+    }
 
     // Silent offline-first automatic update check once per app open (after launch settles)
     LaunchedEffect(Unit) {
@@ -297,7 +366,9 @@ fun KoreanGrammarApp(
                 onNavigateToHelplines = { navController.navigate(Screen.Helplines.route) },
                 onNavigateToWallpapers = { navController.navigate(Screen.Wallpapers.route) },
                 onNavigateToPronounUsage = { navController.navigate(Screen.PronounUsage.route) },
-                onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) }
+                onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) },
+                onNavigateToHomework = { navController.navigate(Screen.Homework.route) },
+                onNavigateToGrammarCheatSheet = { navController.navigate(Screen.GrammarCheatSheet.route) }
             )
         }
 
@@ -534,6 +605,17 @@ fun KoreanGrammarApp(
         composable(Screen.GrammarDetail.route) {
             GrammarDetailScreen(
                 viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Grammar Cheat Sheet (compact Noun / Grammar 2-column table)
+        composable(Screen.GrammarCheatSheet.route) {
+            GrammarCheatSheetScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = {
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1579,6 +1661,17 @@ fun KoreanGrammarApp(
                 onBackClick = { navController.popBackStack() }
             )
         }
+
+        // Daily 20-Item Homework Study & Memory Test
+        composable(Screen.Homework.route) {
+            HomeworkScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenGrammarDetail = { grammarId ->
+                    viewModel.openGrammarById(grammarId)
+                    navController.navigate(Screen.GrammarDetail.route)
+                }
+            )
+        }
     }
 
     val activeUpdateState = updateDialogState
@@ -1654,6 +1747,19 @@ fun KoreanGrammarApp(
             },
             onLaterClick = {
                 updateDialogState = null
+            }
+        )
+    }
+
+    if (!isSplash && pendingLessonLaunch != null) {
+        DailyLessonDetailDialog(
+            detail = dailyLessonDetail,
+            isLoading = dailyLessonLoading,
+            onDismiss = onDismissDailyLesson,
+            onOpenGrammarDetail = { grammarId ->
+                onDismissDailyLesson()
+                viewModel.openGrammarById(grammarId)
+                navController.navigate(Screen.GrammarDetail.route)
             }
         )
     }

@@ -221,9 +221,9 @@ private fun IrregularVerbsTabContent(
         mutableStateOf(StudyProgressStore.getBoolean(context, "irr_phrases_basics", false))
     }
     val listState = rememberPersistentLazyListState(
-        key = "irr_phrases_verbs_tab",
+        key = "irr_phrases_verbs_tab_v2",
         isReady = true,
-        itemCount = 3 + IrregularVerbsData.CATEGORIES.size
+        itemCount = 2
     )
 
     LazyColumn(
@@ -232,191 +232,40 @@ private fun IrregularVerbsTabContent(
             .fillMaxSize()
             .widthIn(max = 760.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Concept Overview Card
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
+        item(key = "irr_tab_intro") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = IrregularVerbsData.OVERVIEW_PART1_DESC,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
+                )
+                IrregularBasicsAccordion(
+                    expanded = isBasicsExpanded,
+                    onToggle = {
                         isBasicsExpanded = !isBasicsExpanded
                         StudyProgressStore.putBoolean(context, "irr_phrases_basics", isBasicsExpanded)
                     }
-                    .testTag("irregular_verbs_basics_card"),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Lightbulb,
-                                contentDescription = "Concept",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "불규칙 동사란? (What are Irregular Verbs?)",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    if (isBasicsExpanded) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = "कोरियाली भाषामा केही क्रिया र विशेषणहरू पछाडि स्वर वर्ण (Vowel: 아/어/으/으면...) आउँदा धातुको अन्त्यको वर्ण परिवर्तन हुन्छ वा हराउँछ। यसलाई 불규칙 (Irregular) भनिन्छ।",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 18.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Text(
-                            text = "7 मुख्य नियमहरू: ㄷ, ㅂ, ㅅ, ㅡ, 르, ㅎ र ㄹ 탈락। तल दिइएका वर्गहरू छानेर विस्तृत नियम र उदाहरणहरू अध्ययन गर्नुहोस्।",
-                            fontSize = 12.sp,
-                            color = MinimalTextMuted,
-                            lineHeight = 16.sp
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "ट्याप गर्नुहोस्: 불규칙 नियमको सामान्य परिचय पढ्न...",
-                            fontSize = 11.sp,
-                            color = MinimalTextSecondary
-                        )
-                    }
-                }
+                )
             }
         }
 
-        // Section Title
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "7대 불규칙 유형 (7 Irregular Patterns)",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        // Categories List
-        items(IrregularVerbsData.CATEGORIES) { category ->
-            IrregularCategoryItemCard(
-                category = category,
-                onClick = { onSelectCategory(category.id) }
-            )
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun IrregularCategoryItemCard(
-    category: IrregularVerbCategory,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .testTag("irregular_card_${category.id}"),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${category.orderNumber}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    @OptIn(ExperimentalLayoutApi::class)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = category.koreanTitle,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "(${category.nepaliTitle})",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = category.summaryRule,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        color = MinimalTextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "उदा: ${category.shortExample}",
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp,
-                        color = MinimalTextMuted
-                    )
-                }
+        item(key = "irr_tab_table") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "7대 불규칙 유형 (7 Irregular Patterns)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IrregularTypesCompactTable(
+                    categories = IrregularVerbsData.CATEGORIES,
+                    onSelectCategory = onSelectCategory
+                )
+                Spacer(modifier = Modifier.height(12.dp))
             }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Open",
-                tint = MinimalTextSecondary,
-                modifier = Modifier.size(16.dp)
-            )
         }
     }
 }
