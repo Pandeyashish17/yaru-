@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +51,13 @@ import androidx.compose.ui.unit.sp
 import com.example.model.VocabularyWord
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+
+private data class QuadrupleWords(
+    val korean: List<String>,
+    val english: List<String>,
+    val nepali: List<String>,
+    val maxCount: Int
+)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -149,10 +157,20 @@ fun MinimalWordItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
-                    val kWords = word.koreanWords.ifEmpty { listOf(word.koreanRaw) }
-                    val eWords = word.englishMeanings.ifEmpty { listOf(word.englishMeaning) }
-                    val nWords = word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) }
-                    val maxCount = maxOf(kWords.size, eWords.size, nWords.size)
+                    val (kWords, eWords, nWords, maxCount) = remember(
+                        word.id,
+                        word.koreanRaw,
+                        word.englishMeaning,
+                        word.nepaliMeaning,
+                        word.koreanWords,
+                        word.englishMeanings,
+                        word.nepaliMeanings
+                    ) {
+                        val k = word.koreanWords.ifEmpty { listOf(word.koreanRaw) }
+                        val e = word.englishMeanings.ifEmpty { listOf(word.englishMeaning) }
+                        val n = word.nepaliMeanings.ifEmpty { listOf(word.nepaliMeaning) }
+                        QuadrupleWords(k, e, n, maxOf(k.size, e.size, n.size))
+                    }
 
                     Column(modifier = Modifier.weight(1f)) {
                         if (maxCount > 1) {

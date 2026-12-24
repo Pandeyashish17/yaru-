@@ -1,30 +1,22 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +24,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -83,24 +71,30 @@ fun SearchSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            text = title.uppercase(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
+            color = MinimalTextMuted,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = "$count",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
             color = MinimalTextMuted
         )
     }
+    HorizontalDivider(
+        color = MinimalBorderSubtle.copy(alpha = 0.65f),
+        thickness = 0.75.dp,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
 
 @Composable
@@ -111,29 +105,31 @@ fun SearchFilterPill(
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
         border = BorderStroke(
             width = 1.dp,
             color = if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
         ),
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
     ) {
         Text(
             text = label,
-            fontSize = 12.5.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
         )
     }
 }
 
+/**
+ * Minimal, flat, hairline-divided row container for zero-clutter compact search results.
+ */
 @Composable
 fun CleanResultCard(
     onClick: () -> Unit,
@@ -146,23 +142,23 @@ fun CleanResultCard(
     } else {
         Modifier.clickable(onClick = onClick)
     }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorderSubtle),
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
             .then(clickMod)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 6.dp, top = 11.dp, bottom = 12.dp)
+                .padding(start = 16.dp, end = 6.dp, top = 9.dp, bottom = 9.dp)
         ) {
             content()
         }
+        HorizontalDivider(
+            color = MinimalBorderSubtle.copy(alpha = 0.45f),
+            thickness = 0.5.dp,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp)
+        )
     }
 }
 
@@ -170,21 +166,54 @@ fun CleanResultCard(
 fun MatchedSnippetLine(
     snippet: String,
     query: String,
-    maxLines: Int = 3
+    maxLines: Int = 2
 ) {
-    Spacer(modifier = Modifier.height(3.dp))
+    Spacer(modifier = Modifier.height(2.dp))
     HighlightedText(
         text = snippet,
         query = query,
         style = MaterialTheme.typography.bodySmall.copy(
-            fontSize = 12.sp,
-            lineHeight = 17.sp
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp
         ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MinimalTextMuted,
         highlightColor = SearchYellowHighlight,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis
     )
+}
+
+@Composable
+internal fun CompactSpeakButton(
+    onClick: () -> Unit,
+    contentDescription: String = "Listen"
+) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = contentDescription,
+            tint = MinimalTextMuted,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+internal fun CompactChevron(contentDescription: String = "Open") {
+    Icon(
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = contentDescription,
+        tint = MinimalTextMuted.copy(alpha = 0.7f),
+        modifier = Modifier
+            .padding(end = 10.dp, start = 4.dp)
+            .size(18.dp)
+    )
+}
+
+private fun joinMeanings(a: String, b: String): String = when {
+    a.isNotBlank() && b.isNotBlank() -> "$a · $b"
+    a.isNotBlank() -> a
+    else -> b
 }
 
 @Composable
@@ -196,14 +225,13 @@ fun SearchWordCard(
     onSpeak: (String) -> Unit,
     onToggleBookmark: () -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val meaning = remember(word.nepaliMeaning, word.englishMeaning) {
+        joinMeanings(word.nepaliMeaning, word.englishMeaning)
+    }
 
     CleanResultCard(
-        onClick = {
-            onSpeak(word.koreanRaw)
-            isExpanded = !isExpanded
-        },
+        onClick = { onSpeak(word.koreanRaw) },
         onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             onToggleBookmark()
@@ -211,95 +239,42 @@ fun SearchWordCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = word.koreanRaw,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 20.sp
+                    ),
+                    color = if (word.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                HighlightedText(
-                    text = "नेपाली: ${word.nepaliMeaning}",
-                    query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                HighlightedText(
-                    text = "English: ${word.englishMeaning}",
-                    query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
-                )
+                if (meaning.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    HighlightedText(
+                        text = meaning,
+                        query = query,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = MinimalTextSecondary,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (!matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onSpeak(word.koreanRaw) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Listen to Korean word",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onToggleBookmark,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (word.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = "Save word",
-                        tint = if (word.isBookmarked) MaterialTheme.colorScheme.primary else MinimalTextSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                if (word.notes.isNotEmpty() || word.romanization.isNotEmpty()) {
-                    Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse" else "Expand",
-                        tint = MinimalTextMuted,
-                        modifier = Modifier.padding(end = 10.dp).size(18.dp)
-                    )
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = isExpanded && (word.notes.isNotEmpty() || word.romanization.isNotEmpty()),
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            Column(modifier = Modifier.padding(top = 8.dp, end = 10.dp)) {
-                if (word.romanization.isNotEmpty()) {
-                    HighlightedText(
-                        text = "Romanization: ${word.romanization}",
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
-                if (word.notes.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    HighlightedText(
-                        text = "Note: ${word.notes}",
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
-            }
+            CompactSpeakButton(
+                onClick = { onSpeak(word.koreanRaw) },
+                contentDescription = "Listen to Korean word"
+            )
         }
     }
 }
@@ -311,13 +286,14 @@ fun SearchEverydayWordCard(
     onSpeak: (String) -> Unit
 ) {
     val onQuickSave = rememberQuickSaveHandler()
+    val meaning = remember(word.nepali, word.english) { joinMeanings(word.nepali, word.english) }
     CleanResultCard(
         onClick = { onSpeak(word.korean) },
         onLongClick = {
             onQuickSave(
                 UniversalSavedItem(
                     id = "everyday:${word.id}",
-                    sourceLabel = "Everyday Word",
+                    sourceLabel = "Everyday",
                     primaryKo = word.korean,
                     meaningEn = word.english,
                     meaningNe = word.nepali
@@ -327,44 +303,32 @@ fun SearchEverydayWordCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = word.korean,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                HighlightedText(
-                    text = "नेपाली: ${word.nepali}",
-                    query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                HighlightedText(
-                    text = "English: ${word.english}",
-                    query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
-                )
+                if (meaning.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    HighlightedText(
+                        text = meaning,
+                        query = query,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = MinimalTextSecondary,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            IconButton(
-                onClick = { onSpeak(word.korean) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = "Listen",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
+            CompactSpeakButton(onClick = { onSpeak(word.korean) })
         }
     }
 }
@@ -378,6 +342,7 @@ fun SearchBookWordCard(
 ) {
     val word = hit.word
     val onQuickSave = rememberQuickSaveHandler()
+    val meaning = remember(word.nepali, word.english) { joinMeanings(word.nepali, word.english) }
 
     CleanResultCard(
         onClick = {
@@ -398,58 +363,52 @@ fun SearchBookWordCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                HighlightedText(
-                    text = word.korean,
-                    query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                HighlightedText(
-                    text = "नेपाली: ${word.nepali}",
-                    query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                HighlightedText(
-                    text = "English: ${word.english}",
-                    query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HighlightedText(
+                        text = word.korean,
+                        query = query,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (hit.chapterNumber != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Ch. ${hit.chapterNumber}",
+                            fontSize = 11.sp,
+                            color = MinimalTextMuted
+                        )
+                    }
+                }
+                if (meaning.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    HighlightedText(
+                        text = meaning,
+                        query = query,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = MinimalTextSecondary,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (!hit.matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onSpeak(word.korean) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Listen",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                if (hit.chapterNumber != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Open Chapter",
-                        tint = MinimalTextMuted,
-                        modifier = Modifier
-                            .padding(end = 10.dp)
-                            .size(16.dp)
-                    )
-                }
+            if (hit.chapterNumber != null) {
+                CompactChevron("Open Chapter")
+            } else {
+                CompactSpeakButton(onClick = { onSpeak(word.korean) })
             }
         }
     }
@@ -460,58 +419,91 @@ fun SearchBookPdfCard(
     hit: BookPdfSearchHit,
     query: String,
     onOpenPdf: (Int) -> Unit,
-    onOpenChapterMeanings: (Int) -> Unit
+    onOpenChapterMeanings: (Int) -> Unit,
+    onOpenPdfPage: ((Int, Int?) -> Unit)? = null
 ) {
     val ch = hit.chapter
     val extended = LocalExtendedColors.current
     val onQuickSave = rememberQuickSaveHandler()
+    val pageTag = remember(ch.chapterNumber, hit.printedPageNumber) {
+        if (hit.printedPageNumber != null) {
+            "Ch. ${ch.chapterNumber} · p. ${hit.printedPageNumber}"
+        } else {
+            "Ch. ${ch.chapterNumber}"
+        }
+    }
 
     CleanResultCard(
         onClick = {
-            if (hit.isDownloaded) onOpenPdf(ch.chapterNumber) else onOpenChapterMeanings(ch.chapterNumber)
+            if (hit.isDownloaded) {
+                if (onOpenPdfPage != null) {
+                    onOpenPdfPage(ch.chapterNumber, hit.pageNumber)
+                } else {
+                    onOpenPdf(ch.chapterNumber)
+                }
+            } else {
+                onOpenChapterMeanings(ch.chapterNumber)
+            }
         },
         onLongClick = {
+            val pageNote = hit.printedPageNumber?.let { "p. $it · " }.orEmpty()
             onQuickSave(
                 UniversalSavedItem(
-                    id = "bookpdf:${ch.chapterNumber}",
-                    sourceLabel = "Book Ch.${ch.chapterNumber}",
+                    id = "bookpdf:${ch.chapterNumber}:${hit.pageNumber ?: 0}:${hit.paragraphIndex}",
+                    sourceLabel = pageTag,
                     primaryKo = ch.koreanTitle,
                     meaningEn = ch.englishTitle,
                     meaningNe = ch.nepaliTitle,
-                    extraNote = hit.snippet
+                    extraNote = pageNote + hit.snippet
                 )
             )
         }
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 10.dp),
-            verticalAlignment = Alignment.Top
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                HighlightedText(
-                    text = "${ch.chapterNumber}. ${ch.koreanTitle} (${ch.englishTitle})",
-                    query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HighlightedText(
+                        text = ch.koreanTitle,
+                        query = query,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = pageTag,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (hit.isDownloaded) extended.downloadedGreen else MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
                 HighlightedText(
                     text = hit.snippet,
                     query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.5.sp),
+                    color = MinimalTextSecondary,
                     highlightColor = SearchYellowHighlight,
-                    maxLines = 4
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Icon(
-                imageVector = Icons.Rounded.PictureAsPdf,
-                contentDescription = "Open PDF",
-                tint = if (hit.isDownloaded) extended.downloadedGreen else MinimalTextMuted,
-                modifier = Modifier.padding(start = 8.dp).size(19.dp)
+                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                contentDescription = "Open page",
+                tint = if (hit.isDownloaded) extended.downloadedGreen else MinimalTextMuted.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .padding(start = 10.dp, end = 10.dp)
+                    .size(16.dp)
             )
         }
     }
@@ -540,39 +532,33 @@ fun SearchPhraseCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = phrase.korean,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 HighlightedText(
                     text = phrase.english,
                     query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (!hit.matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                 }
             }
-            IconButton(
-                onClick = { onSpeak(phrase.korean) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = "Listen",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
+            CompactSpeakButton(onClick = { onSpeak(phrase.korean) })
         }
     }
 }
@@ -587,21 +573,27 @@ fun SearchIrregularCard(
     val cat = hit.category
     val speakTarget = hit.verb?.base ?: hit.exception?.base ?: cat.koreanTitle
     val onQuickSave = rememberQuickSaveHandler()
+    val title = when {
+        hit.verb != null -> "${hit.verb.base} → ${hit.verb.informal}"
+        hit.exception != null -> "${hit.exception.base} → ${hit.exception.informal}"
+        else -> "${cat.koreanTitle} · ${cat.shortExample}"
+    }
+    val subtitle = when {
+        hit.verb != null -> "${hit.verb.meaning} · ${hit.verb.formal}"
+        hit.exception != null -> "${hit.exception.meaning} · ${hit.exception.note}"
+        else -> hit.ruleNoteMatch?.takeIf { it.isNotBlank() } ?: cat.fullRuleNepali
+    }
 
     CleanResultCard(
         onClick = { onOpenDetail(cat.id) },
         onLongClick = {
-            val ko = hit.verb?.let { "${it.base} → ${it.informal}" }
-                ?: hit.exception?.let { "${it.base} → ${it.informal}" }
-                ?: cat.koreanTitle
-            val enOrNe = hit.verb?.meaning ?: hit.exception?.meaning ?: cat.fullRuleNepali
             onQuickSave(
                 UniversalSavedItem(
                     id = "irregular:${cat.id}:${hit.verb?.base ?: hit.exception?.base ?: "rule"}",
-                    sourceLabel = "Irregular Verb",
-                    primaryKo = ko,
+                    sourceLabel = "Irregular",
+                    primaryKo = title,
                     meaningEn = "",
-                    meaningNe = enOrNe,
+                    meaningNe = subtitle,
                     speakText = speakTarget
                 )
             )
@@ -609,87 +601,30 @@ fun SearchIrregularCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                when {
-                    hit.verb != null -> {
-                        val v = hit.verb
-                        HighlightedText(
-                            text = "${v.base} ➔ 해요: ${v.informal} / ㅂ니다: ${v.formal}",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        HighlightedText(
-                            text = "अर्थ: ${v.meaning} • कारण: ${v.cause} • भूतकाल: ${v.past} • भविष्य: ${v.future}",
-                            query = query,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
-                    hit.exception != null -> {
-                        val ex = hit.exception
-                        HighlightedText(
-                            text = "Exception: ${ex.base} ➔ ${ex.informal}",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        HighlightedText(
-                            text = "अर्थ: ${ex.meaning} • ${ex.note}",
-                            query = query,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
-                    else -> {
-                        HighlightedText(
-                            text = "${cat.koreanTitle} • ${cat.shortExample}",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        HighlightedText(
-                            text = hit.ruleNoteMatch?.takeIf { it.isNotBlank() } ?: cat.fullRuleNepali,
-                            query = query,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                            color = MinimalTextSecondary,
-                            highlightColor = SearchYellowHighlight,
-                            maxLines = 3
-                        )
-                    }
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onSpeak(speakTarget) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Listen",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open Irregular Rule",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier
-                        .padding(end = 10.dp)
-                        .size(16.dp)
+                HighlightedText(
+                    text = title,
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+                HighlightedText(
+                    text = subtitle,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = MinimalTextSecondary,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            CompactChevron("Open Irregular Rule")
         }
     }
 }
@@ -702,91 +637,56 @@ fun SearchCounterCard(
     onOpenCounters: () -> Unit
 ) {
     val onQuickSave = rememberQuickSaveHandler()
+    val title = hit.item?.let { "${it.unit} — ${it.title}" }
+        ?: hit.quickMapPair?.let { "${it.first} → ${it.second}" }
+        ?: "Counter"
+    val subtitle = hit.item?.ruleDescription.orEmpty()
+
     CleanResultCard(
         onClick = onOpenCounters,
         onLongClick = {
-            val ko = hit.item?.unit ?: hit.quickMapPair?.first ?: "Counter"
-            val en = hit.item?.title ?: hit.quickMapPair?.second ?: ""
-            val note = hit.item?.ruleDescription ?: ""
             onQuickSave(
                 UniversalSavedItem(
-                    id = "counter:$ko",
+                    id = "counter:$title",
                     sourceLabel = "Counter",
-                    primaryKo = ko,
-                    meaningEn = en,
-                    extraNote = note
+                    primaryKo = hit.item?.unit ?: title,
+                    meaningEn = hit.item?.title.orEmpty(),
+                    extraNote = subtitle
                 )
             )
         }
     ) {
-        if (hit.item != null) {
-            val c = hit.item
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                HighlightedText(
+                    text = title,
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
                     HighlightedText(
-                        text = "${c.unit} — ${c.title}",
+                        text = subtitle,
                         query = query,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        highlightColor = SearchYellowHighlight
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = MinimalTextSecondary,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    HighlightedText(
-                        text = c.ruleDescription,
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        highlightColor = SearchYellowHighlight
-                    )
-                    if (c.forms.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(3.dp))
-                        HighlightedText(
-                            text = c.forms.take(3).joinToString(" • "),
-                            query = query,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = MinimalTextSecondary,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
-                    if (!hit.matchSnippet.isNullOrBlank()) {
-                        MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
-                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onSpeak(c.unit) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Listen",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Open Counters",
-                        tint = MinimalTextMuted,
-                        modifier = Modifier
-                            .padding(end = 10.dp)
-                            .size(16.dp)
-                    )
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                 }
             }
-        } else if (hit.quickMapPair != null) {
-            val pair = hit.quickMapPair
-            HighlightedText(
-                text = "${pair.first} ➔ ${pair.second}",
-                query = query,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                highlightColor = SearchYellowHighlight,
-                modifier = Modifier.padding(end = 10.dp)
-            )
+            CompactChevron("Open Counters")
         }
     }
 }
@@ -800,20 +700,27 @@ fun SearchBatchimCard(
 ) {
     val word = hit.word
     val onQuickSave = rememberQuickSaveHandler()
+    val heading = if (word != null) {
+        if (word.pronounced.isNotBlank()) "${word.korean} [${word.pronounced}]" else word.korean
+    } else {
+        if (hit.rule.koreanBadge.isNotBlank()) "${hit.rule.title} (${hit.rule.koreanBadge})" else hit.rule.title
+    }
+    val subtitle = if (word != null) {
+        joinMeanings(word.nepali, word.english)
+    } else {
+        hit.ruleSnippet ?: hit.rule.summary
+    }
 
     CleanResultCard(
         onClick = { onOpenRule(hit.rule.id) },
         onLongClick = {
-            val ko = word?.let { "${it.korean} [${it.pronounced}]" } ?: hit.rule.title
-            val en = word?.english ?: hit.rule.summary
-            val ne = word?.nepali ?: ""
             onQuickSave(
                 UniversalSavedItem(
                     id = "batchim:${hit.rule.id}:${word?.korean ?: "rule"}",
-                    sourceLabel = "Batchim Rule",
-                    primaryKo = ko,
-                    meaningEn = en,
-                    meaningNe = ne,
+                    sourceLabel = "Batchim",
+                    primaryKo = heading,
+                    meaningEn = word?.english ?: hit.rule.summary,
+                    meaningNe = word?.nepali.orEmpty(),
                     speakText = word?.korean ?: hit.rule.title
                 )
             )
@@ -821,79 +728,35 @@ fun SearchBatchimCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (word != null) {
-                    val heading = if (word.pronounced.isNotBlank()) {
-                        "${word.korean} → [${word.pronounced}]"
-                    } else {
-                        word.korean
-                    }
-                    HighlightedText(
-                        text = heading,
-                        query = query,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        highlightColor = SearchYellowHighlight
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    HighlightedText(
-                        text = "नेपाली: ${word.nepali} • English: ${word.english}",
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                    if (!hit.matchSnippet.isNullOrBlank()) {
-                        MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
-                    }
-                } else {
-                    val heading = if (hit.rule.koreanBadge.isNotBlank()) {
-                        "${hit.rule.title} (${hit.rule.koreanBadge})"
-                    } else {
-                        hit.rule.title
-                    }
-                    HighlightedText(
-                        text = heading,
-                        query = query,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        highlightColor = SearchYellowHighlight
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    HighlightedText(
-                        text = hit.ruleSnippet ?: hit.rule.summary,
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (word != null) {
-                    IconButton(
-                        onClick = { onSpeak(word.korean) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Listen",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open Batchim Rule",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier
-                        .padding(end = 10.dp)
-                        .size(16.dp)
+                HighlightedText(
+                    text = heading,
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    HighlightedText(
+                        text = subtitle,
+                        query = query,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = MinimalTextSecondary,
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!hit.matchSnippet.isNullOrBlank()) {
+                    MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
+                }
             }
+            CompactChevron("Open Batchim Rule")
         }
     }
 }
@@ -907,8 +770,10 @@ fun SearchGrammarCard(
     onNavigateToDetail: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val meaning = remember(item.primaryNepaliMeaning, item.primaryEnglishMeaning) {
+        joinMeanings(item.primaryNepaliMeaning, item.primaryEnglishMeaning)
+    }
 
     CleanResultCard(
         onClick = onNavigateToDetail,
@@ -919,164 +784,35 @@ fun SearchGrammarCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = item.koreanWord,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.5.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (item.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                HighlightedText(
-                    text = item.primaryNepaliMeaning,
-                    query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    highlightColor = SearchYellowHighlight
-                )
-                if (item.primaryEnglishMeaning.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                if (meaning.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
                     HighlightedText(
-                        text = item.primaryEnglishMeaning,
+                        text = meaning,
                         query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
                         color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
+                        highlightColor = SearchYellowHighlight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (!matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onSpeak(item.koreanWord) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Listen",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onToggleBookmark,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (item.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = "Bookmark",
-                        tint = if (item.isBookmarked) MaterialTheme.colorScheme.primary else MinimalTextSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { isExpanded = !isExpanded },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse" else "Expand",
-                        tint = MinimalTextMuted,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open Detail",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier
-                        .padding(end = 10.dp)
-                        .size(16.dp)
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, end = 10.dp)) {
-                if (item.explanation.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Explanation", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MinimalTextSecondary)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            if (looksLikeMarkdown(item.explanation)) {
-                                GrammarMarkdownView(
-                                    markdown = item.explanation,
-                                    compact = true,
-                                    onSpeakKorean = onSpeak
-                                )
-                            } else {
-                                HighlightedText(
-                                    text = item.explanation,
-                                    query = query,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    highlightColor = SearchYellowHighlight
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-                if (item.examples.isNotEmpty()) {
-                    Text("Examples", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MinimalTextSecondary)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        item.examples.forEach { ex ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        HighlightedText(
-                                            text = ex.korean,
-                                            query = query,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            highlightColor = SearchYellowHighlight
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        HighlightedText(
-                                            text = ex.nepali,
-                                            query = query,
-                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                            color = MinimalTextSecondary,
-                                            highlightColor = SearchYellowHighlight
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { onSpeak(ex.korean) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                            contentDescription = "Listen to example",
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            CompactChevron("Open Grammar")
         }
     }
 }
@@ -1101,38 +837,38 @@ fun SearchAntonymCard(pair: AntonymPair, query: String, onSpeak: (String) -> Uni
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
-                    text = "${pair.firstWord}  ↔  ${pair.secondWord}",
+                    text = "${pair.firstWord} ↔ ${pair.secondWord}",
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(1.dp))
                 HighlightedText(
-                    text = "${pair.firstNepali} (${pair.firstEnglish}) ↔ ${pair.secondNepali} (${pair.secondEnglish})",
+                    text = "${pair.firstNepali} ↔ ${pair.secondNepali} · ${pair.firstEnglish} / ${pair.secondEnglish}",
                     query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(
-                onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { onSpeak("${pair.firstWord}, ${pair.secondWord}") })
         }
     }
 }
 
 @Composable
 fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> Unit) {
-    val joined = group.synonyms.joinToString(" • ")
+    val joined = remember(group.synonyms) { group.synonyms.joinToString(" · ") }
+    val meaning = remember(group.nepali, group.english) { joinMeanings(group.nepali, group.english) }
     val onQuickSave = rememberQuickSaveHandler()
     CleanResultCard(
         onClick = { onSpeak(group.synonyms.firstOrNull().orEmpty()) },
@@ -1151,31 +887,30 @@ fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> U
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = joined,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(1.dp))
                 HighlightedText(
-                    text = "नेपाली: ${group.nepali} • English: ${group.english}",
+                    text = meaning,
                     query = query,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(
-                onClick = { onSpeak(group.synonyms.joinToString(", ")) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { onSpeak(group.synonyms.joinToString(", ")) })
         }
     }
 }
@@ -1183,6 +918,9 @@ fun SearchSynonymCard(group: SynonymGroup, query: String, onSpeak: (String) -> U
 @Composable
 fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> Unit) {
     val onQuickSave = rememberQuickSaveHandler()
+    val summary = remember(group.meanings) {
+        group.meanings.joinToString(" · ") { "${it.nepali} (${it.english})" }
+    }
     CleanResultCard(
         onClick = { onSpeak(group.words.firstOrNull() ?: group.word) },
         onLongClick = {
@@ -1200,33 +938,28 @@ fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> U
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = group.word,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     highlightColor = SearchYellowHighlight
                 )
-                Spacer(Modifier.height(4.dp))
-                group.meanings.forEach { m ->
-                    HighlightedText(
-                        text = "• ${m.korean}: ${m.nepali} (${m.english})",
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
+                Spacer(Modifier.height(1.dp))
+                HighlightedText(
+                    text = summary,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.5.sp),
+                    color = MinimalTextSecondary,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            IconButton(
-                onClick = { onSpeak(group.words.firstOrNull() ?: group.word) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { onSpeak(group.words.firstOrNull() ?: group.word) })
         }
     }
 }
@@ -1234,6 +967,9 @@ fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> U
 @Composable
 fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (String) -> Unit) {
     val onQuickSave = rememberQuickSaveHandler()
+    val summary = remember(item.meanings) {
+        item.meanings.joinToString(" · ") { "${it.nepali} (${it.english})" }
+    }
     CleanResultCard(
         onClick = { onSpeak(item.word) },
         onLongClick = {
@@ -1250,33 +986,28 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = item.word,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     highlightColor = SearchYellowHighlight
                 )
-                Spacer(Modifier.height(4.dp))
-                item.meanings.forEachIndexed { idx, m ->
-                    HighlightedText(
-                        text = "${idx + 1}. ${m.nepali} (${m.english})",
-                        query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = MinimalTextSecondary,
-                        highlightColor = SearchYellowHighlight
-                    )
-                }
+                Spacer(Modifier.height(1.dp))
+                HighlightedText(
+                    text = summary,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.5.sp),
+                    color = MinimalTextSecondary,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            IconButton(
-                onClick = { onSpeak(item.word) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { onSpeak(item.word) })
         }
     }
 }
@@ -1289,13 +1020,14 @@ fun SearchExtendedVerbCard(
     onSpeak: (String) -> Unit
 ) {
     val onQuickSave = rememberQuickSaveHandler()
+    val meaning = remember(verb.nepali, verb.english) { joinMeanings(verb.nepali, verb.english) }
     CleanResultCard(
         onClick = { onSpeak(verb.korean) },
         onLongClick = {
             onQuickSave(
                 UniversalSavedItem(
                     id = "verb:${verb.korean}:${verb.english}",
-                    sourceLabel = "Verb / Adj",
+                    sourceLabel = "Verb",
                     primaryKo = verb.korean,
                     meaningEn = verb.english,
                     meaningNe = verb.nepali
@@ -1305,34 +1037,33 @@ fun SearchExtendedVerbCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = verb.korean,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(1.dp))
                 HighlightedText(
-                    text = "नेपाली: ${verb.nepali} • English: ${verb.english}",
+                    text = meaning,
                     query = query,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (!matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
-            IconButton(
-                onClick = { onSpeak(verb.korean) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { onSpeak(verb.korean) })
         }
     }
 }
@@ -1346,13 +1077,14 @@ fun SearchBasicMeaningCard(
 ) {
     val e = hit.entry
     val onQuickSave = rememberQuickSaveHandler()
+    val meaning = remember(e.nepali, e.english) { joinMeanings(e.nepali, e.english) }
     CleanResultCard(
         onClick = { onOpenDetail(e.categoryId) },
         onLongClick = {
             onQuickSave(
                 UniversalSavedItem(
                     id = "basic:${e.categoryId}:${e.korean}",
-                    sourceLabel = "Basic Meaning",
+                    sourceLabel = "Basic",
                     primaryKo = e.korean,
                     meaningEn = e.english,
                     meaningNe = e.nepali
@@ -1362,42 +1094,33 @@ fun SearchBasicMeaningCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = e.korean,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(1.dp))
                 HighlightedText(
-                    text = "${e.nepali} • ${e.english}",
+                    text = meaning,
                     query = query,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (!hit.matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onSpeak(e.korean) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-                }
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open Section",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier.padding(end = 10.dp).size(16.dp)
-                )
-            }
+            CompactChevron("Open Section")
         }
     }
 }
@@ -1409,6 +1132,17 @@ fun SearchHangulCard(hit: HangulSearchHit, query: String, onSpeak: (String) -> U
         ?: hit.combination?.syllable
         ?: ""
     val onQuickSave = rememberQuickSaveHandler()
+    val heading = when {
+        hit.consonant != null -> "${hit.consonant.char}  ${hit.consonant.soundNepali} / ${hit.consonant.soundEnglish}"
+        hit.vowel != null -> "${hit.vowel.char}  ${hit.vowel.soundNepali} / ${hit.vowel.soundEnglish}"
+        hit.combination != null -> "${hit.combination.syllable}  ${hit.combination.nepaliPronunciation} / ${hit.combination.englishPronunciation}"
+        else -> ""
+    }
+    val sub = when {
+        hit.vowel != null -> hit.vowel.formation
+        hit.combination != null -> hit.combination.formation
+        else -> ""
+    }
 
     CleanResultCard(
         onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) },
@@ -1430,48 +1164,30 @@ fun SearchHangulCard(hit: HangulSearchHit, query: String, onSpeak: (String) -> U
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                when {
-                    hit.consonant != null -> {
-                        val c = hit.consonant
-                        HighlightedText(
-                            text = "${c.char}  (${c.soundNepali} / ${c.soundEnglish})",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
-                    hit.vowel != null -> {
-                        val v = hit.vowel
-                        HighlightedText(
-                            text = "${v.char}  (${v.soundNepali} / ${v.soundEnglish}) — ${v.formation}",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
-                    hit.combination != null -> {
-                        val combo = hit.combination
-                        HighlightedText(
-                            text = "${combo.syllable}  (${combo.nepaliPronunciation} / ${combo.englishPronunciation}) [${combo.formation}]",
-                            query = query,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            highlightColor = SearchYellowHighlight
-                        )
-                    }
+                HighlightedText(
+                    text = heading,
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (sub.isNotBlank()) {
+                    Spacer(Modifier.height(1.dp))
+                    HighlightedText(
+                        text = sub,
+                        query = query,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = MinimalTextMuted,
+                        highlightColor = SearchYellowHighlight
+                    )
                 }
             }
-            IconButton(
-                onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(19.dp))
-            }
+            CompactSpeakButton(onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) })
         }
     }
 }

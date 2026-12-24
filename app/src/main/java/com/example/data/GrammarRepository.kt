@@ -63,6 +63,7 @@ class GrammarRepository(
         grammarDao.getAllProgress()
     ) { items, progressEntities ->
         if (items.isEmpty()) return@combine emptyList()
+        if (progressEntities.isEmpty()) return@combine items
         val progressMap = progressEntities.associateBy { it.id }
         items.map { item ->
             val prog = progressMap[item.id]
@@ -81,9 +82,11 @@ class GrammarRepository(
     }.flowOn(Dispatchers.Default)
 
     val allVocabularyWords: Flow<List<VocabularyWord>> = grammarDao.getAllBookmarkedWordIds().map { bookmarkedIds ->
+        if (bookmarkedIds.isEmpty()) return@map VocabularyData.allWords
         val bookmarkSet = bookmarkedIds.toSet()
         VocabularyData.allWords.map { word ->
-            word.copy(isBookmarked = bookmarkSet.contains(word.id))
+            val bookmarked = bookmarkSet.contains(word.id)
+            if (word.isBookmarked == bookmarked) word else word.copy(isBookmarked = bookmarked)
         }
     }.flowOn(Dispatchers.Default)
 

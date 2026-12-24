@@ -68,15 +68,7 @@ fun WordCategoriesScreen(
 ) {
     BackHandler { onBackClick() }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.ensureAllExtendedWordsLoaded() }
-
-    val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val categories = viewModel.vocabularyCategories
-    val antonyms by viewModel.antonymsList.collectAsStateWithLifecycle()
-    val synonyms by viewModel.synonymsList.collectAsStateWithLifecycle()
-    val verbs by viewModel.verbsList.collectAsStateWithLifecycle()
-    val homonyms by viewModel.homonymsList.collectAsStateWithLifecycle()
-    val multiMeanings by viewModel.multiMeaningsList.collectAsStateWithLifecycle()
 
     val listState = rememberPersistentLazyListState(
         key = "word_categories_list",

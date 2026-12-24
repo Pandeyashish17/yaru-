@@ -9,7 +9,8 @@ import java.net.URLEncoder
 
 object BookMeaningsDataLoader {
 
-    val chapters: List<BookChapter> = listOf(
+    val chapters: List<BookChapter> by lazy {
+        listOf(
         chapter(1, "자기소개", "Self Introduction", "परिचय", "chapter 1 자기소개.pdf"),
         chapter(2, "생활용품", "Daily Supplies", "दैनिक प्रयोगका सामानहरू", "chapter 2 생활용품.pdf"),
         chapter(3, "위치와 장소", "Location & Places", "स्थान तथा ठाउँहरू", "chapter 3 위치와 장소.pdf"),
@@ -70,7 +71,8 @@ object BookMeaningsDataLoader {
         chapter(58, "근로기준법", "Labor Standards Act", "श्रम मानक ऐन", "chapter 58 근로기준법.pdf"),
         chapter(59, "출입국관리법", "Immigration Control Act", "अध्यागमन नियन्त्रण ऐन", "chapter 59 출입국관리법.pdf"),
         chapter(60, "근로자 보험", "Workers Insurance", "कामदार बिमा", "chapter 60 근로자 보험.pdf")
-    )
+        )
+    }
 
     private fun chapter(
         num: Int,

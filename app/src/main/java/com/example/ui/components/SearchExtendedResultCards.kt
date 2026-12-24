@@ -59,6 +59,7 @@ import com.example.data.VoiceShadowingSearchHit
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.data.UniversalSavedItem
 
 @Composable
@@ -88,65 +89,40 @@ private fun ExtendedCardShell(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 HighlightedText(
                     text = title,
                     query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    HighlightedText(
-                        text = subtitle,
-                        query = query,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        highlightColor = SearchYellowHighlight,
-                        maxLines = 3
-                    )
+                val secondaryLine = when {
+                    subtitle.isNotBlank() -> subtitle
+                    !extraLine.isNullOrBlank() -> extraLine
+                    else -> ""
                 }
-                if (!extraLine.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                if (secondaryLine.isNotBlank()) {
+                    Spacer(Modifier.height(1.dp))
                     HighlightedText(
-                        text = extraLine,
+                        text = secondaryLine,
                         query = query,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
                         color = MinimalTextSecondary,
                         highlightColor = SearchYellowHighlight,
-                        maxLines = 3
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (!matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = matchSnippet, query = query)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!speakText.isNullOrBlank()) {
-                    IconButton(
-                        onClick = { onSpeak(speakText) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Listen",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open item",
-                    tint = MinimalTextMuted,
-                    modifier = Modifier
-                        .padding(end = 10.dp)
-                        .size(16.dp)
-                )
-            }
+            CompactChevron("Open item")
         }
     }
 }
@@ -740,11 +716,11 @@ fun SearchSafetySignCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             SafetySignGraphic(
                 sign = sign,
-                size = 52.dp
+                size = 36.dp
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -752,43 +728,29 @@ fun SearchSafetySignCard(
                     text = "${sign.shortKo} · ${sign.shortEn}",
                     query = query,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(1.dp))
                 HighlightedText(
                     text = sign.shortNe,
                     query = query,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                     color = MinimalTextSecondary,
-                    highlightColor = SearchYellowHighlight
-                )
-                Spacer(Modifier.height(2.dp))
-                HighlightedText(
-                    text = sign.descEn,
-                    query = query,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = MinimalTextMuted,
-                    highlightColor = SearchYellowHighlight
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (!hit.matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = hit.matchSnippet, query = query)
                 }
             }
-            IconButton(
-                onClick = { onSpeak(sign.shortKo) },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = "Listen to ${sign.shortEn}",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            CompactChevron("Open sign")
         }
     }
 }

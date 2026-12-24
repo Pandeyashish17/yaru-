@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -55,13 +53,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -151,10 +145,10 @@ private enum class DeepFilterTab(val label: String) {
     ALL("All"),
     VOCAB("Words"),
     GRAMMAR("Grammar"),
-    BOOK_WORDS("Book Meanings"),
-    BOOK_PDFS("Book PDFs"),
+    BOOK_WORDS("Book Words"),
+    BOOK_PDFS("Book"),
     PHRASES("Phrases"),
-    IRREGULAR("Irregular Verbs"),
+    IRREGULAR("Irregular"),
     COUNTERS("Counters"),
     BATCHIM("Batchim"),
     EVERYDAY("Everyday"),
@@ -162,44 +156,44 @@ private enum class DeepFilterTab(val label: String) {
     SYNONYMS("Synonyms"),
     HOMONYMS("Homonyms"),
     MULTI_MEANINGS("Multi-Meaning"),
-    EXT_VERBS("Ext. Verbs"),
-    BASIC("Basic Meanings"),
+    EXT_VERBS("Verbs"),
+    BASIC("Basics"),
     HANGUL("Hangul"),
     CONFUSING("Confusing"),
-    TENSE("Tense Guide"),
+    TENSE("Tense"),
     QUESTIONS("Questions"),
     PARTICLES("Particles"),
     NEGATION("Negation"),
     HONORIFICS("Honorifics"),
     FILLERS("Fillers"),
     MIMETIC("Mimetic"),
-    INDIRECT_SPEECH("Indirect Speech"),
-    NUANCE_ENDINGS("Nuance Endings"),
-    AUXILIARY_VERBS("Auxiliary Verbs"),
-    ADDRESS_TERMS("Address Terms"),
-    PASSIVE_CAUSATIVE("Passive/Causative"),
+    INDIRECT_SPEECH("Indirect"),
+    NUANCE_ENDINGS("Nuance"),
+    AUXILIARY_VERBS("Auxiliary"),
+    ADDRESS_TERMS("Address"),
+    PASSIVE_CAUSATIVE("Passive"),
     SURVIVAL("Situations"),
-    TEXTING_SHORTHAND("Texting Slang"),
-    PROVERBS("Proverbs & Idioms"),
+    TEXTING_SHORTHAND("Texting"),
+    PROVERBS("Proverbs"),
     ADVERBS("Adverbs"),
     CONNECTORS("Connectors"),
-    SPEECH_LEVELS("Speech Levels"),
+    SPEECH_LEVELS("Speech"),
     SHORTENED("Shortened"),
-    HANJA("Hanja Roots"),
+    HANJA("Hanja"),
     COLLOCATIONS("Collocations"),
-    SPACING("Spacing Rules"),
-    NOUN_MOD("Noun Mod"),
+    SPACING("Spacing"),
+    NOUN_MOD("Modifiers"),
     DEMONSTRATIVES("Demonstratives"),
     LOANWORDS("Loanwords"),
-    SENTENCE_BUILD("Sentence Build"),
+    SENTENCE_BUILD("Sentences"),
     DIALOGUES("Dialogues"),
-    QUIZ("Grammar Quiz"),
-    EAR_TRAINING("Ear-Training"),
-    SAFETY_SIGNS("Safety Signs"),
-    REAL_LIFE_LABELS("Labels & Slips"),
+    QUIZ("Quiz"),
+    EAR_TRAINING("Ear"),
+    SAFETY_SIGNS("Signs"),
+    REAL_LIFE_LABELS("Labels"),
     HELPLINES("Helplines"),
-    VERB_TRANSFORMER("Verb Forms"),
-    PRONOUN_USAGE("Pronouns & Drop"),
+    VERB_TRANSFORMER("Conjugation"),
+    PRONOUN_USAGE("Pronouns"),
     LISTENING("Listening"),
     VOICE_SHADOWING("Shadowing")
 }
@@ -218,6 +212,7 @@ fun SearchScreen(
     onBackClick: () -> Unit,
     onNavigateToChapterMeanings: (Int) -> Unit = {},
     onNavigateToPdfViewer: (Int) -> Unit = {},
+    onNavigateToPdfViewerPage: (Int, Int?) -> Unit = { ch, _ -> onNavigateToPdfViewer(ch) },
     onNavigateToIrregularDetail: (String) -> Unit = {},
     onNavigateToBatchimDetail: (String) -> Unit = {},
     onNavigateToBasicMeaningDetail: (String) -> Unit = {},
@@ -514,18 +509,7 @@ fun SearchScreen(
         else -> SearchBodyPhase.RESULTS
     }
 
-    val indigoGlow = if (isDark) Color(0xFF6366F1) else Color(0xFF4F46E5)
-    val skyGlow = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
     val bgColor = MaterialTheme.colorScheme.background
-
-    val searchBorderColor by animateColorAsState(
-        targetValue = when {
-            isLoading || isSearchFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-            else -> MinimalBorderSubtle
-        },
-        animationSpec = tween(200),
-        label = "search_border_color"
-    )
 
     Box(
         modifier = modifier
@@ -539,162 +523,142 @@ fun SearchScreen(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-        // 1. Clean Top Header + Spotlight Search Bar
+        // 1. Minimal Single-Row Search Bar
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)
+                .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 4.dp)
         ) {
+            val searchCapsuleShape = RoundedCornerShape(24.dp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, MinimalBorderSubtle)
-                ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("search_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Text(
-                    text = stringResource(R.string.search_title),
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.4).sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            val searchCapsuleShape = RoundedCornerShape(20.dp)
-            val activeGlowBrush = Brush.linearGradient(
-                colors = listOf(
-                    indigoGlow.copy(alpha = 0.75f),
-                    skyGlow.copy(alpha = 0.70f)
-                )
-            )
-            Surface(
-                shape = searchCapsuleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.94f else 0.98f),
-                tonalElevation = 3.dp,
-                shadowElevation = if (isSearchFocused) 6.dp else 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 54.dp)
-                    .then(
-                        if (isSearchFocused || isLoading) {
-                            Modifier.border(1.5.dp, activeGlowBrush, searchCapsuleShape)
-                        } else {
-                            Modifier.border(1.dp, searchBorderColor, searchCapsuleShape)
-                        }
-                    )
-            ) {
-                Row(
+                IconButton(
+                    onClick = onBackClick,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .size(48.dp)
+                        .testTag("search_back_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = "Search icon",
-                        tint = if (isSearchFocused || isLoading) MaterialTheme.colorScheme.primary else MinimalTextMuted,
-                        modifier = Modifier.size(20.dp)
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp)
                     )
+                }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(2.dp))
 
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart
+                Surface(
+                    shape = searchCapsuleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.85f else 0.95f),
+                    border = BorderStroke(
+                        width = if (isSearchFocused || isLoading) 1.dp else 0.75.dp,
+                        color = if (isSearchFocused || isLoading) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                        } else {
+                            MinimalBorderSubtle
+                        }
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 46.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.search_placeholder),
-                                fontSize = 14.sp,
-                                color = MinimalTextMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = "Search icon",
+                            tint = if (isSearchFocused || isLoading) MaterialTheme.colorScheme.primary else MinimalTextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.search_placeholder),
+                                    fontSize = 14.sp,
+                                    color = MinimalTextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        commitQueryImmediately(query, hideIme = true)
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
+                                    .onFocusChanged { isSearchFocused = it.isFocused }
+                                    .testTag("global_search_input")
                             )
                         }
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    commitQueryImmediately(query, hideIme = true)
-                                }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                                .onFocusChanged { isSearchFocused = it.isFocused }
-                                .testTag("global_search_input")
-                        )
-                    }
 
-                    if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = { clearSearchState() },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("search_clear_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear search",
-                                tint = MinimalTextSecondary,
-                                modifier = Modifier.size(19.dp)
-                            )
+                        if (query.isNotEmpty()) {
+                            IconButton(
+                                onClick = { clearSearchState() },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("search_clear_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear search",
+                                    tint = MinimalTextSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            LongPressSaveTip(
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            if (bodyPhase == SearchBodyPhase.DISCOVERY) {
+                LongPressSaveTip(
+                    modifier = Modifier.padding(start = 8.dp, top = 6.dp)
+                )
+            }
         }
 
-        // 2. Clean Single-Row Horizontal Filter Strip (ONLY shown once all results arrive)
+        // 2. Minimal Filter Chip Strip (only shown when results are ready)
         AnimatedVisibility(
             visible = bodyPhase == SearchBodyPhase.RESULTS,
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(120))
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(100))
         ) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(availableTabs, key = { it.first.name }) { (tab, count) ->
                     SearchFilterPill(
-                        label = "${tab.label} ($count)",
+                        label = "${tab.label} $count",
                         isSelected = selectedTab == tab,
                         onClick = {
                             selectedTab = tab
@@ -777,7 +741,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
                             item(key = "hdr_vocab") {
-                                SearchSectionHeader("Vocabulary Words (शब्दार्थ)", results.vocabularyWords.size)
+                                SearchSectionHeader("Words", results.vocabularyWords.size)
                             }
                             items(results.vocabularyWords, key = { "voc_${it.id}" }) { word ->
                                 val liveWord = latestWordMap[word.id] ?: word
@@ -794,7 +758,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.GRAMMAR) && results.grammarItems.isNotEmpty()) {
                             item(key = "hdr_grammar") {
-                                SearchSectionHeader("Grammar Patterns (व्याकरण)", results.grammarItems.size)
+                                SearchSectionHeader("Grammar", results.grammarItems.size)
                             }
                             items(results.grammarItems, key = { "grm_${it.id}" }) { item ->
                                 val liveItem = latestGrammarMap[item.id] ?: item
@@ -814,7 +778,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.BOOK_WORDS) && results.bookWords.isNotEmpty()) {
                             item(key = "hdr_book_words") {
-                                SearchSectionHeader("Book Meanings", results.bookWords.size)
+                                SearchSectionHeader("Book Words", results.bookWords.size)
                             }
                             items(
                                 results.bookWords,
@@ -831,24 +795,25 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.BOOK_PDFS) && results.bookPdfs.isNotEmpty()) {
                             item(key = "hdr_book_pdfs") {
-                                SearchSectionHeader("Book PDFs & Chapters", results.bookPdfs.size)
+                                SearchSectionHeader("Book", results.bookPdfs.size)
                             }
-                            items(
+                            itemsIndexed(
                                 results.bookPdfs,
-                                key = { "pdf_${it.chapter.chapterNumber}_${it.pageNumber ?: 0}" }
-                            ) { hit ->
+                                key = { idx, hit -> "pdf_${hit.chapter.chapterNumber}_${hit.pageNumber ?: 0}_${hit.paragraphIndex}_$idx" }
+                            ) { _, hit ->
                                 SearchBookPdfCard(
                                     hit = hit,
                                     query = effectiveQuery,
                                     onOpenPdf = onNavigateToPdfViewer,
-                                    onOpenChapterMeanings = onNavigateToChapterMeanings
+                                    onOpenChapterMeanings = onNavigateToChapterMeanings,
+                                    onOpenPdfPage = onNavigateToPdfViewerPage
                                 )
                             }
                         }
 
                         if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
                             item(key = "hdr_phrases") {
-                                SearchSectionHeader("Korean Phrases · Topics", results.phrases.size)
+                                SearchSectionHeader("Phrases", results.phrases.size)
                             }
                             items(
                                 results.phrases,
@@ -864,7 +829,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.IRREGULAR) && results.irregularVerbs.isNotEmpty()) {
                             item(key = "hdr_irregular") {
-                                SearchSectionHeader("Irregular Verbs (불규칙 동사)", results.irregularVerbs.size)
+                                SearchSectionHeader("Irregular Verbs", results.irregularVerbs.size)
                             }
                             items(count = results.irregularVerbs.size, key = { "irr_$it" }) { idx ->
                                 SearchIrregularCard(
@@ -878,7 +843,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.COUNTERS) && results.counters.isNotEmpty()) {
                             item(key = "hdr_counters") {
-                                SearchSectionHeader("Counters (단위 명사)", results.counters.size)
+                                SearchSectionHeader("Counters", results.counters.size)
                             }
                             items(count = results.counters.size, key = { "cnt_$it" }) { idx ->
                                 SearchCounterCard(
@@ -892,7 +857,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.BATCHIM) && results.batchim.isNotEmpty()) {
                             item(key = "hdr_batchim") {
-                                SearchSectionHeader("Batchim Rules (받침 · 발음)", results.batchim.size)
+                                SearchSectionHeader("Batchim", results.batchim.size)
                             }
                             items(count = results.batchim.size, key = { "bat_$it" }) { idx ->
                                 SearchBatchimCard(
@@ -906,7 +871,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
                             item(key = "hdr_everyday") {
-                                SearchSectionHeader("Everyday Words (दैनिक शब्द)", results.everydayWords.size)
+                                SearchSectionHeader("Everyday Words", results.everydayWords.size)
                             }
                             items(results.everydayWords, key = { "ev_${it.id}_${it.korean}" }) { w ->
                                 SearchEverydayWordCard(
@@ -919,7 +884,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.ANTONYMS) && results.antonyms.isNotEmpty()) {
                             item(key = "hdr_antonyms") {
-                                SearchSectionHeader("Antonyms (반대말)", results.antonyms.size)
+                                SearchSectionHeader("Antonyms", results.antonyms.size)
                             }
                             items(results.antonyms, key = { "ant_${it.id}_${it.firstWord}" }) { pair ->
                                 SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
@@ -928,7 +893,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SYNONYMS) && results.synonyms.isNotEmpty()) {
                             item(key = "hdr_synonyms") {
-                                SearchSectionHeader("Synonyms (동의어)", results.synonyms.size)
+                                SearchSectionHeader("Synonyms", results.synonyms.size)
                             }
                             items(results.synonyms, key = { "syn_${it.id}_${it.english}" }) { group ->
                                 SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
@@ -937,7 +902,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.HOMONYMS) && results.homonyms.isNotEmpty()) {
                             item(key = "hdr_homonyms") {
-                                SearchSectionHeader("Homonyms (동음이의어)", results.homonyms.size)
+                                SearchSectionHeader("Homonyms", results.homonyms.size)
                             }
                             items(count = results.homonyms.size, key = { "hom_$it" }) { idx ->
                                 SearchHomonymCard(
@@ -950,7 +915,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.MULTI_MEANINGS) && results.multiMeanings.isNotEmpty()) {
                             item(key = "hdr_multi") {
-                                SearchSectionHeader("Multiple Meanings (다의어)", results.multiMeanings.size)
+                                SearchSectionHeader("Multi-Meaning", results.multiMeanings.size)
                             }
                             items(count = results.multiMeanings.size, key = { "mul_$it" }) { idx ->
                                 SearchMultiMeaningCard(
@@ -963,7 +928,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.EXT_VERBS) && results.extendedVerbs.isNotEmpty()) {
                             item(key = "hdr_ext_verbs") {
-                                SearchSectionHeader("Verbs (동사)", results.extendedVerbs.size)
+                                SearchSectionHeader("Verbs", results.extendedVerbs.size)
                             }
                             items(count = results.extendedVerbs.size, key = { "evb_$it" }) { idx ->
                                 val verb = results.extendedVerbs[idx]
@@ -978,7 +943,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.BASIC) && results.basicMeanings.isNotEmpty()) {
                             item(key = "hdr_basic") {
-                                SearchSectionHeader("Days, Numbers & Time", results.basicMeanings.size)
+                                SearchSectionHeader("Basics", results.basicMeanings.size)
                             }
                             items(count = results.basicMeanings.size, key = { "bas_$it" }) { idx ->
                                 SearchBasicMeaningCard(
@@ -992,7 +957,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.HANGUL) && results.hangul.isNotEmpty()) {
                             item(key = "hdr_hangul") {
-                                SearchSectionHeader("Hangul (한글)", results.hangul.size)
+                                SearchSectionHeader("Hangul", results.hangul.size)
                             }
                             items(count = results.hangul.size, key = { "hng_$it" }) { idx ->
                                 SearchHangulCard(
@@ -1018,7 +983,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.TENSE) && results.tenseChapters.isNotEmpty()) {
                             item(key = "hdr_tense") {
-                                SearchSectionHeader("Tense Guide (시제)", results.tenseChapters.size)
+                                SearchSectionHeader("Tense", results.tenseChapters.size)
                             }
                             items(count = results.tenseChapters.size, key = { "tns_$it" }) { idx ->
                                 SearchTenseChapterCard(
@@ -1031,7 +996,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.QUESTIONS) && results.questionChapters.isNotEmpty()) {
                             item(key = "hdr_questions") {
-                                SearchSectionHeader("How to Ask Questions", results.questionChapters.size)
+                                SearchSectionHeader("Questions", results.questionChapters.size)
                             }
                             items(count = results.questionChapters.size, key = { "qst_$it" }) { idx ->
                                 SearchQuestionChapterCard(
@@ -1044,7 +1009,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.PARTICLES) && results.particleChapters.isNotEmpty()) {
                             item(key = "hdr_particles") {
-                                SearchSectionHeader("Particles (조사)", results.particleChapters.size)
+                                SearchSectionHeader("Particles", results.particleChapters.size)
                             }
                             items(count = results.particleChapters.size, key = { "prt_$it" }) { idx ->
                                 SearchParticleChapterCard(
@@ -1057,7 +1022,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.NEGATION) && results.negationChapters.isNotEmpty()) {
                             item(key = "hdr_negation") {
-                                SearchSectionHeader("Negation & Refusals", results.negationChapters.size)
+                                SearchSectionHeader("Negation", results.negationChapters.size)
                             }
                             items(count = results.negationChapters.size, key = { "neg_$it" }) { idx ->
                                 SearchNegationChapterCard(
@@ -1070,7 +1035,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.HONORIFICS) && results.honorificChapters.isNotEmpty()) {
                             item(key = "hdr_honorifics") {
-                                SearchSectionHeader("Special Honorifics (특수 높임말)", results.honorificChapters.size)
+                                SearchSectionHeader("Honorifics", results.honorificChapters.size)
                             }
                             items(count = results.honorificChapters.size, key = { "hon_$it" }) { idx ->
                                 SearchHonorificChapterCard(
@@ -1083,7 +1048,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.FILLERS) && results.spokenFillersChapters.isNotEmpty()) {
                             item(key = "hdr_spoken_fillers") {
-                                SearchSectionHeader("Fillers & Spoken Words", results.spokenFillersChapters.size)
+                                SearchSectionHeader("Fillers", results.spokenFillersChapters.size)
                             }
                             items(count = results.spokenFillersChapters.size, key = { "spk_$it" }) { idx ->
                                 SearchSpokenFillersChapterCard(
@@ -1097,7 +1062,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.MIMETIC) && results.mimeticIdiomsChapters.isNotEmpty()) {
                             item(key = "hdr_mimetic_idioms") {
-                                SearchSectionHeader("Mimetic Words & Body Idioms", results.mimeticIdiomsChapters.size)
+                                SearchSectionHeader("Mimetic & Idioms", results.mimeticIdiomsChapters.size)
                             }
                             items(count = results.mimeticIdiomsChapters.size, key = { "mim_$it" }) { idx ->
                                 SearchMimeticIdiomsChapterCard(
@@ -1111,7 +1076,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.INDIRECT_SPEECH) && results.indirectSpeechChapters.isNotEmpty()) {
                             item(key = "hdr_indirect_speech") {
-                                SearchSectionHeader("Indirect Speech (간접화법)", results.indirectSpeechChapters.size)
+                                SearchSectionHeader("Indirect Speech", results.indirectSpeechChapters.size)
                             }
                             items(count = results.indirectSpeechChapters.size, key = { "ind_$it" }) { idx ->
                                 SearchIndirectSpeechChapterCard(
@@ -1124,7 +1089,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.NUANCE_ENDINGS) && results.nuanceEndingsChapters.isNotEmpty()) {
                             item(key = "hdr_nuance_endings") {
-                                SearchSectionHeader("Nuance & Emotion Endings (종결어미)", results.nuanceEndingsChapters.size)
+                                SearchSectionHeader("Nuance Endings", results.nuanceEndingsChapters.size)
                             }
                             items(count = results.nuanceEndingsChapters.size, key = { "nue_$it" }) { idx ->
                                 SearchNuanceEndingsChapterCard(
@@ -1137,7 +1102,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.AUXILIARY_VERBS) && results.auxiliaryVerbsChapters.isNotEmpty()) {
                             item(key = "hdr_auxiliary_verbs") {
-                                SearchSectionHeader("Auxiliary Verbs (보조 용언)", results.auxiliaryVerbsChapters.size)
+                                SearchSectionHeader("Auxiliary Verbs", results.auxiliaryVerbsChapters.size)
                             }
                             items(count = results.auxiliaryVerbsChapters.size, key = { "aux_$it" }) { idx ->
                                 SearchAuxiliaryVerbsChapterCard(
@@ -1150,7 +1115,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.ADDRESS_TERMS) && results.addressTermsChapters.isNotEmpty()) {
                             item(key = "hdr_address_terms") {
-                                SearchSectionHeader("Address Terms & Ranks (호칭)", results.addressTermsChapters.size)
+                                SearchSectionHeader("Address Terms", results.addressTermsChapters.size)
                             }
                             items(count = results.addressTermsChapters.size, key = { "adr_$it" }) { idx ->
                                 SearchAddressTermsChapterCard(
@@ -1163,7 +1128,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.PASSIVE_CAUSATIVE) && results.passiveCausativeItems.isNotEmpty()) {
                             item(key = "hdr_passive_causative") {
-                                SearchSectionHeader("Passive & Causative (피동 · 사동)", results.passiveCausativeItems.size)
+                                SearchSectionHeader("Passive & Causative", results.passiveCausativeItems.size)
                             }
                             items(count = results.passiveCausativeItems.size, key = { "pc_$it" }) { idx ->
                                 SearchPassiveCausativeCard(
@@ -1177,7 +1142,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SURVIVAL) && results.survivalGuides.isNotEmpty()) {
                             item(key = "hdr_survival") {
-                                SearchSectionHeader("Korean Phrases · Situations", results.survivalGuides.size)
+                                SearchSectionHeader("Situations", results.survivalGuides.size)
                             }
                             items(count = results.survivalGuides.size, key = { "sv_$it" }) { idx ->
                                 SearchSurvivalGuideCard(
@@ -1191,7 +1156,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.TEXTING_SHORTHAND) && results.textingShorthand.isNotEmpty()) {
                             item(key = "hdr_texting_shorthand") {
-                                SearchSectionHeader("Texting Shorthand (카톡 줄임말)", results.textingShorthand.size)
+                                SearchSectionHeader("Texting", results.textingShorthand.size)
                             }
                             items(count = results.textingShorthand.size, key = { "ts_$it" }) { idx ->
                                 SearchTextingShorthandCard(
@@ -1205,7 +1170,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.PROVERBS) && results.proverbs.isNotEmpty()) {
                             item(key = "hdr_proverbs") {
-                                SearchSectionHeader("Proverbs & Idioms (속담 · 관용어)", results.proverbs.size)
+                                SearchSectionHeader("Proverbs", results.proverbs.size)
                             }
                             items(count = results.proverbs.size, key = { "prv_$it" }) { idx ->
                                 SearchProverbCard(
@@ -1219,7 +1184,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.ADVERBS) && results.adverbs.isNotEmpty()) {
                             item(key = "hdr_adverbs") {
-                                SearchSectionHeader("Adverbs (부사)", results.adverbs.size)
+                                SearchSectionHeader("Adverbs", results.adverbs.size)
                             }
                             items(count = results.adverbs.size, key = { "adv_$it" }) { idx ->
                                 SearchStudyWordCard(
@@ -1233,7 +1198,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.CONNECTORS) && results.connectors.isNotEmpty()) {
                             item(key = "hdr_connectors") {
-                                SearchSectionHeader("Sentence Connectors (접속사)", results.connectors.size)
+                                SearchSectionHeader("Connectors", results.connectors.size)
                             }
                             items(count = results.connectors.size, key = { "con_$it" }) { idx ->
                                 SearchStudyWordCard(
@@ -1247,7 +1212,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SPEECH_LEVELS) && results.speechLevels.isNotEmpty()) {
                             item(key = "hdr_speech_levels") {
-                                SearchSectionHeader("Speech Levels (존댓말/반말)", results.speechLevels.size)
+                                SearchSectionHeader("Speech Levels", results.speechLevels.size)
                             }
                             items(count = results.speechLevels.size, key = { "spl_$it" }) { idx ->
                                 SearchSpeechLevelCard(
@@ -1261,7 +1226,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SHORTENED) && results.shortenedWords.isNotEmpty()) {
                             item(key = "hdr_shortened") {
-                                SearchSectionHeader("Shortened Words (줄임말)", results.shortenedWords.size)
+                                SearchSectionHeader("Shortened", results.shortenedWords.size)
                             }
                             items(count = results.shortenedWords.size, key = { "shr_$it" }) { idx ->
                                 SearchShortenedWordCard(
@@ -1275,7 +1240,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.HANJA) && results.hanjaRoots.isNotEmpty()) {
                             item(key = "hdr_hanja") {
-                                SearchSectionHeader("Hanja Roots (한자)", results.hanjaRoots.size)
+                                SearchSectionHeader("Hanja", results.hanjaRoots.size)
                             }
                             items(count = results.hanjaRoots.size, key = { "hnj_$it" }) { idx ->
                                 SearchHanjaRootCard(
@@ -1289,7 +1254,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.COLLOCATIONS) && results.collocations.isNotEmpty()) {
                             item(key = "hdr_collocations") {
-                                SearchSectionHeader("Verb Collocations (연어)", results.collocations.size)
+                                SearchSectionHeader("Collocations", results.collocations.size)
                             }
                             items(count = results.collocations.size, key = { "col_$it" }) { idx ->
                                 SearchCollocationCard(
@@ -1303,7 +1268,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SPACING) && results.spacingRules.isNotEmpty()) {
                             item(key = "hdr_spacing") {
-                                SearchSectionHeader("Spacing Rules (띄어쓰기)", results.spacingRules.size)
+                                SearchSectionHeader("Spacing Rules", results.spacingRules.size)
                             }
                             items(count = results.spacingRules.size, key = { "spc_$it" }) { idx ->
                                 SearchSpacingRuleCard(
@@ -1317,7 +1282,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.NOUN_MOD) && results.nounModifying.isNotEmpty()) {
                             item(key = "hdr_noun_mod") {
-                                SearchSectionHeader("Noun Modifying (관형형)", results.nounModifying.size)
+                                SearchSectionHeader("Noun Modifiers", results.nounModifying.size)
                             }
                             items(count = results.nounModifying.size, key = { "nmd_$it" }) { idx ->
                                 SearchNounModifyingCard(
@@ -1331,7 +1296,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.DEMONSTRATIVES) && results.demonstratives.isNotEmpty()) {
                             item(key = "hdr_demonstratives") {
-                                SearchSectionHeader("Demonstratives & Questions (이/그/저)", results.demonstratives.size)
+                                SearchSectionHeader("Demonstratives", results.demonstratives.size)
                             }
                             items(count = results.demonstratives.size, key = { "dem_$it" }) { idx ->
                                 SearchDemonstrativeCard(
@@ -1345,7 +1310,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.LOANWORDS) && results.loanwords.isNotEmpty()) {
                             item(key = "hdr_loanwords") {
-                                SearchSectionHeader("Loanwords & Konglish (외래어)", results.loanwords.size)
+                                SearchSectionHeader("Loanwords", results.loanwords.size)
                             }
                             items(count = results.loanwords.size, key = { "lnw_$it" }) { idx ->
                                 SearchLoanwordCard(
@@ -1359,7 +1324,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SENTENCE_BUILD) && results.sentenceBuilding.isNotEmpty()) {
                             item(key = "hdr_sentence_build") {
-                                SearchSectionHeader("Sentence Building", results.sentenceBuilding.size)
+                                SearchSectionHeader("Sentences", results.sentenceBuilding.size)
                             }
                             items(count = results.sentenceBuilding.size, key = { "sbd_$it" }) { idx ->
                                 SearchSentenceBuildingCard(
@@ -1373,7 +1338,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.DIALOGUES) && results.dialoguesPassages.isNotEmpty()) {
                             item(key = "hdr_dialogues") {
-                                SearchSectionHeader("Dialogues & Passages", results.dialoguesPassages.size)
+                                SearchSectionHeader("Dialogues", results.dialoguesPassages.size)
                             }
                             items(count = results.dialoguesPassages.size, key = { "dlg_$it" }) { idx ->
                                 SearchDialogueCard(
@@ -1387,7 +1352,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.QUIZ) && results.grammarQuiz.isNotEmpty()) {
                             item(key = "hdr_quiz") {
-                                SearchSectionHeader("Grammar Quiz Questions", results.grammarQuiz.size)
+                                SearchSectionHeader("Quiz", results.grammarQuiz.size)
                             }
                             items(count = results.grammarQuiz.size, key = { "qiz_$it" }) { idx ->
                                 SearchGrammarQuizCard(
@@ -1401,7 +1366,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.EAR_TRAINING) && results.earTraining.isNotEmpty()) {
                             item(key = "hdr_ear_training") {
-                                SearchSectionHeader("Ear-Training & Minimal Pairs (받아쓰기)", results.earTraining.size)
+                                SearchSectionHeader("Ear Training", results.earTraining.size)
                             }
                             items(count = results.earTraining.size, key = { "ear_$it" }) { idx ->
                                 SearchEarTrainingCard(
@@ -1415,7 +1380,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.SAFETY_SIGNS) && results.safetySigns.isNotEmpty()) {
                             item(key = "hdr_safety_signs") {
-                                SearchSectionHeader("Safety Signs & Symbols (안전 표지판 · 기호)", results.safetySigns.size)
+                                SearchSectionHeader("Safety Signs", results.safetySigns.size)
                             }
                             items(count = results.safetySigns.size, key = { "sign_${results.safetySigns[it].sign.id}" }) { idx ->
                                 SearchSafetySignCard(
@@ -1429,7 +1394,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.REAL_LIFE_LABELS) && results.realLifeLabels.isNotEmpty()) {
                             item(key = "hdr_real_life_labels") {
-                                SearchSectionHeader("Real-Life Labels & Slips (약 봉투 · 급여 · 고지서)", results.realLifeLabels.size)
+                                SearchSectionHeader("Labels", results.realLifeLabels.size)
                             }
                             items(count = results.realLifeLabels.size, key = { "lbl_${results.realLifeLabels[it].document.id}" }) { idx ->
                                 SearchRealLifeLabelCard(
@@ -1443,7 +1408,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.HELPLINES) && results.helplines.isNotEmpty()) {
                             item(key = "hdr_helplines") {
-                                SearchSectionHeader("Korean Helplines & Scripts (긴급 연락 · 신고)", results.helplines.size)
+                                SearchSectionHeader("Helplines", results.helplines.size)
                             }
                             items(count = results.helplines.size, key = { "hlp_${results.helplines[it].entry.id}" }) { idx ->
                                 SearchHelplineCard(
@@ -1457,7 +1422,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.VERB_TRANSFORMER) && results.verbTransformer.isNotEmpty()) {
                             item(key = "hdr_verb_transformer") {
-                                SearchSectionHeader("Verb Transformer (동사 활용 연습)", results.verbTransformer.size)
+                                SearchSectionHeader("Conjugation", results.verbTransformer.size)
                             }
                             items(count = results.verbTransformer.size, key = { "vtr_${results.verbTransformer[it].verb.id}" }) { idx ->
                                 SearchVerbTransformerCard(
@@ -1471,7 +1436,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.PRONOUN_USAGE) && results.pronounUsage.isNotEmpty()) {
                             item(key = "hdr_pronoun_usage") {
-                                SearchSectionHeader("Pronouns & Subject Drop (सर्वनाम · कर्ता)", results.pronounUsage.size)
+                                SearchSectionHeader("Pronouns", results.pronounUsage.size)
                             }
                             items(count = results.pronounUsage.size, key = { "prn_${results.pronounUsage[it].chapter.number}" }) { idx ->
                                 SearchPronounUsageCard(
@@ -1484,7 +1449,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.LISTENING) && results.listeningConversations.isNotEmpty()) {
                             item(key = "hdr_listening_convs") {
-                                SearchSectionHeader("Listening Practice (듣기 연습)", results.listeningConversations.size)
+                                SearchSectionHeader("Listening", results.listeningConversations.size)
                             }
                             items(
                                 count = results.listeningConversations.size,
@@ -1501,7 +1466,7 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.VOICE_SHADOWING) && results.voiceShadowing.isNotEmpty()) {
                             item(key = "hdr_voice_shadowing") {
-                                SearchSectionHeader("Voice Shadowing Check (쉐도잉 · 말하기)", results.voiceShadowing.size)
+                                SearchSectionHeader("Shadowing", results.voiceShadowing.size)
                             }
                             items(
                                 count = results.voiceShadowing.size,

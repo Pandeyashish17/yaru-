@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.BookMeaningsDataLoader
 import com.example.data.ConversationLine
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPageSpec
@@ -81,6 +84,7 @@ fun ListeningPracticeScreen(
     viewModel: GrammarViewModel,
     onBackClick: () -> Unit,
     onOpenConversation: (chapterNumber: Int, pageNumber: Int) -> Unit,
+    onOpenPdfPage: (chapterNumber: Int, pageNumber: Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -337,6 +341,9 @@ fun ListeningPracticeScreen(
                                     onOpenConversation = { pageNum ->
                                         onOpenConversation(chapter.chapterNumber, pageNum)
                                     },
+                                    onOpenPdfPage = { pageNum ->
+                                        onOpenPdfPage(chapter.chapterNumber, pageNum)
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -358,6 +365,7 @@ private fun LessonConversationGridSection(
     isAudioPlaying: Boolean,
     alignHeaderHeight: Boolean,
     onOpenConversation: (Int) -> Unit,
+    onOpenPdfPage: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -428,6 +436,17 @@ private fun LessonConversationGridSection(
                     lines = lines,
                     isPlayingThis = isPlayingThis,
                     onClick = { onOpenConversation(spec.pageNumber) },
+                    onOpenPdfPage = {
+                        if (BookMeaningsDataLoader.isPdfDownloaded(context, chapter.chapterNumber)) {
+                            onOpenPdfPage(spec.pageNumber)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Download Chapter ${chapter.chapterNumber} PDF first from Books",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -442,6 +461,7 @@ private fun ConversationBookGridCard(
     lines: List<ConversationLine>,
     isPlayingThis: Boolean,
     onClick: () -> Unit,
+    onOpenPdfPage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val convTitle = if (spec.pageNumber == ListeningPracticeRepository.PAGE_FOUR) {
@@ -546,7 +566,19 @@ private fun ConversationBookGridCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(2.dp))
+
+                IconButton(
+                    onClick = onOpenPdfPage,
+                    modifier = Modifier.testTag("listening_book_btn_ch_${chapterNumber}_p_${spec.pageNumber}")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        contentDescription = "Open textbook page ${spec.pageNumber}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
 
                 Icon(
                     imageVector = if (isPlayingThis) Icons.Default.GraphicEq else Icons.Default.Headphones,

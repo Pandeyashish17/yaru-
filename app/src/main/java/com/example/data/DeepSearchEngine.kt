@@ -54,7 +54,10 @@ data class BookPdfSearchHit(
     val isDownloaded: Boolean,
     val pageNumber: Int?,
     val snippet: String,
-    val matchedInTitleOnly: Boolean
+    val matchedInTitleOnly: Boolean,
+    val printedPageNumber: Int? = BookPdfPageMapper.toPrintedPageOrNull(chapter.chapterNumber, pageNumber),
+    val bookNumber: Int = BookPdfPageMapper.bookNumberForChapter(chapter.chapterNumber),
+    val paragraphIndex: Int = 0
 )
 
 data class PhraseSearchHit(
@@ -584,7 +587,57 @@ object DeepSearchEngine {
     private val helplineSlot = IndexSlot<List<IndexedHelplineWrapper>>()
     private val verbTransformerSlot = IndexSlot<List<IndexedVerbTransformerWrapper>>()
 
+    private class IndexedBookPdfBundle(
+        val chaptersByNumber: Map<Int, BookChapter>,
+        val chapterTitleEntries: List<IndexedEntry<BookChapter>>,
+        val paragraphEntries: List<IndexedEntry<BookPdfParagraphRecord>>,
+        val coveredChapterPages: Set<Long>
+    )
+
+    private val bookPdfSlot = IndexSlot<IndexedBookPdfBundle>()
+
     private val pdfLowerTextCache = ConcurrentHashMap<String, List<Triple<Int, String, String>>>()
+
+    private fun chapterPageKey(chapterNumber: Int, pdfPageNumber: Int): Long =
+        (chapterNumber.toLong() shl 32) or (pdfPageNumber.toLong() and 0xFFFFFFFFL)
+
+    private fun getBookPdfIndex(context: Context): IndexedBookPdfBundle = bookPdfSlot.getOrBuild {
+        val chaptersList = BookMeaningsDataLoader.chapters
+        val chaptersByNumber = chaptersList.associateBy { it.chapterNumber }
+        val chapterTitleEntries = chaptersList.map { ch ->
+            buildIndexedEntry(
+                item = ch,
+                primaryRaw = "${ch.koreanTitle}\n${ch.englishTitle}",
+                secondaryRaw = ch.nepaliTitle,
+                extraAllRaw = "Chapter ${ch.chapterNumber}\n${ch.pdfFileName}",
+                primaryLength = ch.chapterNumber,
+                choseongSource = ch.koreanTitle
+            )
+        }
+        val records = BookPdfTextIndexRepository.loadAllParagraphs(context)
+        val covered = HashSet<Long>(records.size / 4 + 16)
+        val paragraphEntries = ArrayList<IndexedEntry<BookPdfParagraphRecord>>(records.size)
+        for (rec in records) {
+            covered.add(chapterPageKey(rec.chapterNumber, rec.pdfPageNumber))
+            paragraphEntries.add(
+                buildIndexedEntry(
+                    item = rec,
+                    primaryRaw = rec.text,
+                    secondaryRaw = "",
+                    extraAllRaw = "",
+                    primaryLength = (rec.chapterNumber shl 10) + rec.printedPageNumber,
+                    choseongSource = rec.text,
+                    maxFuzzyTokens = 72
+                )
+            )
+        }
+        IndexedBookPdfBundle(
+            chaptersByNumber = chaptersByNumber,
+            chapterTitleEntries = chapterTitleEntries,
+            paragraphEntries = paragraphEntries,
+            coveredChapterPages = covered
+        )
+    }
 
     private fun getVocabIndex(words: List<VocabularyWord>): List<IndexedEntry<VocabularyWord>> {
         val src = cachedVocabSource
@@ -1478,6 +1531,8 @@ object DeepSearchEngine {
 
         getBookWordIndex(appContext)
         currentCoroutineContext().ensureActive()
+        getBookPdfIndex(appContext)
+        currentCoroutineContext().ensureActive()
         getPhraseIndex(appContext)
         currentCoroutineContext().ensureActive()
         getShadowingIndex()
@@ -1760,65 +1815,147 @@ object DeepSearchEngine {
             }
 
             val pdfJob = async(Dispatchers.IO) {
-                val pdfHits = ArrayList<ScoredHit<BookPdfSearchHit>>()
+                val bundle = getBookPdfIndex(appContext)
+                val titleScores = HashMap<Int, Int>()
+                for (te in bundle.chapterTitleEntries) {
+                    val sc = scoreEntry(te, plan)
+                    if (sc > 0) titleScores[te.item.chapterNumber] = sc
+                }
+
+                val downloadedFlags = BooleanArray(61)
                 var downloadedCount = 0
                 for (ch in chapters) {
+                    val num = ch.chapterNumber
+                    if (num in 1..60 && BookMeaningsDataLoader.isPdfDownloaded(appContext, num)) {
+                        downloadedFlags[num] = true
+                        downloadedCount++
+                    }
+                }
+
+                val bestPerPage = HashMap<Long, ScoredHit<BookPdfSearchHit>>(64)
+                val matchedChapters = HashSet<Int>()
+                val fuzzyThreshold = 23
+
+                val pEntries = bundle.paragraphEntries
+                for (i in pEntries.indices) {
+                    if ((i and 511) == 0) currentCoroutineContext().ensureActive()
+                    val entry = pEntries[i]
+                    val sc = scoreEntry(entry, plan)
+                    if (sc > 0) {
+                        val rec = entry.item
+                        val ch = bundle.chaptersByNumber[rec.chapterNumber] ?: continue
+                        val titleMatched = titleScores.containsKey(rec.chapterNumber)
+                        val finalScore = if (titleMatched) sc + 20 else sc
+                        val pageKey = chapterPageKey(rec.chapterNumber, rec.pdfPageNumber)
+                        val existing = bestPerPage[pageKey]
+                        if (existing == null || finalScore > existing.score) {
+                            matchedChapters.add(rec.chapterNumber)
+                            val snippet = extractExactSentence(rec.text, qLower, tokens, maxChars = 190)
+                            bestPerPage[pageKey] = ScoredHit(
+                                score = finalScore,
+                                tieLen = entry.primaryLength,
+                                item = BookPdfSearchHit(
+                                    chapter = ch,
+                                    isDownloaded = rec.chapterNumber in 1..60 && downloadedFlags[rec.chapterNumber],
+                                    pageNumber = rec.pdfPageNumber,
+                                    snippet = snippet,
+                                    matchedInTitleOnly = false,
+                                    printedPageNumber = rec.printedPageNumber,
+                                    bookNumber = rec.bookNumber,
+                                    paragraphIndex = rec.paragraphIndex
+                                )
+                            )
+                        }
+                    }
+                }
+
+                val pdfHits = ArrayList<ScoredHit<BookPdfSearchHit>>(bestPerPage.size + 8)
+                var directCount = 0
+                var fuzzyCount = 0
+                for (hit in bestPerPage.values) {
+                    if (hit.score >= fuzzyThreshold) directCount++ else fuzzyCount++
+                    pdfHits.add(hit)
+                }
+
+                // Fallback for any locally downloaded PDF pages not already covered by offline textbook index
+                for (ch in chapters) {
                     currentCoroutineContext().ensureActive()
-                    val isDownloaded = BookMeaningsDataLoader.isPdfDownloaded(appContext, ch.chapterNumber)
-                    if (isDownloaded) downloadedCount++
-                    val titleMatched = matchFields(
-                        plan,
-                        "Chapter ${ch.chapterNumber}", ch.koreanTitle, ch.englishTitle, ch.nepaliTitle, ch.pdfFileName
-                    )
-                    var foundInsidePdf = false
+                    val chNum = ch.chapterNumber
+                    val isDownloaded = chNum in 1..60 && downloadedFlags[chNum]
                     if (isDownloaded) {
-                        val pdfFile = BookMeaningsDataLoader.getLocalPdfFile(appContext, ch.chapterNumber)
+                        val pdfFile = BookMeaningsDataLoader.getLocalPdfFile(appContext, chNum)
                         val key = "${pdfFile.absolutePath}:${pdfFile.length()}:${pdfFile.lastModified()}"
                         val pagesLower = pdfLowerTextCache[key] ?: PdfTextExtractor.extractPages(pdfFile).map { p ->
                             Triple(p.pageNumber, p.text, p.text.lowercase())
                         }.also { pdfLowerTextCache[key] = it }
-                        var pageMatchCount = 0
+                        var extraPageMatchCount = 0
                         for ((pageNum, pageText, pageLower) in pagesLower) {
                             currentCoroutineContext().ensureActive()
+                            if (chapterPageKey(chNum, pageNum) in bundle.coveredChapterPages) continue
                             val matchedPage = fieldMatchesLower(pageLower, qLower, tokens) ||
                                 (plan.hasIncompleteJamo && plan.qJamo.length >= 2 && FuzzyTextMatcher.matchesIncompleteHangulJamo(pageText, plan.qJamo))
                             if (matchedPage) {
-                                foundInsidePdf = true
+                                matchedChapters.add(chNum)
+                                directCount++
+                                val printedPage = BookPdfPageMapper.toPrintedPageOrNull(chNum, pageNum)
                                 pdfHits.add(
                                     ScoredHit(
-                                        score = if (titleMatched) 90 else 48,
-                                        tieLen = ch.chapterNumber,
+                                        score = if (titleScores.containsKey(chNum)) 90 else 48,
+                                        tieLen = (chNum shl 10) + (printedPage ?: pageNum),
                                         item = BookPdfSearchHit(
                                             chapter = ch,
                                             isDownloaded = true,
                                             pageNumber = pageNum,
-                                            snippet = extractExactSentence(pageText, qLower, tokens, maxChars = 220),
-                                            matchedInTitleOnly = false
+                                            snippet = extractExactSentence(pageText, qLower, tokens, maxChars = 240),
+                                            matchedInTitleOnly = false,
+                                            printedPageNumber = printedPage,
+                                            bookNumber = BookPdfPageMapper.bookNumberForChapter(chNum)
                                         )
                                     )
                                 )
-                                pageMatchCount++
-                                if (pageMatchCount >= 4) break
+                                extraPageMatchCount++
+                                if (extraPageMatchCount >= 4) break
                             }
                         }
                     }
-                    if (!foundInsidePdf && titleMatched) {
+
+                    val titleScore = titleScores[chNum]
+                    if (titleScore != null && chNum !in matchedChapters) {
+                        if (titleScore >= fuzzyThreshold) directCount++ else fuzzyCount++
                         pdfHits.add(
                             ScoredHit(
-                                score = 70,
-                                tieLen = ch.chapterNumber,
+                                score = if (titleScore >= fuzzyThreshold) 70 else titleScore,
+                                tieLen = chNum shl 10,
                                 item = BookPdfSearchHit(
                                     chapter = ch,
                                     isDownloaded = isDownloaded,
                                     pageNumber = null,
                                     snippet = "${ch.nepaliTitle} • ${ch.englishTitle}",
-                                    matchedInTitleOnly = true
+                                    matchedInTitleOnly = true,
+                                    printedPageNumber = null,
+                                    bookNumber = BookPdfPageMapper.bookNumberForChapter(chNum)
                                 )
                             )
                         )
                     }
                 }
-                unwrapSorted(pdfHits) to downloadedCount.coerceAtLeast(1)
+
+                val sortedHits = if (directCount >= 5 && fuzzyCount > 18) {
+                    val trimmed = ArrayList<ScoredHit<BookPdfSearchHit>>(directCount + 18)
+                    var keptFuzzy = 0
+                    for (h in pdfHits) {
+                        if (h.score >= fuzzyThreshold) {
+                            trimmed.add(h)
+                        } else if (keptFuzzy < 18) {
+                            trimmed.add(h)
+                            keptFuzzy++
+                        }
+                    }
+                    unwrapSorted(trimmed)
+                } else {
+                    unwrapSorted(pdfHits)
+                }
+                sortedHits to bundle.chapterTitleEntries.size.coerceAtLeast(downloadedCount).coerceAtLeast(1)
             }
 
             val phrasesJob = async(Dispatchers.IO) {

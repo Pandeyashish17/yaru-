@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
@@ -142,6 +143,28 @@ fun SplashScreen(
             )
         )
     }
+    val orbBrushes = remember {
+        listOf(
+            AuroraPalette.Indigo,
+            AuroraPalette.Cyan,
+            AuroraPalette.Violet,
+            AuroraPalette.Rose,
+            AuroraPalette.SoftGold
+        ).map { baseColor ->
+            Brush.radialGradient(
+                colors = listOf(baseColor, baseColor.copy(alpha = 0.30f), Color.Transparent),
+                center = Offset.Zero,
+                radius = 1f
+            )
+        }
+    }
+    val sparkBrush = remember {
+        Brush.radialGradient(
+            colors = listOf(Color.White, AuroraPalette.Cyan.copy(alpha = 0.55f), Color.Transparent),
+            center = Offset.Zero,
+            radius = 1f
+        )
+    }
 
     LaunchedEffect(Unit) {
         launch {
@@ -190,59 +213,49 @@ fun SplashScreen(
 
             drawRect(brush = skyBrush)
 
-            val orbSpecs = listOf(
-                Triple(
-                    Offset(
-                        w * (0.28f + 0.16f * cos(driftPhase)),
-                        h * (0.42f + 0.11f * sin(driftPhase * 1.0f))
-                    ),
-                    w * (0.64f + bloomBoost * 0.4f),
-                    AuroraPalette.Indigo.copy(alpha = (0.44f + bloomBoost).coerceAtMost(0.7f))
-                ),
-                Triple(
-                    Offset(
-                        w * (0.72f + 0.16f * sin(driftPhase + 1.1f)),
-                        h * (0.46f + 0.10f * cos(driftPhase + 0.8f))
-                    ),
-                    w * (0.62f + bloomBoost * 0.4f),
-                    AuroraPalette.Cyan.copy(alpha = (0.38f + bloomBoost).coerceAtMost(0.65f))
-                ),
-                Triple(
-                    Offset(
-                        w * (0.50f + 0.18f * cos(driftPhase + 2.4f)),
-                        h * (0.56f + 0.08f * sin(driftPhase * 2f + 0.5f))
-                    ),
-                    w * (0.58f + bloomBoost * 0.35f),
-                    AuroraPalette.Violet.copy(alpha = (0.40f + bloomBoost).coerceAtMost(0.66f))
-                ),
-                Triple(
-                    Offset(
-                        w * (0.60f + 0.15f * sin(driftPhase + 3.6f)),
-                        h * (0.68f + 0.06f * cos(driftPhase + 2.0f))
-                    ),
-                    w * (0.50f + bloomBoost * 0.3f),
-                    AuroraPalette.Rose.copy(alpha = (0.30f + bloomBoost * 0.8f).coerceAtMost(0.55f))
-                ),
-                Triple(
-                    Offset(
-                        w * (0.44f + 0.12f * cos(driftPhase + 4.8f)),
-                        h * (0.74f + 0.05f * sin(driftPhase + 1.7f))
-                    ),
-                    w * (0.42f + bloomBoost * 0.3f),
-                    AuroraPalette.SoftGold.copy(alpha = (0.18f + bloomBoost * 0.5f).coerceAtMost(0.36f))
-                )
-            )
+            // Orb 0: Indigo
+            withTransform({
+                translate(w * (0.28f + 0.16f * cos(driftPhase)), h * (0.42f + 0.11f * sin(driftPhase * 1.0f)))
+                val r = w * (0.64f + bloomBoost * 0.4f)
+                scale(r, r, Offset.Zero)
+            }) {
+                drawCircle(brush = orbBrushes[0], radius = 1f, center = Offset.Zero, alpha = (0.44f + bloomBoost).coerceAtMost(0.7f))
+            }
 
-            orbSpecs.forEach { (center, radius, color) ->
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(color, color.copy(alpha = color.alpha * 0.30f), Color.Transparent),
-                        center = center,
-                        radius = radius
-                    ),
-                    radius = radius,
-                    center = center
-                )
+            // Orb 1: Cyan
+            withTransform({
+                translate(w * (0.72f + 0.16f * sin(driftPhase + 1.1f)), h * (0.46f + 0.10f * cos(driftPhase + 0.8f)))
+                val r = w * (0.62f + bloomBoost * 0.4f)
+                scale(r, r, Offset.Zero)
+            }) {
+                drawCircle(brush = orbBrushes[1], radius = 1f, center = Offset.Zero, alpha = (0.38f + bloomBoost).coerceAtMost(0.65f))
+            }
+
+            // Orb 2: Violet
+            withTransform({
+                translate(w * (0.50f + 0.18f * cos(driftPhase + 2.4f)), h * (0.56f + 0.08f * sin(driftPhase * 2f + 0.5f)))
+                val r = w * (0.58f + bloomBoost * 0.35f)
+                scale(r, r, Offset.Zero)
+            }) {
+                drawCircle(brush = orbBrushes[2], radius = 1f, center = Offset.Zero, alpha = (0.40f + bloomBoost).coerceAtMost(0.66f))
+            }
+
+            // Orb 3: Rose
+            withTransform({
+                translate(w * (0.60f + 0.15f * sin(driftPhase + 3.6f)), h * (0.68f + 0.06f * cos(driftPhase + 2.0f)))
+                val r = w * (0.50f + bloomBoost * 0.3f)
+                scale(r, r, Offset.Zero)
+            }) {
+                drawCircle(brush = orbBrushes[3], radius = 1f, center = Offset.Zero, alpha = (0.30f + bloomBoost * 0.8f).coerceAtMost(0.55f))
+            }
+
+            // Orb 4: SoftGold
+            withTransform({
+                translate(w * (0.44f + 0.12f * cos(driftPhase + 4.8f)), h * (0.74f + 0.05f * sin(driftPhase + 1.7f)))
+                val r = w * (0.42f + bloomBoost * 0.3f)
+                scale(r, r, Offset.Zero)
+            }) {
+                drawCircle(brush = orbBrushes[4], radius = 1f, center = Offset.Zero, alpha = (0.18f + bloomBoost * 0.5f).coerceAtMost(0.36f))
             }
 
             motes.forEach { mote ->
@@ -334,15 +347,17 @@ fun SplashScreen(
                     cornerRadius = corner
                 )
 
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White, AuroraPalette.Cyan.copy(alpha = 0.55f), Color.Transparent),
-                        center = Offset(fillW - trackH / 2f, trackH / 2f),
-                        radius = trackH * 2.2f
-                    ),
-                    radius = trackH * 2.2f,
-                    center = Offset(fillW - trackH / 2f, trackH / 2f)
-                )
+                withTransform({
+                    translate(fillW - trackH / 2f, trackH / 2f)
+                    val sparkRadius = trackH * 2.2f
+                    scale(sparkRadius, sparkRadius, Offset.Zero)
+                }) {
+                    drawCircle(
+                        brush = sparkBrush,
+                        radius = 1f,
+                        center = Offset.Zero
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))

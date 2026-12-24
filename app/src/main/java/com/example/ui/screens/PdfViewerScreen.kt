@@ -110,6 +110,7 @@ fun PdfViewerScreen(
     chapterNumber: Int,
     viewModel: GrammarViewModel,
     onBackClick: () -> Unit,
+    initialTargetPageOneBased: Int = -1,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -201,7 +202,7 @@ fun PdfViewerScreen(
         StudyProgressStore.putFloat(context, "tb_pdf_oy_$chapterNumber", offset.y)
     }
 
-    LaunchedEffect(chapterNumber) {
+    LaunchedEffect(chapterNumber, initialTargetPageOneBased) {
         withContext(Dispatchers.IO) {
             val file = BookMeaningsDataLoader.getLocalPdfFile(context, chapterNumber)
             if (!file.exists() || file.length() < 100) {
@@ -232,13 +233,21 @@ fun PdfViewerScreen(
                 pdfRenderer.close()
                 fileDescriptor.close()
 
-                val clampedSaved = savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
-                val existingScroll = StudyProgressStore.getScrollPosition(context, "tb_pdf_scroll_$chapterNumber")
-                if (existingScroll == (0 to 0) && clampedSaved > 0) {
-                    StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clampedSaved, 0)
+                val targetIndex = if (initialTargetPageOneBased > 0) {
+                    (initialTargetPageOneBased - 1).coerceIn(0, (count - 1).coerceAtLeast(0))
+                } else {
+                    val clampedSaved = savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
+                    val existingScroll = StudyProgressStore.getScrollPosition(context, "tb_pdf_scroll_$chapterNumber")
+                    if (existingScroll == (0 to 0) && clampedSaved > 0) {
+                        StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clampedSaved, 0)
+                    }
+                    clampedSaved
                 }
-                initialPageIndex = clampedSaved
-                currentPageIndex = clampedSaved
+                if (initialTargetPageOneBased > 0) {
+                    StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", targetIndex, 0)
+                }
+                initialPageIndex = targetIndex
+                currentPageIndex = targetIndex
                 bitmaps = renderedList
                 isLoading = false
             } catch (e: Exception) {
@@ -311,6 +320,14 @@ fun PdfViewerScreen(
                     isReady = !isLoading && bitmaps.isNotEmpty(),
                     itemCount = bitmaps.size
                 )
+
+                LaunchedEffect(chapterNumber, initialTargetPageOneBased, bitmaps.size) {
+                    if (initialTargetPageOneBased > 0 && bitmaps.isNotEmpty()) {
+                        val targetIndex = (initialTargetPageOneBased - 1).coerceIn(0, bitmaps.lastIndex)
+                        currentPageIndex = targetIndex
+                        listState.scrollToItem(targetIndex)
+                    }
+                }
 
                 LaunchedEffect(listState, pageCount, progressKey) {
                     if (pageCount <= 0) return@LaunchedEffect

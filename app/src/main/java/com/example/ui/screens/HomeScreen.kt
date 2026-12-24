@@ -11,7 +11,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -41,7 +40,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -92,6 +90,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -234,9 +233,11 @@ fun HomeScreen(
         mutableStateOf(HomeSectionTab.entries.firstOrNull { it.name == raw } ?: HomeSectionTab.ALL)
     }
     val listState = rememberPersistentLazyListState("home_tab_list_${selectedTab.name}", isReady = true)
-    val selectHomeTab: (HomeSectionTab) -> Unit = { tab ->
-        selectedTab = tab
-        StudyProgressStore.putString(context, "home_selected_tab", tab.name)
+    val selectHomeTab: (HomeSectionTab) -> Unit = remember(context) {
+        { tab ->
+            selectedTab = tab
+            StudyProgressStore.putString(context, "home_selected_tab", tab.name)
+        }
     }
 
     val foundationsModules = remember(
@@ -1238,8 +1239,9 @@ private fun SegmentedPillBar(
                 .padding(3.dp)
         ) {
             val tabWidth = maxWidth / tabs.size
-            val indicatorOffset by animateDpAsState(
-                targetValue = tabWidth * selectedIndex,
+            val tabWidthPx = with(LocalDensity.current) { tabWidth.toPx() }
+            val indicatorOffsetPx by animateFloatAsState(
+                targetValue = tabWidthPx * selectedIndex,
                 animationSpec = spring(
                     dampingRatio = 0.80f,
                     stiffness = Spring.StiffnessMedium
@@ -1247,10 +1249,10 @@ private fun SegmentedPillBar(
                 label = "pill_indicator_offset"
             )
 
-            // Sliding pill capsule
+            // Sliding pill capsule (GPU-translated for zero relayout cost)
             Box(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
+                    .graphicsLayer { translationX = indicatorOffsetPx }
                     .width(tabWidth)
                     .height(48.dp)
                     .clip(RoundedCornerShape(22.dp))

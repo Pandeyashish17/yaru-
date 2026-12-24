@@ -46,9 +46,10 @@ internal class IndexedEntry<T>(
     val primaryRaw: String = primaryLower,
     val secondaryRaw: String = secondaryLower,
     val allRaw: String = allLower,
+    maxFuzzyTokens: Int = 18,
     val nepaliNormSecondary: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(secondaryLower),
     val nepaliNormAll: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(allLower),
-    val fuzzyTokens: Array<String> = FuzzyTextMatcher.extractFuzzyTokens(primaryLower, secondaryLower)
+    val fuzzyTokens: Array<String> = FuzzyTextMatcher.extractFuzzyTokens(primaryLower, secondaryLower, maxTokens = maxFuzzyTokens)
 )
 
 internal class ScoredHit<T>(
@@ -80,7 +81,8 @@ internal object DeepSearchIndex {
         extraAllRaw: String = "",
         primaryLength: Int = primaryRaw.length,
         choseongSource: String = primaryRaw,
-        boost: Int = 0
+        boost: Int = 0,
+        maxFuzzyTokens: Int = 18
     ): IndexedEntry<T> {
         val pL = primaryRaw.lowercase()
         val sL = secondaryRaw.lowercase()
@@ -108,7 +110,8 @@ internal object DeepSearchIndex {
             boost = boost,
             primaryRaw = primaryRaw,
             secondaryRaw = secondaryRaw,
-            allRaw = allRawJoined
+            allRaw = allRawJoined,
+            maxFuzzyTokens = maxFuzzyTokens
         )
     }
 
@@ -468,6 +471,19 @@ internal object DeepSearchIndex {
                     idx = ti
                     matchLen = t.length
                     break
+                }
+            }
+        }
+
+        if (idx < 0 && FuzzyTextMatcher.hasHangulOrJamo(qLower) && qLower.any { FuzzyTextMatcher.isStandaloneJamo(it) }) {
+            val jamo = FuzzyTextMatcher.decomposeHangulToJamo(qLower)
+            if (jamo.length >= 2) {
+                for (m in WORD_SPAN_REGEX.findAll(lower)) {
+                    if (FuzzyTextMatcher.matchesIncompleteHangulJamo(m.value, jamo)) {
+                        idx = m.range.first
+                        matchLen = m.value.length
+                        break
+                    }
                 }
             }
         }

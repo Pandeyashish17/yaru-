@@ -179,7 +179,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = VocabularyData.allWords
+            initialValue = emptyList()
         )
 
     val vocabSearchQuery = MutableStateFlow("")
@@ -218,7 +218,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = VocabularyData.allWords
+            initialValue = emptyList()
         )
 
     val selectedVocabWord = MutableStateFlow<VocabularyWord?>(null)
@@ -556,7 +556,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     // ==========================================
     // BOOK MEANINGS & PDF DOWNLOAD STATE
     // ==========================================
-    val bookChapters = com.example.data.BookMeaningsDataLoader.chapters
+    val bookChapters get() = com.example.data.BookMeaningsDataLoader.chapters
 
     // Chapter Number -> List<BookWord> cache
     private val _chapterWordsCache = MutableStateFlow<Map<Int, List<com.example.model.BookWord>>>(emptyMap())

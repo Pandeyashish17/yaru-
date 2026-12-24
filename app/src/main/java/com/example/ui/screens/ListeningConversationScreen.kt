@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Forward5
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.BookMeaningsDataLoader
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPracticeRepository
 import com.example.ui.GrammarViewModel
@@ -84,6 +86,7 @@ fun ListeningConversationScreen(
     initialPageNumber: Int,
     viewModel: GrammarViewModel,
     onBackClick: () -> Unit,
+    onOpenPdfPage: (chapterNumber: Int, pageNumber: Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -194,6 +197,29 @@ fun ListeningConversationScreen(
                     color = MinimalTextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    if (BookMeaningsDataLoader.isPdfDownloaded(context, chapterNumber)) {
+                        viewModel.dismissAudioPlayer()
+                        onOpenPdfPage(chapterNumber, selectedPageNumber)
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Download Chapter $chapterNumber PDF first from Books",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                modifier = Modifier.testTag("listening_conv_open_book_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                    contentDescription = "Open textbook page $selectedPageNumber",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

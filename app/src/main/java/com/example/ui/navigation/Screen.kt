@@ -34,8 +34,8 @@ sealed class Screen(val route: String) {
         fun createRoute(chapterNumber: Int) = "chapter_meanings/$chapterNumber"
     }
     object BooksPdfList : Screen("books_pdf_list")
-    object PdfViewer : Screen("pdf_viewer/{chapterNumber}") {
-        fun createRoute(chapterNumber: Int) = "pdf_viewer/$chapterNumber"
+    object PdfViewer : Screen("pdf_viewer/{chapterNumber}?page={page}") {
+        fun createRoute(chapterNumber: Int, pageNumber: Int = -1) = "pdf_viewer/$chapterNumber?page=$pageNumber"
     }
     object ListeningPractice : Screen("listening_practice")
     object ListeningConversation : Screen("listening_conversation/{chapterNumber}/{pageNumber}") {

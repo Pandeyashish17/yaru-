@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -68,6 +69,15 @@ private sealed class MdBlock {
     ) : MdBlock()
     data object Divider : MdBlock()
 }
+
+private data class MdParseCacheKey(
+    val markdown: String,
+    val baseColor: ULong,
+    val codeBg: ULong,
+    val codeColor: ULong
+)
+
+private val markdownParseCache = LruCache<MdParseCacheKey, List<MdBlock>>(128)
 
 private val NUMBERED_REGEX = Regex("^(\\d+|[०-९]+)[.)]\\s+(.*)$")
 private val TABLE_SEP_REGEX = Regex("^\\|?\\s*:?-+:?\\s*(\\|\\s*:?-+:?\\s*)+\\|?$")
@@ -139,14 +149,18 @@ fun GrammarMarkdownView(
     val codeBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
     val codeColor = MaterialTheme.colorScheme.onSurface
 
-    // Pre-parse Markdown blocks AND inline AnnotatedStrings once per unique input/theme color
+    // Pre-parse Markdown blocks AND inline AnnotatedStrings once per unique input/theme color,
+    // backed by an LRU cache so scrolling cards in and out doesn't re-parse strings.
     val blocks = remember(markdown, primaryColor, codeBg, codeColor) {
-        parseGrammarMarkdown(
+        val cacheKey = MdParseCacheKey(markdown, primaryColor.value, codeBg.value, codeColor.value)
+        markdownParseCache.get(cacheKey) ?: parseGrammarMarkdown(
             markdown = markdown,
             baseColor = primaryColor,
             codeBg = codeBg,
             codeColor = codeColor
-        )
+        ).also { parsed ->
+            markdownParseCache.put(cacheKey, parsed)
+        }
     }
 
     val blockSpacing = if (compact) 5.dp else 8.dp

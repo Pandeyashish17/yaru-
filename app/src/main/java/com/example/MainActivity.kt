@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.GrammarViewModel
@@ -217,13 +216,11 @@ fun KoreanGrammarApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateScope = rememberCoroutineScope()
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
-    val isSplash = currentRoute == null || currentRoute == Screen.Splash.route
 
     var updateDialogState by remember { mutableStateOf<AppUpdateDialogState?>(null) }
     var dailyLessonDetail by remember { mutableStateOf<DailyLessonDetail?>(null) }
     var dailyLessonLoading by remember { mutableStateOf(false) }
+    var isSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(pendingLessonLaunch?.requestNonce) {
         if (pendingLessonLaunch != null) {
@@ -293,6 +290,7 @@ fun KoreanGrammarApp(
         ) {
             SplashScreen(
                 onFinishSplash = {
+                    isSplash = false
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
@@ -645,6 +643,9 @@ fun KoreanGrammarApp(
                 onNavigateToPdfViewer = { chapterNumber ->
                     navController.navigate(Screen.PdfViewer.createRoute(chapterNumber))
                 },
+                onNavigateToPdfViewerPage = { chapterNumber, pageNumber ->
+                    navController.navigate(Screen.PdfViewer.createRoute(chapterNumber, pageNumber ?: -1))
+                },
                 onNavigateToIrregularDetail = { typeId ->
                     navController.navigate(Screen.IrregularVerbDetail.createRoute(typeId))
                 },
@@ -843,13 +844,21 @@ fun KoreanGrammarApp(
         // Native In-App PDF Viewer Screen
         composable(
             route = Screen.PdfViewer.route,
-            arguments = listOf(navArgument("chapterNumber") { type = NavType.IntType })
+            arguments = listOf(
+                navArgument("chapterNumber") { type = NavType.IntType },
+                navArgument("page") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
         ) { backStackEntry ->
             val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
+            val targetPage = backStackEntry.arguments?.getInt("page") ?: -1
             PdfViewerScreen(
                 chapterNumber = chapterNumber,
                 viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                initialTargetPageOneBased = targetPage
             )
         }
 
@@ -861,6 +870,11 @@ fun KoreanGrammarApp(
                 onOpenConversation = { chapterNumber, pageNumber ->
                     navController.navigate(
                         Screen.ListeningConversation.createRoute(chapterNumber, pageNumber)
+                    )
+                },
+                onOpenPdfPage = { chapterNumber, pageNumber ->
+                    navController.navigate(
+                        Screen.PdfViewer.createRoute(chapterNumber, pageNumber)
                     )
                 }
             )
@@ -880,7 +894,10 @@ fun KoreanGrammarApp(
                 chapterNumber = chapterNumber,
                 initialPageNumber = pageNumber,
                 viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onOpenPdfPage = { ch, page ->
+                    navController.navigate(Screen.PdfViewer.createRoute(ch, page))
+                }
             )
         }
 
