@@ -946,26 +946,47 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     fun downloadSinglePdf(chapterNumber: Int, onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
-            val ch = bookChapters.firstOrNull { it.chapterNumber == chapterNumber } ?: return@launch
+            val ch = bookChapters.firstOrNull { it.chapterNumber == chapterNumber }
+            if (ch == null) {
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    onComplete(false)
+                }
+                return@launch
+            }
             var ok = false
+            val destFile = com.example.data.BookMeaningsDataLoader.getLocalPdfFile(getApplication(), chapterNumber)
+            val tmpFile = java.io.File(destFile.parentFile, "${destFile.name}.part")
             try {
-                val destFile = com.example.data.BookMeaningsDataLoader.getLocalPdfFile(getApplication(), chapterNumber)
+                if (tmpFile.exists()) tmpFile.delete()
                 val url = java.net.URL(ch.pdfRawUrl)
-                val conn = url.openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout = 15000
-                conn.readTimeout = 25000
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0")
-                if (conn.responseCode == 200) {
+                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    instanceFollowRedirects = true
+                    connectTimeout = 15000
+                    readTimeout = 25000
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                }
+                if (conn.responseCode in 200..299) {
                     conn.inputStream.use { input ->
-                        destFile.outputStream().use { output ->
+                        tmpFile.outputStream().use { output ->
                             input.copyTo(output)
                         }
                     }
-                    downloadedPdfs.value = downloadedPdfs.value + chapterNumber
-                    ok = true
+                    if (tmpFile.exists() && tmpFile.length() >= 100L) {
+                        if (destFile.exists()) destFile.delete()
+                        if (!tmpFile.renameTo(destFile)) {
+                            tmpFile.copyTo(destFile, overwrite = true)
+                            tmpFile.delete()
+                        }
+                        downloadedPdfs.value = downloadedPdfs.value + chapterNumber
+                        ok = true
+                    } else {
+                        tmpFile.delete()
+                    }
                 }
+                conn.disconnect()
             } catch (e: Exception) {
                 e.printStackTrace()
+                if (tmpFile.exists()) tmpFile.delete()
             }
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 onComplete(ok)

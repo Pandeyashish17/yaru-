@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,21 +39,26 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -80,7 +86,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,7 +190,31 @@ fun PdfViewerScreen(
     var pdfHandle by remember(chapterNumber) { mutableStateOf<Pair<ParcelFileDescriptor, PdfRenderer>?>(null) }
     val renderMutex = remember(chapterNumber) { Mutex() }
     var isLoading by remember(chapterNumber) { mutableStateOf(true) }
+    var isPdfMissing by remember(chapterNumber) { mutableStateOf(false) }
+    var showDownloadPrompt by remember(chapterNumber) { mutableStateOf(false) }
+    var isDownloadingPdf by remember(chapterNumber) { mutableStateOf(false) }
+    var downloadFailed by remember(chapterNumber) { mutableStateOf(false) }
+    var reloadNonce by remember(chapterNumber) { mutableIntStateOf(0) }
     var errorMessage by remember(chapterNumber) { mutableStateOf<String?>(null) }
+
+    val startPdfDownload: () -> Unit = {
+        if (!isDownloadingPdf) {
+            isDownloadingPdf = true
+            downloadFailed = false
+            showDownloadPrompt = true
+            viewModel.downloadSinglePdf(chapterNumber) { success ->
+                isDownloadingPdf = false
+                if (success) {
+                    showDownloadPrompt = false
+                    isPdfMissing = false
+                    isLoading = true
+                    reloadNonce += 1
+                } else {
+                    downloadFailed = true
+                }
+            }
+        }
+    }
 
     // Pinch-to-zoom & pan gestures state
     var scale by remember(chapterNumber) {
@@ -206,11 +238,15 @@ fun PdfViewerScreen(
         StudyProgressStore.putFloat(context, "tb_pdf_oy_$chapterNumber", offset.y)
     }
 
-    LaunchedEffect(chapterNumber, initialTargetPageOneBased) {
+    LaunchedEffect(chapterNumber, initialTargetPageOneBased, reloadNonce) {
+        isLoading = true
+        errorMessage = null
+        isPdfMissing = false
         withContext(Dispatchers.IO) {
             val file = BookMeaningsDataLoader.getLocalPdfFile(context, chapterNumber)
             if (!file.exists() || file.length() < 100) {
-                errorMessage = "PDF file not found. Please download it first."
+                isPdfMissing = true
+                showDownloadPrompt = true
                 isLoading = false
                 return@withContext
             }
@@ -245,6 +281,8 @@ fun PdfViewerScreen(
                 initialPageIndex = targetIndex
                 currentPageIndex = targetIndex
                 pdfHandle = fileDescriptor to pdfRenderer
+                isPdfMissing = false
+                showDownloadPrompt = false
                 isLoading = false
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -292,6 +330,49 @@ fun PdfViewerScreen(
                             fontSize = 13.sp,
                             color = MinimalTextSecondary
                         )
+                    }
+                }
+            }
+
+            isPdfMissing -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = if (isDownloadingPdf) {
+                                stringResource(R.string.pdf_download_dialog_downloading, chapterNumber)
+                            } else {
+                                stringResource(R.string.pdf_status_not_downloaded)
+                            },
+                            fontSize = 15.sp,
+                            color = MinimalTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        if (isDownloadingPdf) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        } else {
+                            Button(
+                                onClick = startPdfDownload,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("pdf_missing_download_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = stringResource(R.string.pdf_download_action))
+                            }
+                        }
                     }
                 }
             }
@@ -517,13 +598,14 @@ fun PdfViewerScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isLoading) {
-                                    "Loading pages..."
-                                } else {
-                                    "Page ${currentPageIndex + 1} / $pageCount • ${(scale * 100).toInt()}% ▾"
+                                text = when {
+                                    isDownloadingPdf -> stringResource(R.string.pdf_download_downloading_btn)
+                                    isPdfMissing -> stringResource(R.string.pdf_status_not_downloaded)
+                                    isLoading || pageCount <= 0 -> "Loading pages..."
+                                    else -> "Page ${currentPageIndex + 1} / $pageCount • ${(scale * 100).toInt()}% ▾"
                                 },
                                 fontSize = 11.sp,
-                                color = if (!isLoading && pageCount > 0) {
+                                color = if (!isLoading && !isPdfMissing && pageCount > 0) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     MinimalTextSecondary
@@ -755,6 +837,86 @@ fun PdfViewerScreen(
                 }
             },
             onDismiss = { showAudioDrawer = false }
+        )
+    }
+
+    if (showDownloadPrompt && isPdfMissing) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDownloadingPdf) {
+                    showDownloadPrompt = false
+                    onBackClick()
+                }
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.pdf_download_dialog_title, chapterNumber),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val bodyText = when {
+                        isDownloadingPdf -> stringResource(R.string.pdf_download_dialog_downloading, chapterNumber)
+                        downloadFailed -> stringResource(R.string.pdf_download_dialog_failed)
+                        initialTargetPageOneBased > 0 -> stringResource(
+                            R.string.pdf_download_dialog_message_page,
+                            initialTargetPageOneBased
+                        )
+                        else -> stringResource(R.string.pdf_download_dialog_message_chapter)
+                    }
+                    Text(
+                        text = bodyText,
+                        fontSize = 14.sp,
+                        color = if (downloadFailed) MaterialTheme.colorScheme.error else MinimalTextSecondary
+                    )
+                    if (isDownloadingPdf) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = startPdfDownload,
+                    enabled = !isDownloadingPdf,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("pdf_download_confirm_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            isDownloadingPdf -> stringResource(R.string.pdf_download_downloading_btn)
+                            downloadFailed -> stringResource(R.string.pdf_download_retry)
+                            else -> stringResource(R.string.pdf_download_action)
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showDownloadPrompt = false
+                        onBackClick()
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("pdf_download_cancel_btn")
+                ) {
+                    Text(text = stringResource(R.string.pdf_download_cancel))
+                }
+            }
         )
     }
 }

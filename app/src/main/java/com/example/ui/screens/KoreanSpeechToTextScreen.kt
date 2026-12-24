@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -96,20 +97,34 @@ fun KoreanSpeechToTextScreen(
         )
     }
 
-    val isAvailable = remember { SpeechRecognizer.isRecognitionAvailable(context) }
+    val isOnDeviceAvailable = remember {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    }
+    val isStandardAvailable = remember {
+        SpeechRecognizer.isRecognitionAvailable(context)
+    }
+    val isAvailable = isOnDeviceAvailable || isStandardAvailable
+
     var isListening by remember { mutableStateOf(false) }
     var recognizedText by remember { mutableStateOf("") }
     var partialText by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    val recognizer = remember {
-        if (isAvailable) SpeechRecognizer.createSpeechRecognizer(context) else null
+    val recognizer = remember(isOnDeviceAvailable, isStandardAvailable) {
+        when {
+            isOnDeviceAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            isStandardAvailable ->
+                SpeechRecognizer.createSpeechRecognizer(context)
+            else -> null
+        }
     }
 
     val startListeningInternal: () -> Unit = {
         val sr = recognizer
         if (sr == null) {
-            statusMessage = "Speech recognition unavailable on this device."
+            statusMessage = "Speech recognition is not available on this device."
         } else {
             statusMessage = null
             partialText = ""
@@ -119,7 +134,9 @@ fun KoreanSpeechToTextScreen(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR")
                 putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                if (isOnDeviceAvailable) {
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                }
             }
             try {
                 sr.startListening(intent)
@@ -153,8 +170,19 @@ fun KoreanSpeechToTextScreen(
                     SpeechRecognizer.ERROR_NO_MATCH -> "No Korean speech heard."
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected."
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow microphone access."
+                    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                        if (isOnDeviceAvailable) {
+                            "Download offline Korean language data in device speech settings."
+                        } else {
+                            "Korean speech recognition is not supported by this device service."
+                        }
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                        "Install offline Korean voice data in device settings."
+                        if (isOnDeviceAvailable) {
+                            "Offline Korean data missing or internet unavailable."
+                        } else {
+                            "Internet connection required for speech recognition on this device."
+                        }
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Microphone busy. Try again."
                     else -> "Try speaking again."
                 }
@@ -409,8 +437,13 @@ fun KoreanSpeechToTextScreen(
                 }
             }
 
+            val modeLabel = when {
+                !isAvailable -> "Speech recognition unavailable"
+                isOnDeviceAvailable -> "On-device · ko-KR"
+                else -> "Internet required · ko-KR"
+            }
             Text(
-                text = if (isListening) "Listening · ko-KR" else "Tap to speak · ko-KR",
+                text = if (isListening) "Listening · $modeLabel" else modeLabel,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

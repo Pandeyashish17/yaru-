@@ -172,4 +172,8 @@ sealed class Screen(val route: String) {
     }
     object SmartReview : Screen("smart_review")
     object SpeechToText : Screen("speech_to_text")
+    object CultureInfoList : Screen("culture_info_list")
+    object CultureInfoDetail : Screen("culture_info_detail/{chapterNumber}") {
+        fun createRoute(chapterNumber: Int) = "culture_info_detail/$chapterNumber"
+    }
 }

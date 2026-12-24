@@ -9,4 +9,14 @@
     <string name="search_saved_empty_hint">Bookmark any word or grammar rule to pin it here</string>
     <string name="live_wallpaper_label">Yaru Korean Words</string>
     <string name="live_wallpaper_description">Shows a fresh random Korean word with Nepali and English meanings automatically.</string>
+    <string name="pdf_download_dialog_title">Download Chapter %1$d PDF</string>
+    <string name="pdf_download_dialog_message_chapter">This chapter PDF is not downloaded yet. Download it now to open it right away?</string>
+    <string name="pdf_download_dialog_message_page">This chapter PDF is not downloaded yet. Download it now to open page %1$d right away?</string>
+    <string name="pdf_download_dialog_downloading">Downloading Chapter %1$d PDF…</string>
+    <string name="pdf_download_dialog_failed">Download failed. Please check your internet connection and try again.</string>
+    <string name="pdf_download_action">Download</string>
+    <string name="pdf_download_retry">Retry</string>
+    <string name="pdf_download_downloading_btn">Downloading…</string>
+    <string name="pdf_download_cancel">Cancel</string>
+    <string name="pdf_status_not_downloaded">Not downloaded</string>
 </resources>

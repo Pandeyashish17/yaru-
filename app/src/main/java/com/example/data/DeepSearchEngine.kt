@@ -26,7 +26,6 @@ import com.example.model.MultiMeaningWord
 import com.example.model.PhraseItem
 import com.example.model.SynonymGroup
 import com.example.model.VocabularyWord
-import com.example.util.PdfTextExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -590,13 +589,10 @@ object DeepSearchEngine {
     private class IndexedBookPdfBundle(
         val chaptersByNumber: Map<Int, BookChapter>,
         val chapterTitleEntries: List<IndexedEntry<BookChapter>>,
-        val paragraphEntries: List<IndexedEntry<BookPdfParagraphRecord>>,
-        val coveredChapterPages: Set<Long>
+        val paragraphEntries: List<IndexedEntry<BookPdfParagraphRecord>>
     )
 
     private val bookPdfSlot = IndexSlot<IndexedBookPdfBundle>()
-
-    private val pdfLowerTextCache = ConcurrentHashMap<String, List<Triple<Int, String, String>>>()
 
     private fun chapterPageKey(chapterNumber: Int, pdfPageNumber: Int): Long =
         (chapterNumber.toLong() shl 32) or (pdfPageNumber.toLong() and 0xFFFFFFFFL)
@@ -615,10 +611,8 @@ object DeepSearchEngine {
             )
         }
         val records = BookPdfTextIndexRepository.loadAllParagraphs(context)
-        val covered = HashSet<Long>(records.size / 4 + 16)
         val paragraphEntries = ArrayList<IndexedEntry<BookPdfParagraphRecord>>(records.size)
         for (rec in records) {
-            covered.add(chapterPageKey(rec.chapterNumber, rec.pdfPageNumber))
             paragraphEntries.add(
                 buildIndexedEntry(
                     item = rec,
@@ -634,8 +628,7 @@ object DeepSearchEngine {
         IndexedBookPdfBundle(
             chaptersByNumber = chaptersByNumber,
             chapterTitleEntries = chapterTitleEntries,
-            paragraphEntries = paragraphEntries,
-            coveredChapterPages = covered
+            paragraphEntries = paragraphEntries
         )
     }
 
@@ -1877,48 +1870,12 @@ object DeepSearchEngine {
                     pdfHits.add(hit)
                 }
 
-                // Fallback for any locally downloaded PDF pages not already covered by offline textbook index
+                // Search PDF content strictly via the prebuilt offline epstopik_index.json index.
+                // Never perform live PDF text extraction; silently skip any pages absent from the index.
                 for (ch in chapters) {
                     currentCoroutineContext().ensureActive()
                     val chNum = ch.chapterNumber
                     val isDownloaded = chNum in 1..60 && downloadedFlags[chNum]
-                    if (isDownloaded) {
-                        val pdfFile = BookMeaningsDataLoader.getLocalPdfFile(appContext, chNum)
-                        val key = "${pdfFile.absolutePath}:${pdfFile.length()}:${pdfFile.lastModified()}"
-                        val pagesLower = pdfLowerTextCache[key] ?: PdfTextExtractor.extractPages(pdfFile).map { p ->
-                            Triple(p.pageNumber, p.text, p.text.lowercase())
-                        }.also { pdfLowerTextCache[key] = it }
-                        var extraPageMatchCount = 0
-                        for ((pageNum, pageText, pageLower) in pagesLower) {
-                            currentCoroutineContext().ensureActive()
-                            if (chapterPageKey(chNum, pageNum) in bundle.coveredChapterPages) continue
-                            val matchedPage = fieldMatchesLower(pageLower, qLower, tokens) ||
-                                (plan.hasIncompleteJamo && plan.qJamo.length >= 2 && FuzzyTextMatcher.matchesIncompleteHangulJamo(pageText, plan.qJamo))
-                            if (matchedPage) {
-                                matchedChapters.add(chNum)
-                                directCount++
-                                val printedPage = BookPdfPageMapper.toPrintedPageOrNull(chNum, pageNum)
-                                pdfHits.add(
-                                    ScoredHit(
-                                        score = if (titleScores.containsKey(chNum)) 90 else 48,
-                                        tieLen = (chNum shl 10) + (printedPage ?: pageNum),
-                                        item = BookPdfSearchHit(
-                                            chapter = ch,
-                                            isDownloaded = true,
-                                            pageNumber = pageNum,
-                                            snippet = extractExactSentence(pageText, qLower, tokens, maxChars = 240),
-                                            matchedInTitleOnly = false,
-                                            printedPageNumber = printedPage,
-                                            bookNumber = BookPdfPageMapper.bookNumberForChapter(chNum)
-                                        )
-                                    )
-                                )
-                                extraPageMatchCount++
-                                if (extraPageMatchCount >= 4) break
-                            }
-                        }
-                    }
-
                     val titleScore = titleScores[chNum]
                     if (titleScore != null && chNum !in matchedChapters) {
                         if (titleScore >= fuzzyThreshold) directCount++ else fuzzyCount++

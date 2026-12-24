@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -80,7 +81,6 @@ import com.example.data.HomeWorkspaceStore
 import com.example.data.ShadowingCategory
 import com.example.data.ShadowingPassage
 import com.example.data.ShadowingPassagesRepository
-import com.example.ui.components.HighlightedKoreanText
 import com.example.ui.components.pressScale
 import com.example.util.KoreanVoiceRuntime
 import com.example.util.VoiceShadowingRecorder
@@ -94,7 +94,7 @@ fun VoiceShadowingScreen(
 
     val context = LocalContext.current
     val voiceState by KoreanVoiceRuntime.uiState.collectAsStateWithLifecycle()
-    val wordHighlight by KoreanVoiceRuntime.wordHighlight.collectAsStateWithLifecycle()
+    val activeSpeechTag by KoreanVoiceRuntime.activeSpeechTag.collectAsStateWithLifecycle()
     val recorder = remember { VoiceShadowingRecorder(context) }
     val recorderState by recorder.state.collectAsStateWithLifecycle()
 
@@ -360,24 +360,9 @@ fun VoiceShadowingScreen(
         Spacer(modifier = Modifier.height(6.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
-        // Calm, Open Passage Area (word-by-word highlight + auto-scroll while listening)
+        // Calm, Open Passage Area
         val passageScrollState = rememberScrollState()
         val activeShadowTag = "shadow_${currentPassage.id}"
-        LaunchedEffect(wordHighlight.activeTag, wordHighlight.startIndex, activeShadowTag) {
-            if (wordHighlight.isSpeaking &&
-                wordHighlight.activeTag == activeShadowTag &&
-                wordHighlight.startIndex >= 0 &&
-                wordHighlight.text.isNotEmpty() &&
-                passageScrollState.maxValue > 0
-            ) {
-                val fraction = (wordHighlight.startIndex.toFloat() / wordHighlight.text.length.coerceAtLeast(1))
-                    .coerceIn(0f, 1f)
-                val targetScroll = (passageScrollState.maxValue * fraction).toInt()
-                if (kotlin.math.abs(targetScroll - passageScrollState.value) > 40) {
-                    passageScrollState.animateScrollTo(targetScroll)
-                }
-            }
-        }
         LaunchedEffect(currentPassage.id) {
             passageScrollState.scrollTo(0)
         }
@@ -435,15 +420,28 @@ fun VoiceShadowingScreen(
                             lineHeight = 25.sp
                         )
 
-                        HighlightedKoreanText(
+                        val isSpeakingPassage = voiceState.isSpeaking && activeSpeechTag == "shadow_${passage.id}"
+                        Text(
                             text = passage.korean,
-                            tag = "shadow_${passage.id}",
-                            highlight = wordHighlight,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = if (isSpeakingPassage) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onBackground
+                            },
                             lineHeight = 34.sp,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (isSpeakingPassage) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    } else {
+                                        Color.Transparent
+                                    }
+                                )
+                                .padding(horizontal = if (isSpeakingPassage) 10.dp else 0.dp, vertical = 6.dp)
                         )
                     }
                 }

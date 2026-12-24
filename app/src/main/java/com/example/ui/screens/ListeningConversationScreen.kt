@@ -86,7 +86,6 @@ import com.example.data.ListeningPracticeRepository
 import com.example.data.ReviewRating
 import com.example.data.SmartReviewStore
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.HighlightedKoreanText
 import com.example.ui.components.KoreanDictationDiffView
 import com.example.ui.components.isDictationExactMatch
 import com.example.ui.theme.LocalExtendedColors
@@ -140,13 +139,6 @@ fun ListeningConversationScreen(
     var revealedLines by remember(chapterNumber, selectedPageNumber) {
         mutableStateOf(emptySet<Int>())
     }
-    var isSyncedPlaying by remember(chapterNumber, selectedPageNumber) {
-        mutableStateOf(false)
-    }
-    var activeLineIdx by remember(chapterNumber, selectedPageNumber) {
-        mutableIntStateOf(-1)
-    }
-    var loopEnabled by remember { mutableStateOf(false) }
     var dictationMode by remember(chapterNumber, selectedPageNumber) {
         mutableStateOf(false)
     }
@@ -160,7 +152,7 @@ fun ListeningConversationScreen(
         mutableStateOf(false)
     }
 
-    val wordHighlight by KoreanVoiceRuntime.wordHighlight.collectAsStateWithLifecycle()
+    val activeSpeechTag by KoreanVoiceRuntime.activeSpeechTag.collectAsStateWithLifecycle()
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
     val downloadedAudioTracks by viewModel.downloadedAudioTracks.collectAsStateWithLifecycle()
     val downloadingAudioTracks by viewModel.downloadingAudioTracks.collectAsStateWithLifecycle()
@@ -197,41 +189,13 @@ fun ListeningConversationScreen(
         "Conversation 2"
     }
 
-    fun playSyncedFrom(startIndex: Int) {
-        val idx = (startIndex until conversationLines.size).firstOrNull {
-            conversationLines[it].korean.isNotBlank()
-        } ?: run {
-            if (loopEnabled && conversationLines.any { it.korean.isNotBlank() }) {
-                val first = conversationLines.indexOfFirst { it.korean.isNotBlank() }
-                if (first >= 0) {
-                    playSyncedFrom(first)
-                }
-                return
-            }
-            isSyncedPlaying = false
-            activeLineIdx = -1
-            return
+    val activeLineIdx = remember(activeSpeechTag, chapterNumber, selectedPageNumber) {
+        val prefix = "conv_${chapterNumber}_${selectedPageNumber}_"
+        if (activeSpeechTag.startsWith(prefix)) {
+            activeSpeechTag.removePrefix(prefix).toIntOrNull() ?: -1
+        } else {
+            -1
         }
-        isSyncedPlaying = true
-        activeLineIdx = idx
-        val tag = "conv_${chapterNumber}_${selectedPageNumber}_$idx"
-        KoreanVoiceRuntime.speakAtSpeed(
-            context = context,
-            text = conversationLines[idx].korean,
-            highlightTag = tag,
-            loop = false,
-            onComplete = {
-                if (isSyncedPlaying) {
-                    playSyncedFrom(idx + 1)
-                }
-            }
-        )
-    }
-
-    val stopSynced: () -> Unit = {
-        isSyncedPlaying = false
-        activeLineIdx = -1
-        KoreanVoiceRuntime.stopAudio()
     }
 
     Column(
@@ -284,6 +248,33 @@ fun ListeningConversationScreen(
                 )
             }
 
+            if (conversationLines.any { it.korean.isNotBlank() }) {
+                IconButton(
+                    onClick = {
+                        KoreanVoiceRuntime.stopAudio()
+                        dictationMode = !dictationMode
+                        if (dictationMode) {
+                            val first = conversationLines.indexOfFirst { it.korean.isNotBlank() }
+                            if (first >= 0) dictationLineIdx = first
+                        }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("listening_conv_dictation_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Listening dictation",
+                        tint = if (dictationMode) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+
             IconButton(
                 onClick = {
                     if (BookMeaningsDataLoader.isPdfDownloaded(context, chapterNumber)) {
@@ -297,7 +288,9 @@ fun ListeningConversationScreen(
                         ).show()
                     }
                 },
-                modifier = Modifier.testTag("listening_conv_open_book_btn")
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("listening_conv_open_book_btn")
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.MenuBook,
@@ -351,129 +344,6 @@ fun ListeningConversationScreen(
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-
-        // Minimal mode bar: Synced Listen | Loop | Dictation
-        if (conversationLines.any { it.korean.isNotBlank() }) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    onClick = {
-                        if (isSyncedPlaying) stopSynced() else playSyncedFrom(0)
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isSyncedPlaying) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    },
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("listening_conv_sync_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isSyncedPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Synced word-by-word listen",
-                            tint = if (isSyncedPlaying) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (isSyncedPlaying) "Stop" else "Sync Listen",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSyncedPlaying) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = {
-                        val next = !loopEnabled
-                        loopEnabled = next
-                        KoreanVoiceRuntime.setLooping(next)
-                        if (audioPlayerState.isLooping != next) {
-                            viewModel.toggleAudioLoop()
-                        }
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (loopEnabled) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    },
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("listening_conv_loop_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Repeat,
-                            contentDescription = if (loopEnabled) "Loop on" else "Loop off",
-                            tint = if (loopEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Loop",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (loopEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = {
-                        stopSynced()
-                        dictationMode = !dictationMode
-                        if (dictationMode) {
-                            val first = conversationLines.indexOfFirst { it.korean.isNotBlank() }
-                            if (first >= 0) dictationLineIdx = first
-                        }
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (dictationMode) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    },
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("listening_conv_dictation_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Listening dictation",
-                            tint = if (dictationMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Dictation",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (dictationMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -558,8 +428,7 @@ fun ListeningConversationScreen(
                                         KoreanVoiceRuntime.speakAtSpeed(
                                             context = context,
                                             text = targetLine.korean,
-                                            highlightTag = "dict_${chapterNumber}_$targetIdx",
-                                            loop = loopEnabled
+                                            highlightTag = "dict_${chapterNumber}_$targetIdx"
                                         )
                                     },
                                     shape = RoundedCornerShape(10.dp),
@@ -693,8 +562,7 @@ fun ListeningConversationScreen(
                             val showTranslation = hasTranslation && index in revealedLines
                             val canTapLine = hasTranslation
                             val lineTag = "conv_${chapterNumber}_${selectedPageNumber}_$index"
-                            val isLineActive = activeLineIdx == index ||
-                                (wordHighlight.isSpeaking && wordHighlight.activeTag == lineTag)
+                            val isLineActive = activeLineIdx == index || activeSpeechTag == lineTag
 
                             Row(
                                 modifier = Modifier
@@ -702,10 +570,10 @@ fun ListeningConversationScreen(
                                     .onGloballyPositioned { coords ->
                                         linePositions[index] = coords.positionInParent().y
                                     }
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(
                                         if (isLineActive) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                         } else {
                                             androidx.compose.ui.graphics.Color.Transparent
                                         }
@@ -721,9 +589,9 @@ fun ListeningConversationScreen(
                                                         revealedLines + index
                                                     }
                                                 }
-                                                .padding(vertical = 4.dp, horizontal = 4.dp)
+                                                .padding(vertical = 6.dp, horizontal = 8.dp)
                                         } else {
-                                            Modifier.padding(vertical = 4.dp, horizontal = 4.dp)
+                                            Modifier.padding(vertical = 6.dp, horizontal = 8.dp)
                                         }
                                     )
                                     .testTag("listening_conv_line_$index"),
@@ -747,14 +615,16 @@ fun ListeningConversationScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     if (line.korean.isNotBlank()) {
-                                        HighlightedKoreanText(
+                                        Text(
                                             text = line.korean,
-                                            tag = lineTag,
-                                            highlight = wordHighlight,
                                             fontSize = 16.sp,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = if (isLineActive) FontWeight.SemiBold else FontWeight.Medium,
                                             lineHeight = 24.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = if (isLineActive) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            }
                                         )
                                     }
                                     if (hasTranslation) {
@@ -788,28 +658,25 @@ fun ListeningConversationScreen(
                                 if (line.korean.isNotBlank()) {
                                     IconButton(
                                         onClick = {
-                                            if (isLineActive && wordHighlight.isSpeaking) {
-                                                stopSynced()
+                                            if (isLineActive) {
+                                                KoreanVoiceRuntime.stopAudio()
                                             } else {
-                                                isSyncedPlaying = false
-                                                activeLineIdx = index
                                                 KoreanVoiceRuntime.speakAtSpeed(
                                                     context = context,
                                                     text = line.korean,
-                                                    highlightTag = lineTag,
-                                                    loop = loopEnabled
+                                                    highlightTag = lineTag
                                                 )
                                             }
                                         },
                                         modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (isLineActive && wordHighlight.isSpeaking) {
+                                            imageVector = if (isLineActive) {
                                                 Icons.Default.Stop
                                             } else {
                                                 Icons.AutoMirrored.Filled.VolumeUp
                                             },
-                                            contentDescription = "Speak line",
+                                            contentDescription = if (isLineActive) "Stop line" else "Speak line",
                                             tint = if (isLineActive) {
                                                 MaterialTheme.colorScheme.primary
                                             } else {

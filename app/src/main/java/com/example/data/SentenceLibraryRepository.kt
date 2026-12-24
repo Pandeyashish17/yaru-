@@ -22,7 +22,8 @@ data class SentenceLibraryEntry(
     val nepali: String,
     val english: String,
     val grammar: String,
-    val markdown: String
+    val markdown: String,
+    val level: String = ""
 )
 
 /**
@@ -147,7 +148,8 @@ object SentenceLibraryRepository {
                     nepali = o.optString("nepali"),
                     english = o.optString("english"),
                     grammar = o.optString("grammar"),
-                    markdown = o.optString("markdown")
+                    markdown = o.optString("markdown"),
+                    level = o.optString("level")
                 )
             )
         }

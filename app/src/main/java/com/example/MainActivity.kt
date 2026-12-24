@@ -127,6 +127,8 @@ import com.example.ui.screens.KoreanSpeechToTextScreen
 import com.example.ui.screens.SentenceBuildingScreen
 import com.example.ui.screens.SentenceDetailScreen
 import com.example.ui.screens.SentenceLibraryScreen
+import com.example.ui.screens.CultureInfoListScreen
+import com.example.ui.screens.CultureInfoDetailScreen
 import com.example.ui.screens.ShortenedWordsDetailScreen
 import com.example.ui.screens.ShortenedWordsScreen
 import com.example.ui.screens.SmartReviewScreen
@@ -374,12 +376,18 @@ fun KoreanGrammarApp(
                 onNavigateToSentenceLibrary = { navController.navigate(Screen.SentenceLibrary.route) },
                 onNavigateToSmartReview = { navController.navigate(Screen.SmartReview.route) },
                 onNavigateToSpeechToText = { navController.navigate(Screen.SpeechToText.route) },
+                onNavigateToCultureInfo = { navController.navigate(Screen.CultureInfoList.route) },
                 onOpenRecentRoute = { routeKey ->
                     when {
                         routeKey == "voice_shadowing" -> navController.navigate(Screen.VoiceShadowing.route)
                         routeKey == "speech_to_text" -> navController.navigate(Screen.SpeechToText.route)
                         routeKey == "smart_review" -> navController.navigate(Screen.SmartReview.route)
                         routeKey == "sentence_library" -> navController.navigate(Screen.SentenceLibrary.route)
+                        routeKey == "culture_info_list" -> navController.navigate(Screen.CultureInfoList.route)
+                        routeKey.startsWith("culture_info_detail:") -> {
+                            val ch = routeKey.removePrefix("culture_info_detail:").toIntOrNull()
+                            if (ch != null) navController.navigate(Screen.CultureInfoDetail.createRoute(ch))
+                        }
                         routeKey.startsWith("sentence_detail:") -> {
                             val id = routeKey.removePrefix("sentence_detail:")
                             if (id.isNotBlank()) navController.navigate(Screen.SentenceDetail.createRoute(id))
@@ -1684,6 +1692,33 @@ fun KoreanGrammarApp(
         composable(Screen.SpeechToText.route) {
             KoreanSpeechToTextScreen(
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.CultureInfoList.route) {
+            CultureInfoListScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectChapter = { chapterNumber ->
+                    navController.navigate(Screen.CultureInfoDetail.createRoute(chapterNumber))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.CultureInfoDetail.route,
+            arguments = listOf(navArgument("chapterNumber") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chapterNumber = backStackEntry.arguments?.getInt("chapterNumber") ?: 1
+            CultureInfoDetailScreen(
+                chapterNumber = chapterNumber,
+                onBackClick = { navController.popBackStack() },
+                onOpenPdfPage = { ch ->
+                    navController.navigate(Screen.PdfViewer.createRoute(ch, 8))
+                },
+                onOpenGrammarDetail = { grammarId ->
+                    viewModel.openGrammarById(grammarId)
+                    navController.navigate(Screen.GrammarDetail.route)
+                }
             )
         }
 

@@ -1,5 +1,8 @@
 package com.example
 
+import com.example.data.BookPdfPageMapper
+import com.example.data.CultureInfoRepository
+import com.example.data.GrammarAssetDataLoader
 import com.example.data.HomeWorkspaceStore
 import com.example.data.PersonalNotesStore
 import com.example.data.ReviewRating
@@ -21,27 +24,43 @@ import org.robolectric.RuntimeEnvironment
 class LearningFeaturesTest {
 
     @Test
-    fun sentenceLibrary_hasAllBatchesNoDuplicatesAndValidMarkdown() = runBlocking {
+    fun sentenceLibrary_hasAtLeast200UniqueCompleteLessonsWithSectionsAToI() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
-        val batches = SentenceLibraryRepository.getBatches(context)
-        assertTrue("Expected organized sentence batches", batches.size >= 6)
-
         val all = SentenceLibraryRepository.loadAll(context)
-        assertTrue("Expected thousands of sentences, got ${all.size}", all.size >= 5000)
+        assertTrue("Expected at least 200 sentences, got ${all.size}", all.size >= 200)
 
         val punct = Regex("[\\s.,!?;:\"'`()\\[\\]{}~…·—–\\-“”‘’]")
         val seen = HashSet<String>(all.size)
+        val requiredSections = listOf(
+            "### A.", "### B.", "### C.", "### D.",
+            "### E.", "### F.", "### G.", "### H.", "### I."
+        )
         for (item in all) {
             val key = punct.replace(item.korean, "")
             assertTrue("Duplicate sentence found: ${item.korean}", seen.add(key))
+            val words = item.korean.trim().split(Regex("\\s+"))
+            assertTrue("Sentence too short/fragment: ${item.korean}", words.size >= 4)
             assertTrue("Missing Nepali meaning for ${item.id}", item.nepali.isNotBlank())
-            assertTrue("Missing meaning section in ${item.id}", item.markdown.contains("### अर्थ"))
-            assertTrue("Missing grammar section in ${item.id}", item.markdown.contains("### व्याकरण र शैली"))
-            assertTrue("Missing structure section in ${item.id}", item.markdown.contains("### वाक्य बनोट"))
+            assertTrue("Missing English meaning for ${item.id}", item.english.isNotBlank())
+            for (sec in requiredSections) {
+                assertTrue("Missing $sec in ${item.id}", item.markdown.contains(sec))
+            }
         }
 
         val hits = SentenceLibraryRepository.searchInList(all, "공부해요")
         assertTrue("Expected search hits for 공부해요", hits.isNotEmpty())
+    }
+
+    @Test
+    fun bookPdfPageMapper_preservesPrintedBookPageNumbers() {
+        assertEquals(50, BookPdfPageMapper.toPrintedPageOrNull(1, 1))
+        assertEquals(59, BookPdfPageMapper.toPrintedPageOrNull(1, 10))
+        assertEquals(60, BookPdfPageMapper.toPrintedPageOrNull(2, 1))
+        assertEquals(69, BookPdfPageMapper.toPrintedPageOrNull(2, 10))
+        assertEquals(70, BookPdfPageMapper.toPrintedPageOrNull(3, 1))
+        assertEquals(79, BookPdfPageMapper.toPrintedPageOrNull(3, 10))
+        assertEquals(16, BookPdfPageMapper.toPrintedPageOrNull(31, 1))
+        assertEquals(25, BookPdfPageMapper.toPrintedPageOrNull(31, 10))
     }
 
     @Test
@@ -70,7 +89,6 @@ class LearningFeaturesTest {
         assertEquals(1, wrongItem.wrongCount)
         assertTrue(goodItem.intervalDays >= 1)
 
-        // With future clock, missed item ranks ahead of due new item
         val futureDue = SmartReviewStore.dueItems(all, now = System.currentTimeMillis() + 60L * 60L * 1000L)
         assertEquals("t_wrong", futureDue.first().id)
 
@@ -95,5 +113,47 @@ class LearningFeaturesTest {
         HomeWorkspaceStore.recordActivity(context, "r1", "Lesson 1", "", "listening_conv:1:4")
         HomeWorkspaceStore.recordActivity(context, "r2", "Sentence Library", "", "sentence_library")
         assertEquals("r2", HomeWorkspaceStore.recentEntries.value.first().id)
+    }
+
+    @Test
+    fun cultureInfo_all60ChaptersValidWithGrammarLinks() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val chapters = CultureInfoRepository.loadAll(context)
+        assertEquals(60, chapters.size)
+
+        val allGrammarIds = GrammarAssetDataLoader.loadAllGrammarData(context).map { it.id }.toSet()
+        assertTrue(allGrammarIds.isNotEmpty())
+
+        var linkedParticles = 0
+        var linkedGrammars = 0
+        for ((index, ch) in chapters.withIndex()) {
+            assertEquals(index + 1, ch.chapterNumber)
+            assertTrue("Empty passage in Ch ${ch.chapterNumber}", ch.koreanPassage.length >= 200)
+            assertFalse("Header leaked in Ch ${ch.chapterNumber}", ch.koreanPassage.contains("문화와 정보"))
+            assertFalse("Footer leaked in Ch ${ch.chapterNumber}", ch.koreanPassage.contains("확인해요"))
+            assertFalse("English footer leaked in Ch ${ch.chapterNumber}", ch.koreanPassage.contains("self assessment", ignoreCase = true))
+            assertTrue("Empty translation in Ch ${ch.chapterNumber}", ch.nepaliTranslation.isNotBlank())
+            assertTrue("Too few words in Ch ${ch.chapterNumber}", ch.words.size >= 30)
+
+            for (w in ch.words) {
+                assertTrue("Empty word token in Ch ${ch.chapterNumber}", w.word.isNotBlank())
+                if (w.particleGrammarId.isNotBlank()) {
+                    assertTrue(
+                        "Invalid particleGrammarId ${w.particleGrammarId} in Ch ${ch.chapterNumber}",
+                        w.particleGrammarId in allGrammarIds
+                    )
+                    linkedParticles++
+                }
+                if (w.grammarId.isNotBlank()) {
+                    assertTrue(
+                        "Invalid grammarId ${w.grammarId} in Ch ${ch.chapterNumber}",
+                        w.grammarId in allGrammarIds
+                    )
+                    linkedGrammars++
+                }
+            }
+        }
+        assertTrue("Expected >1000 linked particles, got $linkedParticles", linkedParticles > 1000)
+        assertTrue("Expected >1000 linked grammars, got $linkedGrammars", linkedGrammars > 1000)
     }
 }

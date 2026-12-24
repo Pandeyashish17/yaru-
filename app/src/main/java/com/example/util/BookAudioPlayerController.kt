@@ -323,7 +323,7 @@ class BookAudioPlayerController(
                         break
                     }
                 }
-                delay(250L)
+                delay(30L)
             }
         }
     }

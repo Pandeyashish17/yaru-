@@ -197,6 +197,7 @@ fun HomeScreen(
     onNavigateToSentenceLibrary: () -> Unit = {},
     onNavigateToSmartReview: () -> Unit = {},
     onNavigateToSpeechToText: () -> Unit = {},
+    onNavigateToCultureInfo: () -> Unit = {},
     onOpenRecentRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -336,6 +337,7 @@ fun HomeScreen(
         onNavigateToBooks,
         onNavigateToBookMeanings,
         onNavigateToListeningPractice,
+        onNavigateToCultureInfo,
         onNavigateToLibraryBooks
     ) { listOf(
         StudyModuleItem(
@@ -364,6 +366,14 @@ fun HomeScreen(
         ),
         StudyModuleItem(
             number = 8,
+            title = "Culture & Information (문화와 정보)",
+            subtitle = "60 chapters · word-by-word breakdown",
+            testTag = "home_card_culture_info",
+            section = HomeSectionTab.BOOKS,
+            onClick = onNavigateToCultureInfo
+        ),
+        StudyModuleItem(
+            number = 9,
             title = "Books Library (किताब · PDF)",
             subtitle = "",
             testTag = "home_card_books_library",
