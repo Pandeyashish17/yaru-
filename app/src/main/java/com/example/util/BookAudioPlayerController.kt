@@ -109,8 +109,24 @@ class BookAudioPlayerController(
 
             player.setOnCompletionListener {
                 if (token != activeRequestToken) return@setOnCompletionListener
-                stopProgressTicker()
                 val state = _uiState.value
+                if (state.isLooping) {
+                    try {
+                        player.seekTo(0)
+                        applySpeedSafely(player, state.playbackSpeed)
+                        player.start()
+                        _uiState.update { it.copy(isPlaying = true, currentPositionMs = 0L) }
+                    } catch (_: Exception) {
+                        stopProgressTicker()
+                        startPlayback(
+                            track = state.playlist.getOrElse(state.currentIndex) { track },
+                            playlist = state.playlist,
+                            index = state.currentIndex.coerceAtLeast(0)
+                        )
+                    }
+                    return@setOnCompletionListener
+                }
+                stopProgressTicker()
                 if (state.hasNext) {
                     val nextIndex = state.currentIndex + 1
                     startPlayback(
@@ -215,6 +231,10 @@ class BookAudioPlayerController(
         if (!state.hasPrevious) return
         val prevIndex = state.currentIndex - 1
         startPlayback(state.playlist[prevIndex], state.playlist, prevIndex)
+    }
+
+    fun toggleLoop() {
+        _uiState.update { it.copy(isLooping = !it.isLooping) }
     }
 
     fun seekTo(positionMs: Long) {

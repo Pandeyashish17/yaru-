@@ -90,6 +90,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.BookMeaningsDataLoader
+import com.example.data.HomeWorkspaceStore
 import com.example.data.LibraryBooksRepository
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
@@ -99,10 +100,12 @@ import com.example.ui.components.StickyAudioPlayerBar
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfBitmapCache
 import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -176,7 +179,8 @@ fun PdfViewerScreen(
     var pageCount by remember(chapterNumber) { mutableIntStateOf(0) }
     var initialPageIndex by remember(chapterNumber) { mutableIntStateOf(0) }
     var currentPageIndex by remember(chapterNumber) { mutableIntStateOf(0) }
-    var bitmaps by remember(chapterNumber) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    var pdfHandle by remember(chapterNumber) { mutableStateOf<Pair<ParcelFileDescriptor, PdfRenderer>?>(null) }
+    val renderMutex = remember(chapterNumber) { Mutex() }
     var isLoading by remember(chapterNumber) { mutableStateOf(true) }
     var errorMessage by remember(chapterNumber) { mutableStateOf<String?>(null) }
 
@@ -218,21 +222,6 @@ fun PdfViewerScreen(
                 val count = pdfRenderer.pageCount
                 pageCount = count
 
-                val renderedList = mutableListOf<Bitmap>()
-                for (i in 0 until count) {
-                    val page = pdfRenderer.openPage(i)
-                    val width = page.width * 2
-                    val height = page.height * 2
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(android.graphics.Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    page.close()
-                    renderedList.add(bitmap)
-                }
-
-                pdfRenderer.close()
-                fileDescriptor.close()
-
                 val targetIndex = if (initialTargetPageOneBased > 0) {
                     (initialTargetPageOneBased - 1).coerceIn(0, (count - 1).coerceAtLeast(0))
                 } else {
@@ -246,9 +235,16 @@ fun PdfViewerScreen(
                 if (initialTargetPageOneBased > 0) {
                     StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", targetIndex, 0)
                 }
+                HomeWorkspaceStore.recordActivity(
+                    context = context,
+                    id = "pdf_ch_$chapterNumber",
+                    title = chapter?.let { "Ch. ${it.chapterNumber} · ${it.koreanTitle}" } ?: "Chapter $chapterNumber",
+                    subtitle = "Page ${targetIndex + 1}",
+                    routeKey = "pdf:$chapterNumber:${targetIndex + 1}"
+                )
                 initialPageIndex = targetIndex
                 currentPageIndex = targetIndex
-                bitmaps = renderedList
+                pdfHandle = fileDescriptor to pdfRenderer
                 isLoading = false
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -258,12 +254,16 @@ fun PdfViewerScreen(
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(pdfHandle) {
+        val currentHandle = pdfHandle
         onDispose {
-            bitmaps.forEach {
-                if (!it.isRecycled) {
-                    it.recycle()
-                }
+            try {
+                currentHandle?.second?.close()
+            } catch (_: Exception) {
+            }
+            try {
+                currentHandle?.first?.close()
+            } catch (_: Exception) {
             }
         }
     }
@@ -317,13 +317,13 @@ fun PdfViewerScreen(
             else -> {
                 val listState = rememberPersistentLazyListState(
                     key = "tb_pdf_scroll_$chapterNumber",
-                    isReady = !isLoading && bitmaps.isNotEmpty(),
-                    itemCount = bitmaps.size
+                    isReady = !isLoading && pageCount > 0,
+                    itemCount = pageCount
                 )
 
-                LaunchedEffect(chapterNumber, initialTargetPageOneBased, bitmaps.size) {
-                    if (initialTargetPageOneBased > 0 && bitmaps.isNotEmpty()) {
-                        val targetIndex = (initialTargetPageOneBased - 1).coerceIn(0, bitmaps.lastIndex)
+                LaunchedEffect(chapterNumber, initialTargetPageOneBased, pageCount) {
+                    if (initialTargetPageOneBased > 0 && pageCount > 0) {
+                        val targetIndex = (initialTargetPageOneBased - 1).coerceIn(0, pageCount - 1)
                         currentPageIndex = targetIndex
                         listState.scrollToItem(targetIndex)
                     }
@@ -357,6 +357,7 @@ fun PdfViewerScreen(
                         }
                         .transformable(state = transformableState)
                 ) {
+                    val activeRenderer = pdfHandle?.second
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -379,8 +380,23 @@ fun PdfViewerScreen(
                         },
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        items(bitmaps.size) { pageIndex ->
-                            val bitmap = bitmaps[pageIndex]
+                        items(pageCount, key = { "tb_pdf_page_${chapterNumber}_$it" }) { pageIndex ->
+                            val cacheKey = "tb_${chapterNumber}_p$pageIndex"
+                            val cachedBitmap = remember(cacheKey) { PdfBitmapCache.get(cacheKey) }
+                            var pageBitmap by remember(cacheKey) { mutableStateOf(cachedBitmap) }
+                            LaunchedEffect(cacheKey, activeRenderer) {
+                                if (pageBitmap == null && activeRenderer != null) {
+                                    pageBitmap = withContext(Dispatchers.IO) {
+                                        PdfBitmapCache.renderPageCached(
+                                            cacheKey = cacheKey,
+                                            renderer = activeRenderer,
+                                            mutex = renderMutex,
+                                            pageIndex = pageIndex,
+                                            maxWidthPx = 1440
+                                        )
+                                    }
+                                }
+                            }
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(8.dp),
@@ -401,12 +417,27 @@ fun PdfViewerScreen(
                                             color = Color.DarkGray
                                         )
                                     }
-                                    Image(
-                                        bitmap = bitmap.asImageBitmap(),
-                                        contentDescription = "Page ${pageIndex + 1}",
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentScale = ContentScale.FillWidth
-                                    )
+                                    val bmp = pageBitmap
+                                    if (bmp != null && !bmp.isRecycled) {
+                                        Image(
+                                            bitmap = bmp.asImageBitmap(),
+                                            contentDescription = "Page ${pageIndex + 1}",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentScale = ContentScale.FillWidth
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 420.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(24.dp),
+                                                strokeWidth = 2.dp
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

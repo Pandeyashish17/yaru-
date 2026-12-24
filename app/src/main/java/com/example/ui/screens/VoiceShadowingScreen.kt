@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Stop
@@ -57,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,9 +76,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.HomeWorkspaceStore
 import com.example.data.ShadowingCategory
 import com.example.data.ShadowingPassage
 import com.example.data.ShadowingPassagesRepository
+import com.example.ui.components.HighlightedKoreanText
 import com.example.ui.components.pressScale
 import com.example.util.KoreanVoiceRuntime
 import com.example.util.VoiceShadowingRecorder
@@ -90,6 +94,7 @@ fun VoiceShadowingScreen(
 
     val context = LocalContext.current
     val voiceState by KoreanVoiceRuntime.uiState.collectAsStateWithLifecycle()
+    val wordHighlight by KoreanVoiceRuntime.wordHighlight.collectAsStateWithLifecycle()
     val recorder = remember { VoiceShadowingRecorder(context) }
     val recorderState by recorder.state.collectAsStateWithLifecycle()
 
@@ -110,8 +115,19 @@ fun VoiceShadowingScreen(
         val closest = speedOptions.minByOrNull { kotlin.math.abs(it - current) } ?: 1.0f
         mutableFloatStateOf(closest)
     }
+    var loopEnabled by remember { mutableStateOf(false) }
     var showBrowseSheet by remember { mutableStateOf(false) }
     var micPermissionDenied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        HomeWorkspaceStore.recordActivity(
+            context = context,
+            id = "mod_shadowing",
+            title = "Voice Shadowing",
+            subtitle = currentPassage.title,
+            routeKey = "voice_shadowing"
+        )
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -168,7 +184,13 @@ fun VoiceShadowingScreen(
         } else {
             recorder.stopPlayback()
             if (recorderState.isRecording) recorder.stopRecording()
-            KoreanVoiceRuntime.speakAtSpeed(context, currentPassage.korean, speedOverride = selectedSpeed)
+            KoreanVoiceRuntime.speakAtSpeed(
+                context = context,
+                text = currentPassage.korean,
+                speedOverride = selectedSpeed,
+                highlightTag = "shadow_${currentPassage.id}",
+                loop = loopEnabled
+            )
         }
     }
 
@@ -237,6 +259,27 @@ fun VoiceShadowingScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+
+            IconButton(
+                onClick = {
+                    val nextLoop = !loopEnabled
+                    loopEnabled = nextLoop
+                    KoreanVoiceRuntime.setLooping(nextLoop)
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("voice_shadowing_loop_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Repeat,
+                    contentDescription = if (loopEnabled) "Loop on" else "Loop off",
+                    tint = if (loopEnabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
 
             IconButton(
                 onClick = { showBrowseSheet = true },
@@ -317,7 +360,28 @@ fun VoiceShadowingScreen(
         Spacer(modifier = Modifier.height(6.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
-        // Calm, Open Passage Area (single flowing Korean paragraph — no English, no sentence boxes)
+        // Calm, Open Passage Area (word-by-word highlight + auto-scroll while listening)
+        val passageScrollState = rememberScrollState()
+        val activeShadowTag = "shadow_${currentPassage.id}"
+        LaunchedEffect(wordHighlight.activeTag, wordHighlight.startIndex, activeShadowTag) {
+            if (wordHighlight.isSpeaking &&
+                wordHighlight.activeTag == activeShadowTag &&
+                wordHighlight.startIndex >= 0 &&
+                wordHighlight.text.isNotEmpty() &&
+                passageScrollState.maxValue > 0
+            ) {
+                val fraction = (wordHighlight.startIndex.toFloat() / wordHighlight.text.length.coerceAtLeast(1))
+                    .coerceIn(0f, 1f)
+                val targetScroll = (passageScrollState.maxValue * fraction).toInt()
+                if (kotlin.math.abs(targetScroll - passageScrollState.value) > 40) {
+                    passageScrollState.animateScrollTo(targetScroll)
+                }
+            }
+        }
+        LaunchedEffect(currentPassage.id) {
+            passageScrollState.scrollTo(0)
+        }
+
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -328,7 +392,7 @@ fun VoiceShadowingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(passageScrollState)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 if (!hasMovedPassage) {
@@ -371,8 +435,10 @@ fun VoiceShadowingScreen(
                             lineHeight = 25.sp
                         )
 
-                        Text(
+                        HighlightedKoreanText(
                             text = passage.korean,
+                            tag = "shadow_${passage.id}",
+                            highlight = wordHighlight,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onBackground,

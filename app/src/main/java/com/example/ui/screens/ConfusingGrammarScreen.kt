@@ -72,6 +72,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.PersonalNoteSection
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -677,6 +678,10 @@ fun ConfusingGrammarDetailScreen(
                             block = block,
                             onSpeak = { text -> viewModel.speakKorean(text) }
                         )
+                    }
+
+                    item(key = "cg_note_${currentChapter.index}") {
+                        PersonalNoteSection(noteKey = "confusing:${currentChapter.index}")
                     }
 
                     item(key = "cg_nav_${currentChapter.index}") {

@@ -72,6 +72,7 @@ import com.example.data.TenseChapter
 import com.example.data.TenseDataLoader
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.CleanStudyTable
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -566,118 +567,12 @@ private fun TenseTableCard(
     block: TenseBlock.TableBlock,
     onSpeak: (String) -> Unit
 ) {
-    val ext = LocalExtendedColors.current
-    val colCount = maxOf(
-        block.headers.size,
-        block.rows.maxOfOrNull { it.size } ?: 0
-    ).coerceAtLeast(1)
-    val needsHorizontalScroll = colCount >= 3
-    val hScroll = rememberScrollState()
-
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (needsHorizontalScroll) Modifier.horizontalScroll(hScroll) else Modifier)
-                .padding(8.dp)
-        ) {
-            // Header Row
-            Row(
-                modifier = Modifier
-                    .then(if (needsHorizontalScroll) Modifier else Modifier.fillMaxWidth())
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                for (c in 0 until colCount) {
-                    val headerText = block.headers.getOrNull(c).orEmpty()
-                    Text(
-                        text = headerText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = if (needsHorizontalScroll) {
-                            Modifier.width(176.dp).padding(end = 8.dp)
-                        } else {
-                            Modifier.weight(1f).padding(end = 8.dp)
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Data Rows
-            block.rows.forEachIndexed { rIdx, row ->
-                val rowSpeakables = row.map { TenseDataLoader.extractSpeakableKorean(it) }
-                val rowSpeakText = rowSpeakables.firstOrNull { it.isNotEmpty() }.orEmpty()
-
-                Row(
-                    modifier = Modifier
-                        .then(if (needsHorizontalScroll) Modifier else Modifier.fillMaxWidth())
-                        .background(
-                            if (rIdx % 2 == 1) ext.alternatingRow else MaterialTheme.colorScheme.surface,
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    for (c in 0 until colCount) {
-                        val cellText = row.getOrNull(c).orEmpty()
-                        val cellSpeak = TenseDataLoader.extractSpeakableKorean(cellText)
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            modifier = (if (needsHorizontalScroll) {
-                                Modifier.width(176.dp)
-                            } else {
-                                Modifier.weight(1f)
-                            })
-                                .padding(end = 6.dp)
-                                .then(
-                                    if (cellSpeak.isNotEmpty()) {
-                                        Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .clickable { onSpeak(cellSpeak) }
-                                            .padding(vertical = 2.dp)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                        ) {
-                            Text(
-                                text = cellText,
-                                fontSize = 13.sp,
-                                fontWeight = if (cellSpeak.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            if (cellSpeak.isNotEmpty()) {
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = "Speak $cellSpeak",
-                                    tint = MinimalTextMuted,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (rowSpeakText.isEmpty()) {
-                        Spacer(modifier = Modifier.width(2.dp))
-                    }
-                }
-                if (rIdx < block.rows.lastIndex) {
-                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.5.dp)
-                }
-            }
-        }
-    }
+    CleanStudyTable(
+        headers = block.headers,
+        rows = block.rows,
+        cellSpeakText = { TenseDataLoader.extractSpeakableKorean(it) },
+        onSpeak = onSpeak
+    )
 }
 
 @Composable

@@ -1,0 +1,89 @@
+{
+  "total": 8649,
+  "batches": [
+    {
+      "id": "daily_life",
+      "title": "Daily Life",
+      "nepaliTitle": "दैनिक जीवन",
+      "file": "batch_01_daily_life.json",
+      "count": 385
+    },
+    {
+      "id": "workplace_eps",
+      "title": "Workplace & Safety",
+      "nepaliTitle": "कार्यस्थल र सुरक्षा",
+      "file": "batch_02_workplace_eps.json",
+      "count": 387
+    },
+    {
+      "id": "travel_health_food",
+      "title": "Travel, Food & Health",
+      "nepaliTitle": "यात्रा, खाना र स्वास्थ्य",
+      "file": "batch_03_travel_health_food.json",
+      "count": 350
+    },
+    {
+      "id": "dialogues_builder",
+      "title": "Dialogues & Builder",
+      "nepaliTitle": "संवाद र वाक्य निर्माण",
+      "file": "batch_04_dialogues_builder.json",
+      "count": 494
+    },
+    {
+      "id": "verb_grammar_1",
+      "title": "Verb Grammar 1",
+      "nepaliTitle": "क्रिया व्याकरण 1",
+      "file": "batch_05_verb_grammar_1.json",
+      "count": 1000
+    },
+    {
+      "id": "verb_grammar_2",
+      "title": "Verb Grammar 2",
+      "nepaliTitle": "क्रिया व्याकरण 2",
+      "file": "batch_06_verb_grammar_2.json",
+      "count": 1000
+    },
+    {
+      "id": "verb_grammar_3",
+      "title": "Verb Grammar 3",
+      "nepaliTitle": "क्रिया व्याकरण 3",
+      "file": "batch_07_verb_grammar_3.json",
+      "count": 1000
+    },
+    {
+      "id": "verb_grammar_4",
+      "title": "Verb Grammar 4",
+      "nepaliTitle": "क्रिया व्याकरण 4",
+      "file": "batch_08_verb_grammar_4.json",
+      "count": 1000
+    },
+    {
+      "id": "verb_grammar_5",
+      "title": "Verb Grammar 5",
+      "nepaliTitle": "क्रिया व्याकरण 5",
+      "file": "batch_09_verb_grammar_5.json",
+      "count": 453
+    },
+    {
+      "id": "noun_grammar_1",
+      "title": "Noun & Particles 1",
+      "nepaliTitle": "नाम र विभक्ति 1",
+      "file": "batch_10_noun_grammar_1.json",
+      "count": 1000
+    },
+    {
+      "id": "noun_grammar_2",
+      "title": "Noun & Particles 2",
+      "nepaliTitle": "नाम र विभक्ति 2",
+      "file": "batch_11_noun_grammar_2.json",
+      "count": 1000
+    },
+    {
+      "id": "noun_grammar_3",
+      "title": "Noun & Particles 3",
+      "nepaliTitle": "नाम र विभक्ति 3",
+      "file": "batch_12_noun_grammar_3.json",
+      "count": 580
+    }
+  ]
+}

@@ -166,4 +166,10 @@ sealed class Screen(val route: String) {
     object VerbTransformer : Screen("verb_transformer")
     object Homework : Screen("homework")
     object GrammarCheatSheet : Screen("grammar_cheat_sheet")
+    object SentenceLibrary : Screen("sentence_library")
+    object SentenceDetail : Screen("sentence_detail/{sentenceId}") {
+        fun createRoute(sentenceId: String) = "sentence_detail/$sentenceId"
+    }
+    object SmartReview : Screen("smart_review")
+    object SpeechToText : Screen("speech_to_text")
 }

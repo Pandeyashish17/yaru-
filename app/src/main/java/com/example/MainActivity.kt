@@ -123,9 +123,13 @@ import com.example.ui.screens.RealLifeLabelsScreen
 import com.example.ui.screens.SafetySignsScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.KoreanSpeechToTextScreen
 import com.example.ui.screens.SentenceBuildingScreen
+import com.example.ui.screens.SentenceDetailScreen
+import com.example.ui.screens.SentenceLibraryScreen
 import com.example.ui.screens.ShortenedWordsDetailScreen
 import com.example.ui.screens.ShortenedWordsScreen
+import com.example.ui.screens.SmartReviewScreen
 import com.example.ui.screens.SpacingRulesScreen
 import com.example.ui.screens.SpeechLevelDetailScreen
 import com.example.ui.screens.SpeechLevelsScreen
@@ -366,7 +370,34 @@ fun KoreanGrammarApp(
                 onNavigateToPronounUsage = { navController.navigate(Screen.PronounUsage.route) },
                 onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) },
                 onNavigateToHomework = { navController.navigate(Screen.Homework.route) },
-                onNavigateToGrammarCheatSheet = { navController.navigate(Screen.GrammarCheatSheet.route) }
+                onNavigateToGrammarCheatSheet = { navController.navigate(Screen.GrammarCheatSheet.route) },
+                onNavigateToSentenceLibrary = { navController.navigate(Screen.SentenceLibrary.route) },
+                onNavigateToSmartReview = { navController.navigate(Screen.SmartReview.route) },
+                onNavigateToSpeechToText = { navController.navigate(Screen.SpeechToText.route) },
+                onOpenRecentRoute = { routeKey ->
+                    when {
+                        routeKey == "voice_shadowing" -> navController.navigate(Screen.VoiceShadowing.route)
+                        routeKey == "speech_to_text" -> navController.navigate(Screen.SpeechToText.route)
+                        routeKey == "smart_review" -> navController.navigate(Screen.SmartReview.route)
+                        routeKey == "sentence_library" -> navController.navigate(Screen.SentenceLibrary.route)
+                        routeKey.startsWith("sentence_detail:") -> {
+                            val id = routeKey.removePrefix("sentence_detail:")
+                            if (id.isNotBlank()) navController.navigate(Screen.SentenceDetail.createRoute(id))
+                        }
+                        routeKey.startsWith("pdf:") -> {
+                            val parts = routeKey.removePrefix("pdf:").split(":")
+                            val ch = parts.getOrNull(0)?.toIntOrNull()
+                            val pg = parts.getOrNull(1)?.toIntOrNull() ?: -1
+                            if (ch != null) navController.navigate(Screen.PdfViewer.createRoute(ch, pg))
+                        }
+                        routeKey.startsWith("listening_conv:") -> {
+                            val parts = routeKey.removePrefix("listening_conv:").split(":")
+                            val ch = parts.getOrNull(0)?.toIntOrNull()
+                            val pg = parts.getOrNull(1)?.toIntOrNull() ?: 4
+                            if (ch != null) navController.navigate(Screen.ListeningConversation.createRoute(ch, pg))
+                        }
+                    }
+                }
             )
         }
 
@@ -1619,6 +1650,39 @@ fun KoreanGrammarApp(
         // Voice Shadowing Check (2,600+ passages, TTS & mic compare)
         composable(Screen.VoiceShadowing.route) {
             VoiceShadowingScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.SentenceLibrary.route) {
+            SentenceLibraryScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenSentence = { sentenceId ->
+                    navController.navigate(Screen.SentenceDetail.createRoute(sentenceId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.SentenceDetail.route,
+            arguments = listOf(navArgument("sentenceId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val sentenceId = backStackEntry.arguments?.getString("sentenceId").orEmpty()
+            SentenceDetailScreen(
+                sentenceId = sentenceId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.SmartReview.route) {
+            SmartReviewScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.SpeechToText.route) {
+            KoreanSpeechToTextScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

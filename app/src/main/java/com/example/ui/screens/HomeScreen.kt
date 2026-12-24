@@ -22,9 +22,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +102,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.HomeWorkspaceStore
+import com.example.data.RecentActivityEntry
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppFooter
@@ -187,11 +194,20 @@ fun HomeScreen(
     onNavigateToVerbTransformer: () -> Unit = {},
     onNavigateToHomework: () -> Unit = {},
     onNavigateToGrammarCheatSheet: () -> Unit = {},
+    onNavigateToSentenceLibrary: () -> Unit = {},
+    onNavigateToSmartReview: () -> Unit = {},
+    onNavigateToSpeechToText: () -> Unit = {},
+    onOpenRecentRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val totalSaved by viewModel.savedBadgeCount.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
+    val pinnedIds by HomeWorkspaceStore.pinnedIds.collectAsStateWithLifecycle()
+    val recentEntries by HomeWorkspaceStore.recentEntries.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        HomeWorkspaceStore.ensureLoaded(context)
+    }
     var showRemindersDialog by remember { mutableStateOf(false) }
     var remindersEnabled by remember { mutableStateOf(StudyReminderScheduler.isEnabled(context)) }
     var dailyLessonsEnabled by remember { mutableStateOf(StudyReminderScheduler.isDailyLessonsEnabled(context)) }
@@ -245,7 +261,10 @@ fun HomeScreen(
         onNavigateToBasicMeanings,
         onNavigateToEarTraining,
         onNavigateToVoiceShadowing,
-        onNavigateToGrammarCheatSheet
+        onNavigateToGrammarCheatSheet,
+        onNavigateToSmartReview,
+        onNavigateToSentenceLibrary,
+        onNavigateToSpeechToText
     ) { listOf(
         StudyModuleItem(
             number = 1,
@@ -286,6 +305,30 @@ fun HomeScreen(
             testTag = "home_card_grammar_cheat_sheet",
             section = HomeSectionTab.BASICS,
             onClick = onNavigateToGrammarCheatSheet
+        ),
+        StudyModuleItem(
+            number = 6,
+            title = "Smart Review",
+            subtitle = "",
+            testTag = "home_card_smart_review",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToSmartReview
+        ),
+        StudyModuleItem(
+            number = 7,
+            title = "Sentence Library",
+            subtitle = "",
+            testTag = "home_card_sentence_library",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToSentenceLibrary
+        ),
+        StudyModuleItem(
+            number = 8,
+            title = "Korean Speech-to-Text",
+            subtitle = "",
+            testTag = "home_card_speech_to_text",
+            section = HomeSectionTab.BASICS,
+            onClick = onNavigateToSpeechToText
         )
     ) }
 
@@ -873,10 +916,78 @@ fun HomeScreen(
                             )
                         }
 
+                        val allModulesForPin = foundationsModules + numberedBooksModules + numberedGrammarModules + numberedOthersModules
+                        val pinnedModules = pinnedIds.mapNotNull { pid -> allModulesForPin.firstOrNull { it.testTag == pid } }
+                        if (selectedTab == HomeSectionTab.ALL && pinnedModules.isNotEmpty()) {
+                            item(key = "home_pinned_strip", contentType = "pinned") {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SectionHeaderTitle("Pinned")
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        pinnedModules.forEach { mod ->
+                                            Surface(
+                                                onClick = mod.onClick,
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                            ) {
+                                                Text(
+                                                    text = mod.title.substringBefore(" ("),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (selectedTab == HomeSectionTab.ALL && recentEntries.isNotEmpty()) {
+                            val continueEntry = recentEntries.first()
+                            item(key = "home_continue_recent", contentType = "recent") {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SectionHeaderTitle("Continue")
+                                    MinimalActivityRow(
+                                        entry = continueEntry,
+                                        onClick = { onOpenRecentRoute(continueEntry.routeKey) }
+                                    )
+                                    val moreRecent = recentEntries.drop(1).take(2)
+                                    if (moreRecent.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        SectionHeaderTitle("Recent")
+                                        moreRecent.forEach { entry ->
+                                            MinimalActivityRow(
+                                                entry = entry,
+                                                onClick = { onOpenRecentRoute(entry.routeKey) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         item(key = "home_daily_homework", contentType = "homework") {
                             DailyHomeworkSectionCard(
                                 onClick = onNavigateToHomework
                             )
+                        }
+
+                        val onTogglePin: (StudyModuleItem) -> Unit = { mod ->
+                            val wasPinned = mod.testTag in pinnedIds
+                            HomeWorkspaceStore.togglePin(context, mod.testTag)
+                            Toast.makeText(
+                                context,
+                                if (wasPinned) "Unpinned" else "Pinned to Home",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
 
                         if (selectedTab == HomeSectionTab.ALL || selectedTab == HomeSectionTab.BASICS) {
@@ -896,7 +1007,7 @@ fun HomeScreen(
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
-                                NumberedStudyCard(item = item)
+                                NumberedStudyCard(item = item, onLongClick = { onTogglePin(item) })
                             }
                         }
 
@@ -909,7 +1020,7 @@ fun HomeScreen(
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
-                                NumberedStudyCard(item = item)
+                                NumberedStudyCard(item = item, onLongClick = { onTogglePin(item) })
                             }
                         }
 
@@ -922,7 +1033,7 @@ fun HomeScreen(
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
-                                NumberedStudyCard(item = item)
+                                NumberedStudyCard(item = item, onLongClick = { onTogglePin(item) })
                             }
                         }
 
@@ -935,7 +1046,7 @@ fun HomeScreen(
                                 key = { it.testTag },
                                 contentType = { "module_card" }
                             ) { item ->
-                                NumberedStudyCard(item = item)
+                                NumberedStudyCard(item = item, onLongClick = { onTogglePin(item) })
                             }
                         }
 
@@ -1440,8 +1551,47 @@ private fun SectionHeaderTitle(
 }
 
 @Composable
+private fun MinimalActivityRow(
+    entry: RecentActivityEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = remember { RoundedCornerShape(12.dp) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = entry.title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 private fun NumberedStudyCard(
     item: StudyModuleItem,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val cardShape = remember { RoundedCornerShape(16.dp) }
@@ -1451,7 +1601,13 @@ private fun NumberedStudyCard(
             .clip(cardShape)
             .background(MaterialTheme.colorScheme.surface, cardShape)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), cardShape)
-            .clickable(onClick = item.onClick)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(onClick = item.onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier.clickable(onClick = item.onClick)
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(item.testTag),
         horizontalArrangement = Arrangement.SpaceBetween,

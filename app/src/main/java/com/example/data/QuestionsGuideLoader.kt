@@ -206,7 +206,10 @@ object QuestionsGuideLoader {
                 while (i < lines.size) {
                     val t = lines[i].trim()
                     if (!t.contains("|")) break
-                    tableRows.add(t.split("|").map { it.trim() })
+                    val cleaned = t.removePrefix("|").removeSuffix("|")
+                    if (!cleaned.matches(Regex("^[\\s:|=-]+$"))) {
+                        tableRows.add(cleaned.split("|").map { it.trim() })
+                    }
                     i++
                 }
                 if (tableRows.isNotEmpty()) {

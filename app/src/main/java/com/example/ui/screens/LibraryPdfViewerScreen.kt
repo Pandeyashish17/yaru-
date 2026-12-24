@@ -93,6 +93,7 @@ import com.example.ui.components.PdfGoToPageDialog
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.PdfBitmapCache
 import com.example.util.PdfShareUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -103,38 +104,28 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private class PagedPdfSession(
+    private val cachePrefix: String,
     private val pfd: ParcelFileDescriptor,
     private val renderer: PdfRenderer
 ) {
     val pageCount: Int = renderer.pageCount
     private val mutex = Mutex()
-    private val cache = object : LruCache<Int, Bitmap>(8) {}
 
-    suspend fun renderPage(pageIndex: Int): Bitmap? = mutex.withLock {
-        cache.get(pageIndex)?.let { cached ->
-            if (!cached.isRecycled) return@withLock cached
-        }
-        return@withLock try {
-            renderer.openPage(pageIndex).use { page ->
-                val maxWidth = 1280
-                val scaleFactor = (maxWidth.toFloat() / page.width.coerceAtLeast(1)).coerceIn(1f, 2f)
-                val targetW = (page.width * scaleFactor).toInt().coerceAtLeast(1)
-                val targetH = (page.height * scaleFactor).toInt().coerceAtLeast(1)
-                val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-                bmp.eraseColor(android.graphics.Color.WHITE)
-                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                cache.put(pageIndex, bmp)
-                bmp
-            }
+    suspend fun renderPage(pageIndex: Int): Bitmap? {
+        return try {
+            PdfBitmapCache.renderPageCached(
+                cacheKey = "lib_${cachePrefix}_p$pageIndex",
+                renderer = renderer,
+                mutex = mutex,
+                pageIndex = pageIndex,
+                maxWidthPx = 1280
+            )
         } catch (_: Exception) {
             null
         }
     }
 
     fun close() {
-        try {
-            cache.evictAll()
-        } catch (_: Exception) { }
         try {
             renderer.close()
         } catch (_: Exception) { }
@@ -235,7 +226,7 @@ fun LibraryPdfViewerScreen(
                 val savedPage = LibraryBooksRepository.getLastReadPage(context, bookId)
                 val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(pfd)
-                Result.success(Triple(PagedPdfSession(pfd, renderer), null, savedPage))
+                Result.success(Triple(PagedPdfSession(bookId, pfd, renderer), null, savedPage))
             } catch (e: Exception) {
                 Result.failure<Triple<PagedPdfSession?, File?, Int>>(e)
             }

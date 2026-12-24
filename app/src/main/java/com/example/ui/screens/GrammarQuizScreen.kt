@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.GrammarQuizQuestion
 import com.example.data.GrammarQuizRepository
+import com.example.data.ReviewRating
+import com.example.data.SmartReviewStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
@@ -288,9 +290,20 @@ fun GrammarQuizScreen(
                                     if (chosenOption == null) {
                                         selectedAnswers[currentQuestion.id] = optIdx
                                         attemptedCount += 1
-                                        if (optIdx == currentQuestion.correctIndex) {
+                                        val isRightAnswer = optIdx == currentQuestion.correctIndex
+                                        if (isRightAnswer) {
                                             correctCount += 1
                                         }
+                                        val answerLabel = currentQuestion.options.getOrNull(currentQuestion.correctIndex).orEmpty()
+                                        SmartReviewStore.recordResult(
+                                            context = context,
+                                            id = "quiz:${currentQuestion.id}",
+                                            type = "grammar",
+                                            korean = currentQuestion.questionKorean,
+                                            answer = answerLabel,
+                                            rating = if (isRightAnswer) ReviewRating.GOOD else ReviewRating.AGAIN,
+                                            secondary = currentQuestion.explanationNepali.take(140)
+                                        )
                                         GrammarQuizRepository.saveSelectedAnswers(context, selectedAnswers.toMap())
                                         GrammarQuizRepository.saveScore(context, correctCount, attemptedCount)
                                         GrammarQuizRepository.saveLastQuestionIndex(

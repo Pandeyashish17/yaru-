@@ -53,7 +53,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ==========================================
-    // SEARCH HISTORY (Disabled — search always starts fresh)
+    // SEARCH HISTORY (Persistent offline history, max 25)
     // ==========================================
     val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(emptyList())
 
@@ -77,17 +77,75 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch(Dispatchers.IO) {
             com.example.data.UniversalSavedStore.init(application)
-            searchPrefs.edit().remove("search_history_json").apply()
+            recentSearches.value = loadSearchHistory()
+        }
+    }
+
+    private fun loadSearchHistory(): List<com.example.data.SearchHistoryEntry> {
+        val raw = searchPrefs.getString("search_history_json", null).orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val q = obj.optString("q").trim()
+                    if (q.isNotEmpty()) {
+                        add(
+                            com.example.data.SearchHistoryEntry(
+                                query = q,
+                                searchCount = obj.optInt("c", 1).coerceAtLeast(1),
+                                lastSearchedAt = obj.optLong("t", 0L)
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun persistSearchHistory(list: List<com.example.data.SearchHistoryEntry>) {
+        try {
+            val arr = org.json.JSONArray()
+            list.forEach { entry ->
+                arr.put(
+                    org.json.JSONObject()
+                        .put("q", entry.query)
+                        .put("c", entry.searchCount)
+                        .put("t", entry.lastSearchedAt)
+                )
+            }
+            searchPrefs.edit().putString("search_history_json", arr.toString()).apply()
+        } catch (_: Exception) {
         }
     }
 
     fun recordSearchQuery(rawQuery: String) {
-        // Intentionally disabled: searches are never saved or shown as recent history.
+        val cleaned = rawQuery.trim()
+        if (cleaned.length < 1) return
+        val current = recentSearches.value
+        val prevCount = current.firstOrNull { it.query.equals(cleaned, ignoreCase = true) }?.searchCount ?: 0
+        val updated = (listOf(
+            com.example.data.SearchHistoryEntry(
+                query = cleaned,
+                searchCount = prevCount + 1,
+                lastSearchedAt = System.currentTimeMillis()
+            )
+        ) + current.filterNot { it.query.equals(cleaned, ignoreCase = true) }).take(25)
+        recentSearches.value = updated
+        viewModelScope.launch(Dispatchers.IO) {
+            persistSearchHistory(updated)
+        }
     }
 
     fun removeRecentSearch(query: String) {
-        recentSearches.value = emptyList()
-        searchPrefs.edit().remove("search_history_json").apply()
+        val updated = recentSearches.value.filterNot { it.query.equals(query, ignoreCase = true) }
+        recentSearches.value = updated
+        viewModelScope.launch(Dispatchers.IO) {
+            persistSearchHistory(updated)
+        }
     }
 
     fun clearRecentSearches() {
@@ -858,6 +916,10 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     fun cycleAudioSpeed() {
         audioPlayerController.cyclePlaybackSpeed()
+    }
+
+    fun toggleAudioLoop() {
+        audioPlayerController.toggleLoop()
     }
 
     fun dismissAudioPlayer() {

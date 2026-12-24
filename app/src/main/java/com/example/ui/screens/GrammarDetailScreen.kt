@@ -50,6 +50,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.ExampleSentenceCard
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.InteractiveChipGroup
+import com.example.ui.components.PersonalNoteSection
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -378,6 +379,11 @@ fun GrammarDetailScreen(
                             )
                         }
                     }
+                }
+
+                item(key = "personal_note_${item.id}") {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    PersonalNoteSection(noteKey = "grammar:${item.id}")
                 }
 
                 item(key = "bottom_spacer_${item.id}") {

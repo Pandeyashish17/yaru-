@@ -316,7 +316,6 @@ fun SearchScreen(
         StudyProgressStore.remove(context, "search_query")
         StudyProgressStore.remove(context, "search_committed_query")
         StudyProgressStore.remove(context, "search_selected_tab")
-        viewModel.clearRecentSearches()
         try {
             focusRequester.requestFocus()
         } catch (_: Exception) {
@@ -352,7 +351,7 @@ fun SearchScreen(
         }
     }
 
-    // 3s debounce for multi-file JSON & PDF Deep Search
+    // 1.5s debounce for multi-file JSON & textbook index Deep Search
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -365,9 +364,10 @@ fun SearchScreen(
             isWaitingDebounce = false
         } else {
             isWaitingDebounce = true
-            delay(3000L)
+            delay(1500L)
             committedQuery = trimmed
             isWaitingDebounce = false
+            viewModel.recordSearchQuery(trimmed)
         }
     }
 
@@ -406,6 +406,7 @@ fun SearchScreen(
             query = trimmed
             isWaitingDebounce = false
             committedQuery = trimmed
+            viewModel.recordSearchQuery(trimmed)
             if (hideIme) keyboardController?.hide()
         }
     }

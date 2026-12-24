@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import com.example.ui.components.StudyTableScrollBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -337,57 +338,63 @@ private fun Numbers1To100TableSection(onSpeak: (String) -> Unit) {
         val hScrollState = rememberPersistentScrollState("basic_legacy_numbers_hscroll")
 
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MinimalBorder),
+            border = BorderStroke(1.dp, MinimalBorderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(hScrollState)
-                    .padding(12.dp)
-            ) {
-                // Table Header Row
-                Row(
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxWidth()
+                        .horizontalScroll(hScrollState)
                 ) {
-                    Text("#", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(36.dp))
-                    Text("Sino-Korean (한자어)", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(130.dp))
-                    Text("Pure Korean (고유어)", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(130.dp))
-                    Text("उच्चारण / Pronunciation", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(150.dp))
-                    Text("सुन्नुहोस्", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(50.dp))
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val numberList = rememberNumbersData()
-
-                numberList.forEachIndexed { idx, item ->
+                    // Table Header Row
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${item.num}", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.primary)
-                        Text(item.sino, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(130.dp), color = MaterialTheme.colorScheme.onSurface)
-                        Text(item.pure, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(130.dp), color = MaterialTheme.colorScheme.onSurface)
-                        Text(item.pronunciation, fontSize = 11.sp, modifier = Modifier.width(150.dp), color = MinimalTextSecondary)
-                        IconButton(
-                            onClick = { onSpeak("${item.sino}, ${item.pure}") },
-                            modifier = Modifier.size(48.dp)
+                        Text("#", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(36.dp))
+                        Text("Sino-Korean (한자어)", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(128.dp))
+                        Text("Pure Korean (고유어)", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(128.dp))
+                        Text("Pronunciation", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(150.dp))
+                        Text("Listen", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(52.dp))
+                    }
+
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+                    val numberList = rememberNumbersData()
+
+                    numberList.forEachIndexed { idx, item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (idx % 2 == 1) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                                    else MaterialTheme.colorScheme.surface
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+                            Text("${item.num}", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.primary)
+                            Text(item.sino, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(128.dp), color = MaterialTheme.colorScheme.onSurface)
+                            Text(item.pure, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(128.dp), color = MaterialTheme.colorScheme.onSurface)
+                            Text(item.pronunciation, fontSize = 11.5.sp, modifier = Modifier.width(150.dp), color = MinimalTextSecondary)
+                            IconButton(
+                                onClick = { onSpeak("${item.sino}, ${item.pure}") },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(imageVector = Icons.Default.VolumeUp, contentDescription = "Listen", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        if (idx < numberList.size - 1) {
+                            HorizontalDivider(color = MinimalBorderSubtle.copy(alpha = 0.7f), thickness = 1.dp)
                         }
                     }
-                    if (idx < numberList.size - 1) {
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.5.dp)
-                    }
                 }
+                StudyTableScrollBar(scrollState = hScrollState)
             }
         }
     }

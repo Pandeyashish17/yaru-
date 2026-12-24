@@ -89,12 +89,8 @@ object NegationGuideLoader {
         while (i < lines.size) {
             val raw = lines[i]
             val trimmed = raw.trim()
-            if (trimmed.isEmpty() || HORIZONTAL_RULE_REGEX.matches(trimmed)) {
-                i++
-                continue
-            }
-
             // 1. Pandoc multiline bordered table (starts with long dashed line "  -----...")
+            // Must run BEFORE HORIZONTAL_RULE_REGEX because raw.trim() also matches ^-{5,}$.
             if (MULTILINE_BORDER_REGEX.matches(raw)) {
                 val (table, nextIdx) = parseMultilinePandocTable(lines, i)
                 if (table != null) {
@@ -102,6 +98,11 @@ object NegationGuideLoader {
                     i = nextIdx
                     continue
                 }
+            }
+
+            if (trimmed.isEmpty() || HORIZONTAL_RULE_REGEX.matches(trimmed)) {
+                i++
+                continue
             }
 
             // 2. Pandoc simple table (header row followed immediately by column dash line "  ---- ---- ----")
@@ -304,10 +305,61 @@ object NegationGuideLoader {
     }
 
     private fun sliceBySpans(line: String, spans: List<IntRange>): List<String> {
+        // Pandoc simple/multiline tables align columns by monospace display width,
+        // where combining marks (Mn/Me/Cf) take 0 columns and Hangul/CJK/fullwidth take 2.
+        val colPositions = IntArray(line.length)
+        var visualCol = 0
+        var i = 0
+        while (i < line.length) {
+            val cp = line.codePointAt(i)
+            val charCount = Character.charCount(cp)
+            colPositions[i] = visualCol
+            if (charCount == 2 && i + 1 < line.length) {
+                colPositions[i + 1] = visualCol
+            }
+            visualCol += charDisplayWidth(cp)
+            i += charCount
+        }
+
         return spans.mapIndexed { idx, range ->
-            val start = range.first
-            val end = if (idx == spans.lastIndex) line.length else (spans[idx + 1].first).coerceAtMost(line.length)
-            if (start >= line.length) "" else line.substring(start, end).trim()
+            val startCol = range.first
+            val endCol = if (idx == spans.lastIndex) Int.MAX_VALUE else spans[idx + 1].first
+            val sb = StringBuilder()
+            var j = 0
+            while (j < line.length) {
+                val cp = line.codePointAt(j)
+                val charCount = Character.charCount(cp)
+                val col = colPositions[j]
+                if (col in startCol until endCol) {
+                    sb.appendCodePoint(cp)
+                }
+                j += charCount
+            }
+            sb.toString().trim()
+        }
+    }
+
+    private fun charDisplayWidth(codePoint: Int): Int {
+        val type = Character.getType(codePoint)
+        if (type == Character.NON_SPACING_MARK.toInt() ||
+            type == Character.ENCLOSING_MARK.toInt() ||
+            type == Character.FORMAT.toInt()
+        ) {
+            return 0
+        }
+        return when (codePoint) {
+            in 0x1100..0x115F,
+            in 0x2E80..0x303E,
+            in 0x3041..0x33FF,
+            in 0x3400..0x4DBF,
+            in 0x4E00..0x9FFF,
+            in 0xAC00..0xD7A3,
+            in 0xF900..0xFAFF,
+            in 0xFE10..0xFE19,
+            in 0xFE30..0xFE6F,
+            in 0xFF01..0xFF60,
+            in 0xFFE0..0xFFE6 -> 2
+            else -> 1
         }
     }
 

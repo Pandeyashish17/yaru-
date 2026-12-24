@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.PronounContentBlock
 import com.example.data.PronounLessonChapter
 import com.example.data.PronounUsageRepository
+import com.example.data.TenseDataLoader
+import com.example.ui.components.CleanStudyTable
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -339,54 +341,17 @@ private fun PronounChapterReaderContent(
                     }
 
                     is PronounContentBlock.TableBlock -> {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                                ) {
-                                    block.headers.forEach { hdr ->
-                                        Text(
-                                            text = hdr,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                                block.rows.forEach { row ->
-                                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                val koWord = row.lastOrNull().orEmpty()
-                                                if (koWord.isNotBlank()) onSpeak(koWord)
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        row.forEachIndexed { cIdx, cell ->
-                                            Text(
-                                                text = cell,
-                                                fontSize = if (cIdx == row.lastIndex) 15.5.sp else 13.5.sp,
-                                                fontWeight = if (cIdx == row.lastIndex) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (cIdx == row.lastIndex) MaterialTheme.colorScheme.onSurface else MinimalTextSecondary,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                }
+                        CleanStudyTable(
+                            headers = block.headers,
+                            rows = block.rows,
+                            cellSpeakText = { TenseDataLoader.extractSpeakableKorean(it) },
+                            onSpeak = onSpeak,
+                            onRowClick = { rIdx ->
+                                val koWord = block.rows.getOrNull(rIdx)?.lastOrNull().orEmpty()
+                                val speakable = TenseDataLoader.extractSpeakableKorean(koWord).ifBlank { koWord }
+                                if (speakable.isNotBlank()) onSpeak(speakable)
                             }
-                        }
+                        )
                     }
                 }
             }

@@ -17,6 +17,7 @@ data class AudioPlayerUiState(
     val currentPositionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1.0f,
+    val isLooping: Boolean = false,
     val errorMessage: String? = null
 ) {
     val hasPrevious: Boolean

@@ -223,8 +223,11 @@ object TenseDataLoader {
                 while (i < lines.size) {
                     val t = lines[i].trim()
                     if (!t.contains("|")) break
-                    val cells = t.split("|").map { it.trim() }
-                    tableRows.add(cells)
+                    val cleaned = t.removePrefix("|").removeSuffix("|")
+                    if (!cleaned.matches(Regex("^[\\s:|=-]+$"))) {
+                        val cells = cleaned.split("|").map { it.trim() }
+                        tableRows.add(cells)
+                    }
                     i++
                 }
                 if (tableRows.isNotEmpty()) {
