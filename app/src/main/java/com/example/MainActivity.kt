@@ -657,12 +657,27 @@ fun KoreanGrammarApp(
             )
         }
 
-        // Saved items screen
+        // Saved items screen (clean list with exact original location navigation)
         composable(Screen.Saved.route) {
+            val savedCtx = androidx.compose.ui.platform.LocalContext.current
             SavedScreen(
                 viewModel = viewModel,
                 onNavigateToGrammarDetail = {
                     navController.navigate(Screen.GrammarDetail.route)
+                },
+                onNavigateToWordCategory = { categoryId ->
+                    if (categoryId.isNotBlank()) {
+                        navController.navigate(Screen.WordList.createRoute(categoryId))
+                    } else {
+                        navController.navigate(Screen.WordCategories.route)
+                    }
+                },
+                onOpenUniversalSaved = { savedItem ->
+                    com.example.ui.navigation.SavedItemNavigator.openSavedItem(
+                        context = savedCtx,
+                        navController = navController,
+                        item = savedItem
+                    )
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -837,6 +852,12 @@ fun KoreanGrammarApp(
                 onNavigateToVoiceShadowing = { passageId ->
                     com.example.data.ShadowingPassagesRepository.saveLastPassageId(context, passageId)
                     navController.navigate(Screen.VoiceShadowing.route)
+                },
+                onNavigateToCultureChapter = { chNum ->
+                    navController.navigate(Screen.CultureInfoDetail.createRoute(chNum))
+                },
+                onNavigateToSentenceDetail = { sentId ->
+                    navController.navigate(Screen.SentenceDetail.createRoute(sentId))
                 },
                 onBackClick = { navController.popBackStack() }
             )

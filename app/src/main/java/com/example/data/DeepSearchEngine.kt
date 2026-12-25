@@ -308,6 +308,24 @@ data class VoiceShadowingSearchHit(
     val snippet: String
 )
 
+data class CultureInfoSearchHit(
+    val chapterNumber: Int,
+    val title: String,
+    val titleNepali: String,
+    val titleEnglish: String,
+    val wordCount: Int,
+    val snippet: String
+)
+
+data class SentenceLibrarySearchHit(
+    val id: String,
+    val level: String,
+    val korean: String,
+    val english: String,
+    val nepali: String,
+    val grammar: String = ""
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -363,6 +381,8 @@ data class DeepSearchResults(
     val pronounUsage: List<PronounUsageSearchHit> = emptyList(),
     val listeningConversations: List<ListeningConversationSearchHit> = emptyList(),
     val voiceShadowing: List<VoiceShadowingSearchHit> = emptyList(),
+    val cultureInfo: List<CultureInfoSearchHit> = emptyList(),
+    val sentenceLibrary: List<SentenceLibrarySearchHit> = emptyList(),
     val vocabMatchSnippets: Map<String, String> = emptyMap(),
     val grammarMatchSnippets: Map<String, String> = emptyMap(),
     val extendedVerbMatchSnippets: Map<String, String> = emptyMap(),
@@ -421,7 +441,9 @@ data class DeepSearchResults(
             verbTransformer.size +
             pronounUsage.size +
             listeningConversations.size +
-            voiceShadowing.size
+            voiceShadowing.size +
+            cultureInfo.size +
+            sentenceLibrary.size
 }
 
 object DeepSearchEngine {
@@ -1610,7 +1632,65 @@ object DeepSearchEngine {
         getRealLifeLabelIndex()
         getHelplineIndex()
         getVerbTransformerIndex()
+        // Build persistent SQLite FTS4 search index once on disk for instant cross-restart searches
+        currentCoroutineContext().ensureActive()
+        PersistentSearchIndex.ensureBuilt(appContext)
         Unit
+    }
+
+    private fun applyRankingBoost(
+        baseScore: Int,
+        usageKey: String,
+        importance: Int,
+        sortMode: SearchSortMode
+    ): Int {
+        if (baseScore <= 0) return 0
+        return when (sortMode) {
+            SearchSortMode.RELEVANCE -> {
+                // Bounded tie-breaker (0..8) — popularity never outranks a higher relevance tier
+                baseScore + SearchUsageStore.tieBreakBoost(usageKey)
+            }
+            SearchSortMode.IMPORTANCE -> {
+                // Keeps relevance tier sanity while elevating core textbook/vocab/grammar items
+                val impBonus = (importance / 3).coerceIn(0, 35)
+                baseScore + impBonus + SearchUsageStore.tieBreakBoost(usageKey)
+            }
+            SearchSortMode.POPULARITY -> {
+                // Prioritizes frequently/recently opened items among matched results only
+                val popBonus = (SearchUsageStore.popularityScore(usageKey) * 18.0).toInt().coerceIn(0, 120)
+                baseScore + popBonus
+            }
+        }
+    }
+
+    private fun scorePersistedDoc(
+        doc: PersistedSearchDoc,
+        plan: SearchQueryPlan,
+        sortMode: SearchSortMode
+    ): Int {
+        val qLower = plan.qLower
+        val tL = doc.title.lowercase()
+        val sL = doc.subtitle.lowercase()
+        var base = when {
+            plan.qChoseong.isNotEmpty() -> when {
+                doc.choseong == plan.qChoseong -> 96
+                doc.choseong.startsWith(plan.qChoseong) -> 86
+                doc.choseong.contains(plan.qChoseong) -> 68
+                else -> 0
+            }
+            tL == qLower -> 140
+            tL.startsWith(qLower) -> 108
+            sL == qLower -> 118
+            sL.startsWith(qLower) -> 92
+            tL.contains(qLower) -> 82
+            sL.contains(qLower) -> 64
+            doc.body.lowercase().contains(qLower) -> 38
+            plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n${doc.body.lowercase()}", plan.tokens) -> 32
+            else -> 24 // matched by FTS4 prefix token
+        }
+        if (base <= 0) return 0
+        val usageKey = "${doc.source}:${doc.sourceKey}"
+        return applyRankingBoost(base, usageKey, doc.importance, sortMode)
     }
 
     suspend fun search(
@@ -1624,11 +1704,13 @@ object DeepSearchEngine {
         homonymsInput: List<HomonymGroup>,
         multiMeaningsInput: List<MultiMeaningWord>,
         extendedVerbsInput: List<ExtendedVerb>,
-        onProgress: (String) -> Unit = {}
+        onProgress: (String) -> Unit = {},
+        sortMode: SearchSortMode = SearchSortMode.RELEVANCE
     ): DeepSearchResults = withContext(Dispatchers.Default) {
         val plan = SearchQueryPlan(rawQuery)
         val q = plan.qRaw
         if (q.isEmpty()) return@withContext DeepSearchResults()
+        SearchUsageStore.ensureLoaded(context)
         val qLower = plan.qLower
         val tokens = plan.tokens
 
@@ -1639,9 +1721,22 @@ object DeepSearchEngine {
         coroutineScope {
             val vocabJob = async {
                 val indexed = getVocabIndex(allVocabulary)
+                val scored = ArrayList<ScoredHit<VocabularyWord>>(64)
+                for (i in indexed.indices) {
+                    if ((i and 511) == 0) currentCoroutineContext().ensureActive()
+                    val entry = indexed[i]
+                    val base = scoreEntry(entry, plan)
+                    if (base > 0) {
+                        val w = entry.item
+                        val ranked = applyRankingBoost(base, "vocab:${w.id}", 90, sortMode)
+                        scored.add(ScoredHit(ranked, entry.primaryLength, w))
+                    }
+                }
+                val sorted = unwrapSorted(scored)
                 val snippets = HashMap<String, String>()
-                val sorted = scoreAndUnwrap(indexed, plan) { entry, _ ->
-                    val w = entry.item
+                val limit = sorted.size.coerceAtMost(40)
+                for (i in 0 until limit) {
+                    val w = sorted[i]
                     val visible = "${w.koreanRaw} ${w.nepaliMeaning} ${w.englishMeaning}"
                     findHiddenMatchSnippet(
                         visibleText = visible,
@@ -1653,17 +1748,30 @@ object DeepSearchEngine {
                             "Category" to w.categoryId
                         )
                     )?.let { snippets[w.id] = it }
-                    w
                 }
                 sorted to snippets
             }
 
             val grammarJob = async {
                 val indexed = getGrammarIndex(allGrammar)
+                val scored = ArrayList<ScoredHit<GrammarItem>>(64)
+                for (i in indexed.indices) {
+                    if ((i and 511) == 0) currentCoroutineContext().ensureActive()
+                    val entry = indexed[i]
+                    val base = scoreEntry(entry, plan)
+                    if (base > 0) {
+                        val item = entry.item
+                        val ranked = applyRankingBoost(base, "grammar:${item.id}", 92, sortMode)
+                        scored.add(ScoredHit(ranked, entry.primaryLength, item))
+                    }
+                }
+                val sorted = unwrapSorted(scored)
                 val snippets = HashMap<String, String>()
-                val sorted = scoreAndUnwrap(indexed, plan) { entry, _ ->
-                    val item = entry.item
+                val limit = sorted.size.coerceAtMost(40)
+                for (i in 0 until limit) {
+                    val item = sorted[i]
                     val visible = "${item.koreanWord} ${item.primaryNepaliMeaning} ${item.primaryEnglishMeaning}"
+                    if (visible.lowercase().contains(qLower)) continue
                     val candidates = ArrayList<Pair<String, String>>(10)
                     for (ex in item.examples) {
                         if (ex.korean.isNotBlank() || ex.nepali.isNotBlank()) {
@@ -1683,7 +1791,6 @@ object DeepSearchEngine {
                     if (item.topic.isNotBlank()) candidates.add("Topic" to item.topic)
                     if (item.category.isNotBlank()) candidates.add("Category" to item.category)
                     findHiddenMatchSnippet(visible, qLower, tokens, candidates)?.let { snippets[item.id] = it }
-                    item
                 }
                 sorted to snippets
             }
@@ -1770,6 +1877,7 @@ object DeepSearchEngine {
                 for ((sc, group) in grouped.values) {
                     if (sc >= 23) directCount++ else fuzzyCount++
                     val preferredFirst = group.firstOrNull { it.chapterNumber != null } ?: group.first()
+                    val ranked = applyRankingBoost(sc, "bookword:${preferredFirst.word.korean}", 84, sortMode)
                     val chapterRefs = group
                         .asSequence()
                         .map { BookChapterRef(it.chapterNumber, it.chapterTitle) }
@@ -1778,20 +1886,15 @@ object DeepSearchEngine {
                             val realChapters = refs.filter { it.chapterNumber != null }.toList()
                             realChapters.ifEmpty { refs.toList() }
                         }
-                    val snippet = findHiddenMatchSnippet(
-                        "${preferredFirst.word.korean} ${preferredFirst.word.nepali} ${preferredFirst.word.english}",
-                        qLower, tokens,
-                        chapterRefs.map { "Chapter" to it.chapterTitle }
-                    )
                     scored.add(
                         ScoredHit(
-                            sc,
+                            ranked,
                             preferredFirst.word.korean.length,
-                            preferredFirst.copy(foundInChapters = chapterRefs, matchSnippet = snippet)
+                            preferredFirst.copy(foundInChapters = chapterRefs, matchSnippet = null)
                         )
                     )
                 }
-                if (directCount >= 5 && fuzzyCount > 18) {
+                val sorted = if (directCount >= 5 && fuzzyCount > 18) {
                     val trimmed = ArrayList<ScoredHit<BookWordSearchHit>>(directCount + 18)
                     var keptFuzzy = 0
                     for (h in scored) {
@@ -1805,9 +1908,64 @@ object DeepSearchEngine {
                 } else {
                     unwrapSorted(scored)
                 }
+                // Populate hidden chapter match snippets only for top 32 visible hits
+                if (sorted.isEmpty()) sorted else {
+                    val out = sorted.toMutableList()
+                    val limit = out.size.coerceAtMost(32)
+                    for (i in 0 until limit) {
+                        val h = out[i]
+                        val visible = "${h.word.korean} ${h.word.nepali} ${h.word.english}"
+                        if (!visible.lowercase().contains(qLower)) {
+                            val snippet = findHiddenMatchSnippet(
+                                visible, qLower, tokens,
+                                h.foundInChapters.map { "Chapter" to it.chapterTitle }
+                            )
+                            if (snippet != null) out[i] = h.copy(matchSnippet = snippet)
+                        }
+                    }
+                    out
+                }
             }
 
             val pdfJob = async(Dispatchers.IO) {
+                // Fast persistent disk path right after app reopen (zero epstopik_index.json re-parsing!)
+                if (bookPdfSlot.value == null && PersistentSearchIndex.isIndexBuilt(appContext) && !plan.hasIncompleteJamo) {
+                    val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_PDF, q, limit = 120)
+                    val chMap = chapters.associateBy { it.chapterNumber }
+                    val bestPerPage = HashMap<Long, ScoredHit<BookPdfSearchHit>>(32)
+                    for (d in docs) {
+                        val chNum = d.extraIntA
+                        val pdfPage = d.extraIntB
+                        val ch = chMap[chNum] ?: continue
+                        val sc = scorePersistedDoc(d, plan, sortMode)
+                        if (sc <= 0) continue
+                        val key = chapterPageKey(chNum, pdfPage)
+                        val existing = bestPerPage[key]
+                        if (existing == null || sc > existing.score) {
+                            val parts = d.extraText.split("|")
+                            val printedPage = parts.getOrNull(0)?.toIntOrNull()
+                                ?: BookPdfPageMapper.toPrintedPageOrNull(chNum, pdfPage)
+                            val bookNum = parts.getOrNull(1)?.toIntOrNull()
+                                ?: BookPdfPageMapper.bookNumberForChapter(chNum)
+                            val snippet = extractExactSentence(d.body, qLower, tokens, maxChars = 190)
+                            bestPerPage[key] = ScoredHit(
+                                score = sc,
+                                tieLen = d.title.length,
+                                item = BookPdfSearchHit(
+                                    chapter = ch,
+                                    isDownloaded = chNum in 1..60 && BookMeaningsDataLoader.isPdfDownloaded(appContext, chNum),
+                                    pageNumber = pdfPage,
+                                    snippet = snippet,
+                                    matchedInTitleOnly = false,
+                                    printedPageNumber = printedPage,
+                                    bookNumber = bookNum,
+                                    paragraphIndex = d.extraIntC
+                                )
+                            )
+                        }
+                    }
+                    return@async unwrapSorted(bestPerPage.values.toMutableList()) to chapters.size.coerceAtLeast(1)
+                }
                 val bundle = getBookPdfIndex(appContext)
                 val titleScores = HashMap<Int, Int>()
                 for (te in bundle.chapterTitleEntries) {
@@ -1917,16 +2075,146 @@ object DeepSearchEngine {
 
             val phrasesJob = async(Dispatchers.IO) {
                 val (phraseCatCount, indexed) = getPhraseIndex(appContext)
-                val hits = scoreAndUnwrap(indexed, plan) { e, _ ->
-                    val h = e.item
-                    val snippet = findHiddenMatchSnippet(
-                        "${h.phrase.korean} ${h.phrase.english}",
-                        qLower, tokens,
-                        listOf("Topic" to h.categoryTitle)
-                    )
-                    h.copy(matchSnippet = snippet)
+                val sorted = scoreAndUnwrap(indexed, plan) { e, _ -> e.item }
+                val limit = sorted.size.coerceAtMost(32)
+                val out = if (sorted.isEmpty()) sorted else {
+                    val m = sorted.toMutableList()
+                    for (i in 0 until limit) {
+                        val h = m[i]
+                        val vis = "${h.phrase.korean} ${h.phrase.english}"
+                        if (!vis.lowercase().contains(qLower)) {
+                            val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Topic" to h.categoryTitle))
+                            if (snippet != null) m[i] = h.copy(matchSnippet = snippet)
+                        }
+                    }
+                    m
                 }
-                hits to phraseCatCount
+                out to phraseCatCount
+            }
+
+            // Culture & Information (60 chapters) via persistent SQLite index (zero JSON re-parse on reopen!)
+            val cultureJob = async(Dispatchers.IO) {
+                val scored = ArrayList<ScoredHit<CultureInfoSearchHit>>(16)
+                if (PersistentSearchIndex.isIndexBuilt(appContext)) {
+                    val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_CULTURE, q, limit = 60)
+                    for (d in docs) {
+                        val sc = scorePersistedDoc(d, plan, sortMode)
+                        if (sc > 0) {
+                            val snippet = extractExactSentence(d.body.ifBlank { d.extraText }, qLower, tokens, maxChars = 180)
+                            val parts = d.subtitle.split(" • ")
+                            scored.add(
+                                ScoredHit(
+                                    sc,
+                                    d.extraIntA,
+                                    CultureInfoSearchHit(
+                                        chapterNumber = d.extraIntA,
+                                        title = d.title,
+                                        titleNepali = parts.getOrNull(0).orEmpty(),
+                                        titleEnglish = parts.getOrNull(1).orEmpty(),
+                                        wordCount = d.extraIntB,
+                                        snippet = snippet
+                                    )
+                                )
+                            )
+                        }
+                    }
+                } else {
+                    // Fallback before first index build completes: search lightweight index JSON + matching passages
+                    val summaries = CultureInfoRepository.loadIndex(appContext)
+                    for (s in summaries) {
+                        val hay = "${s.title} ${s.titleNepali} ${s.titleEnglish} ${s.preview}".lowercase()
+                        val cho = if (plan.qChoseong.isNotEmpty()) SearchIntelligence.extractChoseong("${s.title} ${s.preview}") else ""
+                        val sc = when {
+                            plan.qChoseong.isNotEmpty() -> if (cho.contains(plan.qChoseong)) 72 else 0
+                            hay.contains(qLower) -> if (s.title.lowercase().contains(qLower)) 96 else 64
+                            plan.tokens.size > 1 && allTokensPresent(hay, plan.tokens) -> 40
+                            else -> 0
+                        }
+                        if (sc > 0) {
+                            val ranked = applyRankingBoost(sc, "culture:${s.chapterNumber}", 76, sortMode)
+                            scored.add(
+                                ScoredHit(
+                                    ranked,
+                                    s.chapterNumber,
+                                    CultureInfoSearchHit(
+                                        chapterNumber = s.chapterNumber,
+                                        title = s.title,
+                                        titleNepali = s.titleNepali,
+                                        titleEnglish = s.titleEnglish,
+                                        wordCount = s.wordCount,
+                                        snippet = s.preview
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+                unwrapSorted(scored)
+            }
+
+            // Sentence Library (1,122 sentences) via persistent SQLite index (zero JSON re-parse on reopen!)
+            val sentenceLibJob = async(Dispatchers.IO) {
+                val scored = ArrayList<ScoredHit<SentenceLibrarySearchHit>>(32)
+                if (PersistentSearchIndex.isIndexBuilt(appContext)) {
+                    val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_SENTENCE, q, limit = 80)
+                    for (d in docs) {
+                        val sc = scorePersistedDoc(d, plan, sortMode)
+                        if (sc > 0) {
+                            val meta = d.extraText.split("|")
+                            scored.add(
+                                ScoredHit(
+                                    sc,
+                                    d.title.length,
+                                    SentenceLibrarySearchHit(
+                                        id = d.sourceKey,
+                                        level = meta.getOrNull(1).orEmpty(),
+                                        korean = d.title,
+                                        english = meta.getOrNull(0).orEmpty(),
+                                        nepali = d.subtitle,
+                                        grammar = meta.getOrNull(2).orEmpty()
+                                    )
+                                )
+                            )
+                        }
+                    }
+                } else {
+                    val summaries = SentenceLibraryRepository.loadSummaries(appContext)
+                    for (s in summaries) {
+                        val sc = when {
+                            plan.qChoseong.isNotEmpty() -> {
+                                val cho = SearchIntelligence.extractChoseong(s.korean)
+                                if (cho.contains(plan.qChoseong)) 72 else 0
+                            }
+                            s.searchLower.contains(qLower) -> when {
+                                s.korean.lowercase() == qLower -> 140
+                                s.korean.lowercase().startsWith(qLower) -> 104
+                                s.korean.lowercase().contains(qLower) -> 80
+                                s.nepali.lowercase().contains(qLower) -> 66
+                                else -> 50
+                            }
+                            plan.tokens.size > 1 && allTokensPresent(s.searchLower, plan.tokens) -> 36
+                            else -> 0
+                        }
+                        if (sc > 0) {
+                            val ranked = applyRankingBoost(sc, "sentence:${s.id}", 82, sortMode)
+                            scored.add(
+                                ScoredHit(
+                                    ranked,
+                                    s.korean.length,
+                                    SentenceLibrarySearchHit(
+                                        id = s.id,
+                                        level = s.level,
+                                        korean = s.korean,
+                                        english = s.english,
+                                        nepali = s.nepali,
+                                        grammar = s.grammar
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+                unwrapSorted(scored)
             }
 
             val referenceJob = async {
@@ -2569,13 +2857,15 @@ object DeepSearchEngine {
             val bookWordMatches = bookWordsJob.await()
             val (pdfHits, pdfCount) = pdfJob.await()
             val (phraseMatches, phraseCount) = phrasesJob.await()
+            val cultureMatches = cultureJob.await()
+            val sentenceLibMatches = sentenceLibJob.await()
             val refBundle = referenceJob.await()
             val mdBundle = markdownGuidesJob.await()
             val practicalBundle = practicalJob.await()
             val othersBundle = othersJob.await()
             val mediaBundle = mediaAndSafetyJob.await()
 
-            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7
+            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 2
 
             DeepSearchResults(
                 query = q,
@@ -2632,6 +2922,8 @@ object DeepSearchEngine {
                 pronounUsage = mdBundle.pronouns,
                 listeningConversations = mediaBundle.listening,
                 voiceShadowing = mediaBundle.shadowing,
+                cultureInfo = cultureMatches,
+                sentenceLibrary = sentenceLibMatches,
                 vocabMatchSnippets = vocabSnippets,
                 grammarMatchSnippets = grammarSnippets,
                 extendedVerbMatchSnippets = extBundle.verbSnippets,

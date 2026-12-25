@@ -198,22 +198,21 @@ object SearchIntelligence {
             }
         }
 
-        // 4. Exact English or Nepali meaning (with Nepali spelling normalization)
-        val enParts = enLower.split(',', '/', ';').map { it.trim() }.filter { it.isNotEmpty() }
-        val npParts = npLower.split(',', '/', ';').map { it.trim() }.filter { it.isNotEmpty() }
-        if (enParts.any { it == qLower } || npParts.any { it == qLower }) {
+        // 4. Exact English or Nepali meaning (zero-allocation segment scan + Nepali folding)
+        if (matchesMeaningSegExact(enLower, qLower) || matchesMeaningSegExact(npLower, qLower)) {
             return 92 to "Exact Meaning"
         }
-        if (enParts.any { it.startsWith(qLower) } || npParts.any { it.startsWith(qLower) }) {
+        if (matchesMeaningSegPrefix(enLower, qLower) || matchesMeaningSegPrefix(npLower, qLower)) {
             return 74 to "Meaning Prefix"
         }
-        val qNepNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower)
-        if (qNepNorm.isNotEmpty()) {
-            val npNormParts = npParts.map { FuzzyTextMatcher.normalizeNepaliPreservingLength(it).ifEmpty { it } }
-            if (npNormParts.any { it == qNepNorm }) return 88 to "Nepali Meaning"
-            if (npNormParts.any { it.startsWith(qNepNorm) }) return 70 to "Nepali Prefix"
-            val fullNpNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(npLower)
-            if (fullNpNorm.contains(qNepNorm)) return 50 to "Nepali Match"
+        if (FuzzyTextMatcher.hasDevanagari(qLower)) {
+            val qNepNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower)
+            if (qNepNorm.isNotEmpty() && npLower.isNotEmpty() && FuzzyTextMatcher.hasDevanagari(npLower)) {
+                val fullNpNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(npLower)
+                if (matchesMeaningSegExact(fullNpNorm, qNepNorm)) return 88 to "Nepali Meaning"
+                if (matchesMeaningSegPrefix(fullNpNorm, qNepNorm)) return 70 to "Nepali Prefix"
+                if (fullNpNorm.contains(qNepNorm)) return 50 to "Nepali Match"
+            }
         }
 
         // 5. Direct substring matches
@@ -225,29 +224,49 @@ object SearchIntelligence {
         }
 
         // 6. Extra fields (notes, examples, romanization, synonyms)
-        for (extra in extraFields) {
+        for (i in extraFields.indices) {
+            val extra = extraFields[i]
             if (extra.isNotEmpty() && extra.lowercase().contains(qLower)) {
                 return 34 to "Context"
             }
         }
 
         // 7. Multi-token AND match across primary text (supports mixed exact + fuzzy tokens)
-        val tokens = qLower.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
-        if (tokens.size > 1) {
-            val combined = "$krLower $enLower $npLower ${extraFields.joinToString(" ").lowercase()}"
-            if (tokens.all { combined.contains(it) }) {
-                return 48 to "Multi-Term"
-            }
-            if (FuzzyTextMatcher.containsSmartMatch(combined, qLower, tokens)) {
-                return 32 to "Fuzzy Multi-Term"
+        if (qLower.indexOf(' ') >= 0) {
+            val tokens = qLower.split(DeepSearchIndex.WHITESPACE_REGEX).filter { it.isNotBlank() }.distinct()
+            if (tokens.size > 1) {
+                val combined = buildString {
+                    append(krLower).append(' ').append(enLower).append(' ').append(npLower)
+                    for (ex in extraFields) {
+                        if (ex.isNotEmpty()) append(' ').append(ex.lowercase())
+                    }
+                }
+                if (tokens.all { combined.contains(it) }) {
+                    return 48 to "Multi-Term"
+                }
+                if (FuzzyTextMatcher.containsSmartMatch(combined, qLower, tokens)) {
+                    return 32 to "Fuzzy Multi-Term"
+                }
             }
         }
 
-        // 8. Fuzzy Damerau-Levenshtein & Jamo typo tolerance
+        // 8. Fuzzy Damerau-Levenshtein & Jamo typo tolerance (fast length/script pre-prune)
         if (qLower.length >= 3 && !isJamoQuery) {
+            val qLen = qLower.length
+            val qDeva = FuzzyTextMatcher.hasDevanagari(qLower)
+            val qHangul = FuzzyTextMatcher.hasHangulOrJamo(qLower)
+            val maxD = if (qLen >= 8) 2 else 1
             val candidates = FuzzyTextMatcher.extractFuzzyTokens(krClean, enLower, npLower)
             var bestQuality = 0
             for (cand in candidates) {
+                if (!qHangul) {
+                    val diff = cand.length - qLen
+                    if (diff < -maxD || (diff > maxD && !(qLen >= 3 && cand.startsWith(qLower)))) continue
+                    if (qDeva && !FuzzyTextMatcher.hasDevanagari(cand)) continue
+                    if (!qDeva && FuzzyTextMatcher.hasHangulOrJamo(cand)) continue
+                } else if (!FuzzyTextMatcher.hasHangulOrJamo(cand)) {
+                    continue
+                }
                 val quality = FuzzyTextMatcher.fuzzyTokenQuality(qLower, cand)
                 if (quality == 1) {
                     bestQuality = 1
@@ -261,6 +280,48 @@ object SearchIntelligence {
         }
 
         return 0 to ""
+    }
+
+    private fun matchesMeaningSegExact(text: String, q: String): Boolean {
+        val qLen = q.length
+        val n = text.length
+        if (n < qLen) return false
+        var start = 0
+        while (start < n) {
+            var end = start
+            while (end < n) {
+                val c = text[end]
+                if (c == ',' || c == '/' || c == ';' || c == '·' || c == '•') break
+                end++
+            }
+            var s = start
+            var e = end
+            while (s < e && text[s] == ' ') s++
+            while (e > s && text[e - 1] == ' ') e--
+            if (e - s == qLen && text.regionMatches(s, q, 0, qLen)) return true
+            start = end + 1
+        }
+        return false
+    }
+
+    private fun matchesMeaningSegPrefix(text: String, q: String): Boolean {
+        val qLen = q.length
+        val n = text.length
+        if (n < qLen) return false
+        var start = 0
+        while (start < n) {
+            var end = start
+            while (end < n) {
+                val c = text[end]
+                if (c == ',' || c == '/' || c == ';' || c == '·' || c == '•') break
+                end++
+            }
+            var s = start
+            while (s < end && text[s] == ' ') s++
+            if (end - s >= qLen && text.regionMatches(s, q, 0, qLen)) return true
+            start = end + 1
+        }
+        return false
     }
 
     fun computeInstantMatches(

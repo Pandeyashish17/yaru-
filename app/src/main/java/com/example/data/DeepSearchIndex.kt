@@ -12,12 +12,16 @@ import kotlinx.coroutines.ensureActive
 internal class SearchQueryPlan(rawQuery: String) {
     val qRaw: String = rawQuery.trim()
     val qLower: String = qRaw.lowercase()
+    val qLen: Int = qLower.length
+    val qFirstChar: Char = if (qLower.isNotEmpty()) qLower[0] else '\u0000'
     val tokens: List<String> = qLower.split(DeepSearchIndex.WHITESPACE_REGEX).filter { it.isNotBlank() }.distinct()
     val qChoseong: String = if (SearchIntelligence.isPureChoseongQuery(qRaw)) qRaw.replace(" ", "") else ""
     val hasHangul: Boolean = FuzzyTextMatcher.hasHangulOrJamo(qLower)
     val hasDevanagari: Boolean = FuzzyTextMatcher.hasDevanagari(qLower)
     val hasIncompleteJamo: Boolean = hasHangul && qChoseong.isEmpty() && qLower.any { FuzzyTextMatcher.isStandaloneJamo(it) }
     val qJamo: String = if (hasHangul && qChoseong.isEmpty()) FuzzyTextMatcher.decomposeHangulToJamo(qLower) else ""
+    // Initial consonants of incomplete Jamo query (e.g. "감ㅅ" -> "ㄱㅅ") for O(1) choseong pruning
+    val qJamoChoseong: String = if (hasIncompleteJamo) SearchIntelligence.extractChoseong(qRaw) else ""
     val qNepaliNorm: String = if (hasDevanagari) FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower) else ""
     val tokenJamos: Array<String> = Array(tokens.size) { i ->
         val t = tokens[i]
@@ -29,6 +33,7 @@ internal class SearchQueryPlan(rawQuery: String) {
     }
     val allowEditFuzzy: Boolean = qChoseong.isEmpty() && !hasIncompleteJamo &&
         (tokens.size > 1 || qLower.length >= 3)
+    val maxLenDelta: Int = if (qLen >= 8) 2 else 1
 }
 
 /**
@@ -211,17 +216,21 @@ internal object DeepSearchIndex {
         }
 
         // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사", "한ㄱ" -> "한국"
+        // Fast mathematical prune: choseongLower MUST contain the initial consonants of the query.
         if (plan.hasIncompleteJamo && plan.qJamo.length >= 2) {
-            if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.primaryRaw, plan.qJamo)) {
-                return 82 + entry.boost
-            }
-            if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.secondaryRaw, plan.qJamo)) {
-                return 54 + entry.boost
-            }
-            if (entry.allRaw !== entry.primaryRaw && entry.allRaw !== entry.secondaryRaw &&
-                FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.allRaw, plan.qJamo)
-            ) {
-                return 30 + entry.boost
+            val reqCho = plan.qJamoChoseong
+            if (reqCho.isEmpty() || entry.choseongLower.isEmpty() || entry.choseongLower.contains(reqCho)) {
+                if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.primaryRaw, plan.qJamo)) {
+                    return 82 + entry.boost
+                }
+                if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.secondaryRaw, plan.qJamo)) {
+                    return 54 + entry.boost
+                }
+                if (entry.allRaw !== entry.primaryRaw && entry.allRaw !== entry.secondaryRaw &&
+                    FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.allRaw, plan.qJamo)
+                ) {
+                    return 30 + entry.boost
+                }
             }
         }
 
@@ -242,9 +251,26 @@ internal object DeepSearchIndex {
         if (plan.allowEditFuzzy && entry.fuzzyTokens.isNotEmpty()) {
             if (tokens.size <= 1) {
                 val candTokens = entry.fuzzyTokens
+                val qLen = plan.qLen
+                val maxDelta = plan.maxLenDelta
+                val qHangul = plan.hasHangul
+                val qDeva = plan.hasDevanagari
                 var bestQuality = 0
                 for (i in candTokens.indices) {
-                    val q = FuzzyTextMatcher.fuzzyTokenQuality(qLower, candTokens[i])
+                    val ct = candTokens[i]
+                    val cLen = ct.length
+                    // Cheap prefix/length prune before Damerau-Levenshtein or Jamo decomposition
+                    if (!qHangul) {
+                        val diff = cLen - qLen
+                        if (diff < -maxDelta || (diff > maxDelta && !(qLen >= 3 && ct.startsWith(qLower)))) {
+                            continue
+                        }
+                        if (qDeva && !FuzzyTextMatcher.hasDevanagari(ct)) continue
+                        if (!qDeva && FuzzyTextMatcher.hasHangulOrJamo(ct)) continue
+                    } else if (!FuzzyTextMatcher.hasHangulOrJamo(ct)) {
+                        continue
+                    }
+                    val q = FuzzyTextMatcher.fuzzyTokenQuality(qLower, ct)
                     if (q == 1) {
                         bestQuality = 1
                         break
@@ -580,6 +606,8 @@ internal object DeepSearchIndex {
         forceShowEvenIfVisible: Boolean = false
     ): String? {
         if (!forceShowEvenIfVisible && visibleText.isNotEmpty()) {
+            val vLower = visibleText.lowercase()
+            if (vLower.contains(qLower)) return null
             if (FuzzyTextMatcher.containsSmartMatch(visibleText, qLower, tokens)) {
                 return null
             }

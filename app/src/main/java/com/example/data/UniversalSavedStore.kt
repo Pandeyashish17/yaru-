@@ -16,7 +16,9 @@ data class UniversalSavedItem(
     val meaningNe: String = "",
     val extraNote: String = "",
     val speakText: String = primaryKo,
-    val savedAtMs: Long = System.currentTimeMillis()
+    val savedAtMs: Long = System.currentTimeMillis(),
+    val routeKey: String = "",
+    val targetId: String = ""
 )
 
 object UniversalSavedStore {
@@ -143,6 +145,8 @@ object UniversalSavedStore {
             obj.put("extraNote", item.extraNote)
             obj.put("speakText", item.speakText)
             obj.put("savedAtMs", item.savedAtMs)
+            if (item.routeKey.isNotEmpty()) obj.put("routeKey", item.routeKey)
+            if (item.targetId.isNotEmpty()) obj.put("targetId", item.targetId)
             arr.put(obj)
         }
         context.applicationContext
@@ -171,7 +175,9 @@ object UniversalSavedStore {
                             meaningNe = obj.optString("meaningNe", ""),
                             extraNote = obj.optString("extraNote", ""),
                             speakText = obj.optString("speakText", ko).ifBlank { ko },
-                            savedAtMs = obj.optLong("savedAtMs", 0L)
+                            savedAtMs = obj.optLong("savedAtMs", 0L),
+                            routeKey = obj.optString("routeKey", ""),
+                            targetId = obj.optString("targetId", "")
                         )
                     )
                 }

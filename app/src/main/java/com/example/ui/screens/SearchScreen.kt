@@ -72,7 +72,13 @@ import com.example.R
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.SearchIntelligence
+import com.example.data.SearchSortMode
+import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
@@ -195,7 +201,9 @@ private enum class DeepFilterTab(val label: String) {
     VERB_TRANSFORMER("Conjugation"),
     PRONOUN_USAGE("Pronouns"),
     LISTENING("Listening"),
-    VOICE_SHADOWING("Shadowing")
+    VOICE_SHADOWING("Shadowing"),
+    CULTURE_INFO("Culture"),
+    SENTENCE_LIB("Sentence Lib")
 }
 
 private enum class SearchBodyPhase {
@@ -254,6 +262,8 @@ fun SearchScreen(
     onNavigateToPronounUsageDetail: (Int) -> Unit = {},
     onNavigateToListeningConversation: (Int, Int) -> Unit = { _, _ -> },
     onNavigateToVoiceShadowing: (String) -> Unit = {},
+    onNavigateToCultureChapter: (Int) -> Unit = {},
+    onNavigateToSentenceDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
@@ -306,6 +316,8 @@ fun SearchScreen(
     var isSearching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(DeepSearchResults()) }
     var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
+    var sortMode by remember { mutableStateOf(SearchUsageStore.getSortMode(context)) }
+    var showSortMenu by remember { mutableStateOf(false) }
     var isSearchFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
@@ -351,7 +363,7 @@ fun SearchScreen(
         }
     }
 
-    // 1.5s debounce for multi-file JSON & textbook index Deep Search
+    // Fast 250ms debounce for instant-feeling persistent deep search
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -364,15 +376,15 @@ fun SearchScreen(
             isWaitingDebounce = false
         } else {
             isWaitingDebounce = true
-            delay(1500L)
+            delay(250L)
             committedQuery = trimmed
             isWaitingDebounce = false
             viewModel.recordSearchQuery(trimmed)
         }
     }
 
-    // Execute full Deep Research across all study datasets (excluding Library Books)
-    LaunchedEffect(committedQuery, allWords.size, allGrammar.size) {
+    // Execute full Deep Research across all study datasets (excluding 120-book PDF Library)
+    LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size) {
         if (committedQuery.isBlank()) {
             isSearching = false
             results = DeepSearchResults()
@@ -390,7 +402,8 @@ fun SearchScreen(
                 synonymsInput = synonyms,
                 homonymsInput = homonyms,
                 multiMeaningsInput = multiMeanings,
-                extendedVerbsInput = extendedVerbs
+                extendedVerbsInput = extendedVerbs,
+                sortMode = sortMode
             )
             results = searchOutput
         } catch (e: CancellationException) {
@@ -485,6 +498,8 @@ fun SearchScreen(
             if (results.pronounUsage.isNotEmpty()) add(DeepFilterTab.PRONOUN_USAGE to results.pronounUsage.size)
             if (results.listeningConversations.isNotEmpty()) add(DeepFilterTab.LISTENING to results.listeningConversations.size)
             if (results.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to results.voiceShadowing.size)
+            if (results.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to results.cultureInfo.size)
+            if (results.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to results.sentenceLibrary.size)
         }
     }
 
@@ -646,25 +661,82 @@ fun SearchScreen(
             }
         }
 
-        // 2. Minimal Filter Chip Strip (only shown when results are ready)
+        // 2. Minimal Filter Chip Strip + Sort Selector (only shown when results are ready)
         AnimatedVisibility(
             visible = bodyPhase == SearchBodyPhase.RESULTS,
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(100))
         ) {
-            LazyRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(availableTabs, key = { it.first.name }) { (tab, count) ->
-                    SearchFilterPill(
-                        label = "${tab.label} $count",
-                        isSelected = selectedTab == tab,
-                        onClick = {
-                            selectedTab = tab
+                Box(modifier = Modifier.padding(start = 12.dp)) {
+                    Surface(
+                        onClick = { showSortMenu = true },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("search_sort_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Sort,
+                                contentDescription = "Sort results",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = sortMode.label,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
                         }
-                    )
+                    }
+                    DropdownMenu(
+                        expanded = showSortMenu,
+                        onDismissRequest = { showSortMenu = false }
+                    ) {
+                        SearchSortMode.entries.forEach { mode ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = mode.label,
+                                        fontWeight = if (mode == sortMode) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    sortMode = mode
+                                    SearchUsageStore.setSortMode(context, mode)
+                                    showSortMenu = false
+                                },
+                                modifier = Modifier.testTag("search_sort_${mode.name.lowercase()}")
+                            )
+                        }
+                    }
+                }
+
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 6.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(availableTabs, key = { it.first.name }) { (tab, count) ->
+                        SearchFilterPill(
+                            label = "${tab.label} $count",
+                            isSelected = selectedTab == tab,
+                            onClick = {
+                                selectedTab = tab
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -769,6 +841,7 @@ fun SearchScreen(
                                     matchSnippet = results.grammarMatchSnippets[liveItem.id],
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onNavigateToDetail = {
+                                        SearchUsageStore.recordOpen(context, "grammar:${liveItem.id}")
                                         viewModel.selectItemForDetail(liveItem)
                                         onNavigateToGrammarDetail(liveItem)
                                     },
@@ -1479,6 +1552,106 @@ fun SearchScreen(
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToVoiceShadowing
                                 )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.CULTURE_INFO) && results.cultureInfo.isNotEmpty()) {
+                            item(key = "hdr_culture_info") {
+                                SearchSectionHeader("Culture & Information", results.cultureInfo.size)
+                            }
+                            items(
+                                items = results.cultureInfo,
+                                key = { "cult_${it.chapterNumber}" }
+                            ) { hit ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .clickable {
+                                            SearchUsageStore.recordOpen(context, "culture:${hit.chapterNumber}")
+                                            onNavigateToCultureChapter(hit.chapterNumber)
+                                        }
+                                        .testTag("search_culture_${hit.chapterNumber}")
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                        Text(
+                                            text = "Chapter ${hit.chapterNumber} · ${hit.title}",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        val sub = listOf(hit.titleNepali, hit.titleEnglish).filter { it.isNotBlank() }.joinToString(" · ")
+                                        if (sub.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = sub,
+                                                fontSize = 12.5.sp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (hit.snippet.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = hit.snippet,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                lineHeight = 18.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.SENTENCE_LIB) && results.sentenceLibrary.isNotEmpty()) {
+                            item(key = "hdr_sentence_lib") {
+                                SearchSectionHeader("Sentence Library", results.sentenceLibrary.size)
+                            }
+                            items(
+                                items = results.sentenceLibrary,
+                                key = { "slib_${it.id}" }
+                            ) { hit ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .clickable {
+                                            SearchUsageStore.recordOpen(context, "sentence:${hit.id}")
+                                            onNavigateToSentenceDetail(hit.id)
+                                        }
+                                        .testTag("search_sentence_${hit.id}")
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                        Text(
+                                            text = hit.korean,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (hit.nepali.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(3.dp))
+                                            Text(
+                                                text = hit.nepali,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

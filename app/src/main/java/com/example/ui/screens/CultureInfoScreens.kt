@@ -81,8 +81,8 @@ fun CultureInfoListScreen(
         )
     }
 
-    val chapters by produceState<List<CultureInfoChapter>?>(initialValue = null) {
-        value = CultureInfoRepository.loadAll(context)
+    val chapters by produceState<List<com.example.data.CultureChapterSummary>?>(initialValue = null) {
+        value = CultureInfoRepository.loadIndex(context)
     }
 
     Column(

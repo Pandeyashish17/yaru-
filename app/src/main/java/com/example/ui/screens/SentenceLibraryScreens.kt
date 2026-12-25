@@ -98,14 +98,14 @@ fun SentenceLibraryScreen(
         debouncedQuery = rawQuery.trim()
     }
 
-    val allEntries by produceState<List<SentenceLibraryEntry>?>(initialValue = null) {
-        value = SentenceLibraryRepository.loadAll(context)
+    val allEntries by produceState<List<com.example.data.SentenceLibrarySummary>?>(initialValue = null) {
+        value = SentenceLibraryRepository.loadSummaries(context)
     }
 
     val visibleEntries = remember(allEntries, debouncedQuery) {
         val list = allEntries ?: return@remember null
         if (debouncedQuery.isBlank()) list
-        else SentenceLibraryRepository.searchInList(list, debouncedQuery)
+        else SentenceLibraryRepository.searchSummaries(list, debouncedQuery)
     }
 
     Column(
