@@ -79,7 +79,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import com.example.data.BookMeaningsDataLoader
 import com.example.data.HomeWorkspaceStore
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPracticeRepository
@@ -277,16 +276,8 @@ fun ListeningConversationScreen(
 
             IconButton(
                 onClick = {
-                    if (BookMeaningsDataLoader.isPdfDownloaded(context, chapterNumber)) {
-                        viewModel.dismissAudioPlayer()
-                        onOpenPdfPage(chapterNumber, selectedPageNumber)
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Download Chapter $chapterNumber PDF first from Books",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                    viewModel.dismissAudioPlayer()
+                    onOpenPdfPage(chapterNumber, selectedPageNumber)
                 },
                 modifier = Modifier
                     .size(48.dp)

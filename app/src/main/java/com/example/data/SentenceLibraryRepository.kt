@@ -4,105 +4,48 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import org.json.JSONObject
-
-data class SentenceBatchInfo(
-    val id: String,
-    val title: String,
-    val nepaliTitle: String,
-    val file: String,
-    val count: Int
-)
 
 data class SentenceLibraryEntry(
     val id: String,
-    val category: String,
-    val topic: String,
+    val level: String = "",
     val korean: String,
-    val nepali: String,
     val english: String,
-    val grammar: String,
+    val nepali: String,
     val markdown: String,
-    val level: String = ""
+    val category: String = "",
+    val topic: String = "",
+    val grammar: String = ""
 )
 
 /**
  * Offline-first repository for the pre-written Korean Sentence Library
- * stored in organized JSON batches under assets/sentence_library/.
+ * stored in the unified single JSON asset: assets/sentence_library.json.
  */
 object SentenceLibraryRepository {
-    private const val DIR = "sentence_library"
+    private const val ASSET_FILE = "sentence_library.json"
 
     @Volatile
-    private var cachedBatches: List<SentenceBatchInfo>? = null
+    private var cachedEntries: List<SentenceLibraryEntry>? = null
 
-    @Volatile
-    private var cachedTotalCount: Int = 0
+    private val entryById = HashMap<String, SentenceLibraryEntry>(2048)
 
-    private val batchCache = LinkedHashMap<String, List<SentenceLibraryEntry>>()
-    private val entryById = HashMap<String, SentenceLibraryEntry>()
-
-    @Synchronized
-    fun getBatches(context: Context): List<SentenceBatchInfo> {
-        cachedBatches?.let { return it }
-        return try {
-            val raw = context.assets.open("$DIR/index.json").bufferedReader().use { it.readText() }
-            val obj = JSONObject(raw)
-            cachedTotalCount = obj.optInt("total", 0)
-            val arr = obj.optJSONArray("batches") ?: JSONArray()
-            val list = buildList {
-                for (i in 0 until arr.length()) {
-                    val b = arr.optJSONObject(i) ?: continue
-                    val file = b.optString("file").trim()
-                    if (file.isEmpty()) continue
-                    add(
-                        SentenceBatchInfo(
-                            id = b.optString("id"),
-                            title = b.optString("title"),
-                            nepaliTitle = b.optString("nepaliTitle"),
-                            file = file,
-                            count = b.optInt("count", 0)
-                        )
-                    )
-                }
-            }
-            cachedBatches = list
-            list
+    suspend fun loadAll(context: Context): List<SentenceLibraryEntry> = withContext(Dispatchers.IO) {
+        cachedEntries?.let { return@withContext it }
+        val parsed = try {
+            val raw = context.assets.open(ASSET_FILE).bufferedReader().use { it.readText() }
+            parseJson(raw)
         } catch (_: Exception) {
             emptyList()
         }
-    }
-
-    fun getTotalCount(context: Context): Int {
-        getBatches(context)
-        return cachedTotalCount
-    }
-
-    suspend fun loadBatch(context: Context, batchFile: String): List<SentenceLibraryEntry> =
-        withContext(Dispatchers.IO) {
-            synchronized(this@SentenceLibraryRepository) {
-                batchCache[batchFile]?.let { return@withContext it }
-            }
-            val parsed = try {
-                val raw = context.assets.open("$DIR/$batchFile").bufferedReader().use { it.readText() }
-                parseBatchJson(raw)
-            } catch (_: Exception) {
-                emptyList()
-            }
-            synchronized(this@SentenceLibraryRepository) {
-                batchCache[batchFile] = parsed
+        synchronized(this@SentenceLibraryRepository) {
+            cachedEntries?.let { return@withContext it }
+            if (parsed.isNotEmpty()) {
+                entryById.clear()
                 parsed.forEach { entryById[it.id] = it }
+                cachedEntries = parsed
             }
-            parsed
         }
-
-    suspend fun loadAll(context: Context): List<SentenceLibraryEntry> = withContext(Dispatchers.IO) {
-        val batches = getBatches(context)
-        val combined = ArrayList<SentenceLibraryEntry>(cachedTotalCount.coerceAtLeast(16))
-        for (batch in batches) {
-            combined.addAll(loadBatch(context, batch.file))
-        }
-        combined
+        parsed
     }
 
     suspend fun findById(context: Context, id: String): SentenceLibraryEntry? =
@@ -110,13 +53,10 @@ object SentenceLibraryRepository {
             synchronized(this@SentenceLibraryRepository) {
                 entryById[id]?.let { return@withContext it }
             }
-            val batches = getBatches(context)
-            for (batch in batches) {
-                val entries = loadBatch(context, batch.file)
-                val hit = entries.firstOrNull { it.id == id }
-                if (hit != null) return@withContext hit
+            loadAll(context)
+            synchronized(this@SentenceLibraryRepository) {
+                entryById[id]
             }
-            null
         }
 
     fun searchInList(entries: List<SentenceLibraryEntry>, query: String): List<SentenceLibraryEntry> {
@@ -126,12 +66,13 @@ object SentenceLibraryRepository {
             item.korean.lowercase().contains(q) ||
                 item.nepali.lowercase().contains(q) ||
                 item.english.lowercase().contains(q) ||
+                item.level.lowercase().contains(q) ||
                 item.grammar.lowercase().contains(q) ||
                 item.topic.lowercase().contains(q)
         }
     }
 
-    fun parseBatchJson(rawJson: String): List<SentenceLibraryEntry> {
+    fun parseJson(rawJson: String): List<SentenceLibraryEntry> {
         val arr = JSONArray(rawJson)
         val out = ArrayList<SentenceLibraryEntry>(arr.length())
         for (i in 0 until arr.length()) {
@@ -142,14 +83,14 @@ object SentenceLibraryRepository {
             out.add(
                 SentenceLibraryEntry(
                     id = id,
-                    category = o.optString("category"),
-                    topic = o.optString("topic"),
+                    level = o.optString("level").trim(),
                     korean = ko,
-                    nepali = o.optString("nepali"),
-                    english = o.optString("english"),
-                    grammar = o.optString("grammar"),
-                    markdown = o.optString("markdown"),
-                    level = o.optString("level")
+                    english = o.optString("english").trim(),
+                    nepali = o.optString("nepali").trim(),
+                    markdown = o.optString("markdown").trim(),
+                    category = o.optString("category").trim(),
+                    topic = o.optString("topic").trim(),
+                    grammar = o.optString("grammar").trim()
                 )
             )
         }

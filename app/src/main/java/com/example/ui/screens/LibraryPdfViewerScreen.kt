@@ -29,10 +29,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -40,18 +43,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -79,13 +87,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.example.R
 import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
 import com.example.data.StudyProgressStore
@@ -175,11 +186,14 @@ fun LibraryPdfViewerScreen(
         }
     }
 
-    val book by produceState<LibraryBook?>(initialValue = null, bookId) {
-        value = withContext(Dispatchers.IO) {
+    val bookLookup by produceState<Pair<Boolean, LibraryBook?>>(initialValue = false to null, bookId) {
+        val loaded = withContext(Dispatchers.IO) {
             LibraryBooksRepository.loadBooks(context).firstOrNull { it.id == bookId }
         }
+        value = true to loaded
     }
+    val isBookMetadataLoaded = bookLookup.first
+    val book = bookLookup.second
 
     var session by remember(bookId) { mutableStateOf<PagedPdfSession?>(null) }
     var epubFile by remember(bookId) { mutableStateOf<File?>(null) }
@@ -188,7 +202,39 @@ fun LibraryPdfViewerScreen(
     var currentPageIndex by remember(bookId) { mutableIntStateOf(0) }
     var deletedOffline by remember(bookId) { mutableStateOf(false) }
     var isLoading by remember(bookId) { mutableStateOf(true) }
+    var isBookMissing by remember(bookId) { mutableStateOf(false) }
+    var showDownloadPrompt by remember(bookId) { mutableStateOf(false) }
+    var isDownloadingBook by remember(bookId) { mutableStateOf(false) }
+    var downloadProgress by remember(bookId) { mutableFloatStateOf(-1f) }
+    var downloadFailed by remember(bookId) { mutableStateOf(false) }
+    var reloadNonce by remember(bookId) { mutableIntStateOf(0) }
     var errorMessage by remember(bookId) { mutableStateOf<String?>(null) }
+
+    val startBookDownload: () -> Unit = {
+        val targetBook = book
+        if (!isDownloadingBook && targetBook != null) {
+            isDownloadingBook = true
+            downloadFailed = false
+            downloadProgress = -1f
+            showDownloadPrompt = true
+            coroutineScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    LibraryBooksRepository.downloadBookFile(context, targetBook) { pct ->
+                        downloadProgress = pct
+                    }
+                }
+                isDownloadingBook = false
+                if (ok) {
+                    showDownloadPrompt = false
+                    isBookMissing = false
+                    isLoading = true
+                    reloadNonce += 1
+                } else {
+                    downloadFailed = true
+                }
+            }
+        }
+    }
 
     var scale by remember(bookId) {
         mutableFloatStateOf(StudyProgressStore.getFloat(context, "lib_pdf_scale_$bookId", 1f).coerceIn(1f, 4f))
@@ -211,20 +257,32 @@ fun LibraryPdfViewerScreen(
         StudyProgressStore.putFloat(context, "lib_pdf_oy_$bookId", offset.y)
     }
 
-    LaunchedEffect(bookId, book) {
-        val opened = withContext(Dispatchers.IO) {
-            val file = LibraryBooksRepository.findLocalBookFile(context, bookId, book)
-            if (file == null || !file.exists() || file.length() < 256L) {
-                return@withContext Result.failure<Triple<PagedPdfSession?, File?, Int>>(
-                    IllegalStateException("Book is not downloaded yet.")
-                )
+    LaunchedEffect(bookId, isBookMetadataLoaded, book, reloadNonce) {
+        if (!isBookMetadataLoaded) return@LaunchedEffect
+        isLoading = true
+        errorMessage = null
+        isBookMissing = false
+        val localFile = withContext(Dispatchers.IO) {
+            LibraryBooksRepository.findLocalBookFile(context, bookId, book)
+        }
+        if (localFile == null || !localFile.exists() || localFile.length() < 256L) {
+            if (book != null) {
+                isBookMissing = true
+                showDownloadPrompt = true
+            } else {
+                errorMessage = "Book is not downloaded yet."
             }
-            if (LibraryBooksRepository.isFileEpub(file, book)) {
-                return@withContext Result.success(Triple(null, file, 0))
+            isLoading = false
+            return@LaunchedEffect
+        }
+
+        val opened = withContext(Dispatchers.IO) {
+            if (LibraryBooksRepository.isFileEpub(localFile, book)) {
+                return@withContext Result.success(Triple(null, localFile, 0))
             }
             try {
                 val savedPage = LibraryBooksRepository.getLastReadPage(context, bookId)
-                val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val pfd = ParcelFileDescriptor.open(localFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(pfd)
                 Result.success(Triple(PagedPdfSession(bookId, pfd, renderer), null, savedPage))
             } catch (e: Exception) {
@@ -236,6 +294,8 @@ fun LibraryPdfViewerScreen(
                 session?.close()
                 session = null
                 epubFile = detectedEpub
+                isBookMissing = false
+                showDownloadPrompt = false
                 isLoading = false
             } else if (pdfSession != null) {
                 val clampedSaved = savedPage.coerceIn(0, (pdfSession.pageCount - 1).coerceAtLeast(0))
@@ -248,6 +308,8 @@ fun LibraryPdfViewerScreen(
                 epubFile = null
                 session = pdfSession
                 pageCount = pdfSession.pageCount
+                isBookMissing = false
+                showDownloadPrompt = false
                 isLoading = false
             }
         }.onFailure { err ->
@@ -291,6 +353,50 @@ fun LibraryPdfViewerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            isBookMissing -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val bookTitle = book?.title ?: "Book"
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = if (isDownloadingBook) {
+                                stringResource(R.string.library_book_downloading, bookTitle)
+                            } else {
+                                stringResource(R.string.pdf_status_not_downloaded)
+                            },
+                            fontSize = 15.sp,
+                            color = MinimalTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        if (isDownloadingBook) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        } else {
+                            Button(
+                                onClick = startBookDownload,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("library_missing_download_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = stringResource(R.string.pdf_download_action))
+                            }
+                        }
+                    }
                 }
             }
 
@@ -661,6 +767,95 @@ fun LibraryPdfViewerScreen(
                 }
             }
         }
+    }
+
+    if (showDownloadPrompt && isBookMissing) {
+        val bookTitle = book?.title ?: "Book"
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDownloadingBook) {
+                    showDownloadPrompt = false
+                    onBackClick()
+                }
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.library_book_download_title, bookTitle),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val bodyText = when {
+                        isDownloadingBook -> stringResource(R.string.library_book_downloading, bookTitle)
+                        downloadFailed -> stringResource(R.string.pdf_download_dialog_failed)
+                        else -> stringResource(R.string.library_book_download_message)
+                    }
+                    Text(
+                        text = bodyText,
+                        fontSize = 14.sp,
+                        color = if (downloadFailed) MaterialTheme.colorScheme.error else MinimalTextSecondary
+                    )
+                    if (isDownloadingBook) {
+                        if (downloadProgress in 0f..1f) {
+                            LinearProgressIndicator(
+                                progress = { downloadProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = startBookDownload,
+                    enabled = !isDownloadingBook,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("library_download_confirm_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            isDownloadingBook -> stringResource(R.string.pdf_download_downloading_btn)
+                            downloadFailed -> stringResource(R.string.pdf_download_retry)
+                            else -> stringResource(R.string.pdf_download_action)
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showDownloadPrompt = false
+                        onBackClick()
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("library_download_cancel_btn")
+                ) {
+                    Text(text = stringResource(R.string.pdf_download_cancel))
+                }
+            }
+        )
     }
 }
 

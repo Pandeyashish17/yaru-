@@ -19,4 +19,7 @@
     <string name="pdf_download_downloading_btn">Downloading…</string>
     <string name="pdf_download_cancel">Cancel</string>
     <string name="pdf_status_not_downloaded">Not downloaded</string>
+    <string name="library_book_download_title">Download %1$s</string>
+    <string name="library_book_download_message">This book is not downloaded yet. Download it now to open it right away?</string>
+    <string name="library_book_downloading">Downloading %1$s…</string>
 </resources>

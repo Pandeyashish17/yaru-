@@ -331,7 +331,7 @@ fun SentenceDetailScreen(
                             type = "sentence",
                             korean = e.korean,
                             answer = e.nepali,
-                            secondary = e.grammar
+                            secondary = e.grammar.ifBlank { e.english }
                         )
                         Toast.makeText(context, "Added to Smart Review", Toast.LENGTH_SHORT).show()
                     },

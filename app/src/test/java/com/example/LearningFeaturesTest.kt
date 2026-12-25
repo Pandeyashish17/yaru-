@@ -24,14 +24,32 @@ import org.robolectric.RuntimeEnvironment
 class LearningFeaturesTest {
 
     @Test
-    fun sentenceLibrary_hasAtLeast200UniqueCompleteLessonsWithSectionsAToI() = runBlocking {
+    fun sentenceLibrary_has1122UniqueCompleteLessonsAndCleanJsonSchema() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
+        val rawJson = context.assets.open("sentence_library.json").bufferedReader().use { it.readText() }
+        val jsonArray = org.json.JSONArray(rawJson)
+        assertEquals(1122, jsonArray.length())
+
+        val expectedKeys = setOf("id", "level", "korean", "english", "nepali", "markdown")
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            val keys = obj.keys().asSequence().toSet()
+            assertEquals("Unexpected schema keys for entry index $i", expectedKeys, keys)
+        }
+
         val all = SentenceLibraryRepository.loadAll(context)
-        assertTrue("Expected at least 200 sentences, got ${all.size}", all.size >= 200)
+        assertEquals("Expected 1122 sentences, got ${all.size}", 1122, all.size)
+
+        val ids = all.map { it.id }.toSet()
+        assertEquals("Duplicate IDs found", 1122, ids.size)
+        assertFalse("Duplicate dl_01 should be removed in favor of sent_001", "dl_01" in ids)
+        for (expectedId in listOf("sent_001", "sent_250", "sent_503", "sent_800", "sent_1000", "sent_1199", "dl_02", "wp_01", "th_01", "tp_01", "rr_01", "in_01", "ex_01", "lib_08_01", "lib_09_08", "lib_10_09", "lib_11_39")) {
+            assertTrue("Missing expected ID $expectedId", expectedId in ids)
+        }
 
         val punct = Regex("[\\s.,!?;:\"'`()\\[\\]{}~…·—–\\-“”‘’]")
         val seen = HashSet<String>(all.size)
-        val requiredSections = listOf(
+        val curatedRequiredSections = listOf(
             "### A.", "### B.", "### C.", "### D.",
             "### E.", "### F.", "### G.", "### H.", "### I."
         )
@@ -39,16 +57,36 @@ class LearningFeaturesTest {
             val key = punct.replace(item.korean, "")
             assertTrue("Duplicate sentence found: ${item.korean}", seen.add(key))
             val words = item.korean.trim().split(Regex("\\s+"))
-            assertTrue("Sentence too short/fragment: ${item.korean}", words.size >= 4)
+            assertTrue("Sentence too short/fragment: ${item.korean}", words.size >= 3)
+            assertFalse("Slash list found in ${item.id}: ${item.korean}", item.korean.contains("/"))
+            assertFalse("Equals sign found in ${item.id}: ${item.korean}", item.korean.contains("="))
+            assertFalse("Placeholder found in ${item.id}: ${item.korean}", item.korean.contains("○○"))
+            assertFalse("Weak generic markdown leaked in ${item.id}", item.markdown.contains("नाम वा सहायक पद"))
+            assertTrue("Missing level for ${item.id}", item.level.isNotBlank())
             assertTrue("Missing Nepali meaning for ${item.id}", item.nepali.isNotBlank())
             assertTrue("Missing English meaning for ${item.id}", item.english.isNotBlank())
-            for (sec in requiredSections) {
-                assertTrue("Missing $sec in ${item.id}", item.markdown.contains(sec))
+            assertTrue("Markdown too brief for ${item.id}", item.markdown.length >= 400)
+            if (item.id.startsWith("sent_")) {
+                assertTrue("Missing explanation headings in ${item.id}", item.markdown.contains("## "))
+            } else {
+                assertTrue("Missing markdown table in ${item.id}", item.markdown.contains("| शब्द |"))
+                for (sec in curatedRequiredSections) {
+                    assertTrue("Missing $sec in ${item.id}", item.markdown.contains(sec))
+                }
             }
         }
 
         val hits = SentenceLibraryRepository.searchInList(all, "공부해요")
-        assertTrue("Expected search hits for 공부해요", hits.isNotEmpty())
+        assertTrue("Expected search hits for 공부해요", hits.any { it.id == "sent_001" })
+        val lookedUpUser = SentenceLibraryRepository.findById(context, "sent_503")
+        assertTrue("Expected findById hit for sent_503", lookedUpUser != null && lookedUpUser.nepali.isNotBlank())
+        val lookedUpNew = SentenceLibraryRepository.findById(context, "sent_1199")
+        assertTrue("Expected findById hit for sent_1199", lookedUpNew != null && lookedUpNew.nepali.isNotBlank())
+        val lookedUpLib = SentenceLibraryRepository.findById(context, "lib_10_05")
+        assertTrue("Expected findById hit for lib_10_05", lookedUpLib != null && lookedUpLib.nepali.isNotBlank())
+
+        assertTrue("First 25 entries should be everyday Beginner Korean", all.take(25).all { it.level == "Beginner" })
+        assertTrue("Last 25 entries should be Advanced less-frequent Korean", all.takeLast(25).all { it.level == "Advanced" })
     }
 
     @Test

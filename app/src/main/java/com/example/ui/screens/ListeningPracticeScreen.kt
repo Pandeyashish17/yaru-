@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,7 +60,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.BookMeaningsDataLoader
 import com.example.data.ConversationLine
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPageSpec
@@ -436,17 +434,7 @@ private fun LessonConversationGridSection(
                     lines = lines,
                     isPlayingThis = isPlayingThis,
                     onClick = { onOpenConversation(spec.pageNumber) },
-                    onOpenPdfPage = {
-                        if (BookMeaningsDataLoader.isPdfDownloaded(context, chapter.chapterNumber)) {
-                            onOpenPdfPage(spec.pageNumber)
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "Download Chapter ${chapter.chapterNumber} PDF first from Books",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    },
+                    onOpenPdfPage = { onOpenPdfPage(spec.pageNumber) },
                     modifier = Modifier.weight(1f)
                 )
             }
