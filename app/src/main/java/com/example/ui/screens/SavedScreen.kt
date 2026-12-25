@@ -69,6 +69,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.SortMenuButton
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
+import com.example.ui.navigation.SavedItemNavigator
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -194,7 +195,14 @@ fun SavedScreen(
                 items = raw,
                 mode = sortMode,
                 titleOf = { it.title },
-                savedAtOf = { it.savedAtMs }
+                savedAtOf = { it.savedAtMs },
+                sectionOrderOf = { row ->
+                    when (row) {
+                        is UnifiedSavedRow.WordRow -> 0
+                        is UnifiedSavedRow.GrammarRow -> 1
+                        is UnifiedSavedRow.OtherRow -> 2
+                    }
+                }
             )
         }
     }
@@ -369,6 +377,7 @@ fun SavedScreen(
                                 when (row) {
                                     is UnifiedSavedRow.WordRow -> {
                                         SearchUsageStore.recordOpen(context, "vocab:${row.word.id}")
+                                        SavedItemNavigator.prepareWordNavigation(context, row.word.id)
                                         onNavigateToWordCategory(row.word.categoryId)
                                     }
                                     is UnifiedSavedRow.GrammarRow -> {

@@ -7,45 +7,50 @@ import java.text.Collator
 import java.util.Locale
 
 enum class VocabSortMode(val label: String) {
-    MOST_IMPORTANT("Most Important"),
+    ORIGINAL("Original Order"),
     KOREAN_ALPHA("Korean A–Z (가→하)"),
-    NEWEST_ADDED("Newest Added")
+    ENGLISH_ALPHA("English A–Z"),
+    RECENTLY_ADDED("Recently Added"),
+    MOST_IMPORTANT("Most Important")
 }
 
 enum class GrammarSortMode(val label: String) {
     BEGINNER_TO_ADVANCED("Beginner → Advanced"),
-    MOST_FREQUENT("Most Used First"),
-    KOREAN_ALPHA("Korean A–Z (가→하)")
+    MOST_USED("Most Used"),
+    KOREAN_ALPHA("Korean A–Z (가→하)"),
+    ORIGINAL("Original Order")
 }
 
 enum class SentenceSortMode(val label: String) {
-    EVERYDAY_FIRST("Everyday First"),
+    MOST_USEFUL("Most Useful"),
     BEGINNER_TO_ADVANCED("Beginner → Advanced"),
-    KOREAN_ALPHA("Korean A–Z (가→하)")
+    KOREAN_ALPHA("Korean A–Z (가→하)"),
+    ORIGINAL("Original Order")
 }
 
 enum class CultureSortMode(val label: String) {
-    BEGINNER_FRIENDLY("Beginner-Friendly"),
-    BY_CATEGORY("By Category"),
+    ORIGINAL("Original Chapter Order"),
+    BY_CATEGORY("Category"),
+    BEGINNER_TO_ADVANCED("Beginner → Advanced"),
     KOREAN_ALPHA("Korean A–Z (가→하)")
 }
 
 enum class SavedSortMode(val label: String) {
     RECENTLY_SAVED("Recently Saved"),
-    KOREAN_ALPHA("Korean A–Z (가→하)")
-}
-
-enum class CultureCategory(val title: String, val beginnerOrder: Int) {
-    DAILY_LIFE("Daily Life & Basics", 0),
-    CULTURE_ETIQUETTE("Culture & Etiquette", 1),
-    LIVING_SERVICES("Living & Services", 2),
-    SAFETY_LAW("Safety & EPS Law", 3),
-    WORKPLACE_INDUSTRY("Workplace & Industry", 4)
+    KOREAN_ALPHA("Korean A–Z (가→하)"),
+    ORIGINAL_SECTION("Original Section Order")
 }
 
 /**
- * Centralized, persistent smart sorting preferences and fast CPU-side comparators.
- * All sorting functions are pure and safe to run on Dispatchers.Default.
+ * Centralized, persistent smart sorting preferences and pure metadata-driven comparators.
+ *
+ * Principles:
+ * - Never mutates source lists.
+ * - Always stable (tie-breaks by original list position).
+ * - Uses explicit metadata from [SortMetadata] / model fields — never word length,
+ *   arbitrary substring matching, chapter-number ranges, or fabricated timestamps.
+ * - Falls back cleanly to Original Order when optional metadata is absent.
+ * - Safe to run on Dispatchers.Default.
  */
 object SmartSortStore {
 
@@ -61,22 +66,8 @@ object SmartSortStore {
             strength = Collator.PRIMARY
         }
 
-    // Core high-frequency grammar pattern tokens prioritized in "Most Used First" mode
-    private val HIGH_FREQ_GRAMMAR_TOKENS = arrayOf(
-        "이에요", "예요", "입니다", "입니까", "이/가", "은/는", "을/를", "에서", "에게",
-        "부터", "까지", "하고", "와/과", "도", "만", "의", "로/으로", "보다",
-        "아요/어요", "해요", "ㅂ니다/습니다", "았/었어요", "겠", "고 있다", "고 싶다",
-        "수 있다", "수 없다", "아/어서", "으)면", "으)세요", "지 않다", "지 말다",
-        "으)ㄹ 거예요", "으)니까", "지만", "는데", "아/어도", "으)러", "아/어야",
-        "으)ㄹ 때", "기 전에", "후에", "거나", "고", "못"
-    )
-
-    private val CORE_VOCAB_CATEGORIES = setOf(
-        "greetings", "questions", "pronouns", "family", "time", "directions", "places", "body"
-    )
-
     fun getVocabSort(context: Context): VocabSortMode =
-        readEnum(context, KEY_VOCAB_SORT, VocabSortMode.entries, VocabSortMode.MOST_IMPORTANT)
+        readEnum(context, KEY_VOCAB_SORT, VocabSortMode.entries, VocabSortMode.ORIGINAL)
 
     fun setVocabSort(context: Context, mode: VocabSortMode) =
         StudyProgressStore.putString(context, KEY_VOCAB_SORT, mode.name)
@@ -88,13 +79,13 @@ object SmartSortStore {
         StudyProgressStore.putString(context, KEY_GRAMMAR_SORT, mode.name)
 
     fun getSentenceSort(context: Context): SentenceSortMode =
-        readEnum(context, KEY_SENTENCE_SORT, SentenceSortMode.entries, SentenceSortMode.EVERYDAY_FIRST)
+        readEnum(context, KEY_SENTENCE_SORT, SentenceSortMode.entries, SentenceSortMode.MOST_USEFUL)
 
     fun setSentenceSort(context: Context, mode: SentenceSortMode) =
         StudyProgressStore.putString(context, KEY_SENTENCE_SORT, mode.name)
 
     fun getCultureSort(context: Context): CultureSortMode =
-        readEnum(context, KEY_CULTURE_SORT, CultureSortMode.entries, CultureSortMode.BEGINNER_FRIENDLY)
+        readEnum(context, KEY_CULTURE_SORT, CultureSortMode.entries, CultureSortMode.ORIGINAL)
 
     fun setCultureSort(context: Context, mode: CultureSortMode) =
         StudyProgressStore.putString(context, KEY_CULTURE_SORT, mode.name)
@@ -144,171 +135,220 @@ object SmartSortStore {
             .trim()
     }
 
+    /**
+     * Sorts vocabulary using only real metadata:
+     * - [VocabSortMode.ORIGINAL]: original dataset order.
+     * - [VocabSortMode.KOREAN_ALPHA]: Korean primary collator order (stable).
+     * - [VocabSortMode.ENGLISH_ALPHA]: English alphabetical order (stable).
+     * - [VocabSortMode.RECENTLY_ADDED]: real `addedAt` descending; items with `null` keep Original Order after dated items.
+     * - [VocabSortMode.MOST_IMPORTANT]: real `importanceRank` ascending (smaller = more important); items with `null` keep Original Order after ranked items.
+     */
     fun sortVocabulary(
         words: List<VocabularyWord>,
-        mode: VocabSortMode,
-        usageBoost: (String) -> Int = { SearchUsageStore.openCount("vocab:$it") }
+        mode: VocabSortMode
     ): List<VocabularyWord> {
         if (words.size <= 1) return words
         return when (mode) {
+            VocabSortMode.ORIGINAL -> words
             VocabSortMode.KOREAN_ALPHA -> {
                 val collator = koreanCollator
-                words.sortedWith { a, b ->
-                    val c = collator.compare(a.primaryKoreanWord, b.primaryKoreanWord)
-                    if (c != 0) c else a.id.compareTo(b.id)
-                }
+                words.withIndex().sortedWith { a, b ->
+                    val c = collator.compare(a.value.primaryKoreanWord, b.value.primaryKoreanWord)
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
             }
-            VocabSortMode.NEWEST_ADDED -> {
-                // VocabularyData is ordered oldest -> newest; reversing puts newest additions first
-                words.asReversed()
+            VocabSortMode.ENGLISH_ALPHA -> {
+                words.withIndex().sortedWith { a, b ->
+                    val ea = a.value.englishMeaning.trim().lowercase()
+                    val eb = b.value.englishMeaning.trim().lowercase()
+                    val c = ea.compareTo(eb)
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
+            }
+            VocabSortMode.RECENTLY_ADDED -> {
+                if (words.none { it.addedAt != null }) return words
+                words.withIndex().sortedWith { a, b ->
+                    val ta = a.value.addedAt
+                    val tb = b.value.addedAt
+                    when {
+                        ta != null && tb != null -> {
+                            val c = tb.compareTo(ta)
+                            if (c != 0) c else a.index.compareTo(b.index)
+                        }
+                        ta != null -> -1
+                        tb != null -> 1
+                        else -> a.index.compareTo(b.index)
+                    }
+                }.map { it.value }
             }
             VocabSortMode.MOST_IMPORTANT -> {
-                words.withIndex().sortedWith(
-                    compareByDescending<IndexedValue<VocabularyWord>> { iv ->
-                        vocabImportanceScore(iv.value, usageBoost(iv.value.id))
-                    }.thenBy { it.index }
-                ).map { it.value }
+                if (words.none { it.importanceRank != null }) return words
+                words.withIndex().sortedWith { a, b ->
+                    val ra = a.value.importanceRank
+                    val rb = b.value.importanceRank
+                    when {
+                        ra != null && rb != null -> {
+                            val c = ra.compareTo(rb)
+                            if (c != 0) c else a.index.compareTo(b.index)
+                        }
+                        ra != null -> -1
+                        rb != null -> 1
+                        else -> a.index.compareTo(b.index)
+                    }
+                }.map { it.value }
             }
         }
     }
 
-    private fun vocabImportanceScore(word: VocabularyWord, opens: Int): Int {
-        var score = 0
-        if (word.categoryId in CORE_VOCAB_CATEGORIES) score += 20
-        val koLen = word.primaryKoreanWord.length
-        score += when {
-            koLen <= 2 -> 18
-            koLen == 3 -> 12
-            koLen == 4 -> 6
-            else -> 0
-        }
-        if (word.hasMultipleKoreanWords) score += 4
-        if (word.isBookmarked) score += 8
-        score += opens.coerceAtMost(15) * 2
-        return score
-    }
-
+    /**
+     * Sorts grammar items strictly using explicit [SortMetadata.grammarMetadata] entries
+     * (never estimating difficulty by position, title length, or substring heuristics).
+     */
     fun sortGrammar(
         items: List<GrammarItem>,
-        mode: GrammarSortMode,
-        usageCount: (String) -> Int = { SearchUsageStore.openCount("grammar:$it") }
+        mode: GrammarSortMode
     ): List<GrammarItem> {
         if (items.size <= 1) return items
         return when (mode) {
-            GrammarSortMode.BEGINNER_TO_ADVANCED -> items // JSON is already ordered foundational -> advanced
+            GrammarSortMode.ORIGINAL -> items
+            GrammarSortMode.BEGINNER_TO_ADVANCED -> {
+                items.withIndex().sortedWith { a, b ->
+                    val ma = SortMetadata.grammarMetadata(a.value.id)?.difficultyRank ?: Int.MAX_VALUE
+                    val mb = SortMetadata.grammarMetadata(b.value.id)?.difficultyRank ?: Int.MAX_VALUE
+                    val c = ma.compareTo(mb)
+                    if (c != 0) c else {
+                        val fa = SortMetadata.grammarMetadata(a.value.id)?.frequencyRank ?: Int.MAX_VALUE
+                        val fb = SortMetadata.grammarMetadata(b.value.id)?.frequencyRank ?: Int.MAX_VALUE
+                        val cf = fa.compareTo(fb)
+                        if (cf != 0) cf else a.index.compareTo(b.index)
+                    }
+                }.map { it.value }
+            }
+            GrammarSortMode.MOST_USED -> {
+                items.withIndex().sortedWith { a, b ->
+                    val fa = SortMetadata.grammarMetadata(a.value.id)?.frequencyRank ?: Int.MAX_VALUE
+                    val fb = SortMetadata.grammarMetadata(b.value.id)?.frequencyRank ?: Int.MAX_VALUE
+                    val c = fa.compareTo(fb)
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
+            }
             GrammarSortMode.KOREAN_ALPHA -> {
                 val collator = koreanCollator
-                items.sortedWith { a, b ->
-                    collator.compare(cleanGrammarSortKey(a.koreanWord), cleanGrammarSortKey(b.koreanWord))
-                }
-            }
-            GrammarSortMode.MOST_FREQUENT -> {
-                items.withIndex().sortedWith(
-                    compareByDescending<IndexedValue<GrammarItem>> { iv ->
-                        grammarFrequencyScore(iv.value, iv.index, usageCount(iv.value.id))
-                    }.thenBy { it.index }
-                ).map { it.value }
+                items.withIndex().sortedWith { a, b ->
+                    val c = collator.compare(
+                        cleanGrammarSortKey(a.value.koreanWord),
+                        cleanGrammarSortKey(b.value.koreanWord)
+                    )
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
             }
         }
     }
 
-    private fun grammarFrequencyScore(item: GrammarItem, originalIndex: Int, opens: Int): Int {
-        var score = 0
-        val kw = item.koreanWord
-        for (i in HIGH_FREQ_GRAMMAR_TOKENS.indices) {
-            if (kw.contains(HIGH_FREQ_GRAMMAR_TOKENS[i])) {
-                score += 60 - (i / 2).coerceAtMost(20)
-                break
-            }
-        }
-        // Mild preference for earlier curriculum patterns + user review/open frequency
-        score += (30 - (originalIndex / 6)).coerceAtLeast(0)
-        score += (item.timesReviewed.coerceAtMost(10) * 3)
-        score += (opens.coerceAtMost(10) * 3)
-        if (item.isBookmarked) score += 6
-        return score
-    }
+    fun sentenceLevelRank(level: String): Int = SortMetadata.sentenceLevelRank(level)
 
-    fun sentenceLevelRank(level: String): Int = when (level.trim().lowercase()) {
-        "beginner" -> 0
-        "intermediate" -> 1
-        "advanced" -> 2
-        else -> 3
-    }
-
+    /**
+     * Sorts Sentence Library entries using explicit difficulty/usefulness metadata (never sentence length).
+     */
     fun sortSentences(
         entries: List<SentenceLibrarySummary>,
         mode: SentenceSortMode
     ): List<SentenceLibrarySummary> {
         if (entries.size <= 1) return entries
         return when (mode) {
-            SentenceSortMode.EVERYDAY_FIRST -> entries // sentence_library.json is pre-ordered everyday first
+            SentenceSortMode.ORIGINAL,
+            SentenceSortMode.MOST_USEFUL -> entries
             SentenceSortMode.BEGINNER_TO_ADVANCED -> {
-                entries.withIndex().sortedWith(
-                    compareBy<IndexedValue<SentenceLibrarySummary>> { sentenceLevelRank(it.value.level) }
-                        .thenBy { it.index }
-                ).map { it.value }
+                entries.withIndex().sortedWith { a, b ->
+                    val ma = SortMetadata.sentenceMetadata(a.value, a.index)
+                    val mb = SortMetadata.sentenceMetadata(b.value, b.index)
+                    val c = ma.difficultyRank.compareTo(mb.difficultyRank)
+                    if (c != 0) c else ma.usefulnessRank.compareTo(mb.usefulnessRank)
+                }.map { it.value }
             }
             SentenceSortMode.KOREAN_ALPHA -> {
                 val collator = koreanCollator
-                entries.sortedWith { a, b -> collator.compare(a.korean, b.korean) }
+                entries.withIndex().sortedWith { a, b ->
+                    val c = collator.compare(a.value.korean, b.value.korean)
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
             }
         }
     }
 
-    fun categoryForCultureChapter(chapterNumber: Int): CultureCategory = when (chapterNumber) {
-        in 1..10 -> CultureCategory.DAILY_LIFE
-        in 11..25 -> CultureCategory.LIVING_SERVICES
-        in 26..30 -> CultureCategory.CULTURE_ETIQUETTE
-        in 53..60 -> CultureCategory.SAFETY_LAW
-        else -> CultureCategory.WORKPLACE_INDUSTRY
-    }
+    fun categoryForCultureChapter(chapterNumber: Int): CultureCategory =
+        SortMetadata.cultureCategory(chapterNumber)
 
+    /**
+     * Sorts Culture & Information chapters using explicit subject-based metadata
+     * in [SortMetadata] (never hardcoded chapter-number ranges).
+     */
     fun sortCultureChapters(
         chapters: List<CultureChapterSummary>,
         mode: CultureSortMode
     ): List<CultureChapterSummary> {
         if (chapters.size <= 1) return chapters
         return when (mode) {
-            CultureSortMode.BEGINNER_FRIENDLY -> {
-                chapters.sortedWith(
-                    compareBy<CultureChapterSummary> { categoryForCultureChapter(it.chapterNumber).beginnerOrder }
-                        .thenBy { it.chapterNumber }
-                )
-            }
+            CultureSortMode.ORIGINAL -> chapters.sortedBy { it.chapterNumber }
             CultureSortMode.BY_CATEGORY -> {
-                chapters.sortedWith(
-                    compareBy<CultureChapterSummary> { categoryForCultureChapter(it.chapterNumber).ordinal }
-                        .thenBy { it.chapterNumber }
-                )
+                chapters.withIndex().sortedWith { a, b ->
+                    val ca = SortMetadata.cultureMetadata(a.value.chapterNumber).category.sortOrder
+                    val cb = SortMetadata.cultureMetadata(b.value.chapterNumber).category.sortOrder
+                    val c = ca.compareTo(cb)
+                    if (c != 0) c else a.value.chapterNumber.compareTo(b.value.chapterNumber)
+                }.map { it.value }
+            }
+            CultureSortMode.BEGINNER_TO_ADVANCED -> {
+                chapters.withIndex().sortedWith { a, b ->
+                    val ma = SortMetadata.cultureMetadata(a.value.chapterNumber)
+                    val mb = SortMetadata.cultureMetadata(b.value.chapterNumber)
+                    val c = ma.difficultyRank.compareTo(mb.difficultyRank)
+                    if (c != 0) c else {
+                        val catCmp = ma.category.sortOrder.compareTo(mb.category.sortOrder)
+                        if (catCmp != 0) catCmp else a.value.chapterNumber.compareTo(b.value.chapterNumber)
+                    }
+                }.map { it.value }
             }
             CultureSortMode.KOREAN_ALPHA -> {
                 val collator = koreanCollator
-                chapters.sortedWith { a, b ->
-                    val c = collator.compare(a.title, b.title)
-                    if (c != 0) c else a.chapterNumber.compareTo(b.chapterNumber)
-                }
+                chapters.withIndex().sortedWith { a, b ->
+                    val c = collator.compare(a.value.title, b.value.title)
+                    if (c != 0) c else a.value.chapterNumber.compareTo(b.value.chapterNumber)
+                }.map { it.value }
             }
         }
     }
 
+    /**
+     * Sorts Saved items stably using real saved timestamps, Korean alpha, or original section order.
+     */
     fun <T> sortSavedItems(
         items: List<T>,
         mode: SavedSortMode,
         titleOf: (T) -> String,
-        savedAtOf: (T) -> Long
+        savedAtOf: (T) -> Long,
+        sectionOrderOf: (T) -> Int = { 0 }
     ): List<T> {
         if (items.size <= 1) return items
         return when (mode) {
             SavedSortMode.RECENTLY_SAVED -> {
-                items.sortedWith(
-                    compareByDescending<T> { savedAtOf(it) }
-                        .thenBy { titleOf(it) }
-                )
+                items.withIndex().sortedWith { a, b ->
+                    val c = savedAtOf(b.value).compareTo(savedAtOf(a.value))
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
             }
             SavedSortMode.KOREAN_ALPHA -> {
                 val collator = koreanCollator
-                items.sortedWith { a, b -> collator.compare(titleOf(a), titleOf(b)) }
+                items.withIndex().sortedWith { a, b ->
+                    val c = collator.compare(titleOf(a.value), titleOf(b.value))
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
+            }
+            SavedSortMode.ORIGINAL_SECTION -> {
+                items.withIndex().sortedWith { a, b ->
+                    val c = sectionOrderOf(a.value).compareTo(sectionOrderOf(b.value))
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
             }
         }
     }

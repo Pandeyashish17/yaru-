@@ -63,10 +63,7 @@ object SentenceLibraryRepository {
     @Volatile
     private var cachedSummaries: List<SentenceLibrarySummary>? = null
 
-    @Volatile
-    private var cachedEntries: List<SentenceLibraryEntry>? = null
-
-    private val entryById = HashMap<String, SentenceLibraryEntry>(2048)
+    private val entryCache = object : android.util.LruCache<String, SentenceLibraryEntry>(32) {}
     private val loadLock = Any()
 
     /**
@@ -74,13 +71,6 @@ object SentenceLibraryRepository {
      */
     suspend fun loadSummaries(context: Context): List<SentenceLibrarySummary> {
         cachedSummaries?.let { return it }
-        cachedEntries?.let { entries ->
-            val built = entries.map {
-                SentenceLibrarySummary(it.id, it.level, it.korean, it.english, it.nepali, it.category, it.topic, it.grammar)
-            }
-            cachedSummaries = built
-            return built
-        }
         return withContext(Dispatchers.IO) {
             cachedSummaries?.let { return@withContext it }
             val appCtx = context.applicationContext
@@ -110,43 +100,49 @@ object SentenceLibraryRepository {
         }
     }
 
-    suspend fun loadAll(context: Context): List<SentenceLibraryEntry> {
-        cachedEntries?.let { return it }
-        return withContext(Dispatchers.IO) {
-            cachedEntries?.let { return@withContext it }
-            val parsed = try {
-                val raw = context.applicationContext.assets.open(ASSET_FILE).use { stream ->
-                    BufferedReader(InputStreamReader(stream, Charsets.UTF_8), 32 * 1024).use { it.readText() }
-                }
-                parseJson(raw)
-            } catch (_: Exception) {
-                emptyList()
-            }
-            synchronized(loadLock) {
-                cachedEntries?.let { return@withContext it }
-                if (parsed.isNotEmpty()) {
-                    entryById.clear()
-                    for (item in parsed) {
-                        entryById[item.id] = item
-                    }
-                    cachedEntries = parsed
-                    if (cachedSummaries == null) {
-                        cachedSummaries = parsed.map {
-                            SentenceLibrarySummary(it.id, it.level, it.korean, it.english, it.nepali, it.category, it.topic, it.grammar)
-                        }
+    /**
+     * Streams every sentence entry one at a time from `sentence_library.json` without
+     * retaining all 4.3 MB of markdown in memory. Throws on missing/malformed JSON.
+     */
+    fun forEachEntry(
+        context: Context,
+        onEntry: (SentenceLibraryEntry) -> Unit
+    ): Int {
+        var count = 0
+        context.applicationContext.assets.open(ASSET_FILE).use { inputStream ->
+            JsonReader(BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32 * 1024)).use { reader ->
+                reader.beginArray()
+                while (reader.hasNext()) {
+                    val e = readSingleEntry(reader)
+                    if (e != null) {
+                        onEntry(e)
+                        count++
                     }
                 }
+                reader.endArray()
             }
-            parsed
         }
+        return count
+    }
+
+    /**
+     * Loads all entries into a caller-owned list without retaining full markdown globally in RAM.
+     */
+    suspend fun loadAll(context: Context): List<SentenceLibraryEntry> = withContext(Dispatchers.IO) {
+        val out = ArrayList<SentenceLibraryEntry>(1200)
+        try {
+            forEachEntry(context) { out.add(it) }
+        } catch (_: Exception) {
+        }
+        out
     }
 
     suspend fun findById(context: Context, id: String): SentenceLibraryEntry? =
         withContext(Dispatchers.IO) {
             synchronized(loadLock) {
-                entryById[id]?.let { return@withContext it }
+                entryCache.get(id)?.let { return@withContext it }
             }
-            // Stream-scan for just the requested entry if full list isn't cached yet
+            // Stream-scan for just the requested entry
             val found = try {
                 context.applicationContext.assets.open(ASSET_FILE).use { inputStream ->
                     JsonReader(BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32 * 1024)).use { reader ->
@@ -158,7 +154,7 @@ object SentenceLibraryRepository {
             }
             if (found != null) {
                 synchronized(loadLock) {
-                    entryById[id] = found
+                    entryCache.put(id, found)
                 }
             }
             found
@@ -222,8 +218,7 @@ object SentenceLibraryRepository {
     fun clearMemoryCacheForTest() {
         synchronized(loadLock) {
             cachedSummaries = null
-            cachedEntries = null
-            entryById.clear()
+            entryCache.evictAll()
         }
     }
 
@@ -248,17 +243,6 @@ object SentenceLibraryRepository {
                 )
             )
         }
-        return out
-    }
-
-    private fun parseEntriesStream(reader: JsonReader): List<SentenceLibraryEntry> {
-        val out = ArrayList<SentenceLibraryEntry>(1200)
-        reader.beginArray()
-        while (reader.hasNext()) {
-            val e = readSingleEntry(reader)
-            if (e != null) out.add(e)
-        }
-        reader.endArray()
         return out
     }
 

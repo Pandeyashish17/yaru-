@@ -84,7 +84,6 @@ fun GrammarListScreen(
 
     val categoryPatterns by produceState(initialValue = rawCategoryPatterns, rawCategoryPatterns, sortMode) {
         value = withContext(Dispatchers.Default) {
-            SearchUsageStore.ensureLoaded(context)
             SmartSortStore.sortGrammar(rawCategoryPatterns, sortMode)
         }
     }

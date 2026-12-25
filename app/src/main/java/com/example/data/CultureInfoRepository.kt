@@ -77,10 +77,7 @@ object CultureInfoRepository {
     @Volatile
     private var cachedIndex: List<CultureChapterSummary>? = null
 
-    @Volatile
-    private var cachedAllChapters: List<CultureInfoChapter>? = null
-
-    private val chapterCache = object : LruCache<Int, CultureInfoChapter>(16) {}
+    private val chapterCache = object : LruCache<Int, CultureInfoChapter>(8) {}
 
     /**
      * Ultra-fast lightweight index (~21 KB) for the Culture & Information chapter list screen.
@@ -109,14 +106,10 @@ object CultureInfoRepository {
     }
 
     /**
-     * Loads a single chapter JSON (~100 KB) on demand with streaming JsonReader + LRU cache.
+     * Loads a single chapter JSON (~100 KB) on demand with streaming JsonReader + bounded LRU cache (8).
      */
     suspend fun findChapter(context: Context, chapterNumber: Int): CultureInfoChapter? {
         synchronized(chapterCache) { chapterCache.get(chapterNumber) }?.let { return it }
-        cachedAllChapters?.firstOrNull { it.chapterNumber == chapterNumber }?.let { ch ->
-            synchronized(chapterCache) { chapterCache.put(chapterNumber, ch) }
-            return ch
-        }
         return withContext(Dispatchers.IO) {
             synchronized(chapterCache) { chapterCache.get(chapterNumber) }?.let { return@withContext it }
             val parsed = try {
@@ -138,47 +131,46 @@ object CultureInfoRepository {
     }
 
     /**
-     * Loads all 60 chapters (used by background search indexing and validation tests).
+     * Streams all Culture chapters one at a time without retaining all 60 parsed chapters in RAM.
+     * Ideal for persistent SQLite indexing. Returns the number of valid chapters streamed.
+     */
+    fun forEachChapter(
+        context: Context,
+        onChapter: (CultureInfoChapter) -> Unit
+    ): Int {
+        val appCtx = context.applicationContext
+        val idxList = cachedIndex ?: appCtx.assets.open(INDEX_ASSET).use { stream ->
+            JsonReader(InputStreamReader(stream, Charsets.UTF_8)).use { parseIndex(it) }
+        }.also { if (it.isNotEmpty()) cachedIndex = it }
+
+        val nums = if (idxList.isNotEmpty()) idxList.map { it.chapterNumber } else (1..60).toList()
+        var count = 0
+        for (n in nums) {
+            val ch = appCtx.assets.open("$CHAPTER_DIR/ch_$n.json").use { stream ->
+                JsonReader(InputStreamReader(stream, Charsets.UTF_8)).use { parseSingleChapter(it, n) }
+            }
+            onChapter(ch)
+            count++
+        }
+        return count
+    }
+
+    /**
+     * Loads all 60 chapters into a caller-owned list without retaining them globally in RAM.
      * UI list/detail screens should prefer [loadIndex] and [findChapter].
      */
-    suspend fun loadAll(context: Context): List<CultureInfoChapter> {
-        cachedAllChapters?.let { return it }
-        return withContext(Dispatchers.IO) {
-            cachedAllChapters?.let { return@withContext it }
-            val appCtx = context.applicationContext
-            val idxList = cachedIndex ?: try {
-                appCtx.assets.open(INDEX_ASSET).use { stream ->
-                    JsonReader(InputStreamReader(stream, Charsets.UTF_8)).use { parseIndex(it) }
-                }.also { if (it.isNotEmpty()) cachedIndex = it }
-            } catch (_: Exception) {
-                emptyList()
-            }
-
-            val nums = if (idxList.isNotEmpty()) idxList.map { it.chapterNumber } else (1..60).toList()
-            val out = ArrayList<CultureInfoChapter>(nums.size)
-            for (n in nums) {
-                val cached = synchronized(chapterCache) { chapterCache.get(n) }
-                if (cached != null) {
-                    out.add(cached)
-                    continue
-                }
-                val ch = try {
-                    appCtx.assets.open("$CHAPTER_DIR/ch_$n.json").use { stream ->
-                        JsonReader(InputStreamReader(stream, Charsets.UTF_8)).use { parseSingleChapter(it, n) }
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-                if (ch != null) {
-                    out.add(ch)
-                }
-            }
-            val sorted = out.sortedBy { it.chapterNumber }
-            if (sorted.isNotEmpty()) {
-                cachedAllChapters = sorted
-            }
-            sorted
+    suspend fun loadAll(context: Context): List<CultureInfoChapter> = withContext(Dispatchers.IO) {
+        val out = ArrayList<CultureInfoChapter>(60)
+        try {
+            forEachChapter(context) { out.add(it) }
+        } catch (_: Exception) {
         }
+        out.sortedBy { it.chapterNumber }
+    }
+
+    fun clearMemoryCacheForTest() {
+        cachedIndex = null
+        synchronized(chapterCache) { chapterCache.evictAll() }
     }
 
     private fun parseIndex(reader: JsonReader): List<CultureChapterSummary> {

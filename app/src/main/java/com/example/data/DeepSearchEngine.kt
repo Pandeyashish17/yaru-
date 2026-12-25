@@ -608,51 +608,8 @@ object DeepSearchEngine {
     private val helplineSlot = IndexSlot<List<IndexedHelplineWrapper>>()
     private val verbTransformerSlot = IndexSlot<List<IndexedVerbTransformerWrapper>>()
 
-    private class IndexedBookPdfBundle(
-        val chaptersByNumber: Map<Int, BookChapter>,
-        val chapterTitleEntries: List<IndexedEntry<BookChapter>>,
-        val paragraphEntries: List<IndexedEntry<BookPdfParagraphRecord>>
-    )
-
-    private val bookPdfSlot = IndexSlot<IndexedBookPdfBundle>()
-
     private fun chapterPageKey(chapterNumber: Int, pdfPageNumber: Int): Long =
         (chapterNumber.toLong() shl 32) or (pdfPageNumber.toLong() and 0xFFFFFFFFL)
-
-    private fun getBookPdfIndex(context: Context): IndexedBookPdfBundle = bookPdfSlot.getOrBuild {
-        val chaptersList = BookMeaningsDataLoader.chapters
-        val chaptersByNumber = chaptersList.associateBy { it.chapterNumber }
-        val chapterTitleEntries = chaptersList.map { ch ->
-            buildIndexedEntry(
-                item = ch,
-                primaryRaw = "${ch.koreanTitle}\n${ch.englishTitle}",
-                secondaryRaw = ch.nepaliTitle,
-                extraAllRaw = "Chapter ${ch.chapterNumber}\n${ch.pdfFileName}",
-                primaryLength = ch.chapterNumber,
-                choseongSource = ch.koreanTitle
-            )
-        }
-        val records = BookPdfTextIndexRepository.loadAllParagraphs(context)
-        val paragraphEntries = ArrayList<IndexedEntry<BookPdfParagraphRecord>>(records.size)
-        for (rec in records) {
-            paragraphEntries.add(
-                buildIndexedEntry(
-                    item = rec,
-                    primaryRaw = rec.text,
-                    secondaryRaw = "",
-                    extraAllRaw = "",
-                    primaryLength = (rec.chapterNumber shl 10) + rec.printedPageNumber,
-                    choseongSource = rec.text,
-                    maxFuzzyTokens = 72
-                )
-            )
-        }
-        IndexedBookPdfBundle(
-            chaptersByNumber = chaptersByNumber,
-            chapterTitleEntries = chapterTitleEntries,
-            paragraphEntries = paragraphEntries
-        )
-    }
 
     private fun getVocabIndex(words: List<VocabularyWord>): List<IndexedEntry<VocabularyWord>> {
         val src = cachedVocabSource
@@ -1546,8 +1503,6 @@ object DeepSearchEngine {
 
         getBookWordIndex(appContext)
         currentCoroutineContext().ensureActive()
-        getBookPdfIndex(appContext)
-        currentCoroutineContext().ensureActive()
         getPhraseIndex(appContext)
         currentCoroutineContext().ensureActive()
         getShadowingIndex()
@@ -1647,16 +1602,16 @@ object DeepSearchEngine {
         if (baseScore <= 0) return 0
         return when (sortMode) {
             SearchSortMode.RELEVANCE -> {
-                // Bounded tie-breaker (0..8) — popularity never outranks a higher relevance tier
-                baseScore + SearchUsageStore.tieBreakBoost(usageKey)
+                // Strictly bounded tie-breaker (0..8) — popularity never outranks a higher relevance tier
+                baseScore + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 8)
             }
             SearchSortMode.IMPORTANCE -> {
-                // Keeps relevance tier sanity while elevating core textbook/vocab/grammar items
-                val impBonus = (importance / 3).coerceIn(0, 35)
-                baseScore + impBonus + SearchUsageStore.tieBreakBoost(usageKey)
+                // Keeps relevance tier separation while elevating core items within the same tier
+                val impBonus = (importance / 5).coerceIn(0, 20)
+                baseScore + impBonus + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 8)
             }
             SearchSortMode.POPULARITY -> {
-                // Prioritizes frequently/recently opened items among matched results only
+                // Prioritizes frequently/recently opened items among matched results
                 val popBonus = (SearchUsageStore.popularityScore(usageKey) * 18.0).toInt().coerceIn(0, 120)
                 baseScore + popBonus
             }
@@ -1671,22 +1626,57 @@ object DeepSearchEngine {
         val qLower = plan.qLower
         val tL = doc.title.lowercase()
         val sL = doc.subtitle.lowercase()
-        var base = when {
+        val bL = doc.body.lowercase()
+        val base = when {
             plan.qChoseong.isNotEmpty() -> when {
-                doc.choseong == plan.qChoseong -> 96
-                doc.choseong.startsWith(plan.qChoseong) -> 86
-                doc.choseong.contains(plan.qChoseong) -> 68
+                doc.choseong == plan.qChoseong -> 755
+                doc.choseong.startsWith(plan.qChoseong) -> 730
+                doc.choseong.contains(plan.qChoseong) -> 700
                 else -> 0
             }
-            tL == qLower -> 140
-            sL == qLower -> 118
-            tL.startsWith(qLower) -> 108
-            sL.startsWith(qLower) -> 92
-            tL.contains(qLower) -> 80
-            sL.contains(qLower) -> 64
-            doc.body.lowercase().contains(qLower) -> 38
-            plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n${doc.body.lowercase()}", plan.tokens) -> 28
-            else -> 18 // matched by FTS4 prefix token
+            tL == qLower -> 1000
+            sL == qLower -> 900
+            tL.startsWith(qLower) -> 760
+            sL.startsWith(qLower) -> 740
+            tL.contains(qLower) -> 720
+            sL.contains(qLower) -> 700
+            bL.contains(qLower) -> 680
+            plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n$bL", plan.tokens) -> 520
+            plan.hasIncompleteJamo && plan.qJamo.length >= 2 -> when {
+                FuzzyTextMatcher.matchesIncompleteHangulJamo(doc.title, plan.qJamo) -> 725
+                FuzzyTextMatcher.matchesIncompleteHangulJamo(doc.subtitle, plan.qJamo) -> 685
+                FuzzyTextMatcher.matchesIncompleteHangulJamo(doc.body, plan.qJamo) -> 655
+                else -> 0
+            }
+            plan.allowEditFuzzy -> {
+                val candTokens = FuzzyTextMatcher.extractFuzzyTokens(tL, "$sL $bL", maxTokens = 72)
+                if (plan.tokens.size <= 1) {
+                    var best = 0
+                    for (ct in candTokens) {
+                        val q = FuzzyTextMatcher.fuzzyTokenQuality(qLower, ct)
+                        if (q == 1) {
+                            best = 250
+                            break
+                        } else if (q == 2 && best == 0) {
+                            best = 200
+                        }
+                    }
+                    best
+                } else {
+                    val allHit = plan.tokens.indices.all { i ->
+                        FuzzyTextMatcher.tokenMatchesAnySmart(
+                            qToken = plan.tokens[i],
+                            qJamo = plan.tokenJamos[i],
+                            qNepaliNorm = plan.tokenNepaliNorms[i],
+                            candTokens = candTokens,
+                            allLower = "$tL\n$sL\n$bL",
+                            nepaliAllNorm = ""
+                        ) > 0
+                    }
+                    if (allHit) 250 else 0
+                }
+            }
+            else -> 0
         }
         if (base <= 0) return 0
         val usageKey = "${doc.source}:${doc.sourceKey}"
@@ -1875,7 +1865,7 @@ object DeepSearchEngine {
                 var directCount = 0
                 var fuzzyCount = 0
                 for ((sc, group) in grouped.values) {
-                    if (sc >= 23) directCount++ else fuzzyCount++
+                    if (sc >= 300) directCount++ else fuzzyCount++
                     val preferredFirst = group.firstOrNull { it.chapterNumber != null } ?: group.first()
                     val ranked = applyRankingBoost(sc, "bookword:${preferredFirst.word.korean}", 84, sortMode)
                     val chapterRefs = group
@@ -1898,7 +1888,7 @@ object DeepSearchEngine {
                     val trimmed = ArrayList<ScoredHit<BookWordSearchHit>>(directCount + 18)
                     var keptFuzzy = 0
                     for (h in scored) {
-                        if (h.score >= 23) trimmed.add(h)
+                        if (h.score >= 300) trimmed.add(h)
                         else if (keptFuzzy < 18) {
                             trimmed.add(h)
                             keptFuzzy++
@@ -1927,150 +1917,51 @@ object DeepSearchEngine {
                 }
             }
 
+            // Single PDF search implementation: persistent SQLite index sourced strictly from epstopik_index.json.
+            // Never extracts from PDF files and has no duplicate in-memory PDF cache or fallback.
             val pdfJob = async(Dispatchers.IO) {
-                // Fast persistent disk path right after app reopen (zero epstopik_index.json re-parsing!)
-                if (bookPdfSlot.value == null && PersistentSearchIndex.isIndexBuilt(appContext) && !plan.hasIncompleteJamo) {
-                    val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_PDF, q, limit = 120)
-                    val chMap = chapters.associateBy { it.chapterNumber }
-                    val bestPerPage = HashMap<Long, ScoredHit<BookPdfSearchHit>>(32)
-                    for (d in docs) {
-                        val chNum = d.extraIntA
-                        val pdfPage = d.extraIntB
-                        val ch = chMap[chNum] ?: continue
-                        val sc = scorePersistedDoc(d, plan, sortMode)
-                        if (sc <= 0) continue
-                        val key = chapterPageKey(chNum, pdfPage)
-                        val existing = bestPerPage[key]
-                        if (existing == null || sc > existing.score) {
-                            val parts = d.extraText.split("|")
-                            val printedPage = parts.getOrNull(0)?.toIntOrNull()
-                                ?: BookPdfPageMapper.toPrintedPageOrNull(chNum, pdfPage)
-                            val bookNum = parts.getOrNull(1)?.toIntOrNull()
-                                ?: BookPdfPageMapper.bookNumberForChapter(chNum)
-                            val snippet = extractExactSentence(d.body, qLower, tokens, maxChars = 190)
-                            bestPerPage[key] = ScoredHit(
-                                score = sc,
-                                tieLen = d.title.length,
-                                item = BookPdfSearchHit(
-                                    chapter = ch,
-                                    isDownloaded = chNum in 1..60 && BookMeaningsDataLoader.isPdfDownloaded(appContext, chNum),
-                                    pageNumber = pdfPage,
-                                    snippet = snippet,
-                                    matchedInTitleOnly = false,
-                                    printedPageNumber = printedPage,
-                                    bookNumber = bookNum,
-                                    paragraphIndex = d.extraIntC
-                                )
-                            )
-                        }
-                    }
-                    return@async unwrapSorted(bestPerPage.values.toMutableList()) to chapters.size.coerceAtLeast(1)
+                currentCoroutineContext().ensureActive()
+                if (!PersistentSearchIndex.isIndexBuilt(appContext)) {
+                    PersistentSearchIndex.ensureBuilt(appContext)
                 }
-                val bundle = getBookPdfIndex(appContext)
-                val titleScores = HashMap<Int, Int>()
-                for (te in bundle.chapterTitleEntries) {
-                    val sc = scoreEntry(te, plan)
-                    if (sc > 0) titleScores[te.item.chapterNumber] = sc
-                }
-
-                val downloadedFlags = BooleanArray(61)
-                var downloadedCount = 0
-                for (ch in chapters) {
-                    val num = ch.chapterNumber
-                    if (num in 1..60 && BookMeaningsDataLoader.isPdfDownloaded(appContext, num)) {
-                        downloadedFlags[num] = true
-                        downloadedCount++
-                    }
-                }
-
-                val bestPerPage = HashMap<Long, ScoredHit<BookPdfSearchHit>>(64)
-                val matchedChapters = HashSet<Int>()
-                val fuzzyThreshold = 23
-
-                val pEntries = bundle.paragraphEntries
-                for (i in pEntries.indices) {
-                    if ((i and 511) == 0) currentCoroutineContext().ensureActive()
-                    val entry = pEntries[i]
-                    val sc = scoreEntry(entry, plan)
-                    if (sc > 0) {
-                        val rec = entry.item
-                        val ch = bundle.chaptersByNumber[rec.chapterNumber] ?: continue
-                        val titleMatched = titleScores.containsKey(rec.chapterNumber)
-                        val finalScore = if (titleMatched) sc + 20 else sc
-                        val pageKey = chapterPageKey(rec.chapterNumber, rec.pdfPageNumber)
-                        val existing = bestPerPage[pageKey]
-                        if (existing == null || finalScore > existing.score) {
-                            matchedChapters.add(rec.chapterNumber)
-                            val snippet = extractExactSentence(rec.text, qLower, tokens, maxChars = 190)
-                            bestPerPage[pageKey] = ScoredHit(
-                                score = finalScore,
-                                tieLen = entry.primaryLength,
-                                item = BookPdfSearchHit(
-                                    chapter = ch,
-                                    isDownloaded = rec.chapterNumber in 1..60 && downloadedFlags[rec.chapterNumber],
-                                    pageNumber = rec.pdfPageNumber,
-                                    snippet = snippet,
-                                    matchedInTitleOnly = false,
-                                    printedPageNumber = rec.printedPageNumber,
-                                    bookNumber = rec.bookNumber,
-                                    paragraphIndex = rec.paragraphIndex
-                                )
-                            )
-                        }
-                    }
-                }
-
-                val pdfHits = ArrayList<ScoredHit<BookPdfSearchHit>>(bestPerPage.size + 8)
-                var directCount = 0
-                var fuzzyCount = 0
-                for (hit in bestPerPage.values) {
-                    if (hit.score >= fuzzyThreshold) directCount++ else fuzzyCount++
-                    pdfHits.add(hit)
-                }
-
-                // Search PDF content strictly via the prebuilt offline epstopik_index.json index.
-                // Never perform live PDF text extraction; silently skip any pages absent from the index.
-                for (ch in chapters) {
-                    currentCoroutineContext().ensureActive()
-                    val chNum = ch.chapterNumber
-                    val isDownloaded = chNum in 1..60 && downloadedFlags[chNum]
-                    val titleScore = titleScores[chNum]
-                    if (titleScore != null && chNum !in matchedChapters) {
-                        if (titleScore >= fuzzyThreshold) directCount++ else fuzzyCount++
-                        pdfHits.add(
-                            ScoredHit(
-                                score = if (titleScore >= fuzzyThreshold) 70 else titleScore,
-                                tieLen = chNum shl 10,
-                                item = BookPdfSearchHit(
-                                    chapter = ch,
-                                    isDownloaded = isDownloaded,
-                                    pageNumber = null,
-                                    snippet = "${ch.nepaliTitle} • ${ch.englishTitle}",
-                                    matchedInTitleOnly = true,
-                                    printedPageNumber = null,
-                                    bookNumber = BookPdfPageMapper.bookNumberForChapter(chNum)
-                                )
+                currentCoroutineContext().ensureActive()
+                val docs = PersistentSearchIndex.searchTextbookJson(appContext, plan, limit = 160)
+                val chMap = chapters.associateBy { it.chapterNumber }
+                val bestPerPage = HashMap<Long, ScoredHit<BookPdfSearchHit>>(32)
+                for (i in docs.indices) {
+                    if ((i and 31) == 0) currentCoroutineContext().ensureActive()
+                    val d = docs[i]
+                    val chNum = d.extraIntA
+                    val pdfPage = d.extraIntB
+                    val ch = chMap[chNum] ?: continue
+                    val sc = scorePersistedDoc(d, plan, sortMode)
+                    if (sc <= 0) continue
+                    val key = chapterPageKey(chNum, pdfPage)
+                    val existing = bestPerPage[key]
+                    if (existing == null || sc > existing.score) {
+                        val parts = d.extraText.split("|")
+                        val printedPage = parts.getOrNull(0)?.toIntOrNull()
+                            ?: BookPdfPageMapper.toPrintedPageOrNull(chNum, pdfPage)
+                        val bookNum = parts.getOrNull(1)?.toIntOrNull()
+                            ?: BookPdfPageMapper.bookNumberForChapter(chNum)
+                        val snippet = extractExactSentence(d.body, qLower, tokens, maxChars = 190)
+                        bestPerPage[key] = ScoredHit(
+                            score = sc,
+                            tieLen = (chNum shl 10) + (printedPage ?: pdfPage),
+                            item = BookPdfSearchHit(
+                                chapter = ch,
+                                isDownloaded = chNum in 1..60 && BookMeaningsDataLoader.isPdfDownloaded(appContext, chNum),
+                                pageNumber = pdfPage,
+                                snippet = snippet,
+                                matchedInTitleOnly = false,
+                                printedPageNumber = printedPage,
+                                bookNumber = bookNum,
+                                paragraphIndex = d.extraIntC
                             )
                         )
                     }
                 }
-
-                val sortedHits = if (directCount >= 5 && fuzzyCount > 18) {
-                    val trimmed = ArrayList<ScoredHit<BookPdfSearchHit>>(directCount + 18)
-                    var keptFuzzy = 0
-                    for (h in pdfHits) {
-                        if (h.score >= fuzzyThreshold) {
-                            trimmed.add(h)
-                        } else if (keptFuzzy < 18) {
-                            trimmed.add(h)
-                            keptFuzzy++
-                        }
-                    }
-                    unwrapSorted(trimmed)
-                } else {
-                    unwrapSorted(pdfHits)
-                }
-                sortedHits to bundle.chapterTitleEntries.size.coerceAtLeast(downloadedCount).coerceAtLeast(1)
+                unwrapSorted(bestPerPage.values.toMutableList()) to chapters.size.coerceAtLeast(1)
             }
 
             val phrasesJob = async(Dispatchers.IO) {
@@ -2094,10 +1985,12 @@ object DeepSearchEngine {
 
             // Culture & Information (60 chapters) via persistent SQLite index (zero JSON re-parse on reopen!)
             val cultureJob = async(Dispatchers.IO) {
+                val seenChapters = HashSet<Int>(32)
                 val scored = ArrayList<ScoredHit<CultureInfoSearchHit>>(16)
                 if (PersistentSearchIndex.isIndexBuilt(appContext)) {
                     val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_CULTURE, q, limit = 60)
                     for (d in docs) {
+                        if (!seenChapters.add(d.extraIntA)) continue
                         val sc = scorePersistedDoc(d, plan, sortMode)
                         if (sc > 0) {
                             val snippet = extractExactSentence(d.body.ifBlank { d.extraText }, qLower, tokens, maxChars = 180)
@@ -2119,15 +2012,17 @@ object DeepSearchEngine {
                         }
                     }
                 } else {
-                    // Fallback before first index build completes: search lightweight index JSON + matching passages
                     val summaries = CultureInfoRepository.loadIndex(appContext)
                     for (s in summaries) {
+                        if (!seenChapters.add(s.chapterNumber)) continue
                         val hay = "${s.title} ${s.titleNepali} ${s.titleEnglish} ${s.preview}".lowercase()
                         val cho = if (plan.qChoseong.isNotEmpty()) SearchIntelligence.extractChoseong("${s.title} ${s.preview}") else ""
                         val sc = when {
-                            plan.qChoseong.isNotEmpty() -> if (cho.contains(plan.qChoseong)) 72 else 0
-                            hay.contains(qLower) -> if (s.title.lowercase().contains(qLower)) 96 else 64
-                            plan.tokens.size > 1 && allTokensPresent(hay, plan.tokens) -> 40
+                            plan.qChoseong.isNotEmpty() -> if (cho.contains(plan.qChoseong)) 700 else 0
+                            s.title.lowercase() == qLower -> 1000
+                            s.title.lowercase().contains(qLower) -> 720
+                            hay.contains(qLower) -> 680
+                            plan.tokens.size > 1 && allTokensPresent(hay, plan.tokens) -> 500
                             else -> 0
                         }
                         if (sc > 0) {
@@ -2154,10 +2049,12 @@ object DeepSearchEngine {
 
             // Sentence Library (1,122 sentences) via persistent SQLite index (zero JSON re-parse on reopen!)
             val sentenceLibJob = async(Dispatchers.IO) {
+                val seenIds = HashSet<String>(64)
                 val scored = ArrayList<ScoredHit<SentenceLibrarySearchHit>>(32)
                 if (PersistentSearchIndex.isIndexBuilt(appContext)) {
                     val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_SENTENCE, q, limit = 80)
                     for (d in docs) {
+                        if (!seenIds.add(d.sourceKey)) continue
                         val sc = scorePersistedDoc(d, plan, sortMode)
                         if (sc > 0) {
                             val meta = d.extraText.split("|")
@@ -2180,19 +2077,21 @@ object DeepSearchEngine {
                 } else {
                     val summaries = SentenceLibraryRepository.loadSummaries(appContext)
                     for (s in summaries) {
+                        if (!seenIds.add(s.id)) continue
                         val sc = when {
                             plan.qChoseong.isNotEmpty() -> {
                                 val cho = SearchIntelligence.extractChoseong(s.korean)
-                                if (cho.contains(plan.qChoseong)) 72 else 0
+                                if (cho.contains(plan.qChoseong)) 700 else 0
                             }
                             s.searchLower.contains(qLower) -> when {
-                                s.korean.lowercase() == qLower -> 140
-                                s.korean.lowercase().startsWith(qLower) -> 104
-                                s.korean.lowercase().contains(qLower) -> 80
-                                s.nepali.lowercase().contains(qLower) -> 66
-                                else -> 50
+                                s.korean.lowercase() == qLower -> 1000
+                                s.nepali.lowercase() == qLower || s.english.lowercase() == qLower -> 900
+                                s.korean.lowercase().startsWith(qLower) -> 760
+                                s.korean.lowercase().contains(qLower) -> 720
+                                s.nepali.lowercase().contains(qLower) -> 700
+                                else -> 680
                             }
-                            plan.tokens.size > 1 && allTokensPresent(s.searchLower, plan.tokens) -> 36
+                            plan.tokens.size > 1 && allTokensPresent(s.searchLower, plan.tokens) -> 500
                             else -> 0
                         }
                         if (sc > 0) {

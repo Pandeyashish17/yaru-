@@ -29,7 +29,9 @@ data class VocabularyWord(
     val emoji: String,
     val notes: String = "",
     val breakdowns: List<WordBreakdown> = emptyList(),
-    val isBookmarked: Boolean = false
+    val isBookmarked: Boolean = false,
+    val addedAt: Long? = null,
+    val importanceRank: Int? = null
 ) {
     val hasMultipleKoreanWords: Boolean
         get() = koreanWords.size > 1

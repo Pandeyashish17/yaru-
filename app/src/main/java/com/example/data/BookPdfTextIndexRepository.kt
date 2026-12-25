@@ -68,36 +68,46 @@ object BookPdfTextIndexRepository {
         "읽기 "
     )
 
-    @Volatile
-    private var cachedRecords: List<BookPdfParagraphRecord>? = null
-    private val loadLock = Any()
-
-    fun loadAllParagraphs(context: Context): List<BookPdfParagraphRecord> {
-        cachedRecords?.let { return it }
-        return synchronized(loadLock) {
-            cachedRecords?.let { return@synchronized it }
-            val records = ArrayList<BookPdfParagraphRecord>(5400)
-            try {
-                context.applicationContext.assets.open(ASSET_FILE).use { inputStream ->
-                    JsonReader(BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32 * 1024)).use { reader ->
-                        reader.beginArray()
-                        while (reader.hasNext()) {
-                            readChapterObject(reader, records)
-                        }
-                        reader.endArray()
-                    }
+    /**
+     * Streams every paragraph from `epstopik_index.json` one chapter/page at a time without
+     * retaining the full dataset in memory. Never scans or extracts text from PDF files.
+     * Throws on missing/malformed JSON so index rebuilds can safely abort and keep the old index.
+     */
+    fun forEachParagraph(
+        context: Context,
+        onRecord: (BookPdfParagraphRecord) -> Unit
+    ): Int {
+        var count = 0
+        context.applicationContext.assets.open(ASSET_FILE).use { inputStream ->
+            JsonReader(BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32 * 1024)).use { reader ->
+                reader.beginArray()
+                while (reader.hasNext()) {
+                    count += readChapterObject(reader, onRecord)
                 }
-            } catch (_: Exception) {
+                reader.endArray()
             }
-            cachedRecords = records
-            records
         }
+        return count
+    }
+
+    /**
+     * Reads all paragraphs from `epstopik_index.json` into a caller-owned list without
+     * retaining a global in-memory copy inside this repository.
+     */
+    fun loadAllParagraphs(context: Context): List<BookPdfParagraphRecord> {
+        val records = ArrayList<BookPdfParagraphRecord>(5400)
+        try {
+            forEachParagraph(context) { records.add(it) }
+        } catch (_: Exception) {
+        }
+        return records
     }
 
     private fun readChapterObject(
         reader: JsonReader,
-        out: MutableList<BookPdfParagraphRecord>
-    ) {
+        onRecord: (BookPdfParagraphRecord) -> Unit
+    ): Int {
+        var emitted = 0
         var chapterNumber = 0
         val tempPages = ArrayList<Pair<Int, String>>(12)
 
@@ -130,13 +140,13 @@ object BookPdfTextIndexRepository {
         }
         reader.endObject()
 
-        if (chapterNumber <= 0) return
+        if (chapterNumber <= 0) return 0
         val bookNumber = BookPdfPageMapper.bookNumberForChapter(chapterNumber)
         for ((pdfPageNumber, pageText) in tempPages) {
             val printedPage = BookPdfPageMapper.toPrintedPage(chapterNumber, pdfPageNumber)
             val paragraphs = splitPageIntoParagraphs(pageText, chapterNumber, pdfPageNumber, printedPage)
             for (pIdx in paragraphs.indices) {
-                out.add(
+                onRecord(
                     BookPdfParagraphRecord(
                         chapterNumber = chapterNumber,
                         pdfPageNumber = pdfPageNumber,
@@ -146,8 +156,10 @@ object BookPdfTextIndexRepository {
                         text = paragraphs[pIdx]
                     )
                 )
+                emitted++
             }
         }
+        return emitted
     }
 
     internal fun splitPageIntoParagraphs(

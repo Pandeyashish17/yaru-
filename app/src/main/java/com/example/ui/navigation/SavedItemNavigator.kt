@@ -13,6 +13,32 @@ import com.example.data.WordStudyLoader
  */
 object SavedItemNavigator {
 
+    const val KEY_WORD_SCROLL_TARGET = "word_list_scroll_target_id"
+    const val KEY_WORD_HIGHLIGHT = "word_list_highlight_id"
+
+    /**
+     * Persists the exact vocabulary word ID so [WordListScreen] scrolls to, expands,
+     * and highlights it once its category list finishes loading (survives process restart).
+     */
+    fun prepareWordNavigation(context: Context, wordId: String) {
+        if (wordId.isBlank()) return
+        StudyProgressStore.putString(context, KEY_WORD_SCROLL_TARGET, wordId)
+        StudyProgressStore.putString(context, KEY_WORD_HIGHLIGHT, wordId)
+    }
+
+    fun consumeWordNavigationTarget(context: Context): String? {
+        val target = StudyProgressStore.getStringOrNull(context, KEY_WORD_SCROLL_TARGET)?.takeIf { it.isNotBlank() }
+        StudyProgressStore.remove(context, KEY_WORD_SCROLL_TARGET)
+        return target
+    }
+
+    fun peekWordHighlightTarget(context: Context): String? =
+        StudyProgressStore.getStringOrNull(context, KEY_WORD_HIGHLIGHT)?.takeIf { it.isNotBlank() }
+
+    fun clearWordHighlightTarget(context: Context) {
+        StudyProgressStore.remove(context, KEY_WORD_HIGHLIGHT)
+    }
+
     /**
      * Returns a target route string for a [UniversalSavedItem], or null if it is a standalone
      * custom note with no original screen. Exposed for unit testing.

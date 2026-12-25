@@ -160,10 +160,42 @@ internal object DeepSearchIndex {
     }
 
     /**
+     * Explicit tier-based relevance calculation:
+     * 1. Exact Korean match (1000)
+     * 2. Exact English/Nepali translation match (900)
+     * 3. Strong partial match (700)
+     * 4. Multi-word match (500)
+     * 5. Fuzzy match (250)
+     * Popularity/importance/recency bonuses are strictly bounded to 0..20 so they can
+     * never promote a weaker match tier above a stronger one.
+     */
+    fun calculateRelevance(
+        exactKorean: Boolean,
+        exactTranslation: Boolean,
+        strongPartial: Boolean,
+        multiWordMatch: Boolean,
+        fuzzyMatch: Boolean,
+        bonus: Int = 0
+    ): Int {
+        val base = when {
+            exactKorean -> 1000
+            exactTranslation -> 900
+            strongPartial -> 700
+            multiWordMatch -> 500
+            fuzzyMatch -> 250
+            else -> 0
+        }
+        return if (base > 0) base + bonus.coerceIn(0, 20) else 0
+    }
+
+    /**
      * Computes a relevance score for [entry] once (never inside a sort comparator).
-     * Combines exact, prefix, word-boundary, choseong, incomplete Hangul Jamo,
-     * Nepali orthographic folding, and bounded Damerau-Levenshtein typo tolerance.
-     * Exact & direct matches (26..140+) always outrank fuzzy matches (10..22).
+     * Tier invariants (with tie-break bonus strictly bounded to 0..20):
+     * - Exact Korean: 1000
+     * - Exact English / Nepali: 900
+     * - Strong partial (prefix / word boundary / choseong / incomplete Jamo): 650..760
+     * - Multi-word match: 500..540
+     * - Fuzzy typo match: 200..250
      * Returns 0 if the entry does not match.
      */
     fun <T> scoreEntry(
@@ -175,26 +207,25 @@ internal object DeepSearchIndex {
         val p = entry.primaryLower
         val s = entry.secondaryLower
         val a = entry.allLower
+        val boundedBoost = entry.boost.coerceIn(0, 8)
 
         // 1. Direct literal match inside combined lowercase text
         if (a.contains(qLower)) {
-            if (p == qLower) return 140 + entry.boost
-            if (p.startsWith(qLower)) return 108 + entry.boost
-
-            if (s.isNotEmpty() && s.contains(qLower)) {
-                if (matchesMeaningSegmentExact(s, qLower)) return 118 + entry.boost
-                if (matchesMeaningSegmentPrefix(s, qLower)) return 94 + entry.boost
+            if (p == qLower) return 1000 + boundedBoost
+            if (s.isNotEmpty() && s.contains(qLower) && matchesMeaningSegmentExact(s, qLower)) {
+                return 900 + boundedBoost
             }
-
+            if (p.startsWith(qLower)) return 760 + boundedBoost
+            if (s.isNotEmpty() && s.contains(qLower) && matchesMeaningSegmentPrefix(s, qLower)) {
+                return 740 + boundedBoost
+            }
             if (p.contains(qLower)) {
-                return (if (isWordBoundaryMatch(p, qLower)) 86 else 72) + entry.boost
+                return (if (isWordBoundaryMatch(p, qLower)) 720 else 700) + boundedBoost
             }
-
             if (s.contains(qLower)) {
-                return (if (isWordBoundaryMatch(s, qLower)) 66 else 52) + entry.boost
+                return (if (isWordBoundaryMatch(s, qLower)) 690 else 670) + boundedBoost
             }
-
-            return (if (isWordBoundaryMatch(a, qLower)) 36 else 26) + entry.boost
+            return (if (isWordBoundaryMatch(a, qLower)) 660 else 650) + boundedBoost
         }
 
         // 2. Pure Hangul Initials (Choseong) query: e.g. "ㄱㅅ" -> "감사"
@@ -202,9 +233,9 @@ internal object DeepSearchIndex {
         if (qChoseong.isNotEmpty()) {
             val ch = entry.choseongLower
             if (ch.isNotEmpty()) {
-                if (ch == qChoseong) return 96 + entry.boost
-                if (ch.startsWith(qChoseong)) return 86 + entry.boost
-                if (ch.contains(qChoseong)) return 68 + entry.boost
+                if (ch == qChoseong) return 755 + boundedBoost
+                if (ch.startsWith(qChoseong)) return 730 + boundedBoost
+                if (ch.contains(qChoseong)) return 700 + boundedBoost
             }
             return 0
         }
@@ -212,24 +243,23 @@ internal object DeepSearchIndex {
         // 3. Multi-word exact token AND match across pre-lowercased fields
         val tokens = plan.tokens
         if (tokens.size > 1 && allTokensPresent(a, tokens)) {
-            return (if (allTokensPresent(p, tokens)) 56 else if (allTokensPresent(s, tokens)) 40 else 28) + entry.boost
+            return (if (allTokensPresent(p, tokens)) 540 else if (allTokensPresent(s, tokens)) 520 else 500) + boundedBoost
         }
 
         // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사", "한ㄱ" -> "한국"
-        // Fast mathematical prune: choseongLower MUST contain the initial consonants of the query.
         if (plan.hasIncompleteJamo && plan.qJamo.length >= 2) {
             val reqCho = plan.qJamoChoseong
             if (reqCho.isEmpty() || entry.choseongLower.isEmpty() || entry.choseongLower.contains(reqCho)) {
                 if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.primaryRaw, plan.qJamo)) {
-                    return 82 + entry.boost
+                    return 725 + boundedBoost
                 }
                 if (FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.secondaryRaw, plan.qJamo)) {
-                    return 54 + entry.boost
+                    return 685 + boundedBoost
                 }
                 if (entry.allRaw !== entry.primaryRaw && entry.allRaw !== entry.secondaryRaw &&
                     FuzzyTextMatcher.matchesIncompleteHangulJamo(entry.allRaw, plan.qJamo)
                 ) {
-                    return 30 + entry.boost
+                    return 655 + boundedBoost
                 }
             }
         }
@@ -238,12 +268,12 @@ internal object DeepSearchIndex {
         val qNep = plan.qNepaliNorm
         if (qNep.isNotEmpty() && entry.nepaliNormAll.isNotEmpty()) {
             if (entry.nepaliNormSecondary.contains(qNep)) {
-                if (matchesMeaningSegmentExact(entry.nepaliNormSecondary, qNep)) return 112 + entry.boost
-                if (matchesMeaningSegmentPrefix(entry.nepaliNormSecondary, qNep)) return 90 + entry.boost
-                return (if (isWordBoundaryMatch(entry.nepaliNormSecondary, qNep)) 60 else 46) + entry.boost
+                if (matchesMeaningSegmentExact(entry.nepaliNormSecondary, qNep)) return 900 + boundedBoost
+                if (matchesMeaningSegmentPrefix(entry.nepaliNormSecondary, qNep)) return 735 + boundedBoost
+                return (if (isWordBoundaryMatch(entry.nepaliNormSecondary, qNep)) 695 else 675) + boundedBoost
             }
             if (entry.nepaliNormAll.contains(qNep)) {
-                return (if (isWordBoundaryMatch(entry.nepaliNormAll, qNep)) 32 else 24) + entry.boost
+                return (if (isWordBoundaryMatch(entry.nepaliNormAll, qNep)) 665 else 645) + boundedBoost
             }
         }
 
@@ -259,7 +289,6 @@ internal object DeepSearchIndex {
                 for (i in candTokens.indices) {
                     val ct = candTokens[i]
                     val cLen = ct.length
-                    // Cheap prefix/length prune before Damerau-Levenshtein or Jamo decomposition
                     if (!qHangul) {
                         val diff = cLen - qLen
                         if (diff < -maxDelta || (diff > maxDelta && !(qLen >= 3 && ct.startsWith(qLower)))) {
@@ -278,11 +307,9 @@ internal object DeepSearchIndex {
                         bestQuality = 2
                     }
                 }
-                if (bestQuality == 1) return 18 + entry.boost
-                if (bestQuality == 2) return 10 + entry.boost
+                if (bestQuality == 1) return 250 + boundedBoost
+                if (bestQuality == 2) return 200 + boundedBoost
             } else {
-                // Multi-word query with partial / misspelled words (e.g. "korean gramar", "अंग्रजी भाषा"):
-                // Every token must match directly OR fuzzily so multi-word queries never dilute into unrelated OR hits.
                 var directCount = 0
                 var allMatched = true
                 for (i in tokens.indices) {
@@ -301,7 +328,7 @@ internal object DeepSearchIndex {
                     if (m == 2) directCount++
                 }
                 if (allMatched) {
-                    return (12 + directCount.coerceAtMost(4) * 2) + entry.boost
+                    return (210 + directCount.coerceAtMost(4) * 10) + boundedBoost
                 }
             }
         }
@@ -382,7 +409,7 @@ internal object DeepSearchIndex {
             if (s > maxScore) maxScore = s
         }
         val range = maxScore - minScore + 1
-        if (range <= 0 || range > 512) {
+        if (range <= 0 || range > 1100) {
             hits.sortWith(SCORE_COMPARATOR)
             return ArrayList<T>(size).apply {
                 for (i in 0 until size) add(hits[i].item)
@@ -427,7 +454,7 @@ internal object DeepSearchIndex {
         crossinline mapItem: (IndexedEntry<T>, Int) -> R
     ): List<R> {
         val scored = ArrayList<ScoredHit<R>>(32)
-        val fuzzyThreshold = 23
+        val fuzzyThreshold = 300
         var directCount = 0
         var fuzzyCount = 0
         for (i in indexed.indices) {

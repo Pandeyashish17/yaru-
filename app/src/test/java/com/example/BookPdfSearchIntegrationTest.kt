@@ -80,7 +80,8 @@ class BookPdfSearchIntegrationTest {
         assertEquals((306..315).toSet(), ch60Pages)
 
         val secondLoad = BookPdfTextIndexRepository.loadAllParagraphs(context)
-        assertSame("Subsequent loads must return the cached instance", firstLoad, secondLoad)
+        assertEquals("Streaming loads must return consistent paragraph counts", firstLoad.size, secondLoad.size)
+        assertEquals(firstLoad.first(), secondLoad.first())
     }
 
     @Test

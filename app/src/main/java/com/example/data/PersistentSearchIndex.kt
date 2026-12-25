@@ -1,9 +1,16 @@
 package com.example.data
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.sqlite.SQLiteStatement
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -11,9 +18,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Completely separate from korean_grammar_db so user bookmarks/quiz history are never touched.
  *
  * Indexes the heavy textbook & study datasets on disk once across app restarts:
- * - EPS-TOPIK 60-chapter textbook PDFs (epstopik_index.json)
- * - Culture & Information (60 chapters)
- * - Sentence Library (1,122 sentences)
+ * - EPS-TOPIK 60-chapter textbook JSON index (`epstopik_index.json` ONLY — never scans PDF files)
+ * - Culture & Information (60 chapters from `culture/ch_1.json..ch_60.json`)
+ * - Sentence Library (`sentence_library.json`)
  * Strictly excludes the separate 120-book PDF Library collection.
  */
 data class PersistedSearchDoc(
@@ -25,22 +32,53 @@ data class PersistedSearchDoc(
     val choseong: String,
     val importance: Int,      // 1..100 baseline importance weight
     val extraIntA: Int = 0,   // chapterNumber for pdf/culture
-    val extraIntB: Int = 0,   // pdfPageNumber for pdf
+    val extraIntB: Int = 0,   // pdfPageNumber for pdf / wordCount for culture
     val extraIntC: Int = 0,   // paragraphIndex for pdf
-    val extraText: String = "" // english/level/book meta
+    val extraText: String = "" // printedPage|bookNumber for pdf; english|level|grammar for sentence
 )
+
+/**
+ * Streaming rebuild source hooks (used internally and by unit tests to simulate
+ * partial, empty, or failing rebuilds without modifying APK assets).
+ */
+internal interface SearchRebuildSources {
+    fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int
+    fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int
+    fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int
+}
 
 object PersistentSearchIndex {
 
     private const val DB_NAME = "global_search_index.db"
-    private const val DB_VERSION = 1
-    private const val INDEX_SCHEMA_STAMP = "v1_pdf_culture_sentence_60ch"
+    private const val DB_VERSION = 2
+    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_2"
 
     const val SRC_PDF = "pdf"
     const val SRC_CULTURE = "culture"
     const val SRC_SENTENCE = "sentence"
 
-    private val lock = Any()
+    private const val META_STAMP_KEY = "stamp"
+    private const val META_SCHEMA_KEY = "schema_version"
+    private const val MAX_MEMORY_CACHE_ENTRIES = 160
+
+    private val SEARCHABLE_ASSET_DIRS = arrayOf(
+        "culture",
+        "grammar",
+        "phrases",
+        "survival",
+        "words",
+        "book_meanings"
+    )
+
+    private val SEARCHABLE_ROOT_FILES = arrayOf(
+        "epstopik_index.json",
+        "culture_info_index.json",
+        "sentence_library.json",
+        "listening_conversations.json"
+    )
+
+    private val dbLock = Any()
+    private val rebuildMutex = Mutex()
 
     @Volatile
     private var helper: SearchDbHelper? = null
@@ -54,7 +92,13 @@ object PersistentSearchIndex {
     @Volatile
     private var readyDbPath: String? = null
 
-    // Fast in-memory LRU-like query cache per source for repeated queries
+    @Volatile
+    private var cachedFingerprint: String? = null
+
+    @Volatile
+    private var cachedFingerprintAssetsHash: Int = 0
+
+    // Bounded in-memory cache per source for repeated queries within the same session
     private val memoryCache = ConcurrentHashMap<String, List<PersistedSearchDoc>>()
 
     private class SearchDbHelper(context: Context) :
@@ -86,7 +130,8 @@ object PersistentSearchIndex {
                     extra_int_a INTEGER NOT NULL DEFAULT 0,
                     extra_int_b INTEGER NOT NULL DEFAULT 0,
                     extra_int_c INTEGER NOT NULL DEFAULT 0,
-                    extra_text TEXT NOT NULL DEFAULT ''
+                    extra_text TEXT NOT NULL DEFAULT '',
+                    UNIQUE(source, source_key)
                 )
                 """.trimIndent()
             )
@@ -121,7 +166,7 @@ object PersistentSearchIndex {
         val path = dbPathOf(context)
         val existing = helper
         if (existing != null && helperDbPath == path) return existing
-        return synchronized(lock) {
+        return synchronized(dbLock) {
             val rechecked = helper
             if (rechecked != null && helperDbPath == path) return@synchronized rechecked
             try {
@@ -136,36 +181,124 @@ object PersistentSearchIndex {
         }
     }
 
-    private fun computeContentStamp(context: Context): String {
+    /**
+     * Returns a sorted list of all searchable asset paths (excluding the 120-book PDF Library).
+     */
+    fun listSearchableAssetPaths(context: Context): List<String> {
         val assets = context.applicationContext.assets
-        fun assetLen(path: String): Long {
-            return try {
-                assets.openFd(path).use { it.length }
+        val paths = ArrayList<String>(220)
+        for (rootFile in SEARCHABLE_ROOT_FILES) {
+            paths.add(rootFile)
+        }
+        for (dir in SEARCHABLE_ASSET_DIRS) {
+            val children = try {
+                assets.list(dir)
             } catch (_: Exception) {
-                try {
-                    assets.open(path).use { it.available().toLong() }
-                } catch (_: Exception) {
-                    -1L
+                null
+            } ?: continue
+            for (child in children) {
+                // Exclude any PDF binaries if ever placed in assets; keep only JSON/text indexes
+                if (child.endsWith(".json", ignoreCase = true) || child.endsWith(".txt", ignoreCase = true)) {
+                    paths.add("$dir/$child")
                 }
             }
         }
-        return "${INDEX_SCHEMA_STAMP}_${assetLen("epstopik_index.json")}_${assetLen("culture_info_index.json")}_${assetLen("sentence_library.json")}"
+        paths.sort()
+        return paths
     }
 
     /**
-     * Checks whether the persistent disk index is already built for the current content fingerprint.
-     * Rebuilds only when the schema version or underlying asset content changes.
-     * Takes < 1 ms on normal app reopen.
+     * Computes a deterministic SHA-256 content fingerprint over schema version + relative paths
+     * + exact byte contents of every searchable asset. Detects edits even when byte size is unchanged.
+     */
+    fun computeContentFingerprint(
+        context: Context,
+        forceRecompute: Boolean = false
+    ): String {
+        val appCtx = context.applicationContext
+        val ctxHash = System.identityHashCode(appCtx.assets)
+        if (!forceRecompute) {
+            val cached = cachedFingerprint
+            if (cached != null && cachedFingerprintAssetsHash == ctxHash) return cached
+        }
+        val paths = listSearchableAssetPaths(appCtx)
+        val fp = computeSha256FingerprintFromStreams(
+            schemaVersion = INDEX_SCHEMA_VERSION,
+            paths = paths,
+            openStream = { path ->
+                try {
+                    appCtx.assets.open(path)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        )
+        if (!forceRecompute) {
+            cachedFingerprint = fp
+            cachedFingerprintAssetsHash = ctxHash
+        }
+        return fp
+    }
+
+    /**
+     * Pure SHA-256 stream fingerprinter exposed for unit testing same-size edits and
+     * single-chapter invalidation across all 60 Culture chapters.
+     */
+    internal fun computeSha256FingerprintFromStreams(
+        schemaVersion: String = INDEX_SCHEMA_VERSION,
+        paths: List<String>,
+        openStream: (String) -> InputStream?
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(schemaVersion.toByteArray(Charsets.UTF_8))
+        digest.update(0.toByte())
+        val buffer = ByteArray(16 * 1024)
+        for (path in paths.sorted()) {
+            digest.update(path.toByteArray(Charsets.UTF_8))
+            digest.update(0.toByte())
+            val stream = openStream(path)
+            if (stream == null) {
+                digest.update("MISSING".toByteArray(Charsets.UTF_8))
+                digest.update(0.toByte())
+            } else {
+                stream.use { input ->
+                    var read = input.read(buffer)
+                    while (read >= 0) {
+                        if (read > 0) digest.update(buffer, 0, read)
+                        read = input.read(buffer)
+                    }
+                }
+                digest.update(0.toByte())
+            }
+        }
+        val hashBytes = digest.digest()
+        val hex = StringBuilder(hashBytes.size * 2)
+        for (b in hashBytes) {
+            val v = b.toInt() and 0xFF
+            hex.append(HEX_CHARS[v ushr 4])
+            hex.append(HEX_CHARS[v and 0x0F])
+        }
+        return "${schemaVersion}_${hex}"
+    }
+
+    private val HEX_CHARS = charArrayOf(
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+        'a', 'b', 'c', 'd', 'e', 'f'
+    )
+
+    /**
+     * Checks whether the persistent disk index matches the current SHA-256 content fingerprint
+     * and schema version. Rebuilds only when missing or stale.
      */
     fun isIndexBuilt(context: Context): Boolean {
         val path = dbPathOf(context)
         if (indexReady && readyDbPath == path) return true
-        return synchronized(lock) {
+        return synchronized(dbLock) {
             if (indexReady && readyDbPath == path) return@synchronized true
             try {
-                val expectedStamp = computeContentStamp(context)
+                val expectedStamp = computeContentFingerprint(context)
                 val db = getHelper(context).readableDatabase
-                db.rawQuery("SELECT v FROM meta WHERE k = 'stamp' LIMIT 1", null).use { c ->
+                db.rawQuery("SELECT v FROM meta WHERE k = ? LIMIT 1", arrayOf(META_STAMP_KEY)).use { c ->
                     if (c.moveToFirst() && c.getString(0) == expectedStamp) {
                         db.rawQuery("SELECT COUNT(*) FROM search_docs", null).use { cc ->
                             if (cc.moveToFirst() && cc.getLong(0) > 0L) {
@@ -183,42 +316,120 @@ object PersistentSearchIndex {
     }
 
     /**
-     * Builds the persistent SQLite index ONCE per content version from the heavy offline JSON datasets:
-     * EPS-TOPIK 60 PDFs (epstopik_index.json ONLY, never PDF files), Culture & Information (60 chapters),
-     * and Sentence Library. Subsequent app launches skip this entirely and read directly from SQLite.
+     * Reads the currently stored stamp from SQLite (null if unbuilt). Used by tests.
      */
-    suspend fun ensureBuilt(context: Context): Boolean {
-        if (isIndexBuilt(context)) return true
+    internal fun getStoredStamp(context: Context): String? {
+        return try {
+            val db = getHelper(context).readableDatabase
+            db.rawQuery("SELECT v FROM meta WHERE k = ? LIMIT 1", arrayOf(META_STAMP_KEY)).use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Counts indexed documents for a source (or all sources when [source] is null).
+     */
+    internal fun countDocuments(context: Context, source: String? = null): Long {
+        return try {
+            val db = getHelper(context).readableDatabase
+            val cursor = if (source == null) {
+                db.rawQuery("SELECT COUNT(*) FROM search_docs", null)
+            } else {
+                db.rawQuery("SELECT COUNT(*) FROM search_docs WHERE source = ?", arrayOf(source))
+            }
+            cursor.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    /**
+     * Builds or rebuilds the persistent SQLite index ONCE per SHA-256 content fingerprint.
+     * - Serialized via [rebuildMutex] to prevent simultaneous rebuilds.
+     * - Streams every source one item at a time inside a single DB transaction.
+     * - Never writes completion stamp until every source succeeds and FTS4 rebuild finishes.
+     * - On any failure (missing/malformed/empty JSON or I/O error), rolls back and preserves
+     *   the previous valid index intact.
+     */
+    suspend fun ensureBuilt(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (isIndexBuilt(context)) return@withContext true
         val appCtx = context.applicationContext
+        val stamp = try {
+            computeContentFingerprint(appCtx)
+        } catch (_: Exception) {
+            return@withContext false
+        }
+        val sources = object : SearchRebuildSources {
+            override fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int =
+                BookPdfTextIndexRepository.forEachParagraph(appCtx, onRecord)
+
+            override fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int =
+                CultureInfoRepository.forEachChapter(appCtx, onChapter)
+
+            override fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int =
+                SentenceLibraryRepository.forEachEntry(appCtx, onEntry)
+        }
+        rebuildInternal(appCtx, stamp, sources, forceRebuild = false)
+    }
+
+    /**
+     * Internal transactional rebuild entry point used by [ensureBuilt] and failure-preservation tests.
+     */
+    internal suspend fun rebuildFromSources(
+        context: Context,
+        stamp: String,
+        sources: SearchRebuildSources
+    ): Boolean = withContext(Dispatchers.IO) {
+        rebuildInternal(context.applicationContext, stamp, sources, forceRebuild = true)
+    }
+
+    private suspend fun rebuildInternal(
+        appCtx: Context,
+        stamp: String,
+        sources: SearchRebuildSources,
+        forceRebuild: Boolean
+    ): Boolean = rebuildMutex.withLock {
         val path = dbPathOf(appCtx)
-        val stamp = computeContentStamp(appCtx)
+        if (!forceRebuild && isIndexBuilt(appCtx)) return@withLock true
 
-        // Load data outside DB lock
-        val pdfRecords = BookPdfTextIndexRepository.loadAllParagraphs(appCtx)
-        val cultureChapters = CultureInfoRepository.loadAll(appCtx)
-        val sentences = SentenceLibraryRepository.loadAll(appCtx)
+        val db = try {
+            getHelper(appCtx).writableDatabase
+        } catch (_: Exception) {
+            return@withLock false
+        }
 
-        return synchronized(lock) {
-            if (indexReady && readyDbPath == path) return@synchronized true
+        val chMap = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
+
+        return@withLock synchronized(dbLock) {
+            if (!forceRebuild && indexReady && readyDbPath == path) return@synchronized true
+            var txStarted = false
             try {
-                val db = getHelper(appCtx).writableDatabase
                 db.beginTransaction()
+                txStarted = true
+
+                // Inside the transaction so any exception rolls back cleanly and keeps the previous valid index.
+                db.execSQL("DELETE FROM search_docs")
+                db.execSQL("DELETE FROM meta")
+
+                val insertSql = """
+                    INSERT OR REPLACE INTO search_docs (
+                        source, source_key, title, subtitle, body,
+                        title_lower, subtitle_lower, body_lower, choseong,
+                        importance, extra_int_a, extra_int_b, extra_int_c, extra_text
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """.trimIndent()
+                val stmt: SQLiteStatement = db.compileStatement(insertSql)
+
+                var pdfCount = 0
+                var cultureCount = 0
+                var sentenceCount = 0
                 try {
-                    db.execSQL("DELETE FROM search_docs")
-                    db.execSQL("DELETE FROM meta")
-
-                    val insertSql = """
-                        INSERT INTO search_docs (
-                            source, source_key, title, subtitle, body,
-                            title_lower, subtitle_lower, body_lower, choseong,
-                            importance, extra_int_a, extra_int_b, extra_int_c, extra_text
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """.trimIndent()
-                    val stmt: SQLiteStatement = db.compileStatement(insertSql)
-
-                    // 1. EPS-TOPIK 60 Textbook PDF paragraphs
-                    val chMap = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
-                    for (rec in pdfRecords) {
+                    // 1. Stream EPS-TOPIK 60 Textbook PDF paragraphs from epstopik_index.json ONLY
+                    pdfCount = sources.streamPdfRecords { rec ->
+                        if (rec.chapterNumber <= 0 || rec.pdfPageNumber <= 0 || rec.text.isBlank()) return@streamPdfRecords
                         val ch = chMap[rec.chapterNumber]
                         val title = ch?.koreanTitle ?: "Chapter ${rec.chapterNumber}"
                         val subtitle = ch?.let { "${it.nepaliTitle} • ${it.englishTitle}" } ?: ""
@@ -239,8 +450,9 @@ object PersistentSearchIndex {
                         stmt.executeInsert()
                     }
 
-                    // 2. Culture & Information (60 chapters)
-                    for (ch in cultureChapters) {
+                    // 2. Stream Culture & Information (60 chapters) one chapter at a time
+                    cultureCount = sources.streamCultureChapters { ch ->
+                        if (ch.chapterNumber <= 0) return@streamCultureChapters
                         val wordTerms = buildString(ch.words.size * 18) {
                             append(ch.koreanPassage)
                             if (ch.nepaliTranslation.isNotBlank()) append('\n').append(ch.nepaliTranslation)
@@ -270,8 +482,9 @@ object PersistentSearchIndex {
                         stmt.executeInsert()
                     }
 
-                    // 3. Sentence Library (1,122 sentences)
-                    for (s in sentences) {
+                    // 3. Stream Sentence Library entries one entry at a time
+                    sentenceCount = sources.streamSentences { s ->
+                        if (s.id.isBlank() || s.korean.isBlank()) return@streamSentences
                         val extraBody = buildString {
                             if (s.grammar.isNotBlank()) append(s.grammar).append(' ')
                             if (s.topic.isNotBlank()) append(s.topic).append(' ')
@@ -294,25 +507,39 @@ object PersistentSearchIndex {
                         )
                         stmt.executeInsert()
                     }
-
-                    stmt.close()
-
-                    // Rebuild FTS4 virtual index in one bulk pass
-                    db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
-                    db.execSQL(
-                        "INSERT OR REPLACE INTO meta(k, v) VALUES('stamp', ?)",
-                        arrayOf(stamp)
-                    )
-                    db.setTransactionSuccessful()
-                    memoryCache.clear()
-                    readyDbPath = path
-                    indexReady = true
                 } finally {
-                    db.endTransaction()
+                    stmt.close()
                 }
+
+                // Refuse to commit an incomplete/empty rebuild so the previous valid index is preserved.
+                if (pdfCount <= 0 || cultureCount <= 0 || sentenceCount <= 0) {
+                    return@synchronized false
+                }
+
+                // Rebuild FTS4 virtual index in one bulk pass
+                db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
+                db.execSQL(
+                    "INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)",
+                    arrayOf(META_SCHEMA_KEY, INDEX_SCHEMA_VERSION)
+                )
+                db.execSQL(
+                    "INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)",
+                    arrayOf(META_STAMP_KEY, stamp)
+                )
+                db.setTransactionSuccessful()
+                memoryCache.clear()
+                readyDbPath = path
+                indexReady = true
                 true
             } catch (_: Exception) {
                 false
+            } finally {
+                if (txStarted) {
+                    try {
+                        db.endTransaction()
+                    } catch (_: Exception) {
+                    }
+                }
             }
         }
     }
@@ -349,8 +576,105 @@ object PersistentSearchIndex {
     }
 
     /**
-     * Fast persistent query against SQLite (returns instantly even right after app reopen
-     * without re-parsing any JSON assets).
+     * Dedicated single PDF search path querying ONLY the persistent SQLite index populated
+     * from `epstopik_index.json`. Never reads or extracts from PDF files and has no in-memory
+     * duplicate PDF cache fallback.
+     * Supports Korean, English, Nepali, partial matches, pure choseong, incomplete Hangul Jamo,
+     * and fuzzy typo fallback via parameterized SQLite candidate queries.
+     */
+    internal fun searchTextbookJson(
+        context: Context,
+        plan: SearchQueryPlan,
+        limit: Int = 120
+    ): List<PersistedSearchDoc> {
+        val q = plan.qRaw
+        if (q.isEmpty()) return emptyList()
+        if (!isIndexBuilt(context)) return emptyList()
+
+        // Direct path for standard queries (FTS4 + parameterized LIKE + choseong)
+        if (!plan.hasIncompleteJamo) {
+            val direct = querySource(context, SRC_PDF, q, limit = limit)
+            if (direct.isNotEmpty()) return direct
+        }
+
+        val db = try {
+            getHelper(context).readableDatabase
+        } catch (_: Exception) {
+            return emptyList()
+        }
+
+        val seenKeys = HashSet<String>(64)
+        val out = ArrayList<PersistedSearchDoc>(32)
+
+        try {
+            // Incomplete Hangul Jamo (e.g. "동티ㅁ", "동티모ㄹ"): narrow directly in SQLite via choseong column
+            if (plan.hasIncompleteJamo) {
+                val reqCho = plan.qJamoChoseong
+                val cursor = if (reqCho.isNotEmpty()) {
+                    db.rawQuery(
+                        """
+                        SELECT source, source_key, title, subtitle, body, choseong, importance,
+                               extra_int_a, extra_int_b, extra_int_c, extra_text
+                        FROM search_docs
+                        WHERE source = ? AND choseong LIKE ?
+                        LIMIT ?
+                        """.trimIndent(),
+                        arrayOf(SRC_PDF, "%${escapeLike(reqCho)}%", (limit * 2).toString())
+                    )
+                } else {
+                    return emptyList()
+                }
+                cursor.use { c ->
+                    readCursorRowsUnique(c, out, seenKeys)
+                }
+                return out
+            }
+
+            // Fuzzy typo fallback in SQLite using short token prefixes (e.g. "East Timro" -> "%eas%", "%tim%")
+            if (plan.allowEditFuzzy && plan.tokens.isNotEmpty()) {
+                val prefixPatterns = plan.tokens.mapNotNull { tok ->
+                    when {
+                        tok.length >= 4 -> tok.substring(0, 3)
+                        tok.length == 3 -> tok.substring(0, 2)
+                        else -> null
+                    }
+                }.distinct().take(3)
+
+                if (prefixPatterns.isNotEmpty()) {
+                    val whereClause = prefixPatterns.joinToString(" AND ") {
+                        "(title_lower LIKE ? ESCAPE '\\' OR subtitle_lower LIKE ? ESCAPE '\\' OR body_lower LIKE ? ESCAPE '\\')"
+                    }
+                    val args = ArrayList<String>(2 + prefixPatterns.size * 3)
+                    args.add(SRC_PDF)
+                    for (pat in prefixPatterns) {
+                        val likePat = "%${escapeLike(pat)}%"
+                        args.add(likePat)
+                        args.add(likePat)
+                        args.add(likePat)
+                    }
+                    args.add((limit * 2).toString())
+                    db.rawQuery(
+                        """
+                        SELECT source, source_key, title, subtitle, body, choseong, importance,
+                               extra_int_a, extra_int_b, extra_int_c, extra_text
+                        FROM search_docs
+                        WHERE source = ? AND $whereClause
+                        LIMIT ?
+                        """.trimIndent(),
+                        args.toTypedArray()
+                    ).use { c ->
+                        readCursorRowsUnique(c, out, seenKeys)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    /**
+     * Fast parameterized query against the persistent SQLite index with deduplication
+     * by `source_key` and bounded in-memory query cache.
      */
     fun querySource(
         context: Context,
@@ -376,23 +700,24 @@ object PersistentSearchIndex {
         val qChoseong = if (isChoseong) q.replace(" ", "") else ""
 
         val out = ArrayList<PersistedSearchDoc>(32)
+        val seenKeys = HashSet<String>(32)
         try {
             if (isChoseong && qChoseong.isNotEmpty()) {
-                val pattern = "%$qChoseong%"
+                val pattern = "%${escapeLike(qChoseong)}%"
                 db.rawQuery(
                     """
                     SELECT source, source_key, title, subtitle, body, choseong, importance,
                            extra_int_a, extra_int_b, extra_int_c, extra_text
                     FROM search_docs
-                    WHERE source = ? AND choseong LIKE ?
+                    WHERE source = ? AND choseong LIKE ? ESCAPE '\'
                     LIMIT ?
                     """.trimIndent(),
                     arrayOf(source, pattern, limit.toString())
                 ).use { c ->
-                    readCursorRows(c, out)
+                    readCursorRowsUnique(c, out, seenKeys)
                 }
             } else {
-                // Step 1: Try fast FTS4 prefix query for alphanumeric tokens (handles English & space-separated Korean tokens)
+                // Step 1: Fast FTS4 prefix query for multi-character alphanumeric/Hangul tokens
                 val ftsTokens = buildFtsQuery(qLower)
                 if (ftsTokens != null) {
                     db.rawQuery(
@@ -406,17 +731,14 @@ object PersistentSearchIndex {
                         """.trimIndent(),
                         arrayOf(ftsTokens, source, limit.toString())
                     ).use { c ->
-                        readCursorRows(c, out)
+                        readCursorRowsUnique(c, out, seenKeys)
                     }
                 }
-                // Step 2: Substring fallback on indexed lower columns for mid-word Korean / Devanagari / short partial matches.
-                // Pure-ASCII queries >= 3 chars are already prefix-indexed by FTS4 (unicode61), so skipping full-table
-                // LIKE on zero-hit ASCII typos (e.g. "aple") avoids scanning megabytes of text on disk.
+                // Step 2: Parameterized substring fallback on pre-lowercased columns
                 val hasNonAscii = qLower.any { it.code > 127 }
                 val shouldRunLikeFallback = hasNonAscii || qLower.length <= 2 || ftsTokens == null
                 if (out.isEmpty() && shouldRunLikeFallback) {
-                    val escaped = qLower.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                    val likePat = "%$escaped%"
+                    val likePat = "%${escapeLike(qLower)}%"
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
@@ -428,14 +750,14 @@ object PersistentSearchIndex {
                         """.trimIndent(),
                         arrayOf(source, likePat, likePat, likePat, limit.toString())
                     ).use { c ->
-                        readCursorRows(c, out)
+                        readCursorRowsUnique(c, out, seenKeys)
                     }
                 }
             }
         } catch (_: Exception) {
         }
 
-        if (memoryCache.size > 160) memoryCache.clear()
+        if (memoryCache.size >= MAX_MEMORY_CACHE_ENTRIES) memoryCache.clear()
         memoryCache[cacheKey] = out
         return out
     }
@@ -450,7 +772,7 @@ object PersistentSearchIndex {
             val db = getHelper(context).readableDatabase
             val out = ArrayList<SentenceLibrarySummary>(1200)
             db.rawQuery(
-                "SELECT source_key, title, subtitle, extra_text FROM search_docs WHERE source = ?",
+                "SELECT source_key, title, subtitle, extra_text FROM search_docs WHERE source = ? ORDER BY doc_id ASC",
                 arrayOf(SRC_SENTENCE)
             ).use { c ->
                 while (c.moveToNext()) {
@@ -482,11 +804,11 @@ object PersistentSearchIndex {
     }
 
     /**
-     * Simulates app process restart (clears in-memory handle & cache while preserving disk SQLite DB).
+     * Simulates app process restart (clears in-memory handle & caches while preserving disk SQLite DB).
      * Used by automated tests/benchmarks to prove cross-launch persistence.
      */
     fun resetMemoryStateKeepDisk() {
-        synchronized(lock) {
+        synchronized(dbLock) {
             try {
                 helper?.close()
             } catch (_: Exception) {
@@ -495,9 +817,14 @@ object PersistentSearchIndex {
             helperDbPath = null
             indexReady = false
             readyDbPath = null
+            cachedFingerprint = null
+            cachedFingerprintAssetsHash = 0
             memoryCache.clear()
         }
     }
+
+    private fun escapeLike(raw: String): String =
+        raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     private fun buildFtsQuery(qLower: String): String? {
         val rawTokens = qLower.split(DeepSearchIndex.WHITESPACE_REGEX)
@@ -507,12 +834,20 @@ object PersistentSearchIndex {
         return rawTokens.joinToString(" ") { "$it*" }
     }
 
-    private fun readCursorRows(c: android.database.Cursor, out: MutableList<PersistedSearchDoc>) {
+    private fun readCursorRowsUnique(
+        c: Cursor,
+        out: MutableList<PersistedSearchDoc>,
+        seenKeys: MutableSet<String>
+    ) {
         while (c.moveToNext()) {
+            val source = c.getString(0)
+            val sourceKey = c.getString(1)
+            val dedupeKey = "$source:$sourceKey"
+            if (!seenKeys.add(dedupeKey)) continue
             out.add(
                 PersistedSearchDoc(
-                    source = c.getString(0),
-                    sourceKey = c.getString(1),
+                    source = source,
+                    sourceKey = sourceKey,
                     title = c.getString(2),
                     subtitle = c.getString(3),
                     body = c.getString(4),

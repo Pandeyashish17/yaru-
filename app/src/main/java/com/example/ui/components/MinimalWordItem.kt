@@ -67,14 +67,20 @@ fun MinimalWordItem(
     onToggleExpand: () -> Unit,
     onSpeak: (String) -> Unit,
     onToggleBookmark: (VocabularyWord) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHighlighted: Boolean = false
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val rowBg = if (isHighlighted) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(rowBg)
             .combinedClickable(
                 onClick = onToggleExpand,
                 onLongClick = {
