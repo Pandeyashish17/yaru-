@@ -29,21 +29,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.GrammarSortMode
+import com.example.data.SearchUsageStore
+import com.example.data.SmartSortStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.SortMenuButton
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun GrammarListScreen(
@@ -63,11 +71,21 @@ fun GrammarListScreen(
     val isNoun = grammarType.equals("noun", ignoreCase = true)
     val title = if (isNoun) "Noun (नाम)" else "Verb (क्रिया)"
 
-    val categoryPatterns = remember(allGrammar, isNoun) {
+    val context = LocalContext.current
+    var sortMode by remember { mutableStateOf(SmartSortStore.getGrammarSort(context)) }
+
+    val rawCategoryPatterns = remember(allGrammar, isNoun) {
         if (isNoun) {
             allGrammar.filter { it.category.contains("Noun") }
         } else {
             allGrammar.filter { !it.category.contains("Noun") }
+        }
+    }
+
+    val categoryPatterns by produceState(initialValue = rawCategoryPatterns, rawCategoryPatterns, sortMode) {
+        value = withContext(Dispatchers.Default) {
+            SearchUsageStore.ensureLoaded(context)
+            SmartSortStore.sortGrammar(rawCategoryPatterns, sortMode)
         }
     }
 
@@ -128,19 +146,31 @@ fun GrammarListScreen(
                     }
                 }
 
-                // Search Icon Button -> opens dedicated search page
-                IconButton(
-                    onClick = onNavigateToSearch,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("grammar_list_search_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SortMenuButton(
+                        selected = sortMode,
+                        options = GrammarSortMode.entries,
+                        labelOf = { it.label },
+                        onSelect = { mode ->
+                            sortMode = mode
+                            SmartSortStore.setGrammarSort(context, mode)
+                        },
+                        testTagPrefix = "grammar"
                     )
+                    // Search Icon Button -> opens dedicated search page
+                    IconButton(
+                        onClick = onNavigateToSearch,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("grammar_list_search_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

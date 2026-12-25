@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,18 +57,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.SavedSortMode
 import com.example.data.SearchUsageStore
+import com.example.data.SmartSortStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.data.UniversalSavedStore
 import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.SortMenuButton
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private sealed class UnifiedSavedRow {
     abstract val key: String
@@ -75,9 +81,11 @@ private sealed class UnifiedSavedRow {
     abstract val subtitle: String
     abstract val sourceLabel: String
     abstract val speakText: String
+    abstract val savedAtMs: Long
 
     data class WordRow(
         val word: VocabularyWord,
+        override val savedAtMs: Long = 0L,
         override val sourceLabel: String = "Word"
     ) : UnifiedSavedRow() {
         override val key: String = "word:${word.id}"
@@ -88,7 +96,8 @@ private sealed class UnifiedSavedRow {
     }
 
     data class GrammarRow(
-        val item: GrammarItem
+        val item: GrammarItem,
+        override val savedAtMs: Long = 0L
     ) : UnifiedSavedRow() {
         override val key: String = "grammar:${item.id}"
         override val title: String = item.koreanWord
@@ -109,6 +118,7 @@ private sealed class UnifiedSavedRow {
             .filter { it.isNotBlank() }.joinToString(" · ")
         override val sourceLabel: String = saved.sourceLabel
         override val speakText: String = saved.speakText
+        override val savedAtMs: Long = saved.savedAtMs
     }
 }
 
@@ -133,6 +143,7 @@ fun SavedScreen(
 
     val context = LocalContext.current
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
+    val wordTimestamps by viewModel.wordBookmarkTimestamps.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
     val universalSaved by viewModel.universalSavedItems.collectAsStateWithLifecycle()
 
@@ -142,20 +153,49 @@ fun SavedScreen(
     var selectedTab by remember {
         mutableIntStateOf(StudyProgressStore.getInt(context, "saved_tab", 0).coerceIn(0, 3))
     }
+    var sortMode by remember { mutableStateOf(SmartSortStore.getSavedSort(context)) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
 
     val totalSavedCount = savedWords.size + savedGrammar.size + universalSaved.size
 
-    val displayedRows: List<UnifiedSavedRow> = remember(selectedTab, savedWords, savedGrammar, universalSaved) {
-        when (selectedTab) {
-            1 -> savedWords.map { UnifiedSavedRow.WordRow(it) }
-            2 -> savedGrammar.map { UnifiedSavedRow.GrammarRow(it) }
-            3 -> universalSaved.map { UnifiedSavedRow.OtherRow(it) }
-            else -> buildList<UnifiedSavedRow>(totalSavedCount) {
-                savedWords.forEach { add(UnifiedSavedRow.WordRow(it)) }
-                savedGrammar.forEach { add(UnifiedSavedRow.GrammarRow(it)) }
-                universalSaved.forEach { add(UnifiedSavedRow.OtherRow(it)) }
+    val displayedRows: List<UnifiedSavedRow> by produceState(
+        initialValue = emptyList(),
+        selectedTab,
+        sortMode,
+        savedWords,
+        wordTimestamps,
+        savedGrammar,
+        universalSaved
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val raw: List<UnifiedSavedRow> = when (selectedTab) {
+                1 -> savedWords.map { UnifiedSavedRow.WordRow(it, wordTimestamps[it.id] ?: 0L) }
+                2 -> savedGrammar.map {
+                    UnifiedSavedRow.GrammarRow(
+                        it,
+                        SmartSortStore.getGrammarBookmarkTime(context, it.id, it.lastReviewedAt)
+                    )
+                }
+                3 -> universalSaved.map { UnifiedSavedRow.OtherRow(it) }
+                else -> buildList<UnifiedSavedRow>(totalSavedCount) {
+                    savedWords.forEach { add(UnifiedSavedRow.WordRow(it, wordTimestamps[it.id] ?: 0L)) }
+                    savedGrammar.forEach {
+                        add(
+                            UnifiedSavedRow.GrammarRow(
+                                it,
+                                SmartSortStore.getGrammarBookmarkTime(context, it.id, it.lastReviewedAt)
+                            )
+                        )
+                    }
+                    universalSaved.forEach { add(UnifiedSavedRow.OtherRow(it)) }
+                }
             }
+            SmartSortStore.sortSavedItems(
+                items = raw,
+                mode = sortMode,
+                titleOf = { it.title },
+                savedAtOf = { it.savedAtMs }
+            )
         }
     }
 
@@ -213,6 +253,16 @@ fun SavedScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                SortMenuButton(
+                    selected = sortMode,
+                    options = SavedSortMode.entries,
+                    labelOf = { it.label },
+                    onSelect = { mode ->
+                        sortMode = mode
+                        SmartSortStore.setSavedSort(context, mode)
+                    },
+                    testTagPrefix = "saved"
+                )
                 IconButton(
                     onClick = { showAddCustomDialog = true },
                     modifier = Modifier
@@ -310,7 +360,8 @@ fun SavedScreen(
                 ) {
                     items(
                         items = displayedRows,
-                        key = { it.key }
+                        key = { it.key },
+                        contentType = { "saved_row" }
                     ) { row ->
                         SavedListItemRow(
                             row = row,

@@ -81,6 +81,11 @@ class GrammarRepository(
         }
     }.flowOn(Dispatchers.Default)
 
+    val wordBookmarkTimestamps: Flow<Map<String, Long>> = grammarDao.getAllWordBookmarks().map { rows ->
+        if (rows.isEmpty()) emptyMap()
+        else rows.associate { it.wordId to it.bookmarkedAt }
+    }.flowOn(Dispatchers.Default)
+
     val allVocabularyWords: Flow<List<VocabularyWord>> = grammarDao.getAllBookmarkedWordIds().map { bookmarkedIds ->
         if (bookmarkedIds.isEmpty()) return@map VocabularyData.allWords
         val bookmarkSet = bookmarkedIds.toSet()
@@ -119,6 +124,11 @@ class GrammarRepository(
     suspend fun toggleBookmark(itemId: String, currentBookmarked: Boolean) {
         val existing = grammarDao.getProgressById(itemId)
         val newStatus = !currentBookmarked
+        if (newStatus) {
+            SmartSortStore.recordGrammarBookmarkTime(context, itemId)
+        } else {
+            SmartSortStore.removeGrammarBookmarkTime(context, itemId)
+        }
         if (existing == null) {
             grammarDao.upsertProgress(
                 GrammarEntity(

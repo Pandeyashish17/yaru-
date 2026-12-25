@@ -74,6 +74,13 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             initialValue = 0
         )
 
+    val wordBookmarkTimestamps: StateFlow<Map<String, Long>> = repository.wordBookmarkTimestamps
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
+        )
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             com.example.data.UniversalSavedStore.init(application)

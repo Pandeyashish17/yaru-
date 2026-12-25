@@ -1679,14 +1679,14 @@ object DeepSearchEngine {
                 else -> 0
             }
             tL == qLower -> 140
-            tL.startsWith(qLower) -> 108
             sL == qLower -> 118
+            tL.startsWith(qLower) -> 108
             sL.startsWith(qLower) -> 92
-            tL.contains(qLower) -> 82
+            tL.contains(qLower) -> 80
             sL.contains(qLower) -> 64
             doc.body.lowercase().contains(qLower) -> 38
-            plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n${doc.body.lowercase()}", plan.tokens) -> 32
-            else -> 24 // matched by FTS4 prefix token
+            plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n${doc.body.lowercase()}", plan.tokens) -> 28
+            else -> 18 // matched by FTS4 prefix token
         }
         if (base <= 0) return 0
         val usageKey = "${doc.source}:${doc.sourceKey}"

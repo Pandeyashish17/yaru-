@@ -40,6 +40,9 @@ interface GrammarDao {
     @Query("SELECT wordId FROM vocabulary_bookmarks")
     fun getAllBookmarkedWordIds(): Flow<List<String>>
 
+    @Query("SELECT * FROM vocabulary_bookmarks")
+    fun getAllWordBookmarks(): Flow<List<VocabularyBookmarkEntity>>
+
     @Query("SELECT COUNT(*) FROM user_grammar_progress WHERE isBookmarked = 1")
     fun getBookmarkedGrammarCount(): Flow<Int>
 

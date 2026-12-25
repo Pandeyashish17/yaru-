@@ -47,6 +47,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,13 +59,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.SearchUsageStore
+import com.example.data.SmartSortStore
 import com.example.data.StudyProgressStore
+import com.example.data.VocabSortMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.MinimalWordItem
+import com.example.ui.components.SortMenuButton
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WordListScreen(
@@ -80,12 +87,21 @@ fun WordListScreen(
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val category = viewModel.vocabularyCategories.firstOrNull { it.id == categoryId }
 
-    val categoryWords = remember(allWords, categoryId) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+
+    var sortMode by remember { mutableStateOf(SmartSortStore.getVocabSort(context)) }
+
+    val rawCategoryWords = remember(allWords, categoryId) {
         allWords.filter { it.categoryId == categoryId }
     }
 
-    val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
+    val categoryWords by produceState(initialValue = rawCategoryWords, rawCategoryWords, sortMode) {
+        value = withContext(Dispatchers.Default) {
+            SearchUsageStore.ensureLoaded(context)
+            SmartSortStore.sortVocabulary(rawCategoryWords, sortMode)
+        }
+    }
 
     // By default, show meanings is ENABLED per user requirement
     var showAllMeanings by remember(categoryId) {
@@ -185,6 +201,19 @@ fun WordListScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
+
+                    // Persistent smart sort selector
+                    SortMenuButton(
+                        selected = sortMode,
+                        options = VocabSortMode.entries,
+                        labelOf = { it.label },
+                        onSelect = { mode ->
+                            sortMode = mode
+                            SmartSortStore.setVocabSort(context, mode)
+                        },
+                        testTagPrefix = "vocab",
+                        compactIconOnly = true
+                    )
 
                     // Search icon button -> opens separate global search page
                     IconButton(
@@ -342,7 +371,11 @@ fun WordListScreen(
                     }
                 }
             } else {
-                items(categoryWords, key = { it.id }) { word ->
+                items(
+                    items = categoryWords,
+                    key = { it.id },
+                    contentType = { "vocab_word" }
+                ) { word ->
                     val isExpanded = if (showAllMeanings) {
                         !collapsedItemIds.contains(word.id)
                     } else {

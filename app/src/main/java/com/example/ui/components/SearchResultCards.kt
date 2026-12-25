@@ -435,14 +435,10 @@ fun SearchBookPdfCard(
 
     CleanResultCard(
         onClick = {
-            if (hit.isDownloaded) {
-                if (onOpenPdfPage != null) {
-                    onOpenPdfPage(ch.chapterNumber, hit.pageNumber)
-                } else {
-                    onOpenPdf(ch.chapterNumber)
-                }
+            if (onOpenPdfPage != null) {
+                onOpenPdfPage(ch.chapterNumber, hit.pageNumber)
             } else {
-                onOpenChapterMeanings(ch.chapterNumber)
+                onOpenPdf(ch.chapterNumber)
             }
         },
         onLongClick = {

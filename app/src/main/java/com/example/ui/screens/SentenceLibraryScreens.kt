@@ -61,11 +61,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.HomeWorkspaceStore
 import com.example.data.SentenceLibraryEntry
 import com.example.data.SentenceLibraryRepository
+import com.example.data.SentenceLibrarySummary
+import com.example.data.SentenceSortMode
 import com.example.data.SmartReviewStore
+import com.example.data.SmartSortStore
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.PersonalNoteSection
+import com.example.ui.components.SortMenuButton
+import com.example.ui.components.rememberPersistentLazyListState
 import com.example.util.KoreanVoiceRuntime
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Clean, flat Sentence Library list — no category pills, no grammar tags, no clutter.
@@ -82,6 +89,7 @@ fun SentenceLibraryScreen(
 
     var rawQuery by remember { mutableStateOf("") }
     var debouncedQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(SmartSortStore.getSentenceSort(context)) }
 
     LaunchedEffect(Unit) {
         HomeWorkspaceStore.recordActivity(
@@ -94,18 +102,36 @@ fun SentenceLibraryScreen(
     }
 
     LaunchedEffect(rawQuery) {
-        delay(250L)
-        debouncedQuery = rawQuery.trim()
+        if (rawQuery.isBlank()) {
+            debouncedQuery = ""
+        } else {
+            delay(250L)
+            debouncedQuery = rawQuery.trim()
+        }
     }
 
-    val allEntries by produceState<List<com.example.data.SentenceLibrarySummary>?>(initialValue = null) {
+    val allEntries by produceState<List<SentenceLibrarySummary>?>(initialValue = null) {
         value = SentenceLibraryRepository.loadSummaries(context)
     }
 
-    val visibleEntries = remember(allEntries, debouncedQuery) {
-        val list = allEntries ?: return@remember null
-        if (debouncedQuery.isBlank()) list
-        else SentenceLibraryRepository.searchSummaries(list, debouncedQuery)
+    val visibleEntries by produceState<List<SentenceLibrarySummary>?>(
+        initialValue = null,
+        allEntries,
+        debouncedQuery,
+        sortMode
+    ) {
+        val list = allEntries ?: run {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.Default) {
+            val filtered = if (debouncedQuery.isBlank()) {
+                list
+            } else {
+                SentenceLibraryRepository.searchSummaries(list, debouncedQuery)
+            }
+            SmartSortStore.sortSentences(filtered, sortMode)
+        }
     }
 
     Column(
@@ -142,6 +168,16 @@ fun SentenceLibraryScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            SortMenuButton(
+                selected = sortMode,
+                options = SentenceSortMode.entries,
+                labelOf = { it.label },
+                onSelect = { mode ->
+                    sortMode = mode
+                    SmartSortStore.setSentenceSort(context, mode)
+                },
+                testTagPrefix = "sentence"
+            )
         }
 
         OutlinedTextField(
@@ -176,8 +212,9 @@ fun SentenceLibraryScreen(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
+        val entries = visibleEntries
         when {
-            visibleEntries == null -> {
+            entries == null -> {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -187,7 +224,7 @@ fun SentenceLibraryScreen(
                     CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
                 }
             }
-            visibleEntries.isEmpty() -> {
+            entries.isEmpty() -> {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -203,15 +240,22 @@ fun SentenceLibraryScreen(
                 }
             }
             else -> {
+                val listState = rememberPersistentLazyListState(
+                    key = "sentence_lib_${sortMode.name}",
+                    isReady = entries.isNotEmpty(),
+                    itemCount = entries.size
+                )
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     itemsIndexed(
-                        items = visibleEntries,
-                        key = { _, item -> item.id }
+                        items = entries,
+                        key = { _, item -> item.id },
+                        contentType = { _, _ -> "sentence_item" }
                     ) { idx, item ->
                         Column(
                             modifier = Modifier
@@ -235,7 +279,7 @@ fun SentenceLibraryScreen(
                                 lineHeight = 19.sp
                             )
                         }
-                        if (idx < visibleEntries.lastIndex) {
+                        if (idx < entries.lastIndex) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                                 thickness = 0.7.dp,

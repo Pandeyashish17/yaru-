@@ -363,7 +363,7 @@ fun SearchScreen(
         }
     }
 
-    // Fast 250ms debounce for instant-feeling persistent deep search
+    // 2-second debounce before running full persistent deep search
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -376,7 +376,7 @@ fun SearchScreen(
             isWaitingDebounce = false
         } else {
             isWaitingDebounce = true
-            delay(250L)
+            delay(2000L)
             committedQuery = trimmed
             isWaitingDebounce = false
             viewModel.recordSearchQuery(trimmed)

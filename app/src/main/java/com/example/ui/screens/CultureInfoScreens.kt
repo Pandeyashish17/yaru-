@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,17 +51,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.CultureChapterSummary
 import com.example.data.CultureInfoChapter
 import com.example.data.CultureInfoRepository
 import com.example.data.CultureSentence
+import com.example.data.CultureSortMode
 import com.example.data.CultureWordBreakdown
 import com.example.data.HomeWorkspaceStore
+import com.example.data.SmartSortStore
 import com.example.ui.components.GrammarMarkdownView
+import com.example.ui.components.SortMenuButton
 import com.example.util.KoreanVoiceRuntime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private sealed interface CultureListEntry {
     data class SentenceHeader(val sentence: CultureSentence) : CultureListEntry
     data class WordItem(val wordIndex: Int, val entry: CultureWordBreakdown) : CultureListEntry
+}
+
+private sealed interface CultureChapterRow {
+    data class CategoryHeader(val key: String, val title: String) : CultureChapterRow
+    data class Chapter(val summary: CultureChapterSummary) : CultureChapterRow
 }
 
 @Composable
@@ -81,8 +94,39 @@ fun CultureInfoListScreen(
         )
     }
 
-    val chapters by produceState<List<com.example.data.CultureChapterSummary>?>(initialValue = null) {
+    var sortMode by remember { mutableStateOf(SmartSortStore.getCultureSort(context)) }
+
+    val chapters by produceState<List<CultureChapterSummary>?>(initialValue = null) {
         value = CultureInfoRepository.loadIndex(context)
+    }
+
+    val chapterRows by produceState<List<CultureChapterRow>?>(
+        initialValue = null,
+        chapters,
+        sortMode
+    ) {
+        val loaded = chapters ?: run {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.Default) {
+            val sorted = SmartSortStore.sortCultureChapters(loaded, sortMode)
+            if (sortMode == CultureSortMode.BY_CATEGORY) {
+                buildList<CultureChapterRow>(sorted.size + 6) {
+                    var lastCat: com.example.data.CultureCategory? = null
+                    for (ch in sorted) {
+                        val cat = SmartSortStore.categoryForCultureChapter(ch.chapterNumber)
+                        if (cat != lastCat) {
+                            lastCat = cat
+                            add(CultureChapterRow.CategoryHeader("cat_${cat.name}", cat.title))
+                        }
+                        add(CultureChapterRow.Chapter(ch))
+                    }
+                }
+            } else {
+                sorted.map { CultureChapterRow.Chapter(it) }
+            }
+        }
     }
 
     Column(
@@ -119,17 +163,27 @@ fun CultureInfoListScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            SortMenuButton(
+                selected = sortMode,
+                options = CultureSortMode.entries,
+                labelOf = { it.label },
+                onSelect = { mode ->
+                    sortMode = mode
+                    SmartSortStore.setCultureSort(context, mode)
+                },
+                testTagPrefix = "culture"
+            )
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
         when {
-            chapters == null -> {
+            chapterRows == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.size(32.dp))
                 }
             }
-            chapters!!.isEmpty() -> {
+            chapterRows!!.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "No Culture & Information chapters found.",
@@ -138,50 +192,78 @@ fun CultureInfoListScreen(
                 }
             }
             else -> {
+                val rows = chapterRows!!
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = 8.dp)
                 ) {
                     items(
-                        items = chapters!!,
-                        key = { it.chapterNumber }
-                    ) { chapter ->
-                        val subtitle = buildString {
-                            if (chapter.title.isNotBlank()) append(chapter.title)
-                            if (chapter.titleNepali.isNotBlank()) {
-                                if (isNotEmpty()) append(" · ")
-                                append(chapter.titleNepali)
+                        items = rows,
+                        key = { row ->
+                            when (row) {
+                                is CultureChapterRow.CategoryHeader -> row.key
+                                is CultureChapterRow.Chapter -> "ch_${row.summary.chapterNumber}"
+                            }
+                        },
+                        contentType = { row ->
+                            when (row) {
+                                is CultureChapterRow.CategoryHeader -> "culture_cat_header"
+                                is CultureChapterRow.Chapter -> "culture_chapter_row"
                             }
                         }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = 720.dp)
-                                .clickable { onSelectChapter(chapter.chapterNumber) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                                .testTag("culture_info_chapter_${chapter.chapterNumber}")
-                        ) {
-                            Text(
-                                text = "Chapter ${chapter.chapterNumber}",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (subtitle.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
+                    ) { row ->
+                        when (row) {
+                            is CultureChapterRow.CategoryHeader -> {
                                 Text(
-                                    text = subtitle,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = row.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+                                )
+                            }
+                            is CultureChapterRow.Chapter -> {
+                                val chapter = row.summary
+                                val subtitle = buildString {
+                                    if (chapter.title.isNotBlank()) append(chapter.title)
+                                    if (chapter.titleNepali.isNotBlank()) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append(chapter.titleNepali)
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = 720.dp)
+                                        .clickable { onSelectChapter(chapter.chapterNumber) }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                                        .testTag("culture_info_chapter_${chapter.chapterNumber}")
+                                ) {
+                                    Text(
+                                        text = "Chapter ${chapter.chapterNumber}",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (subtitle.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = subtitle,
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    thickness = 0.6.dp
                                 )
                             }
                         }
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            thickness = 0.6.dp
-                        )
                     }
                 }
             }
@@ -438,6 +520,12 @@ fun CultureInfoDetailScreen(
                             when (entry) {
                                 is CultureListEntry.SentenceHeader -> "sent_${entry.sentence.index}"
                                 is CultureListEntry.WordItem -> "word_${entry.wordIndex}_${entry.entry.word}"
+                            }
+                        },
+                        contentType = { entry ->
+                            when (entry) {
+                                is CultureListEntry.SentenceHeader -> "culture_sentence_hdr"
+                                is CultureListEntry.WordItem -> "culture_word_item"
                             }
                         }
                     ) { entry ->

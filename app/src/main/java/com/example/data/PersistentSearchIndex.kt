@@ -136,9 +136,26 @@ object PersistentSearchIndex {
         }
     }
 
+    private fun computeContentStamp(context: Context): String {
+        val assets = context.applicationContext.assets
+        fun assetLen(path: String): Long {
+            return try {
+                assets.openFd(path).use { it.length }
+            } catch (_: Exception) {
+                try {
+                    assets.open(path).use { it.available().toLong() }
+                } catch (_: Exception) {
+                    -1L
+                }
+            }
+        }
+        return "${INDEX_SCHEMA_STAMP}_${assetLen("epstopik_index.json")}_${assetLen("culture_info_index.json")}_${assetLen("sentence_library.json")}"
+    }
+
     /**
-     * Checks whether the persistent disk index is already built for the current schema stamp.
-     * Takes < 1 ms on app reopen.
+     * Checks whether the persistent disk index is already built for the current content fingerprint.
+     * Rebuilds only when the schema version or underlying asset content changes.
+     * Takes < 1 ms on normal app reopen.
      */
     fun isIndexBuilt(context: Context): Boolean {
         val path = dbPathOf(context)
@@ -146,9 +163,10 @@ object PersistentSearchIndex {
         return synchronized(lock) {
             if (indexReady && readyDbPath == path) return@synchronized true
             try {
+                val expectedStamp = computeContentStamp(context)
                 val db = getHelper(context).readableDatabase
                 db.rawQuery("SELECT v FROM meta WHERE k = 'stamp' LIMIT 1", null).use { c ->
-                    if (c.moveToFirst() && c.getString(0) == INDEX_SCHEMA_STAMP) {
+                    if (c.moveToFirst() && c.getString(0) == expectedStamp) {
                         db.rawQuery("SELECT COUNT(*) FROM search_docs", null).use { cc ->
                             if (cc.moveToFirst() && cc.getLong(0) > 0L) {
                                 readyDbPath = path
@@ -165,14 +183,15 @@ object PersistentSearchIndex {
     }
 
     /**
-     * Builds the persistent SQLite index ONCE from the heavy offline JSON datasets:
-     * EPS-TOPIK 60 PDFs, Culture & Information (60 chapters), and Sentence Library.
-     * Subsequent app launches skip this entirely and read directly from SQLite in milliseconds.
+     * Builds the persistent SQLite index ONCE per content version from the heavy offline JSON datasets:
+     * EPS-TOPIK 60 PDFs (epstopik_index.json ONLY, never PDF files), Culture & Information (60 chapters),
+     * and Sentence Library. Subsequent app launches skip this entirely and read directly from SQLite.
      */
     suspend fun ensureBuilt(context: Context): Boolean {
         if (isIndexBuilt(context)) return true
         val appCtx = context.applicationContext
         val path = dbPathOf(appCtx)
+        val stamp = computeContentStamp(appCtx)
 
         // Load data outside DB lock
         val pdfRecords = BookPdfTextIndexRepository.loadAllParagraphs(appCtx)
@@ -282,7 +301,7 @@ object PersistentSearchIndex {
                     db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
                     db.execSQL(
                         "INSERT OR REPLACE INTO meta(k, v) VALUES('stamp', ?)",
-                        arrayOf(INDEX_SCHEMA_STAMP)
+                        arrayOf(stamp)
                     )
                     db.setTransactionSuccessful()
                     memoryCache.clear()

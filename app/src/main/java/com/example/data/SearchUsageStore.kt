@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ln
 
 enum class SearchSortMode(val label: String) {
-    RELEVANCE("Relevance"),
+    RELEVANCE("Best Match"),
     IMPORTANCE("Importance"),
     POPULARITY("Popularity")
 }
