@@ -45,6 +45,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +97,9 @@ fun MinimalWordItem(
                 }
             )
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+            .semantics {
+                if (isHighlighted) stateDescription = "Highlighted"
+            }
             .testTag("word_item_${word.id}")
     ) {
         val chevronRotation by animateFloatAsState(

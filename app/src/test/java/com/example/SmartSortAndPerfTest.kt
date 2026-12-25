@@ -221,6 +221,11 @@ class SmartSortAndPerfTest {
         val orig = SmartSortStore.sortSentences(summaries, SentenceSortMode.ORIGINAL)
         assertEquals(summaries.first().id, orig.first().id)
 
+        val mostUseful = SmartSortStore.sortSentences(summaries, SentenceSortMode.MOST_USEFUL)
+        assertEquals(summaries.size, mostUseful.size)
+        assertNotEquals(orig.map { it.id }, mostUseful.map { it.id })
+        assertEquals("Beginner", mostUseful.first().level)
+
         val byLevel = SmartSortStore.sortSentences(summaries, SentenceSortMode.BEGINNER_TO_ADVANCED)
         for (i in 0 until byLevel.lastIndex) {
             assertTrue(
@@ -242,11 +247,11 @@ class SmartSortAndPerfTest {
         // Spot-check real subject assignments from culture_info_index.json
         assertEquals(CultureCategory.DAILY_LIFE, SmartSortStore.categoryForCultureChapter(1))
         assertEquals(CultureCategory.FOOD_COOKING, SmartSortStore.categoryForCultureChapter(9))
-        assertEquals(CultureCategory.ACCOMMODATION, SmartSortStore.categoryForCultureChapter(11))
+        assertEquals(CultureCategory.DAILY_LIFE, SmartSortStore.categoryForCultureChapter(11)) // 집안일 (housework)
         assertEquals(CultureCategory.TRANSPORTATION, SmartSortStore.categoryForCultureChapter(12))
         assertEquals(CultureCategory.ACCOMMODATION, SmartSortStore.categoryForCultureChapter(16))
         assertEquals(CultureCategory.FOOD_COOKING, SmartSortStore.categoryForCultureChapter(19))
-        assertEquals(CultureCategory.FOOD_COOKING, SmartSortStore.categoryForCultureChapter(20)) // food delivery
+        assertEquals(CultureCategory.DAILY_LIFE, SmartSortStore.categoryForCultureChapter(20)) // 인터넷과 스마트폰 (internet & smartphone)
         assertEquals(CultureCategory.HEALTH_SAFETY, SmartSortStore.categoryForCultureChapter(21)) // hospital
         assertEquals(CultureCategory.PUBLIC_SERVICES, SmartSortStore.categoryForCultureChapter(23)) // post office
         assertEquals(CultureCategory.PUBLIC_SERVICES, SmartSortStore.categoryForCultureChapter(24)) // bank

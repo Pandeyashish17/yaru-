@@ -256,14 +256,24 @@ object SmartSortStore {
     ): List<SentenceLibrarySummary> {
         if (entries.size <= 1) return entries
         return when (mode) {
-            SentenceSortMode.ORIGINAL,
-            SentenceSortMode.MOST_USEFUL -> entries
+            SentenceSortMode.ORIGINAL -> entries
+            SentenceSortMode.MOST_USEFUL -> {
+                entries.withIndex().sortedWith { a, b ->
+                    val ua = SortMetadata.sentenceMetadata(a.value, a.index).usefulnessRank
+                    val ub = SortMetadata.sentenceMetadata(b.value, b.index).usefulnessRank
+                    val c = ua.compareTo(ub)
+                    if (c != 0) c else a.index.compareTo(b.index)
+                }.map { it.value }
+            }
             SentenceSortMode.BEGINNER_TO_ADVANCED -> {
                 entries.withIndex().sortedWith { a, b ->
                     val ma = SortMetadata.sentenceMetadata(a.value, a.index)
                     val mb = SortMetadata.sentenceMetadata(b.value, b.index)
                     val c = ma.difficultyRank.compareTo(mb.difficultyRank)
-                    if (c != 0) c else ma.usefulnessRank.compareTo(mb.usefulnessRank)
+                    if (c != 0) c else {
+                        val uc = ma.usefulnessRank.compareTo(mb.usefulnessRank)
+                        if (uc != 0) uc else a.index.compareTo(b.index)
+                    }
                 }.map { it.value }
             }
             SentenceSortMode.KOREAN_ALPHA -> {

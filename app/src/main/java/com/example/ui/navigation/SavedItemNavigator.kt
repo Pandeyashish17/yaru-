@@ -6,6 +6,9 @@ import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.data.WordStudyLoader
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Resolves any saved item (including legacy items saved before explicit routeKey metadata)
@@ -16,14 +19,18 @@ object SavedItemNavigator {
     const val KEY_WORD_SCROLL_TARGET = "word_list_scroll_target_id"
     const val KEY_WORD_HIGHLIGHT = "word_list_highlight_id"
 
+    private val _wordNavTrigger = MutableStateFlow(0L)
+    val wordNavTrigger: StateFlow<Long> = _wordNavTrigger.asStateFlow()
+
     /**
      * Persists the exact vocabulary word ID so [WordListScreen] scrolls to, expands,
-     * and highlights it once its category list finishes loading (survives process restart).
+     * and highlights it once its category list finishes loading & sorting (survives process restart).
      */
     fun prepareWordNavigation(context: Context, wordId: String) {
         if (wordId.isBlank()) return
         StudyProgressStore.putString(context, KEY_WORD_SCROLL_TARGET, wordId)
         StudyProgressStore.putString(context, KEY_WORD_HIGHLIGHT, wordId)
+        _wordNavTrigger.value += 1L
     }
 
     fun consumeWordNavigationTarget(context: Context): String? {

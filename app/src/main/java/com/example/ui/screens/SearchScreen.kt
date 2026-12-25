@@ -75,6 +75,7 @@ import com.example.data.SearchIntelligence
 import com.example.data.SearchSortMode
 import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
+import com.example.data.UnifiedSearchResult
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -444,7 +445,7 @@ fun SearchScreen(
 
     val availableTabs = remember(results) {
         buildList {
-            add(DeepFilterTab.ALL to results.totalCount)
+            add(DeepFilterTab.ALL to (results.allRankedResults.size.takeIf { it > 0 } ?: results.totalCount))
             if (results.vocabularyWords.isNotEmpty()) add(DeepFilterTab.VOCAB to results.vocabularyWords.size)
             if (results.grammarItems.isNotEmpty()) add(DeepFilterTab.GRAMMAR to results.grammarItems.size)
             if (results.bookWords.isNotEmpty()) add(DeepFilterTab.BOOK_WORDS to results.bookWords.size)
@@ -793,10 +794,15 @@ fun SearchScreen(
                 }
 
                 SearchBodyPhase.RESULTS -> {
+                    val activeItemCount = if (selectedTab == DeepFilterTab.ALL) {
+                        results.allRankedResults.size
+                    } else {
+                        results.totalCount
+                    }
                     val resultsListState = rememberPersistentLazyListState(
                         key = "search_results_${effectiveQuery}_${selectedTab.name}",
-                        isReady = results.totalCount > 0,
-                        itemCount = results.totalCount
+                        isReady = activeItemCount > 0,
+                        itemCount = activeItemCount
                     )
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -809,8 +815,419 @@ fun SearchScreen(
                             .widthIn(max = 760.dp),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
-                        fun showSection(tab: DeepFilterTab): Boolean =
-                            selectedTab == DeepFilterTab.ALL || selectedTab == tab
+                        if (selectedTab == DeepFilterTab.ALL) {
+                            item(key = "hdr_all_results") {
+                                SearchSectionHeader("All Results", results.allRankedResults.size)
+                            }
+                            items(
+                                items = results.allRankedResults,
+                                key = { it.stableKey },
+                                contentType = { it.sectionTag }
+                            ) { res ->
+                                when (res) {
+                                    is UnifiedSearchResult.Vocab -> {
+                                        val liveWord = latestWordMap[res.word.id] ?: res.word
+                                        SearchWordCard(
+                                            word = liveWord,
+                                            query = effectiveQuery,
+                                            categoryName = categoryNameMap[liveWord.categoryId] ?: liveWord.categoryId,
+                                            matchSnippet = res.matchSnippet ?: results.vocabMatchSnippets[liveWord.id],
+                                            onSpeak = { viewModel.speakKorean(it) },
+                                            onToggleBookmark = { viewModel.toggleWordBookmark(liveWord) }
+                                        )
+                                    }
+                                    is UnifiedSearchResult.Grammar -> {
+                                        val liveItem = latestGrammarMap[res.item.id] ?: res.item
+                                        SearchGrammarCard(
+                                            item = liveItem,
+                                            query = effectiveQuery,
+                                            matchSnippet = res.matchSnippet ?: results.grammarMatchSnippets[liveItem.id],
+                                            onSpeak = { viewModel.speakKorean(it) },
+                                            onNavigateToDetail = {
+                                                SearchUsageStore.recordOpen(context, "grammar:${liveItem.id}")
+                                                viewModel.selectItemForDetail(liveItem)
+                                                onNavigateToGrammarDetail(liveItem)
+                                            },
+                                            onToggleBookmark = { viewModel.toggleBookmark(liveItem) }
+                                        )
+                                    }
+                                    is UnifiedSearchResult.BookWord -> SearchBookWordCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenChapter = onNavigateToChapterMeanings
+                                    )
+                                    is UnifiedSearchResult.BookPdf -> SearchBookPdfCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpenPdf = onNavigateToPdfViewer,
+                                        onOpenChapterMeanings = onNavigateToChapterMeanings,
+                                        onOpenPdfPage = onNavigateToPdfViewerPage
+                                    )
+                                    is UnifiedSearchResult.Phrase -> SearchPhraseCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.Irregular -> SearchIrregularCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenDetail = onNavigateToIrregularDetail
+                                    )
+                                    is UnifiedSearchResult.Counter -> SearchCounterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenCounters = onNavigateToCounters
+                                    )
+                                    is UnifiedSearchResult.Batchim -> SearchBatchimCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenRule = onNavigateToBatchimDetail
+                                    )
+                                    is UnifiedSearchResult.Everyday -> SearchEverydayWordCard(
+                                        word = res.word,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.Antonym -> SearchAntonymCard(
+                                        pair = res.pair,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.Synonym -> SearchSynonymCard(
+                                        group = res.group,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.Homonym -> SearchHomonymCard(
+                                        group = res.group,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.MultiMeaning -> SearchMultiMeaningCard(
+                                        item = res.item,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.ExtVerb -> SearchExtendedVerbCard(
+                                        verb = res.verb,
+                                        query = effectiveQuery,
+                                        matchSnippet = res.matchSnippet ?: results.extendedVerbMatchSnippets["${res.verb.korean}|${res.verb.english}"],
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.BasicMeaning -> SearchBasicMeaningCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenDetail = onNavigateToBasicMeaningDetail
+                                    )
+                                    is UnifiedSearchResult.Hangul -> SearchHangulCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                    is UnifiedSearchResult.ConfusingGrammar -> SearchConfusingGrammarCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToConfusingDetail
+                                    )
+                                    is UnifiedSearchResult.Tense -> SearchTenseChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToTenseDetail
+                                    )
+                                    is UnifiedSearchResult.Question -> SearchQuestionChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToQuestionsDetail
+                                    )
+                                    is UnifiedSearchResult.Particle -> SearchParticleChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToParticlesDetail
+                                    )
+                                    is UnifiedSearchResult.Negation -> SearchNegationChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToNegationDetail
+                                    )
+                                    is UnifiedSearchResult.Honorific -> SearchHonorificChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToHonorificsDetail
+                                    )
+                                    is UnifiedSearchResult.SpokenFillers -> SearchSpokenFillersChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpokenFillersDetail
+                                    )
+                                    is UnifiedSearchResult.Mimetic -> SearchMimeticIdiomsChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToMimeticIdiomsDetail
+                                    )
+                                    is UnifiedSearchResult.IndirectSpeech -> SearchIndirectSpeechChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToIndirectSpeechDetail
+                                    )
+                                    is UnifiedSearchResult.Nuance -> SearchNuanceEndingsChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToNuanceEndingsDetail
+                                    )
+                                    is UnifiedSearchResult.Auxiliary -> SearchAuxiliaryVerbsChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToAuxiliaryVerbsDetail
+                                    )
+                                    is UnifiedSearchResult.AddressTerms -> SearchAddressTermsChapterCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToAddressTermsDetail
+                                    )
+                                    is UnifiedSearchResult.PassiveCausative -> SearchPassiveCausativeCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToPassiveCausativeDetail
+                                    )
+                                    is UnifiedSearchResult.Survival -> SearchSurvivalGuideCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSurvivalGuideDetail
+                                    )
+                                    is UnifiedSearchResult.Texting -> SearchTextingShorthandCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToTextingShorthand
+                                    )
+                                    is UnifiedSearchResult.Proverb -> SearchProverbCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToProverb
+                                    )
+                                    is UnifiedSearchResult.Adverb -> SearchStudyWordCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToAdverbDetail
+                                    )
+                                    is UnifiedSearchResult.Connector -> SearchStudyWordCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToConnectorDetail
+                                    )
+                                    is UnifiedSearchResult.SpeechLevel -> SearchSpeechLevelCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpeechLevelDetail
+                                    )
+                                    is UnifiedSearchResult.Shortened -> SearchShortenedWordCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToShortenedDetail
+                                    )
+                                    is UnifiedSearchResult.Hanja -> SearchHanjaRootCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToHanjaDetail
+                                    )
+                                    is UnifiedSearchResult.Collocation -> SearchCollocationCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToCollocationDetail
+                                    )
+                                    is UnifiedSearchResult.SpacingRule -> SearchSpacingRuleCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpacingRule
+                                    )
+                                    is UnifiedSearchResult.NounMod -> SearchNounModifyingCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToNounModifying
+                                    )
+                                    is UnifiedSearchResult.Demonstrative -> SearchDemonstrativeCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToDemonstratives
+                                    )
+                                    is UnifiedSearchResult.Loanword -> SearchLoanwordCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToLoanwords
+                                    )
+                                    is UnifiedSearchResult.SentenceBuilding -> SearchSentenceBuildingCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSentenceBuilding
+                                    )
+                                    is UnifiedSearchResult.Dialogue -> SearchDialogueCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToDialogueDetail
+                                    )
+                                    is UnifiedSearchResult.GrammarQuiz -> SearchGrammarQuizCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToGrammarQuiz
+                                    )
+                                    is UnifiedSearchResult.EarTraining -> SearchEarTrainingCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToEarTraining
+                                    )
+                                    is UnifiedSearchResult.SafetySign -> SearchSafetySignCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSafetySign
+                                    )
+                                    is UnifiedSearchResult.RealLifeLabel -> SearchRealLifeLabelCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToRealLifeLabel
+                                    )
+                                    is UnifiedSearchResult.Helpline -> SearchHelplineCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToHelpline
+                                    )
+                                    is UnifiedSearchResult.VerbTransformer -> SearchVerbTransformerCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToVerbTransformer
+                                    )
+                                    is UnifiedSearchResult.PronounUsage -> SearchPronounUsageCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToPronounUsageDetail
+                                    )
+                                    is UnifiedSearchResult.Listening -> SearchListeningConversationCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToListeningConversation
+                                    )
+                                    is UnifiedSearchResult.VoiceShadowing -> SearchVoiceShadowingCard(
+                                        hit = res.hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToVoiceShadowing
+                                    )
+                                    is UnifiedSearchResult.CultureInfo -> {
+                                        val hit = res.hit
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .clickable {
+                                                    SearchUsageStore.recordOpen(context, "culture:${hit.chapterNumber}")
+                                                    onNavigateToCultureChapter(hit.chapterNumber)
+                                                }
+                                                .testTag("search_culture_${hit.chapterNumber}")
+                                        ) {
+                                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                                Text(
+                                                    text = "Chapter ${hit.chapterNumber} · ${hit.title}",
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                val sub = listOf(hit.titleNepali, hit.titleEnglish).filter { it.isNotBlank() }.joinToString(" · ")
+                                                if (sub.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = sub,
+                                                        fontSize = 12.5.sp,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                if (hit.snippet.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(
+                                                        text = hit.snippet,
+                                                        fontSize = 13.sp,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        lineHeight = 18.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    is UnifiedSearchResult.SentenceLibrary -> {
+                                        val hit = res.hit
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .clickable {
+                                                    SearchUsageStore.recordOpen(context, "sentence:${hit.id}")
+                                                    onNavigateToSentenceDetail(hit.id)
+                                                }
+                                                .testTag("search_sentence_${hit.id}")
+                                        ) {
+                                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                                Text(
+                                                    text = hit.korean,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (hit.nepali.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(3.dp))
+                                                    Text(
+                                                        text = hit.nepali,
+                                                        fontSize = 13.sp,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                        fun showSection(tab: DeepFilterTab): Boolean = selectedTab == tab
 
                         if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
                             item(key = "hdr_vocab") {
@@ -1652,7 +2069,7 @@ fun SearchScreen(
                                         }
                                     }
                                 }
-                            }
+                        }
                         }
                     }
                     }
@@ -1661,4 +2078,5 @@ fun SearchScreen(
         }
     }
     }
+}
 }

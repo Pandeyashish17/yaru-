@@ -75,6 +75,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+private data class SortedWordsState(
+    val words: List<VocabularyWord>,
+    val isSettled: Boolean
+)
+
 @Composable
 fun WordListScreen(
     categoryId: String,
@@ -98,11 +103,25 @@ fun WordListScreen(
         allWords.filter { it.categoryId == categoryId }
     }
 
-    val categoryWords by produceState(initialValue = rawCategoryWords, rawCategoryWords, sortMode) {
-        value = withContext(Dispatchers.Default) {
-            SmartSortStore.sortVocabulary(rawCategoryWords, sortMode)
+    val sortedState by produceState(
+        initialValue = SortedWordsState(
+            words = rawCategoryWords,
+            isSettled = sortMode == VocabSortMode.ORIGINAL
+        ),
+        rawCategoryWords,
+        sortMode
+    ) {
+        if (sortMode == VocabSortMode.ORIGINAL) {
+            value = SortedWordsState(rawCategoryWords, isSettled = true)
+        } else {
+            value = value.copy(isSettled = false)
+            val sorted = withContext(Dispatchers.Default) {
+                SmartSortStore.sortVocabulary(rawCategoryWords, sortMode)
+            }
+            value = SortedWordsState(sorted, isSettled = true)
         }
     }
+    val categoryWords = sortedState.words
 
     // By default, show meanings is ENABLED per user requirement
     var showAllMeanings by remember(categoryId) {
@@ -114,22 +133,24 @@ fun WordListScreen(
     var highlightedWordId by remember(categoryId) {
         mutableStateOf<String?>(null)
     }
-    val hasPendingTarget = remember(categoryId) {
-        SavedItemNavigator.peekWordHighlightTarget(context) != null
+    val navTrigger by SavedItemNavigator.wordNavTrigger.collectAsStateWithLifecycle()
+    val hasPendingTarget = remember(categoryId, navTrigger) {
+        SavedItemNavigator.peekWordHighlightTarget(context) != null ||
+            StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET) != null
     }
     val listState = rememberPersistentLazyListState(
         key = "word_list_$categoryId",
-        isReady = categoryWords.isNotEmpty() && !hasPendingTarget,
+        isReady = sortedState.isSettled && categoryWords.isNotEmpty() && !hasPendingTarget,
         itemCount = 1 + categoryWords.size
     )
 
-    // Exact saved-item navigation: wait until loaded, find by stable ID, auto-scroll (+1 header), expand & highlight
-    LaunchedEffect(categoryId, categoryWords) {
-        if (categoryWords.isEmpty()) return@LaunchedEffect
+    // Exact saved-item navigation: wait until loaded & sorted, find by stable ID, auto-scroll (+1 header), expand & highlight
+    LaunchedEffect(categoryId, sortedState.words, sortedState.isSettled, navTrigger) {
+        if (!sortedState.isSettled || sortedState.words.isEmpty()) return@LaunchedEffect
         val pendingId = SavedItemNavigator.peekWordHighlightTarget(context)
             ?: StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET)
             ?: return@LaunchedEffect
-        val targetIndex = categoryWords.indexOfFirst { it.id == pendingId }
+        val targetIndex = sortedState.words.indexOfFirst { it.id == pendingId }
         if (targetIndex < 0) return@LaunchedEffect
 
         SavedItemNavigator.consumeWordNavigationTarget(context)
@@ -281,6 +302,7 @@ fun WordListScreen(
                             .clickable {
                                 showAllMeanings = !showAllMeanings
                                 collapsedItemIds = emptySet()
+                                highlightedWordId = null
                                 StudyProgressStore.putBoolean(context, "word_show_all_$categoryId", showAllMeanings)
                                 StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", emptySet())
                             }
@@ -426,6 +448,9 @@ fun WordListScreen(
                         isExpanded = isExpanded,
                         isHighlighted = (highlightedWordId == word.id),
                         onToggleExpand = {
+                            if (highlightedWordId == word.id || highlightedWordId != null) {
+                                highlightedWordId = null
+                            }
                             val updated = if (collapsedItemIds.contains(word.id)) {
                                 collapsedItemIds - word.id
                             } else {

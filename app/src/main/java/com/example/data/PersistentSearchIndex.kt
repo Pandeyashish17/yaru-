@@ -50,8 +50,8 @@ internal interface SearchRebuildSources {
 object PersistentSearchIndex {
 
     private const val DB_NAME = "global_search_index.db"
-    private const val DB_VERSION = 2
-    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_2"
+    private const val DB_VERSION = 3
+    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_3"
 
     const val SRC_PDF = "pdf"
     const val SRC_CULTURE = "culture"
@@ -137,6 +137,8 @@ object PersistentSearchIndex {
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source ON search_docs(source)")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_key ON search_docs(source, source_key)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_title_lower ON search_docs(source, title_lower)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_subtitle_lower ON search_docs(source, subtitle_lower)")
             db.execSQL(
                 """
                 CREATE VIRTUAL TABLE IF NOT EXISTS search_fts
@@ -699,8 +701,9 @@ object PersistentSearchIndex {
         val isChoseong = SearchIntelligence.isPureChoseongQuery(q)
         val qChoseong = if (isChoseong) q.replace(" ", "") else ""
 
-        val out = ArrayList<PersistedSearchDoc>(32)
-        val seenKeys = HashSet<String>(32)
+        val candidateLimit = (limit * 4).coerceAtLeast(360)
+        val out = ArrayList<PersistedSearchDoc>(48)
+        val seenKeys = HashSet<String>(48)
         try {
             if (isChoseong && qChoseong.isNotEmpty()) {
                 val pattern = "%${escapeLike(qChoseong)}%"
@@ -712,13 +715,50 @@ object PersistentSearchIndex {
                     WHERE source = ? AND choseong LIKE ? ESCAPE '\'
                     LIMIT ?
                     """.trimIndent(),
-                    arrayOf(source, pattern, limit.toString())
+                    arrayOf(source, pattern, candidateLimit.toString())
                 ).use { c ->
                     readCursorRowsUnique(c, out, seenKeys)
                 }
             } else {
-                // Step 1: Fast FTS4 prefix query for multi-character alphanumeric/Hangul tokens
+                // Step 0: Prioritize exact title / subtitle / sentence-English matches so early SQLite LIMIT
+                // never drops exact matches beneath weaker FTS4 partial hits.
+                val qNorm = SearchTextMatcher.normalizeEnglish(qLower).ifEmpty { qLower }
+                val escapedQ = escapeLike(qLower)
+                val escapedNorm = escapeLike(qNorm)
+                db.rawQuery(
+                    """
+                    SELECT source, source_key, title, subtitle, body, choseong, importance,
+                           extra_int_a, extra_int_b, extra_int_c, extra_text
+                    FROM search_docs
+                    WHERE source = ?
+                      AND (
+                        title_lower = ?
+                        OR subtitle_lower = ?
+                        OR title_lower = ?
+                        OR subtitle_lower = ?
+                        OR LOWER(extra_text) LIKE ? ESCAPE '\'
+                        OR subtitle_lower LIKE ? ESCAPE '\'
+                        OR subtitle_lower LIKE ? ESCAPE '\'
+                      )
+                    LIMIT 60
+                    """.trimIndent(),
+                    arrayOf(
+                        source,
+                        qLower,
+                        qLower,
+                        qNorm,
+                        qNorm,
+                        "$escapedQ|%",
+                        "$escapedQ •%",
+                        "%• $escapedNorm"
+                    )
+                ).use { c ->
+                    readCursorRowsUnique(c, out, seenKeys)
+                }
+
+                // Step 1: Fast FTS4 prefix query with wider candidate pool for relevance ranking in Kotlin
                 val ftsTokens = buildFtsQuery(qLower)
+                val remaining = (candidateLimit - out.size).coerceAtLeast(120)
                 if (ftsTokens != null) {
                     db.rawQuery(
                         """
@@ -729,16 +769,17 @@ object PersistentSearchIndex {
                         WHERE search_fts MATCH ? AND d.source = ?
                         LIMIT ?
                         """.trimIndent(),
-                        arrayOf(ftsTokens, source, limit.toString())
+                        arrayOf(ftsTokens, source, remaining.toString())
                     ).use { c ->
                         readCursorRowsUnique(c, out, seenKeys)
                     }
                 }
                 // Step 2: Parameterized substring fallback on pre-lowercased columns
                 val hasNonAscii = qLower.any { it.code > 127 }
-                val shouldRunLikeFallback = hasNonAscii || qLower.length <= 2 || ftsTokens == null
-                if (out.isEmpty() && shouldRunLikeFallback) {
-                    val likePat = "%${escapeLike(qLower)}%"
+                val shouldRunLikeFallback = hasNonAscii || qLower.length <= 2 || ftsTokens == null || out.size < 16
+                if (shouldRunLikeFallback && out.size < candidateLimit) {
+                    val likePat = "%$escapedQ%"
+                    val likeLimit = (candidateLimit - out.size).coerceAtLeast(60)
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
@@ -748,7 +789,7 @@ object PersistentSearchIndex {
                           AND (title_lower LIKE ? ESCAPE '\' OR subtitle_lower LIKE ? ESCAPE '\' OR body_lower LIKE ? ESCAPE '\')
                         LIMIT ?
                         """.trimIndent(),
-                        arrayOf(source, likePat, likePat, likePat, limit.toString())
+                        arrayOf(source, likePat, likePat, likePat, likeLimit.toString())
                     ).use { c ->
                         readCursorRowsUnique(c, out, seenKeys)
                     }

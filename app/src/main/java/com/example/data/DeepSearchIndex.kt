@@ -23,6 +23,10 @@ internal class SearchQueryPlan(rawQuery: String) {
     // Initial consonants of incomplete Jamo query (e.g. "감ㅅ" -> "ㄱㅅ") for O(1) choseong pruning
     val qJamoChoseong: String = if (hasIncompleteJamo) SearchIntelligence.extractChoseong(qRaw) else ""
     val qNepaliNorm: String = if (hasDevanagari) FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower) else ""
+    val qGeneralNorm: String = SearchTextMatcher.normalizeGeneral(qRaw)
+    val qEnglishNorm: String = if (!hasHangul && !hasDevanagari) SearchTextMatcher.normalizeEnglish(qRaw) else ""
+    val qNepaliClean: String = if (hasDevanagari) SearchTextMatcher.normalizeNepaliMeaning(qRaw) else ""
+    val isLatinOnlyQuery: Boolean = !hasHangul && !hasDevanagari && qEnglishNorm.isNotEmpty()
     val tokenJamos: Array<String> = Array(tokens.size) { i ->
         val t = tokens[i]
         if (FuzzyTextMatcher.hasHangulOrJamo(t)) FuzzyTextMatcher.decomposeHangulToJamo(t) else ""
@@ -51,6 +55,8 @@ internal class IndexedEntry<T>(
     val primaryRaw: String = primaryLower,
     val secondaryRaw: String = secondaryLower,
     val allRaw: String = allLower,
+    val englishRaw: String = "",
+    val nepaliRaw: String = "",
     maxFuzzyTokens: Int = 18,
     val nepaliNormSecondary: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(secondaryLower),
     val nepaliNormAll: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(allLower),
@@ -87,7 +93,9 @@ internal object DeepSearchIndex {
         primaryLength: Int = primaryRaw.length,
         choseongSource: String = primaryRaw,
         boost: Int = 0,
-        maxFuzzyTokens: Int = 18
+        maxFuzzyTokens: Int = 18,
+        englishRaw: String = "",
+        nepaliRaw: String = ""
     ): IndexedEntry<T> {
         val pL = primaryRaw.lowercase()
         val sL = secondaryRaw.lowercase()
@@ -116,6 +124,8 @@ internal object DeepSearchIndex {
             primaryRaw = primaryRaw,
             secondaryRaw = secondaryRaw,
             allRaw = allRawJoined,
+            englishRaw = englishRaw,
+            nepaliRaw = nepaliRaw,
             maxFuzzyTokens = maxFuzzyTokens
         )
     }
@@ -189,13 +199,15 @@ internal object DeepSearchIndex {
     }
 
     /**
-     * Computes a relevance score for [entry] once (never inside a sort comparator).
-     * Tier invariants (with tie-break bonus strictly bounded to 0..20):
-     * - Exact Korean: 1000
-     * - Exact English / Nepali: 900
-     * - Strong partial (prefix / word boundary / choseong / incomplete Jamo): 650..760
-     * - Multi-word match: 500..540
-     * - Fuzzy typo match: 200..250
+     * Computes a strict 7-tier relevance score for [entry] once (never inside a sort comparator).
+     * Tier invariants (with tie-break bonus strictly bounded to 0..8):
+     * 1. Exact Korean word/phrase: 1000
+     * 2. Exact English meaning: 950
+     * 3. Exact Nepali meaning: 900
+     * 4. Exact whole-word/token match inside longer phrase: 840..860
+     * 5. Strong partial (prefix / substring / choseong / incomplete Jamo): 645..760
+     * 6. Multi-word match: 500..540
+     * 7. Fuzzy typo match: 200..250
      * Returns 0 if the entry does not match.
      */
     fun <T> scoreEntry(
@@ -208,13 +220,99 @@ internal object DeepSearchIndex {
         val s = entry.secondaryLower
         val a = entry.allLower
         val boundedBoost = entry.boost.coerceIn(0, 8)
+        val qEnNorm = plan.qEnglishNorm
+        val qGenNorm = plan.qGeneralNorm
+        val qNepClean = plan.qNepaliClean
 
-        // 1. Direct literal match inside combined lowercase text
-        if (a.contains(qLower)) {
-            if (p == qLower) return 1000 + boundedBoost
-            if (s.isNotEmpty() && s.contains(qLower) && matchesMeaningSegmentExact(s, qLower)) {
-                return 900 + boundedBoost
+        val maybeDirectLiteral = a.contains(qLower) ||
+            (qEnNorm.isNotEmpty() && a.contains(qEnNorm)) ||
+            (qGenNorm.isNotEmpty() && a.contains(qGenNorm))
+
+        // 1. Direct literal & exact-tier classification
+        if (maybeDirectLiteral) {
+            // Tier 1: Exact Korean match
+            if (p == qLower ||
+                (plan.hasHangul && qGenNorm.isNotEmpty() &&
+                    SearchTextMatcher.matchesExactNormalizedSegment(entry.primaryRaw, qGenNorm))
+            ) {
+                return 1000 + boundedBoost
             }
+
+            // Tier 2: Exact English meaning match (full field beats multi-meaning comma segment)
+            if (qEnNorm.isNotEmpty()) {
+                if (entry.englishRaw.isNotEmpty() &&
+                    SearchTextMatcher.matchesExactNormalizedSegment(entry.englishRaw, qEnNorm, isEnglish = true)
+                ) {
+                    val fullMatch = SearchTextMatcher.normalizeEnglish(entry.englishRaw) == qEnNorm
+                    return (if (fullMatch) 965 else 950) + boundedBoost
+                }
+                if (entry.englishRaw.isEmpty() && entry.nepaliRaw.isEmpty() && s.isNotEmpty() &&
+                    SearchTextMatcher.matchesExactNormalizedSegment(entry.secondaryRaw, qEnNorm, isEnglish = true)
+                ) {
+                    val fullMatch = SearchTextMatcher.normalizeEnglish(entry.secondaryRaw) == qEnNorm
+                    return (if (fullMatch) 965 else 950) + boundedBoost
+                }
+            }
+
+            // Tier 3: Exact Nepali meaning match (full field beats multi-meaning comma segment)
+            if (qNepClean.isNotEmpty()) {
+                if (entry.nepaliRaw.isNotEmpty() &&
+                    SearchTextMatcher.matchesExactNormalizedSegment(entry.nepaliRaw, qNepClean, isNepali = true)
+                ) {
+                    val fullMatch = SearchTextMatcher.normalizeNepaliMeaning(entry.nepaliRaw) == qNepClean
+                    return (if (fullMatch) 915 else 900) + boundedBoost
+                }
+                if (entry.nepaliRaw.isEmpty() && entry.englishRaw.isEmpty() && s.isNotEmpty() &&
+                    SearchTextMatcher.matchesExactNormalizedSegment(entry.secondaryRaw, qNepClean, isNepali = true)
+                ) {
+                    val fullMatch = SearchTextMatcher.normalizeNepaliMeaning(entry.secondaryRaw) == qNepClean
+                    return (if (fullMatch) 915 else 900) + boundedBoost
+                }
+            }
+
+            // Tier 4: Exact whole-word / whole-phrase token match inside longer meaning or phrase
+            if (plan.hasHangul && qGenNorm.isNotEmpty() &&
+                SearchTextMatcher.matchesWholeWordToken(entry.primaryRaw, qGenNorm)
+            ) {
+                return 860 + boundedBoost
+            }
+            if (qEnNorm.isNotEmpty() && entry.englishRaw.isNotEmpty() &&
+                SearchTextMatcher.matchesWholeWordToken(entry.englishRaw, qEnNorm, isEnglish = true)
+            ) {
+                return 855 + boundedBoost
+            }
+            if (qNepClean.isNotEmpty() && entry.nepaliRaw.isNotEmpty() &&
+                SearchTextMatcher.matchesWholeWordToken(entry.nepaliRaw, qNepClean, isNepali = true)
+            ) {
+                return 850 + boundedBoost
+            }
+            val tokenCheckTerm = when {
+                qEnNorm.isNotEmpty() -> qEnNorm
+                qNepClean.isNotEmpty() -> qNepClean
+                else -> qGenNorm
+            }
+            if (tokenCheckTerm.isNotEmpty() && entry.secondaryRaw.isNotEmpty() &&
+                SearchTextMatcher.matchesWholeWordToken(
+                    entry.secondaryRaw,
+                    tokenCheckTerm,
+                    isEnglish = qEnNorm.isNotEmpty(),
+                    isNepali = qNepClean.isNotEmpty()
+                )
+            ) {
+                return 848 + boundedBoost
+            }
+            if (tokenCheckTerm.length >= 2 &&
+                SearchTextMatcher.matchesWholeWordToken(
+                    entry.allRaw,
+                    tokenCheckTerm,
+                    isEnglish = qEnNorm.isNotEmpty(),
+                    isNepali = qNepClean.isNotEmpty()
+                )
+            ) {
+                return 840 + boundedBoost
+            }
+
+            // Tier 5: Strong partial matches (prefix / substring — never promoted to exact)
             if (p.startsWith(qLower)) return 760 + boundedBoost
             if (s.isNotEmpty() && s.contains(qLower) && matchesMeaningSegmentPrefix(s, qLower)) {
                 return 740 + boundedBoost
@@ -225,10 +323,16 @@ internal object DeepSearchIndex {
             if (s.contains(qLower)) {
                 return (if (isWordBoundaryMatch(s, qLower)) 690 else 670) + boundedBoost
             }
-            return (if (isWordBoundaryMatch(a, qLower)) 660 else 650) + boundedBoost
+            if (a.contains(qLower)) {
+                return (if (isWordBoundaryMatch(a, qLower)) 660 else 650) + boundedBoost
+            }
+            val normFallback = qEnNorm.ifEmpty { qGenNorm }
+            if (normFallback.isNotEmpty() && a.contains(normFallback)) {
+                return 650 + boundedBoost
+            }
         }
 
-        // 2. Pure Hangul Initials (Choseong) query: e.g. "ㄱㅅ" -> "감사"
+        // 2. Pure Hangul Initials (Choseong) query: e.g. "ㄱㅅ" -> "감사" (Tier 5: Strong partial)
         val qChoseong = plan.qChoseong
         if (qChoseong.isNotEmpty()) {
             val ch = entry.choseongLower
@@ -240,13 +344,13 @@ internal object DeepSearchIndex {
             return 0
         }
 
-        // 3. Multi-word exact token AND match across pre-lowercased fields
+        // 3. Multi-word exact token AND match across pre-lowercased fields (Tier 6)
         val tokens = plan.tokens
         if (tokens.size > 1 && allTokensPresent(a, tokens)) {
             return (if (allTokensPresent(p, tokens)) 540 else if (allTokensPresent(s, tokens)) 520 else 500) + boundedBoost
         }
 
-        // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사", "한ㄱ" -> "한국"
+        // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사" (Tier 5: Strong partial)
         if (plan.hasIncompleteJamo && plan.qJamo.length >= 2) {
             val reqCho = plan.qJamoChoseong
             if (reqCho.isEmpty() || entry.choseongLower.isEmpty() || entry.choseongLower.contains(reqCho)) {
@@ -267,17 +371,31 @@ internal object DeepSearchIndex {
         // 5. Nepali Devanagari spelling normalization (श/ष/स, व/ब, ि/ी, ु/ू, ँ/ं)
         val qNep = plan.qNepaliNorm
         if (qNep.isNotEmpty() && entry.nepaliNormAll.isNotEmpty()) {
-            if (entry.nepaliNormSecondary.contains(qNep)) {
-                if (matchesMeaningSegmentExact(entry.nepaliNormSecondary, qNep)) return 900 + boundedBoost
-                if (matchesMeaningSegmentPrefix(entry.nepaliNormSecondary, qNep)) return 735 + boundedBoost
-                return (if (isWordBoundaryMatch(entry.nepaliNormSecondary, qNep)) 695 else 675) + boundedBoost
+            val nepTarget = entry.nepaliRaw.takeIf { it.isNotEmpty() } ?: entry.secondaryRaw
+            val nepTargetNorm = if (entry.nepaliRaw.isNotEmpty()) {
+                FuzzyTextMatcher.normalizeNepaliPreservingLength(entry.nepaliRaw.lowercase())
+            } else {
+                entry.nepaliNormSecondary
+            }
+            if (nepTargetNorm.contains(qNep)) {
+                if (qNepClean.isNotEmpty() && SearchTextMatcher.matchesExactNormalizedSegment(nepTarget, qNepClean, isNepali = true)) {
+                    return 900 + boundedBoost
+                }
+                if (qNepClean.isNotEmpty() && SearchTextMatcher.matchesWholeWordToken(nepTarget, qNepClean, isNepali = true)) {
+                    return 850 + boundedBoost
+                }
+                if (matchesMeaningSegmentPrefix(nepTargetNorm, qNep)) return 735 + boundedBoost
+                return (if (isWordBoundaryMatch(nepTargetNorm, qNep)) 695 else 675) + boundedBoost
             }
             if (entry.nepaliNormAll.contains(qNep)) {
+                if (qNepClean.length >= 2 && SearchTextMatcher.matchesWholeWordToken(entry.allRaw, qNepClean, isNepali = true)) {
+                    return 840 + boundedBoost
+                }
                 return (if (isWordBoundaryMatch(entry.nepaliNormAll, qNep)) 665 else 645) + boundedBoost
             }
         }
 
-        // 6. Fuzzy typo & spelling-mistake tolerance on concise primary/meaning tokens
+        // 6. Fuzzy typo & spelling-mistake tolerance on concise primary/meaning tokens (Tier 7)
         if (plan.allowEditFuzzy && entry.fuzzyTokens.isNotEmpty()) {
             if (tokens.size <= 1) {
                 val candTokens = entry.fuzzyTokens
@@ -377,12 +495,15 @@ internal object DeepSearchIndex {
     }
 
     private fun isWordBoundaryMatch(textLower: String, qLower: String): Boolean {
-        val idx = textLower.indexOf(qLower)
-        if (idx < 0) return false
-        val beforeOk = idx == 0 || !textLower[idx - 1].isLetterOrDigit()
-        val end = idx + qLower.length
-        val afterOk = end >= textLower.length || !textLower[end].isLetterOrDigit()
-        return beforeOk && afterOk
+        var pos = textLower.indexOf(qLower)
+        while (pos >= 0) {
+            val beforeOk = pos == 0 || !textLower[pos - 1].isLetterOrDigit()
+            val end = pos + qLower.length
+            val afterOk = end >= textLower.length || !textLower[end].isLetterOrDigit()
+            if (beforeOk && afterOk) return true
+            pos = textLower.indexOf(qLower, pos + 1)
+        }
+        return false
     }
 
     /**
@@ -699,6 +820,24 @@ internal object DeepSearchIndex {
                     append(item.primaryEnglishMeaning)
                 }
             }
+            val allEnglish = buildString {
+                if (item.primaryEnglishMeaning.isNotEmpty()) append(item.primaryEnglishMeaning)
+                for (m in item.meanings) {
+                    if (m.englishMeaning.isNotEmpty()) {
+                        if (isNotEmpty()) append('\n')
+                        append(m.englishMeaning)
+                    }
+                }
+            }
+            val allNepali = buildString {
+                if (item.primaryNepaliMeaning.isNotEmpty()) append(item.primaryNepaliMeaning)
+                for (m in item.meanings) {
+                    if (m.nepaliMeaning.isNotEmpty()) {
+                        if (isNotEmpty()) append('\n')
+                        append(m.nepaliMeaning)
+                    }
+                }
+            }
             val extraRaw = buildString(256) {
                 if (item.category.isNotEmpty()) append(item.category)
                 if (item.topic.isNotEmpty()) append('\n').append(item.topic)
@@ -724,7 +863,9 @@ internal object DeepSearchIndex {
                     extraAllRaw = extraRaw,
                     primaryLength = item.koreanWord.length,
                     choseongSource = item.koreanWord,
-                    boost = if (item.isBookmarked) 6 else 0
+                    boost = if (item.isBookmarked) 6 else 0,
+                    englishRaw = allEnglish,
+                    nepaliRaw = allNepali
                 )
             )
         }
@@ -735,6 +876,24 @@ internal object DeepSearchIndex {
     fun buildVocabIndex(words: List<VocabularyWord>): List<IndexedEntry<VocabularyWord>> {
         val out = ArrayList<IndexedEntry<VocabularyWord>>(words.size)
         for (w in words) {
+            val englishJoined = buildString {
+                if (w.englishMeaning.isNotEmpty()) append(w.englishMeaning)
+                for (em in w.englishMeanings) {
+                    if (em.isNotEmpty() && em != w.englishMeaning) {
+                        if (isNotEmpty()) append('\n')
+                        append(em)
+                    }
+                }
+            }
+            val nepaliJoined = buildString {
+                if (w.nepaliMeaning.isNotEmpty()) append(w.nepaliMeaning)
+                for (nm in w.nepaliMeanings) {
+                    if (nm.isNotEmpty() && nm != w.nepaliMeaning) {
+                        if (isNotEmpty()) append('\n')
+                        append(nm)
+                    }
+                }
+            }
             val sRaw = buildString {
                 if (w.englishMeaning.isNotEmpty()) append(w.englishMeaning)
                 if (w.nepaliMeaning.isNotEmpty()) {
@@ -742,21 +901,30 @@ internal object DeepSearchIndex {
                     append(w.nepaliMeaning)
                 }
             }
+            val primaryVariants = if (w.koreanWords.size > 1) {
+                w.koreanRaw
+            } else {
+                w.koreanRaw
+            }
             val extraRaw = buildString(128) {
                 if (w.romanization.isNotEmpty()) append(w.romanization)
                 if (w.notes.isNotEmpty()) append('\n').append(w.notes)
                 if (w.categoryId.isNotEmpty()) append('\n').append(w.categoryId)
                 for (kw in w.koreanWords) append('\n').append(kw)
+                for (em in w.englishMeanings) append('\n').append(em)
+                for (nm in w.nepaliMeanings) append('\n').append(nm)
             }
             out.add(
                 buildIndexedEntry(
                     item = w,
-                    primaryRaw = w.koreanRaw,
+                    primaryRaw = primaryVariants,
                     secondaryRaw = sRaw,
                     extraAllRaw = extraRaw,
                     primaryLength = w.koreanRaw.length,
                     choseongSource = w.koreanRaw,
-                    boost = if (w.isBookmarked) 6 else 0
+                    boost = if (w.isBookmarked) 6 else 0,
+                    englishRaw = englishJoined,
+                    nepaliRaw = nepaliJoined
                 )
             )
         }

@@ -49,7 +49,7 @@ object SortMetadata {
         8 to CultureChapterMetadata(8, CultureCategory.DAILY_LIFE, 1),
         9 to CultureChapterMetadata(9, CultureCategory.FOOD_COOKING, 1),
         10 to CultureChapterMetadata(10, CultureCategory.DAILY_LIFE, 2),
-        11 to CultureChapterMetadata(11, CultureCategory.ACCOMMODATION, 2),
+        11 to CultureChapterMetadata(11, CultureCategory.DAILY_LIFE, 2),
         12 to CultureChapterMetadata(12, CultureCategory.TRANSPORTATION, 1),
         13 to CultureChapterMetadata(13, CultureCategory.SOCIETY_CULTURE, 2),
         14 to CultureChapterMetadata(14, CultureCategory.TRANSPORTATION, 2),
@@ -58,7 +58,7 @@ object SortMetadata {
         17 to CultureChapterMetadata(17, CultureCategory.SOCIETY_CULTURE, 2),
         18 to CultureChapterMetadata(18, CultureCategory.DAILY_LIFE, 2),
         19 to CultureChapterMetadata(19, CultureCategory.FOOD_COOKING, 2),
-        20 to CultureChapterMetadata(20, CultureCategory.FOOD_COOKING, 2),
+        20 to CultureChapterMetadata(20, CultureCategory.DAILY_LIFE, 2),
         21 to CultureChapterMetadata(21, CultureCategory.HEALTH_SAFETY, 2),
         22 to CultureChapterMetadata(22, CultureCategory.HEALTH_SAFETY, 2),
         23 to CultureChapterMetadata(23, CultureCategory.PUBLIC_SERVICES, 2),
@@ -398,6 +398,6 @@ object SortMetadata {
     fun sentenceMetadata(summary: SentenceLibrarySummary, originalIndex: Int): SentenceSortMetadata =
         SentenceSortMetadata(
             difficultyRank = sentenceLevelRank(summary.level),
-            usefulnessRank = originalIndex + 1
+            usefulnessRank = SentenceUsefulnessTable.rankById[summary.id] ?: (10_000 + originalIndex)
         )
 }
