@@ -364,13 +364,30 @@ object FuzzyTextMatcher {
      * Used for multi-word queries like "korean gramar".
      */
     fun tokenMatchesAnySmart(qToken: String, qJamo: String, qNepaliNorm: String, candTokens: Array<String>, allLower: String, nepaliAllNorm: String): Int {
-        if (allLower.contains(qToken)) return 2
+        if (qToken.length == 1) {
+            if (hasBoundedToken(allLower, qToken)) return 2
+        } else {
+            if (allLower.contains(qToken)) return 2
+        }
         if (qNepaliNorm.isNotEmpty() && nepaliAllNorm.contains(qNepaliNorm)) return 2
         if (qJamo.isNotEmpty() && qToken.any { isStandaloneJamo(it) } && matchesIncompleteHangulJamo(allLower, qJamo)) return 2
         for (c in candTokens) {
             if (fuzzyTokenQuality(qToken, c) > 0) return 1
         }
         return 0
+    }
+
+    private fun hasBoundedToken(haystackLower: String, tok: String): Boolean {
+        var pos = haystackLower.indexOf(tok)
+        val tLen = tok.length
+        while (pos >= 0) {
+            val beforeOk = pos == 0 || !haystackLower[pos - 1].isLetterOrDigit()
+            val end = pos + tLen
+            val afterOk = end >= haystackLower.length || !haystackLower[end].isLetterOrDigit()
+            if (beforeOk && afterOk) return true
+            pos = haystackLower.indexOf(tok, pos + 1)
+        }
+        return false
     }
 
     /**

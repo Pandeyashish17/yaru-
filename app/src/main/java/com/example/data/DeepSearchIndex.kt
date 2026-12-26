@@ -12,9 +12,7 @@ import kotlinx.coroutines.ensureActive
 internal class SearchQueryPlan(rawQuery: String) {
     val qRaw: String = rawQuery.trim()
     val qLower: String = qRaw.lowercase()
-    val qLen: Int = qLower.length
-    val qFirstChar: Char = if (qLower.isNotEmpty()) qLower[0] else '\u0000'
-    val tokens: List<String> = qLower.split(DeepSearchIndex.WHITESPACE_REGEX).filter { it.isNotBlank() }.distinct()
+    val qGeneralNorm: String = SearchTextMatcher.normalizeGeneral(qRaw)
     val qChoseong: String = if (SearchIntelligence.isPureChoseongQuery(qRaw)) qRaw.replace(" ", "") else ""
     val hasHangul: Boolean = FuzzyTextMatcher.hasHangulOrJamo(qLower)
     val hasDevanagari: Boolean = FuzzyTextMatcher.hasDevanagari(qLower)
@@ -23,10 +21,17 @@ internal class SearchQueryPlan(rawQuery: String) {
     // Initial consonants of incomplete Jamo query (e.g. "감ㅅ" -> "ㄱㅅ") for O(1) choseong pruning
     val qJamoChoseong: String = if (hasIncompleteJamo) SearchIntelligence.extractChoseong(qRaw) else ""
     val qNepaliNorm: String = if (hasDevanagari) FuzzyTextMatcher.normalizeNepaliPreservingLength(qLower) else ""
-    val qGeneralNorm: String = SearchTextMatcher.normalizeGeneral(qRaw)
     val qEnglishNorm: String = if (!hasHangul && !hasDevanagari) SearchTextMatcher.normalizeEnglish(qRaw) else ""
     val qNepaliClean: String = if (hasDevanagari) SearchTextMatcher.normalizeNepaliMeaning(qRaw) else ""
     val isLatinOnlyQuery: Boolean = !hasHangul && !hasDevanagari && qEnglishNorm.isNotEmpty()
+    val tokens: List<String> = qGeneralNorm
+        .split(DeepSearchIndex.WHITESPACE_REGEX)
+        .filter { it.isNotBlank() }
+        .distinct()
+        .ifEmpty { qLower.split(DeepSearchIndex.WHITESPACE_REGEX).filter { it.isNotBlank() }.distinct() }
+    val qSingleFuzzyToken: String = if (tokens.size == 1) tokens[0] else qLower
+    val qLen: Int = qSingleFuzzyToken.length
+    val qFirstChar: Char = if (qLower.isNotEmpty()) qLower[0] else '\u0000'
     val tokenJamos: Array<String> = Array(tokens.size) { i ->
         val t = tokens[i]
         if (FuzzyTextMatcher.hasHangulOrJamo(t)) FuzzyTextMatcher.decomposeHangulToJamo(t) else ""
@@ -36,7 +41,7 @@ internal class SearchQueryPlan(rawQuery: String) {
         if (FuzzyTextMatcher.hasDevanagari(t)) FuzzyTextMatcher.normalizeNepaliPreservingLength(t) else ""
     }
     val allowEditFuzzy: Boolean = qChoseong.isEmpty() && !hasIncompleteJamo &&
-        (tokens.size > 1 || qLower.length >= 3)
+        ((tokens.size > 1 && tokens.any { it.length >= 2 }) || qSingleFuzzyToken.length >= 3)
     val maxLenDelta: Int = if (qLen >= 8) 2 else 1
 }
 
@@ -60,6 +65,9 @@ internal class IndexedEntry<T>(
     maxFuzzyTokens: Int = 18,
     val nepaliNormSecondary: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(secondaryLower),
     val nepaliNormAll: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(allLower),
+    val primaryNorm: String = SearchTextMatcher.normalizeGeneral(primaryLower),
+    val secondaryNorm: String = SearchTextMatcher.normalizeGeneral(secondaryLower),
+    val allNorm: String = SearchTextMatcher.normalizeGeneral(allLower),
     val fuzzyTokens: Array<String> = FuzzyTextMatcher.extractFuzzyTokens(primaryLower, secondaryLower, maxTokens = maxFuzzyTokens)
 )
 
@@ -74,7 +82,7 @@ internal object DeepSearchIndex {
     val WHITESPACE_REGEX = Regex("\\s+")
     private val MD_NOISE_REGEX = Regex("(\\*\\*|`|#+\\s*|\\|)")
     private val MULTI_SPACE_REGEX = Regex("[ \\t]{2,}")
-    private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{N}]+")
+    private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{M}\\p{N}]+")
 
     private val SCORE_COMPARATOR = Comparator<ScoredHit<*>> { a, b ->
         val cmp = b.score.compareTo(a.score)
@@ -130,10 +138,17 @@ internal object DeepSearchIndex {
         )
     }
 
-    /** Fast check for whether [tokens] (size >= 2) are all present inside [haystackLower]. */
-    fun allTokensPresent(haystackLower: String, tokens: List<String>): Boolean {
+    /** Fast check for whether [tokens] (size >= 2) are all present inside [haystackLower] or [haystackNorm]. */
+    fun allTokensPresent(haystackLower: String, tokens: List<String>, haystackNorm: String = ""): Boolean {
         for (i in tokens.indices) {
-            if (!haystackLower.contains(tokens[i])) return false
+            val tok = tokens[i]
+            val found = if (tok.length == 1) {
+                isWordBoundaryMatch(haystackLower, tok) ||
+                    (haystackNorm.isNotEmpty() && isWordBoundaryMatch(haystackNorm, tok))
+            } else {
+                haystackLower.contains(tok) || (haystackNorm.isNotEmpty() && haystackNorm.contains(tok))
+            }
+            if (!found) return false
         }
         return true
     }
@@ -223,17 +238,19 @@ internal object DeepSearchIndex {
         val qEnNorm = plan.qEnglishNorm
         val qGenNorm = plan.qGeneralNorm
         val qNepClean = plan.qNepaliClean
+        val normQuery = qEnNorm.ifEmpty { qNepClean.ifEmpty { qGenNorm } }
 
         val maybeDirectLiteral = a.contains(qLower) ||
-            (qEnNorm.isNotEmpty() && a.contains(qEnNorm)) ||
-            (qGenNorm.isNotEmpty() && a.contains(qGenNorm))
+            (normQuery.isNotEmpty() && entry.allNorm.contains(normQuery)) ||
+            (qGenNorm.isNotEmpty() && (a.contains(qGenNorm) || entry.allNorm.contains(qGenNorm)))
 
         // 1. Direct literal & exact-tier classification
         if (maybeDirectLiteral) {
             // Tier 1: Exact Korean match
             if (p == qLower ||
                 (plan.hasHangul && qGenNorm.isNotEmpty() &&
-                    SearchTextMatcher.matchesExactNormalizedSegment(entry.primaryRaw, qGenNorm))
+                    (entry.primaryNorm == qGenNorm ||
+                        SearchTextMatcher.matchesExactNormalizedSegment(entry.primaryRaw, qGenNorm)))
             ) {
                 return 1000 + boundedBoost
             }
@@ -313,18 +330,34 @@ internal object DeepSearchIndex {
             }
 
             // Tier 5: Strong partial matches (prefix / substring — never promoted to exact)
-            if (p.startsWith(qLower)) return 760 + boundedBoost
+            if (p.startsWith(qLower) || (qGenNorm.isNotEmpty() && entry.primaryNorm.startsWith(qGenNorm))) {
+                return 760 + boundedBoost
+            }
             if (s.isNotEmpty() && s.contains(qLower) && matchesMeaningSegmentPrefix(s, qLower)) {
+                return 740 + boundedBoost
+            }
+            if (normQuery.isNotEmpty() && entry.secondaryNorm.contains(normQuery) &&
+                matchesMeaningSegmentPrefix(entry.secondaryNorm, normQuery)
+            ) {
                 return 740 + boundedBoost
             }
             if (p.contains(qLower)) {
                 return (if (isWordBoundaryMatch(p, qLower)) 720 else 700) + boundedBoost
             }
+            if (qGenNorm.isNotEmpty() && entry.primaryNorm.contains(qGenNorm)) {
+                return (if (isWordBoundaryMatch(entry.primaryNorm, qGenNorm)) 720 else 700) + boundedBoost
+            }
             if (s.contains(qLower)) {
                 return (if (isWordBoundaryMatch(s, qLower)) 690 else 670) + boundedBoost
             }
+            if (normQuery.isNotEmpty() && entry.secondaryNorm.contains(normQuery)) {
+                return (if (isWordBoundaryMatch(entry.secondaryNorm, normQuery)) 690 else 670) + boundedBoost
+            }
             if (a.contains(qLower)) {
                 return (if (isWordBoundaryMatch(a, qLower)) 660 else 650) + boundedBoost
+            }
+            if (normQuery.isNotEmpty() && entry.allNorm.contains(normQuery)) {
+                return (if (isWordBoundaryMatch(entry.allNorm, normQuery)) 660 else 650) + boundedBoost
             }
             val normFallback = qEnNorm.ifEmpty { qGenNorm }
             if (normFallback.isNotEmpty() && a.contains(normFallback)) {
@@ -344,10 +377,10 @@ internal object DeepSearchIndex {
             return 0
         }
 
-        // 3. Multi-word exact token AND match across pre-lowercased fields (Tier 6)
+        // 3. Multi-word exact token AND match across pre-lowercased/normalized fields (Tier 6)
         val tokens = plan.tokens
-        if (tokens.size > 1 && allTokensPresent(a, tokens)) {
-            return (if (allTokensPresent(p, tokens)) 540 else if (allTokensPresent(s, tokens)) 520 else 500) + boundedBoost
+        if (tokens.size > 1 && allTokensPresent(a, tokens, entry.allNorm)) {
+            return (if (allTokensPresent(p, tokens, entry.primaryNorm)) 540 else if (allTokensPresent(s, tokens, entry.secondaryNorm)) 520 else 500) + boundedBoost
         }
 
         // 4. Incomplete Hangul Jamo prefix/syllable match: e.g. "감ㅅ" -> "감사" (Tier 5: Strong partial)
@@ -404,12 +437,13 @@ internal object DeepSearchIndex {
                 val qHangul = plan.hasHangul
                 val qDeva = plan.hasDevanagari
                 var bestQuality = 0
+                val qFuzzySingle = plan.qSingleFuzzyToken
                 for (i in candTokens.indices) {
                     val ct = candTokens[i]
                     val cLen = ct.length
                     if (!qHangul) {
                         val diff = cLen - qLen
-                        if (diff < -maxDelta || (diff > maxDelta && !(qLen >= 3 && ct.startsWith(qLower)))) {
+                        if (diff < -maxDelta || (diff > maxDelta && !(qLen >= 3 && ct.startsWith(qFuzzySingle)))) {
                             continue
                         }
                         if (qDeva && !FuzzyTextMatcher.hasDevanagari(ct)) continue
@@ -417,7 +451,7 @@ internal object DeepSearchIndex {
                     } else if (!FuzzyTextMatcher.hasHangulOrJamo(ct)) {
                         continue
                     }
-                    val q = FuzzyTextMatcher.fuzzyTokenQuality(qLower, ct)
+                    val q = FuzzyTextMatcher.fuzzyTokenQuality(qFuzzySingle, ct)
                     if (q == 1) {
                         bestQuality = 1
                         break
@@ -436,7 +470,7 @@ internal object DeepSearchIndex {
                         qJamo = plan.tokenJamos[i],
                         qNepaliNorm = plan.tokenNepaliNorms[i],
                         candTokens = entry.fuzzyTokens,
-                        allLower = a,
+                        allLower = entry.allNorm.ifEmpty { a },
                         nepaliAllNorm = entry.nepaliNormAll
                     )
                     if (m == 0) {
@@ -640,7 +674,22 @@ internal object DeepSearchIndex {
 
         if (idx < 0 && tokens.isNotEmpty()) {
             for (t in tokens) {
-                val ti = lower.indexOf(t)
+                val ti = if (t.length == 1) {
+                    var found = -1
+                    var pos = lower.indexOf(t)
+                    while (pos >= 0) {
+                        val leftOk = pos == 0 || !lower[pos - 1].isLetterOrDigit()
+                        val rightOk = pos + 1 >= lower.length || !lower[pos + 1].isLetterOrDigit()
+                        if (leftOk && rightOk) {
+                            found = pos
+                            break
+                        }
+                        pos = lower.indexOf(t, pos + 1)
+                    }
+                    found
+                } else {
+                    lower.indexOf(t)
+                }
                 if (ti >= 0) {
                     idx = ti
                     matchLen = t.length
@@ -662,12 +711,59 @@ internal object DeepSearchIndex {
             }
         }
 
+        if (idx < 0 && SearchIntelligence.isPureChoseongQuery(qLower)) {
+            val qLen = qLower.length
+            var pos = 0
+            while (pos + qLen <= lower.length) {
+                var ok = true
+                for (j in 0 until qLen) {
+                    val ch = lower[pos + j]
+                    if (ch.code !in 0xAC00..0xD7A3) {
+                        ok = false
+                        break
+                    }
+                    val cho = SearchIntelligence.extractChoseong(ch.toString())
+                    if (cho.length != 1 || cho[0] != qLower[j]) {
+                        ok = false
+                        break
+                    }
+                }
+                if (ok) {
+                    idx = pos
+                    matchLen = qLen
+                    break
+                }
+                pos++
+            }
+        }
+
+        if (idx < 0) {
+            val qNorm = SearchTextMatcher.normalizeGeneral(qLower)
+            if (qNorm.isNotEmpty() && qNorm != qLower) {
+                val ni = lower.indexOf(qNorm)
+                if (ni >= 0) {
+                    idx = ni
+                    matchLen = qNorm.length
+                } else {
+                    val tNorm = SearchTextMatcher.normalizeGeneral(lower)
+                    val qFirstTok = qNorm.substringBefore(' ')
+                    if (tNorm.contains(qNorm) && qFirstTok.isNotEmpty()) {
+                        val fi = lower.indexOf(qFirstTok)
+                        if (fi >= 0) {
+                            idx = fi
+                            matchLen = qFirstTok.length
+                        }
+                    }
+                }
+            }
+        }
+
         if (idx < 0 && qLower.length >= 2) {
             // Locate closest fuzzy word inside cleanedFull
             for (m in WORD_SPAN_REGEX.findAll(lower)) {
                 val w = m.value
                 if (FuzzyTextMatcher.fuzzyTokenQuality(qLower, w) > 0 ||
-                    (tokens.size > 1 && tokens.any { FuzzyTextMatcher.fuzzyTokenQuality(it, w) > 0 })
+                    (tokens.size > 1 && tokens.any { it.length >= 2 && FuzzyTextMatcher.fuzzyTokenQuality(it, w) > 0 })
                 ) {
                     idx = m.range.first
                     matchLen = w.length

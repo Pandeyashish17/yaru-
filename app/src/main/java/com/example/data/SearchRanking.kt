@@ -609,29 +609,35 @@ sealed class UnifiedSearchResult {
 object SearchTextMatcher {
 
     private val MULTI_SPACE_REGEX = Regex("\\s+")
+    private val CLAUSE_SPLIT_REGEX = Regex("[,;·•\\n]+")
     private val SEGMENT_SPLIT_REGEX = Regex("[,/;·•\\n]+")
-    private val ENGLISH_PUNCT_REGEX = Regex("[()\\[\\]{}<>\"'“”‘’`.,!?:;\\-_~+=*#@&|\\\\]+")
-    private val GENERAL_EDGE_PUNCT_REGEX = Regex("^[()\\[\\]{}<>\"'“”‘’`.,!?:;\\-_~+=*#@।|\\\\\\s]+|[()\\[\\]{}<>\"'“”‘’`.,!?:;\\-_~+=*#@।|\\\\\\s]+$")
+    internal val SEARCH_PUNCT_REGEX = Regex("[()\\[\\]{}<>\"'“”‘’`.,!?;:/\\-_–—~+=*#@&|\\\\·•।॥…]+")
+    private const val SEARCH_PUNCT_CHARS = "()[]{}<>\"'“”‘’`.,!?;:/-_–—~+=*#@&|\\·•।॥…"
+
+    fun isSearchPunctChar(ch: Char): Boolean = SEARCH_PUNCT_CHARS.indexOf(ch) >= 0
 
     /**
      * Normalizes an English query or meaning for exact comparison:
-     * lowercases, turns punctuation (quotes, parens, periods, etc.) into spaces, collapses whitespace.
-     * Example: `"(culture)."` -> `"culture"`, `"Culture"` -> `"culture"`.
+     * lowercases, turns punctuation (slashes, hyphens, quotes, parens, periods, etc.)
+     * into spaces, and collapses repeated whitespace.
      */
     fun normalizeEnglish(raw: String): String {
         if (raw.isBlank()) return ""
-        val noPunct = ENGLISH_PUNCT_REGEX.replace(raw.lowercase(), " ")
+        val noPunct = SEARCH_PUNCT_REGEX.replace(raw.lowercase(), " ")
         return MULTI_SPACE_REGEX.replace(noPunct, " ").trim()
     }
 
     /**
-     * Normalizes Korean or Nepali phrases cleanly without breaking Hangul or Devanagari syllables:
-     * trims, collapses repeated whitespace, lowercases ASCII, and strips surrounding punctuation.
+     * Normalizes Korean, Nepali, or mixed phrases bidirectionally without breaking
+     * Hangul syllables or Devanagari vowel signs/conjuncts:
+     * lowercases ASCII, turns punctuation separators (`/`, `,`, `-`, `.`, `।`, parens, etc.)
+     * into spaces, and collapses repeated whitespace.
+     * Example: `"은/는"` -> `"은 는"`, `"은  는"` -> `"은 는"`.
      */
     fun normalizeGeneral(raw: String): String {
         if (raw.isBlank()) return ""
-        val collapsed = MULTI_SPACE_REGEX.replace(raw.lowercase().trim(), " ")
-        return GENERAL_EDGE_PUNCT_REGEX.replace(collapsed, "").trim()
+        val noPunct = SEARCH_PUNCT_REGEX.replace(raw.lowercase(), " ")
+        return MULTI_SPACE_REGEX.replace(noPunct, " ").trim()
     }
 
     /**
@@ -643,9 +649,21 @@ object SearchTextMatcher {
         return FuzzyTextMatcher.normalizeNepaliPreservingLength(gen).ifEmpty { gen }
     }
 
+    private fun normalizeByScript(
+        raw: String,
+        isEnglish: Boolean,
+        isNepali: Boolean
+    ): String = when {
+        isEnglish -> normalizeEnglish(raw)
+        isNepali -> normalizeNepaliMeaning(raw)
+        else -> normalizeGeneral(raw)
+    }
+
     /**
      * Splits a meaning string into normalized segments on common delimiters (`,`, `/`, `;`, `·`, `•`, `\n`).
-     * Returns true if ANY normalized segment equals [queryNorm].
+     * Normalizes both [text] and [queryNorm] identically so queries with or without punctuation
+     * match symmetrically (e.g. `"은/는"` <-> `"은 는"`, `"culture,"` <-> `"culture"`,
+     * `"art/culture"` <-> `"culture"`).
      */
     fun matchesExactNormalizedSegment(
         text: String,
@@ -653,34 +671,25 @@ object SearchTextMatcher {
         isEnglish: Boolean = false,
         isNepali: Boolean = false
     ): Boolean {
-        if (text.isBlank() || queryNorm.isEmpty()) return false
-        val wholeNorm = when {
-            isEnglish -> normalizeEnglish(text)
-            isNepali -> normalizeNepaliMeaning(text)
-            else -> normalizeGeneral(text)
+        if (text.isBlank() || queryNorm.isBlank()) return false
+        val qNorm = normalizeByScript(queryNorm, isEnglish, isNepali)
+        if (qNorm.isEmpty()) return false
+        if (normalizeByScript(text, isEnglish, isNepali) == qNorm) return true
+
+        val clauses = text.split(CLAUSE_SPLIT_REGEX)
+        for (i in clauses.indices) {
+            if (normalizeByScript(clauses[i], isEnglish, isNepali) == qNorm) return true
         }
-        if (wholeNorm == queryNorm) return true
         val segments = text.split(SEGMENT_SPLIT_REGEX)
         for (i in segments.indices) {
-            val segNorm = when {
-                isEnglish -> normalizeEnglish(segments[i])
-                isNepali -> normalizeNepaliMeaning(segments[i])
-                else -> normalizeGeneral(segments[i])
-            }
-            if (segNorm == queryNorm) return true
+            if (normalizeByScript(segments[i], isEnglish, isNepali) == qNorm) return true
         }
         return false
     }
 
     /**
      * Returns true when [queryNorm] appears as a complete space/punctuation-delimited word or phrase
-     * inside [text].
-     *
-     * Examples with `queryNorm = "culture"`:
-     * - `"traditional culture"` -> `true` (`EXACT_TOKEN`)
-     * - `"Korean culture & lifestyle"` -> `true` (`EXACT_TOKEN`)
-     * - `"agriculture"` -> `false` (substring only -> `STRONG_PARTIAL`)
-     * - `"aquaculture industry"` -> `false` (substring only -> `STRONG_PARTIAL`)
+     * inside [text], normalizing both sides identically.
      */
     fun matchesWholeWordToken(
         text: String,
@@ -688,25 +697,21 @@ object SearchTextMatcher {
         isEnglish: Boolean = false,
         isNepali: Boolean = false
     ): Boolean {
-        if (text.isBlank() || queryNorm.isEmpty()) return false
-        val normText = when {
-            isEnglish -> normalizeEnglish(text)
-            isNepali -> normalizeNepaliMeaning(text)
-            else -> normalizeGeneral(ENGLISH_PUNCT_REGEX.replace(text, " "))
-        }
-        if (normText.isEmpty()) return false
-        if (normText == queryNorm) return true
+        if (text.isBlank() || queryNorm.isBlank()) return false
+        val qNorm = normalizeByScript(queryNorm, isEnglish, isNepali)
+        val normText = normalizeByScript(text, isEnglish, isNepali)
+        if (qNorm.isEmpty() || normText.isEmpty()) return false
+        if (normText == qNorm) return true
 
-        val idx = normText.indexOf(queryNorm)
-        var pos = idx
-        val qLen = queryNorm.length
+        val qLen = qNorm.length
         val tLen = normText.length
+        var pos = normText.indexOf(qNorm)
         while (pos >= 0) {
             val beforeOk = pos == 0 || normText[pos - 1] == ' '
             val afterPos = pos + qLen
             val afterOk = afterPos == tLen || normText[afterPos] == ' '
             if (beforeOk && afterOk) return true
-            pos = normText.indexOf(queryNorm, pos + 1)
+            pos = normText.indexOf(qNorm, pos + 1)
         }
         return false
     }

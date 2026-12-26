@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,9 +135,18 @@ fun WordListScreen(
         mutableStateOf<String?>(null)
     }
     val navTrigger by SavedItemNavigator.wordNavTrigger.collectAsStateWithLifecycle()
-    val hasPendingTarget = remember(categoryId, navTrigger) {
-        SavedItemNavigator.peekWordHighlightTarget(context) != null ||
+    var hasPendingTarget by remember(categoryId) {
+        mutableStateOf(
+            SavedItemNavigator.peekWordHighlightTarget(context) != null ||
+                StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET) != null
+        )
+    }
+    LaunchedEffect(categoryId, navTrigger) {
+        if (SavedItemNavigator.peekWordHighlightTarget(context) != null ||
             StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET) != null
+        ) {
+            hasPendingTarget = true
+        }
     }
     val listState = rememberPersistentLazyListState(
         key = "word_list_$categoryId",
@@ -145,16 +155,19 @@ fun WordListScreen(
     )
 
     // Exact saved-item navigation: wait until loaded & sorted, find by stable ID, auto-scroll (+1 header), expand & highlight
-    LaunchedEffect(categoryId, sortedState.words, sortedState.isSettled, navTrigger) {
+    LaunchedEffect(categoryId, sortedState.isSettled, navTrigger, sortedState.words.size) {
         if (!sortedState.isSettled || sortedState.words.isEmpty()) return@LaunchedEffect
         val pendingId = SavedItemNavigator.peekWordHighlightTarget(context)
             ?: StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET)
-            ?: return@LaunchedEffect
+        if (pendingId == null) {
+            hasPendingTarget = false
+            return@LaunchedEffect
+        }
         val targetIndex = sortedState.words.indexOfFirst { it.id == pendingId }
-        if (targetIndex < 0) return@LaunchedEffect
-
-        SavedItemNavigator.consumeWordNavigationTarget(context)
-        SavedItemNavigator.clearWordHighlightTarget(context)
+        if (targetIndex < 0) {
+            hasPendingTarget = false
+            return@LaunchedEffect
+        }
 
         // Ensure the target word is expanded regardless of global showAllMeanings state
         val updatedCollapsed = if (showAllMeanings) {
@@ -169,9 +182,37 @@ fun WordListScreen(
 
         highlightedWordId = pendingId
         // +1 accounts for the Flashcard Mode header item at index 0
-        listState.animateScrollToItem(targetIndex + 1)
+        val lazyTargetIndex = targetIndex + 1
+        // Wait until LazyColumn has measured the settled list before scrolling (prevents clamping to 0)
+        var layoutWaitFrames = 0
+        while (listState.layoutInfo.totalItemsCount <= lazyTargetIndex && layoutWaitFrames < 20) {
+            withFrameNanos { }
+            layoutWaitFrames++
+        }
+        listState.scrollToItem(lazyTargetIndex)
+        withFrameNanos { }
+        // Confirm the target item is actually placed in the viewport before consuming the pending target
+        var settleRetries = 0
+        while (listState.layoutInfo.visibleItemsInfo.none { it.index == lazyTargetIndex } && settleRetries < 5) {
+            listState.scrollToItem(lazyTargetIndex)
+            withFrameNanos { }
+            settleRetries++
+        }
+        SavedItemNavigator.consumeWordNavigationTarget(context)
+        SavedItemNavigator.clearWordHighlightTarget(context)
+        StudyProgressStore.saveScrollPosition(
+            context,
+            "word_list_$categoryId",
+            listState.firstVisibleItemIndex,
+            listState.firstVisibleItemScrollOffset
+        )
+        hasPendingTarget = false
+    }
+
+    LaunchedEffect(highlightedWordId) {
+        val current = highlightedWordId ?: return@LaunchedEffect
         delay(2600L)
-        if (highlightedWordId == pendingId) {
+        if (highlightedWordId == current) {
             highlightedWordId = null
         }
     }

@@ -51,7 +51,7 @@ object PersistentSearchIndex {
 
     private const val DB_NAME = "global_search_index.db"
     private const val DB_VERSION = 3
-    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_3"
+    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_4"
 
     const val SRC_PDF = "pdf"
     const val SRC_CULTURE = "culture"
@@ -505,7 +505,7 @@ object PersistentSearchIndex {
                             extraIntA = 0,
                             extraIntB = 0,
                             extraIntC = 0,
-                            extraText = "${s.english}|${s.level}|${s.grammar}"
+                            extraText = "${s.english}|${s.level}|${s.grammar}|${s.topic}"
                         )
                         stmt.executeInsert()
                     }
@@ -722,7 +722,7 @@ object PersistentSearchIndex {
             } else {
                 // Step 0: Prioritize exact title / subtitle / sentence-English matches so early SQLite LIMIT
                 // never drops exact matches beneath weaker FTS4 partial hits.
-                val qNorm = SearchTextMatcher.normalizeEnglish(qLower).ifEmpty { qLower }
+                val qNorm = SearchTextMatcher.normalizeGeneral(qLower).ifEmpty { qLower }
                 val escapedQ = escapeLike(qLower)
                 val escapedNorm = escapeLike(qNorm)
                 db.rawQuery(
@@ -774,22 +774,47 @@ object PersistentSearchIndex {
                         readCursorRowsUnique(c, out, seenKeys)
                     }
                 }
-                // Step 2: Parameterized substring fallback on pre-lowercased columns
+                // Step 2: Parameterized substring fallback on pre-lowercased columns (also handles punctuation swaps like 은/는 <-> 은 는)
                 val hasNonAscii = qLower.any { it.code > 127 }
-                val shouldRunLikeFallback = hasNonAscii || qLower.length <= 2 || ftsTokens == null || out.size < 16
+                val qNormTokens = qNorm.split(DeepSearchIndex.WHITESPACE_REGEX)
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                val hasPunctVariation = qNorm != qLower
+                val shouldRunLikeFallback = hasNonAscii || qLower.length <= 2 || ftsTokens == null || hasPunctVariation || out.size < 16
                 if (shouldRunLikeFallback && out.size < candidateLimit) {
                     val likePat = "%$escapedQ%"
+                    val likeNormPat = "%$escapedNorm%"
                     val likeLimit = (candidateLimit - out.size).coerceAtLeast(60)
+                    val whereParts = mutableListOf(
+                        "(title_lower LIKE ? ESCAPE '\\' OR subtitle_lower LIKE ? ESCAPE '\\' OR body_lower LIKE ? ESCAPE '\\')"
+                    )
+                    val args = mutableListOf(source, likePat, likePat, likePat)
+                    if (hasPunctVariation && escapedNorm.isNotEmpty()) {
+                        whereParts.add("(title_lower LIKE ? ESCAPE '\\' OR subtitle_lower LIKE ? ESCAPE '\\' OR body_lower LIKE ? ESCAPE '\\')")
+                        args.add(likeNormPat)
+                        args.add(likeNormPat)
+                        args.add(likeNormPat)
+                    }
+                    if (hasPunctVariation && qNormTokens.size in 2..4) {
+                        val allTitle = qNormTokens.joinToString(" AND ") { "title_lower LIKE ? ESCAPE '\\'" }
+                        val allSub = qNormTokens.joinToString(" AND ") { "subtitle_lower LIKE ? ESCAPE '\\'" }
+                        val allBody = qNormTokens.joinToString(" AND ") { "body_lower LIKE ? ESCAPE '\\'" }
+                        whereParts.add("(($allTitle) OR ($allSub) OR ($allBody))")
+                        repeat(3) {
+                            for (tok in qNormTokens) args.add("%${escapeLike(tok)}%")
+                        }
+                    }
+                    args.add(likeLimit.toString())
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
                                extra_int_a, extra_int_b, extra_int_c, extra_text
                         FROM search_docs
                         WHERE source = ?
-                          AND (title_lower LIKE ? ESCAPE '\' OR subtitle_lower LIKE ? ESCAPE '\' OR body_lower LIKE ? ESCAPE '\')
+                          AND (${whereParts.joinToString(" OR ")})
                         LIMIT ?
                         """.trimIndent(),
-                        arrayOf(source, likePat, likePat, likePat, likeLimit.toString())
+                        args.toTypedArray()
                     ).use { c ->
                         readCursorRowsUnique(c, out, seenKeys)
                     }
@@ -868,8 +893,17 @@ object PersistentSearchIndex {
         raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     private fun buildFtsQuery(qLower: String): String? {
-        val rawTokens = qLower.split(DeepSearchIndex.WHITESPACE_REGEX)
-            .map { tok -> tok.filter { it.isLetterOrDigit() || it.code in 0xAC00..0xD7A3 } }
+        val norm = SearchTextMatcher.normalizeGeneral(qLower).ifEmpty { qLower }
+        val rawTokens = norm.split(DeepSearchIndex.WHITESPACE_REGEX)
+            .map { tok ->
+                tok.filter { ch ->
+                    val code = ch.code
+                    ch.isLetterOrDigit() ||
+                        code in 0xAC00..0xD7A3 ||
+                        code in 0x3131..0x3163 ||
+                        (code in 0x0900..0x097F && ch != '।' && ch != '॥')
+                }
+            }
             .filter { it.length >= 2 }
         if (rawTokens.isEmpty()) return null
         return rawTokens.joinToString(" ") { "$it*" }

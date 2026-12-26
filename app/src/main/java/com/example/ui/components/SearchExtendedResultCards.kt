@@ -118,8 +118,15 @@ private fun ExtendedCardShell(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                val showHiddenExtraLine = !extraLine.isNullOrBlank() &&
+                    extraLine != secondaryLine &&
+                    matchSnippet.isNullOrBlank() &&
+                    !hasVisibleHighlight(title, query) &&
+                    !hasVisibleHighlight(secondaryLine, query)
                 if (!matchSnippet.isNullOrBlank()) {
                     MatchedSnippetLine(snippet = matchSnippet, query = query)
+                } else if (showHiddenExtraLine) {
+                    MatchedSnippetLine(snippet = extraLine!!, query = query)
                 }
             }
             CompactChevron("Open item")

@@ -323,7 +323,9 @@ data class SentenceLibrarySearchHit(
     val korean: String,
     val english: String,
     val nepali: String,
-    val grammar: String = ""
+    val grammar: String = "",
+    val topic: String = "",
+    val matchSnippet: String? = null
 )
 
 data class DeepSearchResults(
@@ -1464,9 +1466,11 @@ object DeepSearchEngine {
         val qLower = plan.qLower
         val qChoseong = plan.qChoseong
         val tokens = plan.tokens
+        val normQ = plan.qGeneralNorm
 
         for (f in fields) {
-            if (f.isNotEmpty() && f.lowercase().contains(qLower)) return true
+            if (f.isNotEmpty() && (f.lowercase().contains(qLower) ||
+                    (normQ.isNotEmpty() && SearchTextMatcher.normalizeGeneral(f).contains(normQ)))) return true
         }
         if (qChoseong.isNotEmpty()) {
             for (f in fields) {
@@ -1547,29 +1551,32 @@ object DeepSearchEngine {
     private inline fun <T, R> scoreWithUnified(
         indexed: List<IndexedEntry<T>>,
         plan: SearchQueryPlan,
+        sortMode: SearchSortMode,
+        defaultImportance: Int,
+        usageKey: (IndexedEntry<T>, R) -> String,
         buildResult: (IndexedEntry<T>) -> R,
         buildUnified: (IndexedEntry<T>, R, SearchMatchTier, Int, Int) -> UnifiedSearchResult
     ): Pair<List<R>, List<UnifiedSearchResult>> {
         val hits = ArrayList<TieredHit<R>>(32)
-        val fuzzyThreshold = 300
         var directCount = 0
         var fuzzyCount = 0
         for (i in indexed.indices) {
             val entry = indexed[i]
-            val sc = scoreEntry(entry, plan)
-            if (sc > 0) {
-                if (sc >= fuzzyThreshold) directCount++ else fuzzyCount++
-                val tier = SearchMatchTier.fromBaseScore(sc)
+            val base = scoreEntry(entry, plan)
+            if (base > 0) {
+                val tier = SearchMatchTier.fromBaseScore(base)
+                if (tier.priority >= SearchMatchTier.MULTI_WORD.priority) directCount++ else fuzzyCount++
                 val built = buildResult(entry)
-                val unified = buildUnified(entry, built, tier, sc, hits.size)
-                hits.add(TieredHit(tier, sc, entry.primaryLength, built, unified))
+                val ranked = applyRankingBoost(base, usageKey(entry, built), defaultImportance, sortMode)
+                val unified = buildUnified(entry, built, tier, ranked, hits.size)
+                hits.add(TieredHit(tier, ranked, entry.primaryLength, built, unified))
             }
         }
         val filtered = if (directCount >= 5 && fuzzyCount > 18) {
             val trimmed = ArrayList<TieredHit<R>>(directCount + 18)
             var keptFuzzy = 0
             for (h in hits) {
-                if (h.score >= fuzzyThreshold) {
+                if (h.tier.priority >= SearchMatchTier.MULTI_WORD.priority) {
                     trimmed.add(h)
                 } else if (keptFuzzy < 18) {
                     trimmed.add(h)
@@ -1587,6 +1594,8 @@ object DeepSearchEngine {
         key: String,
         chapters: List<TenseChapter>,
         plan: SearchQueryPlan,
+        sortMode: SearchSortMode,
+        defaultImportance: Int = 72,
         wrap: (TenseChapter, String) -> T,
         wrapUnified: (T, SearchMatchTier, Int, Int) -> UnifiedSearchResult
     ): Pair<List<T>, List<UnifiedSearchResult>> {
@@ -1595,6 +1604,9 @@ object DeepSearchEngine {
         return scoreWithUnified(
             indexed = indexed,
             plan = plan,
+            sortMode = sortMode,
+            defaultImportance = defaultImportance,
+            usageKey = { e, _ -> "guide:$key:${e.item.index}" },
             buildResult = { e -> wrap(e.item, extractSnippetForChapter(e.item, plan.qLower, plan.tokens)) },
             buildUnified = { _, item, tier, sc, order -> wrapUnified(item, tier, sc, order) }
         )
@@ -1853,12 +1865,17 @@ object DeepSearchEngine {
             }
         }
 
-        // Tier 5: Strong partial / choseong / Jamo
-        if (tL.startsWith(qLower)) return 760
-        if (sL.startsWith(qLower)) return 740
-        if (tL.contains(qLower)) return 720
-        if (sL.contains(qLower)) return 700
-        if (bL.contains(qLower)) return 680
+        // Tier 5: Strong partial / choseong / Jamo (including punctuation-normalized forms)
+        val tNorm = SearchTextMatcher.normalizeGeneral(tL)
+        val sNorm = SearchTextMatcher.normalizeGeneral(sL)
+        val bNorm = SearchTextMatcher.normalizeGeneral(bL)
+        val normQuery = qEnNorm.ifEmpty { qNepClean.ifEmpty { qGenNorm } }
+
+        if (tL.startsWith(qLower) || (qGenNorm.isNotEmpty() && tNorm.startsWith(qGenNorm))) return 760
+        if (sL.startsWith(qLower) || (normQuery.isNotEmpty() && sNorm.startsWith(normQuery))) return 740
+        if (tL.contains(qLower) || (normQuery.isNotEmpty() && tNorm.contains(normQuery))) return 720
+        if (sL.contains(qLower) || (normQuery.isNotEmpty() && sNorm.contains(normQuery))) return 700
+        if (bL.contains(qLower) || (normQuery.isNotEmpty() && bNorm.contains(normQuery))) return 680
 
         if (plan.hasDevanagari && plan.qNepaliNorm.isNotEmpty()) {
             val subNorm = FuzzyTextMatcher.normalizeNepaliPreservingLength(sL)
@@ -1867,7 +1884,7 @@ object DeepSearchEngine {
             if (bodyNorm.contains(plan.qNepaliNorm)) return 675
         }
 
-        if (plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n$bL", plan.tokens)) return 520
+        if (plan.tokens.size > 1 && allTokensPresent("$tL\n$sL\n$bL", plan.tokens, "$tNorm $sNorm $bNorm")) return 520
 
         if (plan.hasIncompleteJamo && plan.qJamo.length >= 2) {
             return when {
@@ -1948,8 +1965,7 @@ object DeepSearchEngine {
         coroutineScope {
             val vocabJob = async {
                 val indexed = getVocabIndex(allVocabulary)
-                val rawHits = ArrayList<Triple<SearchMatchTier, Int, VocabularyWord>>(64)
-                val scored = ArrayList<ScoredHit<VocabularyWord>>(64)
+                val scored = ArrayList<Triple<SearchMatchTier, ScoredHit<VocabularyWord>, Unit>>(64)
                 for (i in indexed.indices) {
                     if ((i and 511) == 0) currentCoroutineContext().ensureActive()
                     val entry = indexed[i]
@@ -1958,11 +1974,17 @@ object DeepSearchEngine {
                         val w = entry.item
                         val tier = SearchMatchTier.fromBaseScore(base)
                         val ranked = applyRankingBoost(base, "vocab:${w.id}", 90, sortMode)
-                        scored.add(ScoredHit(ranked, entry.primaryLength, w))
-                        rawHits.add(Triple(tier, ranked, w))
+                        scored.add(Triple(tier, ScoredHit(ranked, entry.primaryLength, w), Unit))
                     }
                 }
-                val sorted = unwrapSorted(scored)
+                scored.sortWith { a, b ->
+                    val tc = b.first.priority.compareTo(a.first.priority)
+                    if (tc != 0) return@sortWith tc
+                    val sc = b.second.score.compareTo(a.second.score)
+                    if (sc != 0) return@sortWith sc
+                    a.second.tieLen.compareTo(b.second.tieLen)
+                }
+                val sorted = scored.mapTo(ArrayList(scored.size)) { it.second.item }
                 val snippets = HashMap<String, String>()
                 val limit = sorted.size.coerceAtMost(40)
                 for (i in 0 until limit) {
@@ -1979,21 +2001,14 @@ object DeepSearchEngine {
                         )
                     )?.let { snippets[w.id] = it }
                 }
-                val tierScoreMap = HashMap<String, Pair<SearchMatchTier, Int>>(rawHits.size)
-                for ((t, r, w) in rawHits) {
-                    val prev = tierScoreMap[w.id]
-                    if (prev == null || t.priority > prev.first.priority || (t == prev.first && r > prev.second)) {
-                        tierScoreMap[w.id] = t to r
-                    }
-                }
-                val unified = sorted.mapIndexed { idx, w ->
-                    val (t, sc) = tierScoreMap[w.id] ?: (SearchMatchTier.STRONG_PARTIAL to 700)
+                val unified = scored.mapIndexed { idx, t ->
+                    val w = t.second.item
                     UnifiedSearchResult.Vocab(
                         word = w,
                         matchSnippet = snippets[w.id],
                         stableKey = "voc_${w.id}",
-                        matchTier = t,
-                        score = sc,
+                        matchTier = t.first,
+                        score = t.second.score,
                         originalOrder = idx
                     )
                 }
@@ -2002,8 +2017,7 @@ object DeepSearchEngine {
 
             val grammarJob = async {
                 val indexed = getGrammarIndex(allGrammar)
-                val rawHits = ArrayList<Triple<SearchMatchTier, Int, GrammarItem>>(64)
-                val scored = ArrayList<ScoredHit<GrammarItem>>(64)
+                val scored = ArrayList<Triple<SearchMatchTier, ScoredHit<GrammarItem>, Unit>>(64)
                 for (i in indexed.indices) {
                     if ((i and 511) == 0) currentCoroutineContext().ensureActive()
                     val entry = indexed[i]
@@ -2012,11 +2026,17 @@ object DeepSearchEngine {
                         val item = entry.item
                         val tier = SearchMatchTier.fromBaseScore(base)
                         val ranked = applyRankingBoost(base, "grammar:${item.id}", 92, sortMode)
-                        scored.add(ScoredHit(ranked, entry.primaryLength, item))
-                        rawHits.add(Triple(tier, ranked, item))
+                        scored.add(Triple(tier, ScoredHit(ranked, entry.primaryLength, item), Unit))
                     }
                 }
-                val sorted = unwrapSorted(scored)
+                scored.sortWith { a, b ->
+                    val tc = b.first.priority.compareTo(a.first.priority)
+                    if (tc != 0) return@sortWith tc
+                    val sc = b.second.score.compareTo(a.second.score)
+                    if (sc != 0) return@sortWith sc
+                    a.second.tieLen.compareTo(b.second.tieLen)
+                }
+                val sorted = scored.mapTo(ArrayList(scored.size)) { it.second.item }
                 val snippets = HashMap<String, String>()
                 val limit = sorted.size.coerceAtMost(40)
                 for (i in 0 until limit) {
@@ -2043,21 +2063,14 @@ object DeepSearchEngine {
                     if (item.category.isNotBlank()) candidates.add("Category" to item.category)
                     findHiddenMatchSnippet(visible, qLower, tokens, candidates)?.let { snippets[item.id] = it }
                 }
-                val tierScoreMap = HashMap<String, Pair<SearchMatchTier, Int>>(rawHits.size)
-                for ((t, r, g) in rawHits) {
-                    val prev = tierScoreMap[g.id]
-                    if (prev == null || t.priority > prev.first.priority || (t == prev.first && r > prev.second)) {
-                        tierScoreMap[g.id] = t to r
-                    }
-                }
-                val unified = sorted.mapIndexed { idx, item ->
-                    val (t, sc) = tierScoreMap[item.id] ?: (SearchMatchTier.STRONG_PARTIAL to 700)
+                val unified = scored.mapIndexed { idx, t ->
+                    val item = t.second.item
                     UnifiedSearchResult.Grammar(
                         item = item,
                         matchSnippet = snippets[item.id],
                         stableKey = "grm_${item.id}",
-                        matchTier = t,
-                        score = sc,
+                        matchTier = t.first,
+                        score = t.second.score,
                         originalOrder = idx
                     )
                 }
@@ -2103,33 +2116,39 @@ object DeepSearchEngine {
                     }).also { extVerbSlot.value = it }
 
                 val (evOut, evU) = scoreWithUnified(
-                    evPair.second, plan,
+                    evPair.second, plan, sortMode, defaultImportance = 78,
+                    usageKey = { _, w -> "everyday:${w.id}" },
                     buildResult = { it.item },
                     buildUnified = { _, w, tier, sc, ord -> UnifiedSearchResult.Everyday(w, "ev_${w.id}_${w.korean}_$ord", tier, sc, ord) }
                 )
                 val (antOut, antU) = scoreWithUnified(
-                    antPair.second, plan,
+                    antPair.second, plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, p -> "antonym:${p.id}" },
                     buildResult = { it.item },
                     buildUnified = { _, p, tier, sc, ord -> UnifiedSearchResult.Antonym(p, "ant_${p.id}_${p.firstWord}_$ord", tier, sc, ord) }
                 )
                 val (synOut, synU) = scoreWithUnified(
-                    synPair.second, plan,
+                    synPair.second, plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, g -> "synonym:${g.id}" },
                     buildResult = { it.item },
                     buildUnified = { _, g, tier, sc, ord -> UnifiedSearchResult.Synonym(g, "syn_${g.id}_${g.english}_$ord", tier, sc, ord) }
                 )
                 val (homOut, homU) = scoreWithUnified(
-                    homPair.second, plan,
+                    homPair.second, plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, g -> "homonym:${g.word}" },
                     buildResult = { it.item },
                     buildUnified = { _, g, tier, sc, ord -> UnifiedSearchResult.Homonym(g, "hom_${g.word}_$ord", tier, sc, ord) }
                 )
                 val (mulOut, mulU) = scoreWithUnified(
-                    mulPair.second, plan,
+                    mulPair.second, plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, m -> "multi:${m.word}" },
                     buildResult = { it.item },
                     buildUnified = { _, m, tier, sc, ord -> UnifiedSearchResult.MultiMeaning(m, "mul_${m.word}_$ord", tier, sc, ord) }
                 )
                 val verbSnippets = HashMap<String, String>()
                 val (verbOut, verbU) = scoreWithUnified(
-                    verbPair.second, plan,
+                    verbPair.second, plan, sortMode, defaultImportance = 76,
+                    usageKey = { _, v -> "verb:${v.korean}" },
                     buildResult = { e ->
                         val v = e.item
                         findHiddenMatchSnippet(
@@ -2199,7 +2218,7 @@ object DeepSearchEngine {
                     val trimmed = ArrayList<Triple<SearchMatchTier, ScoredHit<BookWordSearchHit>, String>>(directCount + 18)
                     var keptFuzzy = 0
                     for (t in scored) {
-                        if (t.second.score >= 300) trimmed.add(t)
+                        if (t.first.priority >= SearchMatchTier.MULTI_WORD.priority) trimmed.add(t)
                         else if (keptFuzzy < 18) {
                             trimmed.add(t)
                             keptFuzzy++
@@ -2313,7 +2332,8 @@ object DeepSearchEngine {
             val phrasesJob = async(Dispatchers.IO) {
                 val (phraseCatCount, indexed) = getPhraseIndex(appContext)
                 val (sorted, sortedU) = scoreWithUnified(
-                    indexed, plan,
+                    indexed, plan, sortMode, defaultImportance = 74,
+                    usageKey = { _, h -> "phrase:${h.categoryFilename}:${h.phrase.id}" },
                     buildResult = { it.item },
                     buildUnified = { _, h, tier, sc, ord ->
                         UnifiedSearchResult.Phrase(h, "phr_${h.categoryFilename}_${h.phrase.id}_$ord", tier, sc, ord)
@@ -2377,19 +2397,24 @@ object DeepSearchEngine {
                     for (s in summaries) {
                         if (!seenChapters.add(s.chapterNumber)) continue
                         val hay = "${s.title} ${s.titleNepali} ${s.titleEnglish} ${s.preview}".lowercase()
+                        val hayNorm = SearchTextMatcher.normalizeGeneral(hay)
+                        val titleNorm = SearchTextMatcher.normalizeGeneral(s.title)
                         val cho = if (plan.qChoseong.isNotEmpty()) SearchIntelligence.extractChoseong("${s.title} ${s.preview}") else ""
                         val base = when {
                             plan.qChoseong.isNotEmpty() -> if (cho.contains(plan.qChoseong)) 700 else 0
-                            s.title.lowercase() == qLower -> 1000
+                            s.title.lowercase() == qLower ||
+                                (plan.hasHangul && plan.qGeneralNorm.isNotEmpty() && titleNorm == plan.qGeneralNorm) -> 1000
                             plan.isLatinOnlyQuery && s.titleEnglish.isNotBlank() &&
                                 SearchTextMatcher.matchesExactNormalizedSegment(s.titleEnglish, plan.qEnglishNorm, isEnglish = true) -> 950
                             plan.hasDevanagari && s.titleNepali.isNotBlank() &&
                                 SearchTextMatcher.matchesExactNormalizedSegment(s.titleNepali, plan.qNepaliClean, isNepali = true) -> 900
                             plan.isLatinOnlyQuery && s.titleEnglish.isNotBlank() &&
                                 SearchTextMatcher.matchesWholeWordToken(s.titleEnglish, plan.qEnglishNorm, isEnglish = true) -> 855
-                            s.title.lowercase().contains(qLower) -> 720
-                            hay.contains(qLower) -> 680
-                            plan.tokens.size > 1 && allTokensPresent(hay, plan.tokens) -> 500
+                            s.title.lowercase().contains(qLower) ||
+                                (plan.qGeneralNorm.isNotEmpty() && titleNorm.contains(plan.qGeneralNorm)) -> 720
+                            hay.contains(qLower) ||
+                                (plan.qGeneralNorm.isNotEmpty() && hayNorm.contains(plan.qGeneralNorm)) -> 680
+                            plan.tokens.size > 1 && allTokensPresent(hay, plan.tokens, hayNorm) -> 500
                             else -> 0
                         }
                         if (base > 0) {
@@ -2428,13 +2453,29 @@ object DeepSearchEngine {
                             val tier = SearchMatchTier.fromBaseScore(base)
                             val sc = applyRankingBoost(base, "${d.source}:${d.sourceKey}", d.importance, sortMode)
                             val meta = d.extraText.split("|")
+                            val sEnglish = meta.getOrNull(0).orEmpty()
+                            val sLevel = meta.getOrNull(1).orEmpty()
+                            val sGrammar = meta.getOrNull(2).orEmpty()
+                            val sTopic = meta.getOrNull(3).orEmpty()
+                            val snippet = findHiddenMatchSnippet(
+                                visibleText = "${d.title} ${d.subtitle} $sEnglish",
+                                qLower = qLower,
+                                tokens = tokens,
+                                candidates = listOf(
+                                    "Grammar" to sGrammar,
+                                    "Topic" to sTopic,
+                                    "Level" to sLevel
+                                )
+                            )
                             val hit = SentenceLibrarySearchHit(
                                 id = d.sourceKey,
-                                level = meta.getOrNull(1).orEmpty(),
+                                level = sLevel,
                                 korean = d.title,
-                                english = meta.getOrNull(0).orEmpty(),
+                                english = sEnglish,
                                 nepali = d.subtitle,
-                                grammar = meta.getOrNull(2).orEmpty()
+                                grammar = sGrammar,
+                                topic = sTopic,
+                                matchSnippet = snippet
                             )
                             scored.add(
                                 TieredHit(
@@ -2460,23 +2501,38 @@ object DeepSearchEngine {
                             plan.hasDevanagari && SearchTextMatcher.matchesExactNormalizedSegment(s.nepali, plan.qNepaliClean, isNepali = true) -> 900
                             plan.isLatinOnlyQuery && SearchTextMatcher.matchesWholeWordToken(s.english, plan.qEnglishNorm, isEnglish = true) -> 855
                             plan.hasDevanagari && SearchTextMatcher.matchesWholeWordToken(s.nepali, plan.qNepaliClean, isNepali = true) -> 850
-                            s.korean.lowercase().startsWith(qLower) -> 760
-                            s.korean.lowercase().contains(qLower) -> 720
+                            s.korean.lowercase().startsWith(qLower) ||
+                                (plan.qGeneralNorm.isNotEmpty() && SearchTextMatcher.normalizeGeneral(s.korean).startsWith(plan.qGeneralNorm)) -> 760
+                            s.korean.lowercase().contains(qLower) ||
+                                (plan.qGeneralNorm.isNotEmpty() && SearchTextMatcher.normalizeGeneral(s.korean).contains(plan.qGeneralNorm)) -> 720
                             s.nepali.lowercase().contains(qLower) -> 700
-                            s.searchLower.contains(qLower) -> 680
-                            plan.tokens.size > 1 && allTokensPresent(s.searchLower, plan.tokens) -> 500
+                            s.searchLower.contains(qLower) ||
+                                (plan.qGeneralNorm.isNotEmpty() && SearchTextMatcher.normalizeGeneral(s.searchLower).contains(plan.qGeneralNorm)) -> 680
+                            plan.tokens.size > 1 && allTokensPresent(s.searchLower, plan.tokens, SearchTextMatcher.normalizeGeneral(s.searchLower)) -> 500
                             else -> 0
                         }
                         if (base > 0) {
                             val tier = SearchMatchTier.fromBaseScore(base)
                             val ranked = applyRankingBoost(base, "sentence:${s.id}", 82, sortMode)
+                            val snippet = findHiddenMatchSnippet(
+                                visibleText = "${s.korean} ${s.nepali} ${s.english}",
+                                qLower = qLower,
+                                tokens = tokens,
+                                candidates = listOf(
+                                    "Grammar" to s.grammar,
+                                    "Topic" to s.topic,
+                                    "Level" to s.level
+                                )
+                            )
                             val hit = SentenceLibrarySearchHit(
                                 id = s.id,
                                 level = s.level,
                                 korean = s.korean,
                                 english = s.english,
                                 nepali = s.nepali,
-                                grammar = s.grammar
+                                grammar = s.grammar,
+                                topic = s.topic,
+                                matchSnippet = snippet
                             )
                             scored.add(
                                 TieredHit(
@@ -2496,10 +2552,11 @@ object DeepSearchEngine {
                 for (grp in getIrregularIndex()) {
                     var matchedChild = false
                     for (ve in grp.verbs) {
-                        val sc = scoreEntry(ve, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ve, plan)
+                        if (base > 0) {
                             val hit = IrregularSearchHit(category = grp.category, verb = ve.item)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "irregular:${grp.category.id}:${ve.item.base}", 74, sortMode)
                             irregularScored.add(
                                 TieredHit(tier, sc, ve.primaryLength, hit, UnifiedSearchResult.Irregular(hit, "irr_${grp.category.id}_v_${ve.item.base}_${irregularScored.size}", tier, sc, irregularScored.size))
                             )
@@ -2507,10 +2564,11 @@ object DeepSearchEngine {
                         }
                     }
                     for (ee in grp.exceptions) {
-                        val sc = scoreEntry(ee, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ee, plan)
+                        if (base > 0) {
                             val hit = IrregularSearchHit(category = grp.category, exception = ee.item)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "irregular:${grp.category.id}:ex:${ee.item.base}", 74, sortMode)
                             irregularScored.add(
                                 TieredHit(tier, sc, ee.primaryLength, hit, UnifiedSearchResult.Irregular(hit, "irr_${grp.category.id}_e_${ee.item.base}_${irregularScored.size}", tier, sc, irregularScored.size))
                             )
@@ -2518,15 +2576,16 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedChild) {
-                        val sc = scoreEntry(grp.ruleEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.ruleEntry, plan)
+                        if (base > 0) {
                             val cat = grp.category
                             val snippet = findHiddenMatchSnippet(
                                 "${cat.koreanTitle} ${cat.shortExample} ${cat.fullRuleNepali}",
                                 qLower, tokens, grp.ruleCandidates
                             ) ?: cat.summaryRule
                             val hit = IrregularSearchHit(category = cat, ruleNoteMatch = snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "irregular:${cat.id}", 74, sortMode)
                             irregularScored.add(
                                 TieredHit(tier, sc, cat.koreanTitle.length, hit, UnifiedSearchResult.Irregular(hit, "irr_${cat.id}_r_${irregularScored.size}", tier, sc, irregularScored.size))
                             )
@@ -2538,8 +2597,8 @@ object DeepSearchEngine {
                 val counterBundle = getCounterIndex()
                 val counterScored = ArrayList<TieredHit<CounterSearchHit>>()
                 for (ce in counterBundle.itemEntries) {
-                    val sc = scoreEntry(ce, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(ce, plan)
+                    if (base > 0) {
                         val c = ce.item
                         val formsJoined = c.forms.joinToString(" • ")
                         val exampleText = c.examples.joinToString("\n") { "${it.first} — ${it.second}" }
@@ -2554,17 +2613,19 @@ object DeepSearchEngine {
                             )
                         )
                         val hit = CounterSearchHit(item = c, matchSnippet = snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "counter:${c.id}", 74, sortMode)
                         counterScored.add(
                             TieredHit(tier, sc, c.unit.length, hit, UnifiedSearchResult.Counter(hit, "cnt_${c.id}_${c.unit}_${counterScored.size}", tier, sc, counterScored.size))
                         )
                     }
                 }
                 for (qme in counterBundle.quickMapEntries) {
-                    val sc = scoreEntry(qme, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(qme, plan)
+                    if (base > 0) {
                         val hit = CounterSearchHit(quickMapPair = qme.item)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "counter:qm:${qme.item.first}", 74, sortMode)
                         counterScored.add(
                             TieredHit(tier, sc, qme.primaryLength, hit, UnifiedSearchResult.Counter(hit, "cnt_qm_${qme.item.first}_${counterScored.size}", tier, sc, counterScored.size))
                         )
@@ -2576,8 +2637,8 @@ object DeepSearchEngine {
                 for (bg in getBatchimIndex()) {
                     var matchedWord = false
                     for (we in bg.words) {
-                        val sc = scoreEntry(we, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(we, plan)
+                        if (base > 0) {
                             val (grpLabel, word) = we.item
                             val snippet = findHiddenMatchSnippet(
                                 "${word.korean} ${word.pronounced} ${word.nepali} ${word.english}",
@@ -2585,7 +2646,8 @@ object DeepSearchEngine {
                                 listOf("Note" to word.note, "Group" to grpLabel)
                             )
                             val hit = BatchimSearchHit(rule = bg.rule, groupConsonant = grpLabel, word = word, matchSnippet = snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "batchim:${bg.rule.id}:${word.korean}", 74, sortMode)
                             batchimScored.add(
                                 TieredHit(tier, sc, word.korean.length, hit, UnifiedSearchResult.Batchim(hit, "bat_${bg.rule.id}_${word.korean}_${batchimScored.size}", tier, sc, batchimScored.size))
                             )
@@ -2593,15 +2655,16 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedWord) {
-                        val sc = scoreEntry(bg.ruleEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(bg.ruleEntry, plan)
+                        if (base > 0) {
                             val rule = bg.rule
                             val snippet = findHiddenMatchSnippet(
                                 "${rule.title} ${rule.koreanBadge} ${rule.summary}",
                                 qLower, tokens, bg.ruleCandidates
                             ) ?: rule.summary
                             val hit = BatchimSearchHit(rule = rule, ruleSnippet = snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "batchim:${rule.id}", 74, sortMode)
                             batchimScored.add(
                                 TieredHit(tier, sc, rule.title.length, hit, UnifiedSearchResult.Batchim(hit, "bat_${rule.id}_r_${batchimScored.size}", tier, sc, batchimScored.size))
                             )
@@ -2611,7 +2674,8 @@ object DeepSearchEngine {
 
                 // Basic meanings & Hangul
                 val (basicOut, basicU) = scoreWithUnified(
-                    getBasicMeaningIndex(), plan,
+                    getBasicMeaningIndex(), plan, sortMode, defaultImportance = 76,
+                    usageKey = { _, h -> "basic:${h.entry.categoryId}:${h.entry.korean}" },
                     buildResult = { e ->
                         val entry = e.item.entry
                         val snippet = findHiddenMatchSnippet(
@@ -2626,7 +2690,8 @@ object DeepSearchEngine {
                     }
                 )
                 val (hangulOut, hangulU) = scoreWithUnified(
-                    getHangulIndex(), plan,
+                    getHangulIndex(), plan, sortMode, defaultImportance = 76,
+                    usageKey = { e, h -> "hangul:${h.consonant?.char ?: h.vowel?.char ?: h.combination?.syllable ?: e.primaryRaw}" },
                     buildResult = { it.item },
                     buildUnified = { _, h, tier, sc, ord ->
                         UnifiedSearchResult.Hangul(h, "hng_${h.consonant?.char ?: h.vowel?.char ?: h.combination?.syllable ?: ord}_$ord", tier, sc, ord)
@@ -2643,46 +2708,47 @@ object DeepSearchEngine {
             }
 
             val markdownGuidesJob = async(Dispatchers.IO) {
-                val (confusing, confU) = searchTenseGuide("confusing", ConfusingGrammarLoader.loadGuide(appContext).chapters, plan, ::ConfusingGrammarSearchHit) { h, tier, sc, ord ->
+                val (confusing, confU) = searchTenseGuide("confusing", ConfusingGrammarLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::ConfusingGrammarSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.ConfusingGrammar(h, "cfg_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (tense, tnsU) = searchTenseGuide("tense", TenseDataLoader.loadGuide(appContext).chapters, plan, ::TenseChapterSearchHit) { h, tier, sc, ord ->
+                val (tense, tnsU) = searchTenseGuide("tense", TenseDataLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::TenseChapterSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Tense(h, "tns_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (questions, qstU) = searchTenseGuide("questions", QuestionsGuideLoader.loadGuide(appContext).chapters, plan, ::QuestionChapterSearchHit) { h, tier, sc, ord ->
+                val (questions, qstU) = searchTenseGuide("questions", QuestionsGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::QuestionChapterSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Question(h, "qst_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (particles, prtU) = searchTenseGuide("particles", ParticlesGuideLoader.loadGuide(appContext).chapters, plan, ::ParticleChapterSearchHit) { h, tier, sc, ord ->
+                val (particles, prtU) = searchTenseGuide("particles", ParticlesGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::ParticleChapterSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Particle(h, "prt_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (negation, negU) = searchTenseGuide("negation", NegationGuideLoader.loadGuide(appContext).chapters, plan, ::NegationChapterSearchHit) { h, tier, sc, ord ->
+                val (negation, negU) = searchTenseGuide("negation", NegationGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::NegationChapterSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Negation(h, "neg_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (honorifics, honU) = searchTenseGuide("honorifics", HonorificsGuideLoader.loadGuide(appContext).chapters, plan, ::HonorificChapterSearchHit) { h, tier, sc, ord ->
+                val (honorifics, honU) = searchTenseGuide("honorifics", HonorificsGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::HonorificChapterSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Honorific(h, "hon_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (indirect, indU) = searchTenseGuide("indirect", IndirectSpeechGuideLoader.loadGuide(appContext).chapters, plan, ::IndirectSpeechSearchHit) { h, tier, sc, ord ->
+                val (indirect, indU) = searchTenseGuide("indirect", IndirectSpeechGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::IndirectSpeechSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.IndirectSpeech(h, "ind_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (nuance, nueU) = searchTenseGuide("nuance", NuanceEndingsGuideLoader.loadGuide(appContext).chapters, plan, ::NuanceEndingsSearchHit) { h, tier, sc, ord ->
+                val (nuance, nueU) = searchTenseGuide("nuance", NuanceEndingsGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::NuanceEndingsSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Nuance(h, "nue_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (auxiliary, auxU) = searchTenseGuide("auxiliary", AuxiliaryVerbsGuideLoader.loadGuide(appContext).chapters, plan, ::AuxiliaryVerbsSearchHit) { h, tier, sc, ord ->
+                val (auxiliary, auxU) = searchTenseGuide("auxiliary", AuxiliaryVerbsGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::AuxiliaryVerbsSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.Auxiliary(h, "aux_${h.chapter.index}_$ord", tier, sc, ord)
                 }
-                val (address, adrU) = searchTenseGuide("address", AddressTermsGuideLoader.loadGuide(appContext).chapters, plan, ::AddressTermsSearchHit) { h, tier, sc, ord ->
+                val (address, adrU) = searchTenseGuide("address", AddressTermsGuideLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::AddressTermsSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.AddressTerms(h, "adr_${h.chapter.index}_$ord", tier, sc, ord)
                 }
 
                 val pronounScored = ArrayList<TieredHit<PronounUsageSearchHit>>()
                 for (pc in getPronounIndex()) {
-                    val sc = scoreEntry(pc.fullEntry, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(pc.fullEntry, plan)
+                    if (base > 0) {
                         val matchedSeg = pc.segments.drop(2).firstOrNull { matchFields(plan, it) }
                         val snippet = matchedSeg?.let { extractExactSentence(it, qLower, tokens, maxChars = 220) }
                             ?: pc.chapter.subtitleNe
                         val hit = PronounUsageSearchHit(pc.chapterIndex, pc.chapter, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "pronoun:${pc.chapter.number}", 72, sortMode)
                         pronounScored.add(
                             TieredHit(tier, sc, pc.chapter.titleNe.length, hit, UnifiedSearchResult.PronounUsage(hit, "prn_${pc.chapter.number}", tier, sc, pronounScored.size))
                         )
@@ -2702,7 +2768,8 @@ object DeepSearchEngine {
 
             val practicalJob = async(Dispatchers.IO) {
                 val (fillers, flU) = scoreWithUnified(
-                    getSpokenFillersIndex(appContext), plan,
+                    getSpokenFillersIndex(appContext), plan, sortMode, defaultImportance = 66,
+                    usageKey = { _, h -> "guide:fillers:${h.item.id}" },
                     buildResult = { e ->
                         val item = e.item
                         val snippet = findHiddenMatchSnippet(
@@ -2716,7 +2783,8 @@ object DeepSearchEngine {
                 )
 
                 val (mimetics, mimU) = scoreWithUnified(
-                    getMimeticIndex(appContext), plan,
+                    getMimeticIndex(appContext), plan, sortMode, defaultImportance = 64,
+                    usageKey = { _, h -> "guide:mimetic:${h.item.id}" },
                     buildResult = { e ->
                         val item = e.item
                         val cands = buildList {
@@ -2734,7 +2802,8 @@ object DeepSearchEngine {
                 )
 
                 val (passive, pcU) = scoreWithUnified(
-                    getPassiveIndex(appContext), plan,
+                    getPassiveIndex(appContext), plan, sortMode, defaultImportance = 72,
+                    usageKey = { _, h -> "guide:passive:${h.item.id}" },
                     buildResult = { e ->
                         val item = e.item
                         val cands = buildList {
@@ -2752,7 +2821,8 @@ object DeepSearchEngine {
                 )
 
                 val (survival, svU) = scoreWithUnified(
-                    getSurvivalIndex(appContext), plan,
+                    getSurvivalIndex(appContext), plan, sortMode, defaultImportance = 80,
+                    usageKey = { _, h -> "survival:${h.category.id}:${h.phrase.korean}" },
                     buildResult = { e ->
                         val h = e.item
                         val p = h.phrase
@@ -2767,7 +2837,8 @@ object DeepSearchEngine {
                 )
 
                 val (texting, tsU) = scoreWithUnified(
-                    getTextingIndex(appContext), plan,
+                    getTextingIndex(appContext), plan, sortMode, defaultImportance = 64,
+                    usageKey = { _, h -> "texting:${h.entry.shorthand}" },
                     buildResult = { e ->
                         val entry = e.item
                         val cands = buildList {
@@ -2784,7 +2855,8 @@ object DeepSearchEngine {
                 )
 
                 val (proverbs, prvU) = scoreWithUnified(
-                    getProverbIndex(appContext), plan,
+                    getProverbIndex(appContext), plan, sortMode, defaultImportance = 66,
+                    usageKey = { _, h -> "proverb:${h.entry.number}" },
                     buildResult = { e ->
                         val entry = e.item
                         val cands = buildList {
@@ -2803,7 +2875,8 @@ object DeepSearchEngine {
                 )
 
                 val (adverbs, advU) = scoreWithUnified(
-                    getAdverbIndex(appContext), plan,
+                    getAdverbIndex(appContext), plan, sortMode, defaultImportance = 72,
+                    usageKey = { _, h -> "study:adverbs:${h.entry.korean}" },
                     buildResult = { e ->
                         val entry = e.item
                         val firstEx = entry.examples.firstOrNull()?.let { "${it.korean} — ${it.nepali}" } ?: entry.explanationNepali
@@ -2821,7 +2894,8 @@ object DeepSearchEngine {
                 )
 
                 val (connectors, conU) = scoreWithUnified(
-                    getConnectorIndex(appContext), plan,
+                    getConnectorIndex(appContext), plan, sortMode, defaultImportance = 74,
+                    usageKey = { _, h -> "study:connectors:${h.entry.korean}" },
                     buildResult = { e ->
                         val entry = e.item
                         val firstEx = entry.examples.firstOrNull()?.let { "${it.korean} — ${it.nepali}" } ?: entry.explanationNepali
@@ -2853,14 +2927,15 @@ object DeepSearchEngine {
                 for (grp in getSpeechLevelIndex(appContext)) {
                     var matchedItem = false
                     for (ie in grp.items) {
-                        val sc = scoreEntry(ie, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ie, plan)
+                        if (base > 0) {
                             val (idx, item) = ie.item
                             val exText = item.examples.joinToString("\n") { "${it.korean} — ${it.nepali}" }
                             val vis = "${item.label} ${item.form} ${item.nepali} ${item.situation} ${item.exampleKorean} ${item.exampleNepali}"
                             val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Example" to exText, "Rule" to grp.section.ruleNepali))
                             val hit = SpeechLevelSearchHit(grp.section, idx, item, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "speech:${grp.section.id}:$idx", 72, sortMode)
                             speechScored.add(
                                 TieredHit(tier, sc, item.label.length, hit, UnifiedSearchResult.SpeechLevel(hit, "spl_${grp.section.id}_${idx}_${speechScored.size}", tier, sc, speechScored.size))
                             )
@@ -2868,15 +2943,16 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedItem) {
-                        val sc = scoreEntry(grp.sectionEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.sectionEntry, plan)
+                        if (base > 0) {
                             val first = grp.section.items.firstOrNull()
                             val snippet = findHiddenMatchSnippet(
                                 "${first?.label.orEmpty()} ${first?.nepali.orEmpty()} ${grp.section.title} ${grp.section.nepaliTitle}",
                                 qLower, tokens, listOf("Rule" to grp.section.ruleNepali)
                             )
                             val hit = SpeechLevelSearchHit(grp.section, 0, first, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "speech:${grp.section.id}", 72, sortMode)
                             speechScored.add(
                                 TieredHit(tier, sc, grp.section.title.length, hit, UnifiedSearchResult.SpeechLevel(hit, "spl_${grp.section.id}_sec_${speechScored.size}", tier, sc, speechScored.size))
                             )
@@ -2889,14 +2965,15 @@ object DeepSearchEngine {
                 for (grp in getShortenedIndex(appContext)) {
                     var matchedItem = false
                     for (ie in grp.items) {
-                        val sc = scoreEntry(ie, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ie, plan)
+                        if (base > 0) {
                             val (idx, item) = ie.item
                             val exText = item.examples.joinToString("\n") { "${it.korean} — ${it.nepali}" }
                             val vis = "${item.fullForm} ${item.shortForm} ${item.nepali} ${item.exampleKorean} ${item.exampleNepali}"
                             val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Example" to exText))
                             val hit = ShortenedWordSearchHit(grp.category, idx, item, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "shortened:${grp.category.id}:$idx", 64, sortMode)
                             shortenedScored.add(
                                 TieredHit(tier, sc, item.shortForm.length, hit, UnifiedSearchResult.Shortened(hit, "shr_${grp.category.id}_${idx}_${shortenedScored.size}", tier, sc, shortenedScored.size))
                             )
@@ -2904,10 +2981,11 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedItem) {
-                        val sc = scoreEntry(grp.categoryEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.categoryEntry, plan)
+                        if (base > 0) {
                             val hit = ShortenedWordSearchHit(grp.category, 0, grp.category.items.firstOrNull(), findHiddenMatchSnippet("", qLower, tokens, listOf("Category" to "${grp.category.title} — ${grp.category.nepaliTitle}")))
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "shortened:${grp.category.id}", 64, sortMode)
                             shortenedScored.add(
                                 TieredHit(tier, sc, grp.category.title.length, hit, UnifiedSearchResult.Shortened(hit, "shr_${grp.category.id}_cat_${shortenedScored.size}", tier, sc, shortenedScored.size))
                             )
@@ -2920,10 +2998,11 @@ object DeepSearchEngine {
                 for (grp in getHanjaIndex(appContext)) {
                     var matchedDerived = false
                     for (we in grp.words) {
-                        val sc = scoreEntry(we, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(we, plan)
+                        if (base > 0) {
                             val hit = HanjaRootSearchHit(grp.root, we.item)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "hanja_word:${grp.root.syllable}:${we.item.korean}", 64, sortMode)
                             hanjaScored.add(
                                 TieredHit(tier, sc, we.item.korean.length, hit, UnifiedSearchResult.Hanja(hit, "hnj_${grp.root.syllable}_${we.item.korean}_${hanjaScored.size}", tier, sc, hanjaScored.size))
                             )
@@ -2931,10 +3010,11 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedDerived) {
-                        val sc = scoreEntry(grp.rootEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.rootEntry, plan)
+                        if (base > 0) {
                             val hit = HanjaRootSearchHit(grp.root, null)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "hanja:${grp.root.syllable}", 64, sortMode)
                             hanjaScored.add(
                                 TieredHit(tier, sc, grp.root.syllable.length, hit, UnifiedSearchResult.Hanja(hit, "hnj_${grp.root.syllable}_${hanjaScored.size}", tier, sc, hanjaScored.size))
                             )
@@ -2947,14 +3027,15 @@ object DeepSearchEngine {
                 for (grp in getCollocationIndex(appContext)) {
                     var matchedItem = false
                     for (ie in grp.items) {
-                        val sc = scoreEntry(ie, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ie, plan)
+                        if (base > 0) {
                             val (idx, item) = ie.item
                             val exText = item.examples.joinToString("\n") { "${it.korean} — ${it.nepali}" }
                             val vis = "${item.phrase} ${item.nepali} ${item.english} ${item.exampleKorean}"
                             val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Example" to item.exampleNepali, "Example" to exText, "Verb" to grp.group.verb))
                             val hit = CollocationSearchHit(grp.group, idx, item, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "colloc:${grp.group.verb}:$idx", 68, sortMode)
                             collocationScored.add(
                                 TieredHit(tier, sc, item.phrase.length, hit, UnifiedSearchResult.Collocation(hit, "col_${grp.group.verb}_${idx}_${collocationScored.size}", tier, sc, collocationScored.size))
                             )
@@ -2962,10 +3043,11 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedItem) {
-                        val sc = scoreEntry(grp.groupEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.groupEntry, plan)
+                        if (base > 0) {
                             val hit = CollocationSearchHit(grp.group, 0, grp.group.items.firstOrNull())
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "colloc:${grp.group.verb}", 68, sortMode)
                             collocationScored.add(
                                 TieredHit(tier, sc, grp.group.verb.length, hit, UnifiedSearchResult.Collocation(hit, "col_${grp.group.verb}_g_${collocationScored.size}", tier, sc, collocationScored.size))
                             )
@@ -2975,7 +3057,8 @@ object DeepSearchEngine {
 
                 // Spacing rules
                 val (spacingOut, spcU) = scoreWithUnified(
-                    getSpacingIndex(appContext), plan,
+                    getSpacingIndex(appContext), plan, sortMode, defaultImportance = 70,
+                    usageKey = { _, h -> "spacing:${h.ruleIndex}" },
                     buildResult = { e ->
                         val (idx, rule) = e.item
                         val firstPair = rule.pairs.firstOrNull { matchFields(plan, it.wrong, it.right, it.nepali) }
@@ -2990,7 +3073,8 @@ object DeepSearchEngine {
 
                 // Noun modifying
                 val (nounModOut, nmdU) = scoreWithUnified(
-                    getNounModIndex(appContext), plan,
+                    getNounModIndex(appContext), plan, sortMode, defaultImportance = 72,
+                    usageKey = { _, h -> "nounmod:${h.patternIndex}" },
                     buildResult = { e ->
                         val (idx, pat) = e.item
                         val matchedTr = pat.transforms.firstOrNull { matchFields(plan, it.base, it.modified, it.nepali) }
@@ -3008,10 +3092,11 @@ object DeepSearchEngine {
                 for (grp in getDemonstrativeIndex(appContext)) {
                     var matchedItem = false
                     for (ie in grp.items) {
-                        val sc = scoreEntry(ie, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ie, plan)
+                        if (base > 0) {
                             val hit = DemonstrativeSearchHit(grp.groupIndex, grp.group, ie.item)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "demo:${grp.groupIndex}:${ie.item.korean}", 72, sortMode)
                             demoScored.add(
                                 TieredHit(tier, sc, ie.primaryLength, hit, UnifiedSearchResult.Demonstrative(hit, "dem_${grp.groupIndex}_${ie.item.korean}_${demoScored.size}", tier, sc, demoScored.size))
                             )
@@ -3019,15 +3104,16 @@ object DeepSearchEngine {
                         }
                     }
                     if (!matchedItem) {
-                        val sc = scoreEntry(grp.groupEntry, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(grp.groupEntry, plan)
+                        if (base > 0) {
                             val first = grp.group.items.firstOrNull()
                             val snippet = findHiddenMatchSnippet(
                                 "${first?.korean.orEmpty()} ${first?.nepali.orEmpty()} ${grp.group.title}",
                                 qLower, tokens, listOf("Rule" to grp.group.ruleNepali)
                             )
                             val hit = DemonstrativeSearchHit(grp.groupIndex, grp.group, first, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "demo:${grp.groupIndex}", 72, sortMode)
                             demoScored.add(
                                 TieredHit(tier, sc, grp.group.title.length, hit, UnifiedSearchResult.Demonstrative(hit, "dem_${grp.groupIndex}_g_${demoScored.size}", tier, sc, demoScored.size))
                             )
@@ -3037,7 +3123,8 @@ object DeepSearchEngine {
 
                 // Loanwords
                 val (loanwordsOut, lnwU) = scoreWithUnified(
-                    getLoanwordIndex(appContext), plan,
+                    getLoanwordIndex(appContext), plan, sortMode, defaultImportance = 64,
+                    usageKey = { _, h -> "loanword:${h.categoryIndex}:${h.item.korean}" },
                     buildResult = { e ->
                         val h = e.item
                         val vis = "${h.item.korean} ${h.item.origin} ${h.item.nepali} ${h.item.exampleKorean} ${h.item.exampleNepali}"
@@ -3049,7 +3136,8 @@ object DeepSearchEngine {
 
                 // Sentence building
                 val (sbOut, sbU) = scoreWithUnified(
-                    getSentenceBuildingIndex(appContext), plan,
+                    getSentenceBuildingIndex(appContext), plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, h -> "sbuild:${h.indexAll}" },
                     buildResult = { e ->
                         val (idx, ex) = e.item
                         val toks = ex.tokens.joinToString(" · ")
@@ -3063,8 +3151,8 @@ object DeepSearchEngine {
                 // Dialogues & passages (two-stage prefilter!)
                 val dialogueScored = ArrayList<TieredHit<DialogueSearchHit>>()
                 for (wrapper in getDialogueIndex(appContext)) {
-                    val sc = scoreEntry(wrapper.docEntry, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(wrapper.docEntry, plan)
+                    if (base > 0) {
                         val entry = wrapper.entry
                         val lineMatch = entry.lines.firstOrNull { matchFields(plan, it.speaker, it.korean, it.nepali) }
                         val vocabMatch = entry.keyVocab.firstOrNull { matchFields(plan, it.korean, it.nepali) }
@@ -3074,7 +3162,8 @@ object DeepSearchEngine {
                             ?: qMatch?.let { "Q: ${it.questionNepali} (${it.options.joinToString(" / ")})" }
                             ?: entry.titleNepali
                         val hit = DialogueSearchHit(entry, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "dp_line:${entry.id}", 70, sortMode)
                         dialogueScored.add(
                             TieredHit(tier, sc, entry.title.length, hit, UnifiedSearchResult.Dialogue(hit, "dlg_${entry.id}_${dialogueScored.size}", tier, sc, dialogueScored.size))
                         )
@@ -3083,7 +3172,8 @@ object DeepSearchEngine {
 
                 // Grammar quiz
                 val (quizOut, quizU) = scoreWithUnified(
-                    getQuizIndex(appContext), plan,
+                    getQuizIndex(appContext), plan, sortMode, defaultImportance = 62,
+                    usageKey = { _, h -> "quiz:${h.questionIndex}" },
                     buildResult = { e ->
                         val (idx, qItem) = e.item
                         val opts = qItem.options.joinToString(" / ")
@@ -3121,8 +3211,8 @@ object DeepSearchEngine {
                 for (i in earItemIdx.indices) {
                     if ((i and 511) == 0) currentCoroutineContext().ensureActive()
                     val e = earItemIdx[i]
-                    val sc = scoreEntry(e, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(e, plan)
+                    if (base > 0) {
                         val (grp, item) = e.item
                         matchedGroups.add(grp.id)
                         val vis = "${item.korean} ${item.spoken} ${grp.title} ${item.english} ${item.nepali} ${item.exampleKo} ${item.exampleEn}"
@@ -3131,7 +3221,8 @@ object DeepSearchEngine {
                             listOf("Roman" to item.roman, "Example" to item.exampleNe, "Contrast" to grp.contrastLabel)
                         )
                         val hit = EarTrainingSearchHit(grp, item, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "ear:${grp.id}:${item.korean}", 68, sortMode)
                         earScored.add(
                             TieredHit(tier, sc, e.primaryLength, hit, UnifiedSearchResult.EarTraining(hit, "ear_${grp.id}_${item.korean}_${earScored.size}", tier, sc, earScored.size))
                         )
@@ -3140,14 +3231,15 @@ object DeepSearchEngine {
                 for (ge in earGroupIdx) {
                     val grp = ge.item
                     if (grp.id !in matchedGroups) {
-                        val sc = scoreEntry(ge, plan)
-                        if (sc > 0) {
+                        val base = scoreEntry(ge, plan)
+                        if (base > 0) {
                             val snippet = findHiddenMatchSnippet(
                                 grp.title, qLower, tokens,
                                 listOf("Tip" to grp.tipEnglish, "Tip" to grp.tipNepali, "Contrast" to grp.contrastLabel)
                             )
                             val hit = EarTrainingSearchHit(grp, grp.items.first(), snippet)
-                            val tier = SearchMatchTier.fromBaseScore(sc)
+                            val tier = SearchMatchTier.fromBaseScore(base)
+                            val sc = applyRankingBoost(base, "ear:${grp.id}", 68, sortMode)
                             earScored.add(
                                 TieredHit(tier, sc, grp.title.length, hit, UnifiedSearchResult.EarTraining(hit, "ear_g_${grp.id}_${earScored.size}", tier, sc, earScored.size))
                             )
@@ -3157,7 +3249,8 @@ object DeepSearchEngine {
 
                 // Safety signs
                 val (signScored, signU) = scoreWithUnified(
-                    getSafetySignIndex(), plan,
+                    getSafetySignIndex(), plan, sortMode, defaultImportance = 78,
+                    usageKey = { _, h -> "sign:${h.sign.id}" },
                     buildResult = { e ->
                         val s = e.item
                         val vis = "${s.shortKo} ${s.shortEn} ${s.shortNe} ${s.descEn}"
@@ -3178,8 +3271,8 @@ object DeepSearchEngine {
                 // Real-life labels (two-stage prefilter!)
                 val labelScored = ArrayList<TieredHit<RealLifeLabelSearchHit>>()
                 for (wrapper in getRealLifeLabelIndex()) {
-                    val sc = scoreEntry(wrapper.docEntry, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(wrapper.docEntry, plan)
+                    if (base > 0) {
                         val doc = wrapper.doc
                         val matchedLine = doc.lines.firstOrNull { line ->
                             matchFields(plan, line.code, line.korean, line.sampleValue, line.english, line.nepali, line.noteEn, line.noteNe)
@@ -3203,7 +3296,8 @@ object DeepSearchEngine {
                             )
                         )
                         val hit = RealLifeLabelSearchHit(doc, line, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "label_doc:${doc.id}", 76, sortMode)
                         labelScored.add(
                             TieredHit(tier, sc, doc.titleKo.length, hit, UnifiedSearchResult.RealLifeLabel(hit, "lbl_${doc.id}", tier, sc, labelScored.size))
                         )
@@ -3213,8 +3307,8 @@ object DeepSearchEngine {
                 // Helplines (two-stage prefilter!)
                 val helplineScored = ArrayList<TieredHit<HelplineSearchHit>>()
                 for (wrapper in getHelplineIndex()) {
-                    val sc = scoreEntry(wrapper.docEntry, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(wrapper.docEntry, plan)
+                    if (base > 0) {
                         val entry = wrapper.entry
                         val matchedScript = entry.scripts.firstOrNull { scItem ->
                             matchFields(plan, scItem.situationKo, scItem.situationEn, scItem.situationNe, scItem.scriptKo, scItem.scriptRoman, scItem.scriptEn, scItem.scriptNe)
@@ -3238,7 +3332,8 @@ object DeepSearchEngine {
                             )
                         )
                         val hit = HelplineSearchHit(entry, script, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "helpline:${entry.id}", 78, sortMode)
                         helplineScored.add(
                             TieredHit(tier, sc, entry.titleKo.length, hit, UnifiedSearchResult.Helpline(hit, "hlp_${entry.id}", tier, sc, helplineScored.size))
                         )
@@ -3248,8 +3343,8 @@ object DeepSearchEngine {
                 // Verb transformer (two-stage prefilter!)
                 val vtScored = ArrayList<TieredHit<VerbTransformerSearchHit>>()
                 for (vw in getVerbTransformerIndex()) {
-                    val overallScore = scoreEntry(vw.overallEntry, plan)
-                    if (overallScore > 0) {
+                    val base = scoreEntry(vw.overallEntry, plan)
+                    if (base > 0) {
                         val verb = vw.verb
                         var matchedPair: Pair<VerbEndingType, VerbFormDisplay>? = null
                         for (ending in endingSearchOrder) {
@@ -3266,7 +3361,8 @@ object DeepSearchEngine {
                             listOf("Note" to form.grammarNoteNe, "Rule" to ending.descNe, "Note" to verb.specialNoteNe, "Context" to "${verb.contextObjectKo} ${verb.contextObjectNe}")
                         )
                         val hit = VerbTransformerSearchHit(vw.verbIndex, verb, ending, form, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(overallScore)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val overallScore = applyRankingBoost(base, "vtrans:${verb.id}", 74, sortMode)
                         vtScored.add(
                             TieredHit(tier, overallScore, verb.dictionary.length, hit, UnifiedSearchResult.VerbTransformer(hit, "vtr_${verb.id}", tier, overallScore, vtScored.size))
                         )
@@ -3277,8 +3373,8 @@ object DeepSearchEngine {
                 val listeningScored = ArrayList<TieredHit<ListeningConversationSearchHit>>()
                 for (page in getListeningIndex(appContext)) {
                     currentCoroutineContext().ensureActive()
-                    val sc = scoreEntry(page.pageEntry, plan)
-                    if (sc > 0) {
+                    val base = scoreEntry(page.pageEntry, plan)
+                    if (base > 0) {
                         val matchedLine = page.lines.firstOrNull { matchFields(plan, it.speaker, it.korean, it.english) }
                         val line = matchedLine ?: page.lines.firstOrNull()
                         val bookCh = page.bookChapter
@@ -3286,7 +3382,8 @@ object DeepSearchEngine {
                             listOfNotNull(bookCh?.englishTitle?.takeIf { it.isNotBlank() }, bookCh?.nepaliTitle?.takeIf { it.isNotBlank() }).joinToString(" • ").takeIf { it.isNotBlank() }
                         } else null
                         val hit = ListeningConversationSearchHit(page.chapterNumber, page.pageNumber, page.lessonTitle, page.pageLabel, line, page.lines.size, snippet)
-                        val tier = SearchMatchTier.fromBaseScore(sc)
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "listening:${page.chapterNumber}:${page.pageNumber}", 70, sortMode)
                         listeningScored.add(
                             TieredHit(tier, sc, page.chapterNumber, hit, UnifiedSearchResult.Listening(hit, "lst_${page.chapterNumber}_${page.pageNumber}", tier, sc, listeningScored.size))
                         )
@@ -3295,7 +3392,8 @@ object DeepSearchEngine {
 
                 // Voice shadowing
                 val (shadowOut, shadowU) = scoreWithUnified(
-                    getShadowingIndex(), plan,
+                    getShadowingIndex(), plan, sortMode, defaultImportance = 68,
+                    usageKey = { _, h -> "shadow:${h.passage.id}" },
                     buildResult = { e ->
                         val p = e.item
                         val snippetSource = when {

@@ -28,6 +28,7 @@ import com.example.data.VocabularyData
 import com.example.model.VocabularyWord
 import com.example.ui.navigation.SavedItemNavigator
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -51,7 +52,13 @@ class SmartSortAndPerfTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         StudyProgressStore.clearAll(context)
-        SearchUsageStore.clearForTest()
+        SearchUsageStore.clearForTest(context)
+    }
+
+    @After
+    fun tearDown() {
+        SearchUsageStore.clearForTest(context)
+        StudyProgressStore.clearAll(context)
     }
 
     @Test
@@ -78,7 +85,7 @@ class SmartSortAndPerfTest {
 
         assertEquals("Best Match", SearchSortMode.RELEVANCE.label)
         SearchUsageStore.setSortMode(context, SearchSortMode.IMPORTANCE)
-        SearchUsageStore.clearForTest()
+        SearchUsageStore.resetMemoryForRestartTest()
         assertEquals(SearchSortMode.IMPORTANCE, SearchUsageStore.getSortMode(context))
     }
 
@@ -357,5 +364,63 @@ class SmartSortAndPerfTest {
         assertNotNull(firstPdf.pageNumber)
         assertNotNull(firstPdf.printedPageNumber)
         assertFalse(firstPdf.matchedInTitleOnly)
+    }
+
+    @Test
+    fun cultureChapters_all60ExplicitlyClassifiedInSortMetadata() = runBlocking {
+        val index = CultureInfoRepository.loadIndex(context)
+        assertEquals(60, index.size)
+        assertEquals((1..60).toList(), index.map { it.chapterNumber }.sorted())
+
+        for (chapter in index) {
+            val meta = SortMetadata.cultureMetadata(chapter.chapterNumber)
+            assertNotEquals(
+                "Chapter ${chapter.chapterNumber} (${chapter.title}) must have an explicit subject category, not OTHER",
+                CultureCategory.OTHER,
+                meta.category
+            )
+            assertTrue(
+                "Chapter ${chapter.chapterNumber} difficultyRank must be 1..3",
+                meta.difficultyRank in 1..3
+            )
+        }
+
+        // Verify previously reviewed & remaining diverse chapters across all categories
+        assertEquals(CultureCategory.DAILY_LIFE, SortMetadata.cultureCategory(11))
+        assertEquals(CultureCategory.DAILY_LIFE, SortMetadata.cultureCategory(20))
+        assertEquals(CultureCategory.SOCIETY_CULTURE, SortMetadata.cultureCategory(15))
+        assertEquals(CultureCategory.SOCIETY_CULTURE, SortMetadata.cultureCategory(27))
+        assertEquals(CultureCategory.FOOD_COOKING, SortMetadata.cultureCategory(19))
+        assertEquals(CultureCategory.FOOD_COOKING, SortMetadata.cultureCategory(26))
+        assertEquals(CultureCategory.ACCOMMODATION, SortMetadata.cultureCategory(16))
+        assertEquals(CultureCategory.ACCOMMODATION, SortMetadata.cultureCategory(51))
+        assertEquals(CultureCategory.HEALTH_SAFETY, SortMetadata.cultureCategory(21))
+        assertEquals(CultureCategory.HEALTH_SAFETY, SortMetadata.cultureCategory(56))
+        assertEquals(CultureCategory.PUBLIC_SERVICES, SortMetadata.cultureCategory(23))
+        assertEquals(CultureCategory.PUBLIC_SERVICES, SortMetadata.cultureCategory(59))
+        assertEquals(CultureCategory.WORKPLACE, SortMetadata.cultureCategory(34))
+        assertEquals(CultureCategory.EMPLOYMENT_INDUSTRY, SortMetadata.cultureCategory(35))
+        assertEquals(CultureCategory.EMPLOYMENT_INDUSTRY, SortMetadata.cultureCategory(60))
+    }
+
+    @Test
+    fun searchUsageStore_testIsolationClearsBothMemoryAndDisk() {
+        SearchUsageStore.setSortMode(context, SearchSortMode.POPULARITY)
+        repeat(5) {
+            SearchUsageStore.recordOpen(context, "vocab:isolated_probe")
+        }
+        assertEquals(5, SearchUsageStore.openCount("vocab:isolated_probe"))
+        assertEquals(SearchSortMode.POPULARITY, SearchUsageStore.getSortMode(context))
+
+        // Cold restart helper preserves disk persistence
+        SearchUsageStore.resetMemoryForRestartTest()
+        assertEquals(SearchSortMode.POPULARITY, SearchUsageStore.getSortMode(context))
+        assertEquals(5, SearchUsageStore.openCount("vocab:isolated_probe"))
+
+        // clearForTest(context) clears both memory AND disk synchronously
+        SearchUsageStore.clearForTest(context)
+        SearchUsageStore.ensureLoaded(context)
+        assertEquals(SearchSortMode.RELEVANCE, SearchUsageStore.getSortMode(context))
+        assertEquals(0, SearchUsageStore.openCount("vocab:isolated_probe"))
     }
 }

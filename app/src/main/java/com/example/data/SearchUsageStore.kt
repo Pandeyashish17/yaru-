@@ -23,12 +23,19 @@ data class UsageRecord(
  */
 object SearchUsageStore {
 
-    private const val PREFS_NAME = "search_ranking_prefs_v1"
+    private const val PROD_PREFS_NAME = "search_ranking_prefs_v1"
+    private const val TEST_PREFS_NAME = "search_ranking_prefs_test"
     private const val KEY_USAGE_MAP = "usage_stats_json"
     private const val KEY_SORT_MODE = "sort_mode"
     private const val MAX_TRACKED_ITEMS = 600
 
     private val usageMap = ConcurrentHashMap<String, UsageRecord>()
+
+    @Volatile
+    private var activePrefsName: String = PROD_PREFS_NAME
+
+    @Volatile
+    private var lastAppContext: Context? = null
 
     @Volatile
     private var loaded = false
@@ -41,7 +48,9 @@ object SearchUsageStore {
         synchronized(this) {
             if (loaded) return
             try {
-                val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val appContext = context.applicationContext
+                lastAppContext = appContext
+                val prefs = appContext.getSharedPreferences(activePrefsName, Context.MODE_PRIVATE)
                 val modeName = prefs.getString(KEY_SORT_MODE, SearchSortMode.RELEVANCE.name)
                 cachedSortMode = SearchSortMode.entries.firstOrNull { it.name == modeName }
                     ?: SearchSortMode.RELEVANCE
@@ -74,8 +83,10 @@ object SearchUsageStore {
         ensureLoaded(context)
         cachedSortMode = mode
         try {
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val appContext = context.applicationContext
+            lastAppContext = appContext
+            appContext
+                .getSharedPreferences(activePrefsName, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_SORT_MODE, mode.name)
                 .apply()
@@ -121,10 +132,49 @@ object SearchUsageStore {
 
     fun openCount(itemKey: String): Int = usageMap[itemKey]?.openCount ?: 0
 
+    fun clearForTest(context: Context, isolatedPrefsName: String = TEST_PREFS_NAME) {
+        synchronized(this) {
+            val appContext = context.applicationContext
+            lastAppContext = appContext
+            activePrefsName = isolatedPrefsName
+            try {
+                appContext
+                    .getSharedPreferences(activePrefsName, Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+            } catch (_: Exception) {
+            }
+            usageMap.clear()
+            cachedSortMode = SearchSortMode.RELEVANCE
+            loaded = false
+        }
+    }
+
     fun clearForTest() {
-        usageMap.clear()
-        cachedSortMode = SearchSortMode.RELEVANCE
-        loaded = false
+        synchronized(this) {
+            activePrefsName = TEST_PREFS_NAME
+            try {
+                lastAppContext
+                    ?.getSharedPreferences(activePrefsName, Context.MODE_PRIVATE)
+                    ?.edit()
+                    ?.clear()
+                    ?.commit()
+            } catch (_: Exception) {
+            }
+            usageMap.clear()
+            cachedSortMode = SearchSortMode.RELEVANCE
+            loaded = false
+        }
+    }
+
+    /** Simulates cold process restart while retaining persisted SharedPreferences on disk. */
+    fun resetMemoryForRestartTest() {
+        synchronized(this) {
+            usageMap.clear()
+            cachedSortMode = SearchSortMode.RELEVANCE
+            loaded = false
+        }
     }
 
     private fun persistAsync(context: Context) {
@@ -141,8 +191,10 @@ object SearchUsageStore {
             for ((k, v) in usageMap) {
                 obj.put(k, JSONObject().put("c", v.openCount).put("t", v.lastOpenedAt))
             }
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val appContext = context.applicationContext
+            lastAppContext = appContext
+            appContext
+                .getSharedPreferences(activePrefsName, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_USAGE_MAP, obj.toString())
                 .apply()

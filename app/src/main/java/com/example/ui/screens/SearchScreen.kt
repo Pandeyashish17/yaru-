@@ -94,6 +94,7 @@ import com.example.ui.components.SearchBookWordCard
 import com.example.ui.components.SearchCollocationCard
 import com.example.ui.components.SearchConfusingGrammarCard
 import com.example.ui.components.SearchCounterCard
+import com.example.ui.components.SearchCultureInfoCard
 import com.example.ui.components.SearchDemonstrativeCard
 import com.example.ui.components.SearchDialogueCard
 import com.example.ui.components.SearchDiscoveryContent
@@ -128,6 +129,7 @@ import com.example.ui.components.SearchRealLifeLabelCard
 import com.example.ui.components.SearchSafetySignCard
 import com.example.ui.components.SearchSectionHeader
 import com.example.ui.components.SearchSentenceBuildingCard
+import com.example.ui.components.SearchSentenceLibraryCard
 import com.example.ui.components.SearchShortenedWordCard
 import com.example.ui.components.SearchSpacingRuleCard
 import com.example.ui.components.SearchSpeechLevelCard
@@ -795,9 +797,10 @@ fun SearchScreen(
 
                 SearchBodyPhase.RESULTS -> {
                     val activeItemCount = if (selectedTab == DeepFilterTab.ALL) {
-                        results.allRankedResults.size
+                        if (results.allRankedResults.isNotEmpty()) results.allRankedResults.size + 1 else 0
                     } else {
-                        results.totalCount
+                        val tabCount = availableTabs.firstOrNull { it.first == selectedTab }?.second ?: 0
+                        if (tabCount > 0) tabCount + 1 else 0
                     }
                     val resultsListState = rememberPersistentLazyListState(
                         key = "search_results_${effectiveQuery}_${selectedTab.name}",
@@ -1142,87 +1145,25 @@ fun SearchScreen(
                                     )
                                     is UnifiedSearchResult.CultureInfo -> {
                                         val hit = res.hit
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                                .clickable {
-                                                    SearchUsageStore.recordOpen(context, "culture:${hit.chapterNumber}")
-                                                    onNavigateToCultureChapter(hit.chapterNumber)
-                                                }
-                                                .testTag("search_culture_${hit.chapterNumber}")
-                                        ) {
-                                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                                Text(
-                                                    text = "Chapter ${hit.chapterNumber} · ${hit.title}",
-                                                    fontSize = 15.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                val sub = listOf(hit.titleNepali, hit.titleEnglish).filter { it.isNotBlank() }.joinToString(" · ")
-                                                if (sub.isNotBlank()) {
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    Text(
-                                                        text = sub,
-                                                        fontSize = 12.5.sp,
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                                if (hit.snippet.isNotBlank()) {
-                                                    Spacer(modifier = Modifier.height(4.dp))
-                                                    Text(
-                                                        text = hit.snippet,
-                                                        fontSize = 13.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        lineHeight = 18.sp
-                                                    )
-                                                }
+                                        SearchCultureInfoCard(
+                                            hit = hit,
+                                            query = effectiveQuery,
+                                            onOpen = { chNum ->
+                                                SearchUsageStore.recordOpen(context, "culture:$chNum")
+                                                onNavigateToCultureChapter(chNum)
                                             }
-                                        }
+                                        )
                                     }
                                     is UnifiedSearchResult.SentenceLibrary -> {
                                         val hit = res.hit
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                                .clickable {
-                                                    SearchUsageStore.recordOpen(context, "sentence:${hit.id}")
-                                                    onNavigateToSentenceDetail(hit.id)
-                                                }
-                                                .testTag("search_sentence_${hit.id}")
-                                        ) {
-                                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                                Text(
-                                                    text = hit.korean,
-                                                    fontSize = 15.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                if (hit.nepali.isNotBlank()) {
-                                                    Spacer(modifier = Modifier.height(3.dp))
-                                                    Text(
-                                                        text = hit.nepali,
-                                                        fontSize = 13.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
+                                        SearchSentenceLibraryCard(
+                                            hit = hit,
+                                            query = effectiveQuery,
+                                            onOpen = { sid ->
+                                                SearchUsageStore.recordOpen(context, "sentence:$sid")
+                                                onNavigateToSentenceDetail(sid)
                                             }
-                                        }
+                                        )
                                     }
                                 }
                             }
@@ -1980,51 +1921,14 @@ fun SearchScreen(
                                 items = results.cultureInfo,
                                 key = { "cult_${it.chapterNumber}" }
                             ) { hit ->
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                                        .clickable {
-                                            SearchUsageStore.recordOpen(context, "culture:${hit.chapterNumber}")
-                                            onNavigateToCultureChapter(hit.chapterNumber)
-                                        }
-                                        .testTag("search_culture_${hit.chapterNumber}")
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                        Text(
-                                            text = "Chapter ${hit.chapterNumber} · ${hit.title}",
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        val sub = listOf(hit.titleNepali, hit.titleEnglish).filter { it.isNotBlank() }.joinToString(" · ")
-                                        if (sub.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                text = sub,
-                                                fontSize = 12.5.sp,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        if (hit.snippet.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = hit.snippet,
-                                                fontSize = 13.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                lineHeight = 18.sp
-                                            )
-                                        }
+                                SearchCultureInfoCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onOpen = { chNum ->
+                                        SearchUsageStore.recordOpen(context, "culture:$chNum")
+                                        onNavigateToCultureChapter(chNum)
                                     }
-                                }
+                                )
                             }
                         }
 
@@ -2036,40 +1940,15 @@ fun SearchScreen(
                                 items = results.sentenceLibrary,
                                 key = { "slib_${it.id}" }
                             ) { hit ->
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                                        .clickable {
-                                            SearchUsageStore.recordOpen(context, "sentence:${hit.id}")
-                                            onNavigateToSentenceDetail(hit.id)
-                                        }
-                                        .testTag("search_sentence_${hit.id}")
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                        Text(
-                                            text = hit.korean,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (hit.nepali.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(3.dp))
-                                            Text(
-                                                text = hit.nepali,
-                                                fontSize = 13.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                SearchSentenceLibraryCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onOpen = { sid ->
+                                        SearchUsageStore.recordOpen(context, "sentence:$sid")
+                                        onNavigateToSentenceDetail(sid)
                                     }
-                                }
-                        }
+                                )
+                            }
                         }
                     }
                     }

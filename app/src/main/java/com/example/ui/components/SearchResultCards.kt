@@ -41,9 +41,11 @@ import com.example.data.BatchimSearchHit
 import com.example.data.BookPdfSearchHit
 import com.example.data.BookWordSearchHit
 import com.example.data.CounterSearchHit
+import com.example.data.CultureInfoSearchHit
 import com.example.data.HangulSearchHit
 import com.example.data.IrregularSearchHit
 import com.example.data.PhraseSearchHit
+import com.example.data.SentenceLibrarySearchHit
 import com.example.data.UniversalSavedItem
 import com.example.model.AntonymPair
 import com.example.model.EverydayWord
@@ -492,6 +494,15 @@ fun SearchBookPdfCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                val chapterMeaningTitle = remember(ch.nepaliTitle, ch.englishTitle) {
+                    joinMeanings(ch.nepaliTitle, ch.englishTitle)
+                }
+                if (chapterMeaningTitle.isNotBlank() &&
+                    !hasVisibleHighlight(ch.koreanTitle, query) &&
+                    !hasVisibleHighlight(hit.snippet, query)
+                ) {
+                    MatchedSnippetLine(snippet = chapterMeaningTitle, query = query, maxLines = 1)
+                }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.MenuBook,
@@ -1184,6 +1195,127 @@ fun SearchHangulCard(hit: HangulSearchHit, query: String, onSpeak: (String) -> U
                 }
             }
             CompactSpeakButton(onClick = { if (speakText.isNotEmpty()) onSpeak(speakText) })
+        }
+    }
+}
+
+@Composable
+fun SearchCultureInfoCard(
+    hit: CultureInfoSearchHit,
+    query: String,
+    onOpen: (Int) -> Unit
+) {
+    val sub = remember(hit.titleNepali, hit.titleEnglish) {
+        joinMeanings(hit.titleNepali, hit.titleEnglish)
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onOpen(hit.chapterNumber) }
+            .testTag("search_culture_${hit.chapterNumber}")
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            HighlightedText(
+                text = "Chapter ${hit.chapterNumber} · ${hit.title}",
+                query = query,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                highlightColor = SearchYellowHighlight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (sub.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                HighlightedText(
+                    text = sub,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = MaterialTheme.colorScheme.primary,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (hit.snippet.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                HighlightedText(
+                    text = hit.snippet,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchSentenceLibraryCard(
+    hit: SentenceLibrarySearchHit,
+    query: String,
+    onOpen: (String) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onOpen(hit.id) }
+            .testTag("search_sentence_${hit.id}")
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            HighlightedText(
+                text = hit.korean,
+                query = query,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                highlightColor = SearchYellowHighlight,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (hit.nepali.isNotBlank()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                HighlightedText(
+                    text = hit.nepali,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (hit.english.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                HighlightedText(
+                    text = hit.english,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = MinimalTextSecondary,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!hit.matchSnippet.isNullOrBlank()) {
+                MatchedSnippetLine(snippet = hit.matchSnippet, query = query, maxLines = 2)
+            }
         }
     }
 }

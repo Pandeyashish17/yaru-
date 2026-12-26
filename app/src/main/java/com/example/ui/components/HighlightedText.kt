@@ -86,15 +86,127 @@ fun HighlightedText(
 }
 
 private val SPLIT_TOKENS_REGEX = Regex("\\s+")
-private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{N}]+")
+private val WORD_SPAN_REGEX = Regex("[\\p{L}\\p{M}\\p{N}]+")
+
+/** Returns true when [text] contains at least one visible highlight range for [query]. */
+fun hasVisibleHighlight(text: String, query: String): Boolean {
+    val q = query.trim()
+    if (q.isEmpty() || text.isEmpty()) return false
+    return findHighlightRanges(text.lowercase(), q.lowercase()).isNotEmpty()
+}
+
+private fun isWordChar(ch: Char): Boolean =
+    ch.isLetterOrDigit() || ch.code in 0x0900..0x097F && ch != '।' && ch != '॥'
+
+private fun addBoundedTokenRanges(
+    lowerText: String,
+    tok: String,
+    out: MutableList<Pair<Int, Int>>,
+    requireBoundary: Boolean,
+    maxMatches: Int = 48
+) {
+    val tLen = tok.length
+    if (tLen == 0) return
+    var pos = lowerText.indexOf(tok)
+    while (pos >= 0 && pos < lowerText.length) {
+        val end = pos + tLen
+        val boundaryOk = if (!requireBoundary) {
+            true
+        } else {
+            val leftOk = pos == 0 || !isWordChar(lowerText[pos - 1])
+            val rightOk = end >= lowerText.length || !isWordChar(lowerText[end])
+            leftOk && rightOk
+        }
+        if (boundaryOk) {
+            out.add(pos to end)
+            if (out.size >= maxMatches) break
+        }
+        pos = lowerText.indexOf(tok, pos + tLen)
+    }
+}
+
+private fun findNormalizedPunctRanges(lowerText: String, lowerQuery: String): List<Pair<Int, Int>> {
+    val qNorm = com.example.data.SearchTextMatcher.normalizeGeneral(lowerQuery)
+    if (qNorm.isEmpty()) return emptyList()
+    // Build a length-preserving mapping from lowerText indices to normalized chars
+    val normBuf = StringBuilder(lowerText.length)
+    val origStart = IntArray(lowerText.length)
+    var prevSpace = true
+    for (i in lowerText.indices) {
+        val ch = lowerText[i]
+        val isSep = ch.isWhitespace() || com.example.data.SearchTextMatcher.isSearchPunctChar(ch)
+        if (isSep) {
+            if (!prevSpace && normBuf.isNotEmpty()) {
+                origStart[normBuf.length] = i
+                normBuf.append(' ')
+                prevSpace = true
+            }
+        } else {
+            origStart[normBuf.length] = i
+            normBuf.append(ch)
+            prevSpace = false
+        }
+    }
+    while (normBuf.isNotEmpty() && normBuf[normBuf.length - 1] == ' ') {
+        normBuf.setLength(normBuf.length - 1)
+    }
+    val tNorm = normBuf.toString()
+    if (tNorm.isEmpty()) return emptyList()
+
+    val out = ArrayList<Pair<Int, Int>>(4)
+    var pos = tNorm.indexOf(qNorm)
+    while (pos >= 0 && pos + qNorm.length <= tNorm.length) {
+        val startOrig = origStart[pos]
+        val endNormIdx = pos + qNorm.length - 1
+        val endOrig = origStart[endNormIdx] + 1
+        out.add(startOrig to endOrig)
+        if (out.size >= 24) break
+        pos = tNorm.indexOf(qNorm, pos + qNorm.length)
+    }
+    return out
+}
+
+private fun findChoseongRanges(lowerText: String, lowerQuery: String): List<Pair<Int, Int>> {
+    val qCho = lowerQuery.trim()
+    if (qCho.isEmpty() || !com.example.data.SearchIntelligence.isPureChoseongQuery(qCho)) {
+        return emptyList()
+    }
+    val out = ArrayList<Pair<Int, Int>>(4)
+    val qLen = qCho.length
+    var i = 0
+    while (i + qLen <= lowerText.length) {
+        var matched = true
+        for (j in 0 until qLen) {
+            val ch = lowerText[i + j]
+            if (ch.code !in 0xAC00..0xD7A3) {
+                matched = false
+                break
+            }
+            val cho = com.example.data.SearchIntelligence.extractChoseong(ch.toString())
+            if (cho.length != 1 || cho[0] != qCho[j]) {
+                matched = false
+                break
+            }
+        }
+        if (matched) {
+            out.add(i to (i + qLen))
+            if (out.size >= 24) break
+            i += qLen
+        } else {
+            i++
+        }
+    }
+    return out
+}
 
 /**
  * Finds non-overlapping [start, end) character ranges in [lowerText] matching [lowerQuery].
- * Prefers exact phrase matches; falls back cleanly to multi-word tokens, Nepali orthographic
- * equivalents (e.g. पानि -> पानी), incomplete Hangul Jamo prefixes (e.g. 감ㅅ -> 감사),
+ * Prefers exact phrase matches; falls back cleanly to punctuation-normalized phrases,
+ * Hangul choseong initials, multi-word tokens, Nepali orthographic equivalents
+ * (e.g. पानि -> पानी), incomplete Hangul Jamo prefixes (e.g. 감ㅅ -> 감사),
  * and fuzzy typo word matches (e.g. aple -> Apple, 감서 -> 감사).
  */
-private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pair<Int, Int>> {
+internal fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pair<Int, Int>> {
     val directIdx = lowerText.indexOf(lowerQuery)
     if (directIdx >= 0) {
         val out = ArrayList<Pair<Int, Int>>(4)
@@ -107,23 +219,37 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
         return out
     }
 
-    val tokens = if (lowerQuery.contains(' ')) {
-        lowerQuery.split(SPLIT_TOKENS_REGEX).filter { it.isNotEmpty() }.distinct()
+    // Fallback 0: punctuation-normalized phrase (e.g. "은 는" <-> "은/는", "traditional-culture" <-> "traditional culture", "culture," <-> "culture", "संस्कृति।" <-> "संस्कृति")
+    val punctRanges = findNormalizedPunctRanges(lowerText, lowerQuery)
+    if (punctRanges.isNotEmpty()) {
+        return punctRanges
+    }
+
+    // Fallback 0b: pure Hangul choseong initials (e.g. "ㄱㅅ" -> "감사")
+    val choRanges = findChoseongRanges(lowerText, lowerQuery)
+    if (choRanges.isNotEmpty()) {
+        return choRanges
+    }
+
+    val normalizedQuery = com.example.data.SearchTextMatcher.normalizeGeneral(lowerQuery)
+    val tokens = if (normalizedQuery.contains(' ')) {
+        normalizedQuery.split(SPLIT_TOKENS_REGEX).filter { it.isNotEmpty() }.distinct()
+    } else if (normalizedQuery.isNotEmpty()) {
+        listOf(normalizedQuery)
     } else {
         listOf(lowerQuery)
     }
 
-    // Fallback 1: literal multi-word tokens
+    // Fallback 1: literal multi-word tokens (with word-boundary guard for 1-char tokens)
     val raw = ArrayList<Pair<Int, Int>>(8)
     if (tokens.size > 1) {
         for (tok in tokens) {
-            var pos = lowerText.indexOf(tok)
-            val tLen = tok.length
-            while (pos >= 0 && pos < lowerText.length) {
-                raw.add(pos to (pos + tLen))
-                pos = lowerText.indexOf(tok, pos + tLen)
-                if (raw.size >= 48) break
-            }
+            addBoundedTokenRanges(
+                lowerText = lowerText,
+                tok = tok,
+                out = raw,
+                requireBoundary = tok.length == 1
+            )
         }
     }
 
@@ -131,7 +257,7 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
     if (raw.isEmpty() && com.example.data.FuzzyTextMatcher.hasDevanagari(lowerQuery)) {
         val normText = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(lowerText)
         if (normText.isNotEmpty()) {
-            val normQ = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(lowerQuery)
+            val normQ = com.example.data.FuzzyTextMatcher.normalizeNepaliPreservingLength(normalizedQuery.ifEmpty { lowerQuery })
             if (normQ.isNotEmpty()) {
                 var pos = normText.indexOf(normQ)
                 while (pos >= 0 && pos < normText.length) {
@@ -156,7 +282,7 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
         }
     }
 
-    // Fallback 3: Incomplete Hangul Jamo & fuzzy word matching
+    // Fallback 3: Incomplete Hangul Jamo & fuzzy word matching (preserving Devanagari marks!)
     if (raw.isEmpty()) {
         for (m in WORD_SPAN_REGEX.findAll(lowerText)) {
             val word = m.value
@@ -164,9 +290,13 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
             val end = m.range.last + 1
             var matched = false
             for (tok in tokens) {
-                if (word.contains(tok)) {
+                if (tok.length >= 2 && word.contains(tok)) {
                     val subIdx = word.indexOf(tok)
                     raw.add((start + subIdx) to (start + subIdx + tok.length))
+                    matched = true
+                    break
+                } else if (tok.length == 1 && word == tok) {
+                    raw.add(start to end)
                     matched = true
                     break
                 }
@@ -178,7 +308,7 @@ private fun findHighlightRanges(lowerText: String, lowerQuery: String): List<Pai
                         break
                     }
                 }
-                if (com.example.data.FuzzyTextMatcher.fuzzyTokenQuality(tok, word) > 0) {
+                if (tok.length >= 2 && com.example.data.FuzzyTextMatcher.fuzzyTokenQuality(tok, word) > 0) {
                     raw.add(start to end)
                     matched = true
                     break
