@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.GrammarSortMode
 import com.example.data.SearchUsageStore
 import com.example.data.SmartSortStore
+import com.example.data.StudyProgressStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SortMenuButton
@@ -80,6 +82,10 @@ fun GrammarListScreen(
         } else {
             allGrammar.filter { !it.category.contains("Noun") }
         }
+    }
+
+    LaunchedEffect(grammarType) {
+        StudyProgressStore.saveLastVisitedSection(context, "grammar_list", grammarType)
     }
 
     val categoryPatterns by produceState(initialValue = rawCategoryPatterns, rawCategoryPatterns, sortMode) {

@@ -261,16 +261,9 @@ fun PdfViewerScreen(
                 val targetIndex = if (initialTargetPageOneBased > 0) {
                     (initialTargetPageOneBased - 1).coerceIn(0, (count - 1).coerceAtLeast(0))
                 } else {
-                    val clampedSaved = savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
-                    val existingScroll = StudyProgressStore.getScrollPosition(context, "tb_pdf_scroll_$chapterNumber")
-                    if (existingScroll == (0 to 0) && clampedSaved > 0) {
-                        StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clampedSaved, 0)
-                    }
-                    clampedSaved
+                    savedPage.coerceIn(0, (count - 1).coerceAtLeast(0))
                 }
-                if (initialTargetPageOneBased > 0) {
-                    StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", targetIndex, 0)
-                }
+                StudyProgressStore.saveLastVisitedSection(context, "textbook_pdf", chapterNumber.toString())
                 HomeWorkspaceStore.recordActivity(
                     context = context,
                     id = "pdf_ch_$chapterNumber",
@@ -534,7 +527,6 @@ fun PdfViewerScreen(
                             val clamped = targetIdx.coerceIn(0, pageCount - 1)
                             currentPageIndex = clamped
                             LibraryBooksRepository.saveLastReadPage(context, progressKey, clamped)
-                            StudyProgressStore.saveScrollPosition(context, "tb_pdf_scroll_$chapterNumber", clamped, 0)
                             coroutineScope.launch {
                                 listState.scrollToItem(clamped)
                             }

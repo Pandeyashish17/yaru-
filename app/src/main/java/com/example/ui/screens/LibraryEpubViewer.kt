@@ -610,16 +610,8 @@ private fun EpubChapterWebView(
     }
 
     DisposableEffect(bookId, chapter.index) {
-        onDispose {
-            val wv = webViewRef
-            if (wv != null && scrollSync.restored) {
-                StudyProgressStore.saveScrollValue(
-                    context,
-                    "epub_scroll_${bookId}_${chapter.index}",
-                    wv.scrollY.coerceAtLeast(0)
-                )
-            }
-        }
+        StudyProgressStore.saveLastVisitedSection(context, "epub_$bookId", chapter.index.toString())
+        onDispose { }
     }
 
     DisposableEffect(Unit) {
@@ -652,15 +644,7 @@ private fun EpubChapterWebView(
                     defaultTextEncodingName = "UTF-8"
                 }
 
-                setOnScrollChangeListener { v, _, scrollY, _, _ ->
-                    if (scrollSync.restored && v != null) {
-                        StudyProgressStore.saveScrollValue(
-                            ctx,
-                            "epub_scroll_${bookId}_${scrollSync.chapterIndex}",
-                            scrollY.coerceAtLeast(0)
-                        )
-                    }
-                }
+                // Chapter-level reading progress is tracked; exact pixel scroll offsets are not saved.
 
                 val tapDetector = GestureDetector(
                     ctx,
@@ -684,17 +668,7 @@ private fun EpubChapterWebView(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
-                        val targetIdx = scrollSync.chapterIndex
-                        val savedY = StudyProgressStore.getScrollValue(
-                            ctx,
-                            "epub_scroll_${bookId}_$targetIdx"
-                        )
-                        view?.post {
-                            if (savedY > 0) {
-                                view.scrollTo(0, savedY)
-                            }
-                            scrollSync.restored = true
-                        }
+                        scrollSync.restored = true
                     }
 
                     override fun shouldInterceptRequest(
@@ -752,13 +726,6 @@ private fun EpubChapterWebView(
             webView.setBackgroundColor(android.graphics.Color.parseColor(bgHex))
             val key = "${chapter.zipEntryPath}|$fontScalePercent|$bgHex|$fgHex"
             if (lastLoadedKey != key) {
-                if (scrollSync.restored) {
-                    StudyProgressStore.saveScrollValue(
-                        context,
-                        "epub_scroll_${bookId}_${scrollSync.chapterIndex}",
-                        webView.scrollY.coerceAtLeast(0)
-                    )
-                }
                 scrollSync.chapterIndex = chapter.index
                 scrollSync.restored = false
                 lastLoadedKey = key

@@ -72,6 +72,7 @@ import com.example.R
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.SearchIntelligence
+import com.example.data.SearchPreparationCoordinator
 import com.example.data.SearchSortMode
 import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
@@ -153,6 +154,7 @@ import kotlinx.coroutines.delay
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
     PRACTICE("Practice"),
+    GENERATED("Generated"),
     VOCAB("Words"),
     GRAMMAR("Grammar"),
     BOOK_WORDS("Book Words"),
@@ -338,33 +340,9 @@ fun SearchScreen(
         }
     }
 
-    // Pre-warm search indexes in background while user views discovery or types
-    LaunchedEffect(
-        allWords.size,
-        allGrammar.size,
-        everydayWords.size,
-        antonyms.size,
-        synonyms.size,
-        homonyms.size,
-        multiMeanings.size,
-        extendedVerbs.size
-    ) {
-        try {
-            DeepSearchEngine.warmUp(
-                context = context,
-                allVocabulary = allWords,
-                allGrammar = allGrammar,
-                everydayWordsInput = everydayWords,
-                antonymsInput = antonyms,
-                synonymsInput = synonyms,
-                homonymsInput = homonyms,
-                multiMeaningsInput = multiMeanings,
-                extendedVerbsInput = extendedVerbs
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
+    // Share the single app-wide search preparation job instead of restarting on every list load
+    LaunchedEffect(Unit) {
+        SearchPreparationCoordinator.startBackgroundWarmUp(context)
     }
 
     // 2-second debounce before running full persistent deep search
@@ -448,11 +426,16 @@ fun SearchScreen(
 
     val availableTabs = remember(results) {
         buildList {
-            if (results.allRankedResults.isNotEmpty() || results.practiceRankedResults.isEmpty()) {
+            if (results.allRankedResults.isNotEmpty() ||
+                (results.practiceRankedResults.isEmpty() && results.generatedRankedResults.isEmpty())
+            ) {
                 add(DeepFilterTab.ALL to results.allRankedResults.size)
             }
             if (results.practiceRankedResults.isNotEmpty()) {
                 add(DeepFilterTab.PRACTICE to results.practiceRankedResults.size)
+            }
+            if (results.generatedRankedResults.isNotEmpty()) {
+                add(DeepFilterTab.GENERATED to results.generatedRankedResults.size)
             }
             if (results.vocabularyWords.isNotEmpty()) add(DeepFilterTab.VOCAB to results.vocabularyWords.size)
             if (results.grammarItems.isNotEmpty()) add(DeepFilterTab.GRAMMAR to results.grammarItems.size)
@@ -794,11 +777,13 @@ fun SearchScreen(
                 }
 
                 SearchBodyPhase.RESULTS -> {
-                    val isUnifiedTab = selectedTab == DeepFilterTab.ALL || selectedTab == DeepFilterTab.PRACTICE
-                    val activeUnifiedResults = if (selectedTab == DeepFilterTab.PRACTICE) {
-                        results.practiceRankedResults
-                    } else {
-                        results.allRankedResults
+                    val isUnifiedTab = selectedTab == DeepFilterTab.ALL ||
+                        selectedTab == DeepFilterTab.PRACTICE ||
+                        selectedTab == DeepFilterTab.GENERATED
+                    val activeUnifiedResults = when (selectedTab) {
+                        DeepFilterTab.PRACTICE -> results.practiceRankedResults
+                        DeepFilterTab.GENERATED -> results.generatedRankedResults
+                        else -> results.allRankedResults
                     }
                     val activeItemCount = if (isUnifiedTab) {
                         if (activeUnifiedResults.isNotEmpty()) activeUnifiedResults.size + 1 else 0
@@ -823,9 +808,19 @@ fun SearchScreen(
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
                         if (isUnifiedTab) {
-                            item(key = if (selectedTab == DeepFilterTab.PRACTICE) "hdr_practice_results" else "hdr_all_results") {
+                            item(
+                                key = when (selectedTab) {
+                                    DeepFilterTab.PRACTICE -> "hdr_practice_results"
+                                    DeepFilterTab.GENERATED -> "hdr_generated_results"
+                                    else -> "hdr_all_results"
+                                }
+                            ) {
                                 SearchSectionHeader(
-                                    if (selectedTab == DeepFilterTab.PRACTICE) "Practice Activities" else "All Results",
+                                    when (selectedTab) {
+                                        DeepFilterTab.PRACTICE -> "Practice Activities"
+                                        DeepFilterTab.GENERATED -> "Generated Results"
+                                        else -> "All Results"
+                                    },
                                     activeUnifiedResults.size
                                 )
                             }

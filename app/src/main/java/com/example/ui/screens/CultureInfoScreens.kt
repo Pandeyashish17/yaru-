@@ -219,6 +219,7 @@ fun CultureInfoDetailScreen(
 
     LaunchedEffect(chapter?.chapterNumber) {
         val loaded = chapter ?: return@LaunchedEffect
+        com.example.data.StudyProgressStore.saveLastVisitedSection(context, "culture_info", loaded.chapterNumber.toString())
         HomeWorkspaceStore.recordActivity(
             context = context,
             id = "culture_ch_${loaded.chapterNumber}",

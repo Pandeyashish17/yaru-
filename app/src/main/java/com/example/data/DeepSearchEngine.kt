@@ -389,7 +389,8 @@ data class DeepSearchResults(
     val extendedVerbMatchSnippets: Map<String, String> = emptyMap(),
     val scannedSourcesCount: Int = 0,
     val allRankedResults: List<UnifiedSearchResult> = emptyList(),
-    val practiceRankedResults: List<UnifiedSearchResult> = emptyList()
+    val practiceRankedResults: List<UnifiedSearchResult> = emptyList(),
+    val generatedRankedResults: List<UnifiedSearchResult> = emptyList()
 ) {
     val totalCount: Int
         get() = vocabularyWords.size +
@@ -656,7 +657,6 @@ object DeepSearchEngine {
                         item = hit,
                         primaryRaw = w.korean,
                         secondaryRaw = "${w.english}\n${w.nepali}",
-                        extraAllRaw = title,
                         primaryLength = w.korean.length,
                         englishRaw = w.english,
                         nepaliRaw = w.nepali
@@ -939,7 +939,7 @@ object DeepSearchEngine {
                 item = item,
                 primaryRaw = item.expression,
                 secondaryRaw = "${item.nepali}\n${item.english}",
-                extraAllRaw = "${item.category}\n${item.searchableText}",
+                extraAllRaw = item.searchableText,
                 primaryLength = item.expression.length,
                 choseongSource = item.expression,
                 englishRaw = item.english,
@@ -955,7 +955,7 @@ object DeepSearchEngine {
                 item = item,
                 primaryRaw = item.expression,
                 secondaryRaw = "${item.nepali}\n${item.english}",
-                extraAllRaw = "${item.category}\n${item.situation}\n$exL",
+                extraAllRaw = "${item.situation}\n$exL",
                 primaryLength = item.expression.length,
                 choseongSource = item.expression,
                 englishRaw = item.english,
@@ -1050,7 +1050,7 @@ object DeepSearchEngine {
                 item = c,
                 primaryRaw = "${c.unit} ${c.title}",
                 secondaryRaw = c.ruleDescription,
-                extraAllRaw = "${c.category}\n$formsJoined\n$exampleText\n${c.specialNote}",
+                extraAllRaw = "$formsJoined\n$exampleText\n${c.specialNote}",
                 primaryLength = c.unit.length,
                 choseongSource = c.unit
             )
@@ -1619,17 +1619,22 @@ object DeepSearchEngine {
         val appContext = context.applicationContext
         currentCoroutineContext().ensureActive()
         // Prioritize the shared single-flight persistent SQLite FTS4 index warm-up first.
-        PersistentSearchIndex.ensureBuilt(appContext)
+        SearchPreparationCoordinator.ensurePrepared(appContext)
         currentCoroutineContext().ensureActive()
         if (allVocabulary.isNotEmpty()) getVocabIndex(allVocabulary)
         currentCoroutineContext().ensureActive()
         if (allGrammar.isNotEmpty()) getGrammarIndex(allGrammar)
         currentCoroutineContext().ensureActive()
 
-        getBookWordIndex(appContext)
-        currentCoroutineContext().ensureActive()
-        getPhraseIndex(appContext)
-        currentCoroutineContext().ensureActive()
+        // Skip parsing heavy multi-MB JSON indexes when already persisted in SQLite.
+        if (!PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_BOOK_WORD)) {
+            getBookWordIndex(appContext)
+            currentCoroutineContext().ensureActive()
+        }
+        if (!PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_PHRASE)) {
+            getPhraseIndex(appContext)
+            currentCoroutineContext().ensureActive()
+        }
         getSurvivalIndex(appContext)
         currentCoroutineContext().ensureActive()
         getProverbIndex(appContext)
@@ -1790,6 +1795,18 @@ object DeepSearchEngine {
         }
         val (englishSub, nepaliSub) = when (doc.source) {
             PersistentSearchIndex.SRC_SENTENCE -> sentenceEnglish to doc.subtitle
+            PersistentSearchIndex.SRC_PHRASE -> doc.subtitle to ""
+            PersistentSearchIndex.SRC_BOOK_WORD -> {
+                val t1 = doc.extraText.indexOf('\t')
+                val t2 = if (t1 >= 0) doc.extraText.indexOf('\t', t1 + 1) else -1
+                val enPart = if (t1 >= 0) doc.extraText.substring(0, t1) else doc.subtitle.substringBefore(" • ", doc.subtitle)
+                val nePart = when {
+                    t1 >= 0 && t2 > t1 -> doc.extraText.substring(t1 + 1, t2)
+                    t1 >= 0 -> doc.extraText.substring(t1 + 1)
+                    else -> doc.subtitle.substringAfter(" • ", "")
+                }
+                enPart to nePart
+            }
             PersistentSearchIndex.SRC_CULTURE, PersistentSearchIndex.SRC_PDF -> {
                 val nePart = doc.subtitle.substringBefore(" • ", "")
                 val enPart = doc.subtitle.substringAfter(" • ", doc.subtitle)
@@ -1808,17 +1825,19 @@ object DeepSearchEngine {
         ) {
             return 1000
         }
-        // Tier 2: Exact English match
+        // Tier 2: Exact English match (full field beats multi-meaning comma segment)
         if (qEnNorm.isNotEmpty() && englishSub.isNotEmpty() &&
             SearchTextMatcher.matchesExactNormalizedSegment(englishSub, qEnNorm, isEnglish = true)
         ) {
-            return 950
+            val fullMatch = SearchTextMatcher.normalizeEnglish(englishSub) == qEnNorm
+            return if (fullMatch) 965 else 950
         }
-        // Tier 3: Exact Nepali match
+        // Tier 3: Exact Nepali match (full field beats multi-meaning comma segment)
         if (qNepClean.isNotEmpty() && nepaliSub.isNotEmpty() &&
             SearchTextMatcher.matchesExactNormalizedSegment(nepaliSub, qNepClean, isNepali = true)
         ) {
-            return 900
+            val fullMatch = SearchTextMatcher.normalizeNepaliMeaning(nepaliSub) == qNepClean
+            return if (fullMatch) 915 else 900
         }
         // Tier 4: Exact whole-word/phrase token inside title, meaning, or paragraph body
         val tokTerm = when {
@@ -1970,18 +1989,17 @@ object DeepSearchEngine {
                 }
                 val sorted = scored.mapTo(ArrayList(scored.size)) { it.second.item }
                 val snippets = HashMap<String, String>()
-                val limit = sorted.size.coerceAtMost(40)
-                for (i in 0 until limit) {
+                for (i in sorted.indices) {
                     val w = sorted[i]
                     val visible = "${w.koreanRaw} ${w.nepaliMeaning} ${w.englishMeaning}"
+                    if (visible.lowercase().contains(qLower)) continue
                     findHiddenMatchSnippet(
                         visibleText = visible,
                         qLower = qLower,
                         tokens = tokens,
                         candidates = listOf(
                             "Roman" to w.romanization,
-                            "Note" to w.notes,
-                            "Category" to w.categoryId
+                            "Note" to w.notes
                         )
                     )?.let { snippets[w.id] = it }
                 }
@@ -2022,8 +2040,7 @@ object DeepSearchEngine {
                 }
                 val sorted = scored.mapTo(ArrayList(scored.size)) { it.second.item }
                 val snippets = HashMap<String, String>()
-                val limit = sorted.size.coerceAtMost(40)
-                for (i in 0 until limit) {
+                for (i in sorted.indices) {
                     val item = sorted[i]
                     val visible = "${item.koreanWord} ${item.primaryNepaliMeaning} ${item.primaryEnglishMeaning}"
                     if (visible.lowercase().contains(qLower)) continue
@@ -2044,7 +2061,6 @@ object DeepSearchEngine {
                     if (item.primaryNepaliDefinition.isNotBlank()) candidates.add("Guide" to item.primaryNepaliDefinition)
                     if (item.explanation.isNotBlank()) candidates.add("Explanation" to item.explanation)
                     if (item.topic.isNotBlank()) candidates.add("Topic" to item.topic)
-                    if (item.category.isNotBlank()) candidates.add("Category" to item.category)
                     findHiddenMatchSnippet(visible, qLower, tokens, candidates)?.let { snippets[item.id] = it }
                 }
                 val unified = scored.mapIndexed { idx, t ->
@@ -2155,21 +2171,74 @@ object DeepSearchEngine {
             }
 
             val bookWordsJob = async(Dispatchers.IO) {
-                val indexed = getBookWordIndex(appContext)
                 val grouped = LinkedHashMap<String, Pair<Int, MutableList<BookWordSearchHit>>>()
-                for (i in indexed.indices) {
-                    if ((i and 511) == 0) currentCoroutineContext().ensureActive()
-                    val e = indexed[i]
-                    val sc = scoreEntry(e, plan)
-                    if (sc > 0) {
-                        val hit = e.item
-                        val key = hit.word.korean.trim().lowercase()
+                if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_BOOK_WORD)) {
+                    val docs = PersistentSearchIndex.searchSourceWithFallback(
+                        appContext, PersistentSearchIndex.SRC_BOOK_WORD, plan, limit = 180
+                    )
+                    for (i in docs.indices) {
+                        if ((i and 63) == 0) currentCoroutineContext().ensureActive()
+                        val d = docs[i]
+                        val sc = scorePersistedDocBase(d, plan)
+                        if (sc <= 0) continue
+                        val parts = d.extraText.split('\t')
+                        val en = parts.getOrNull(0).orEmpty()
+                        val np = parts.getOrNull(1).orEmpty()
+                        val refsRaw = parts.getOrNull(2).orEmpty()
+                        val parsedRefs = if (refsRaw.isNotBlank()) {
+                            refsRaw.split(";;").mapNotNull { seg ->
+                                val sep = seg.indexOf("::")
+                                if (sep < 0) return@mapNotNull null
+                                val chNum = seg.substring(0, sep).toIntOrNull()?.takeIf { it > 0 }
+                                val chTitle = seg.substring(sep + 2)
+                                BookChapterRef(chNum, chTitle)
+                            }
+                        } else {
+                            emptyList()
+                        }
+                        val word = BookWord(id = d.extraIntB, korean = d.title, nepali = np, english = en)
+                        val key = d.titleLower.trim()
+                        val refsToAdd = if (parsedRefs.isNotEmpty()) {
+                            parsedRefs.map { ref ->
+                                BookWordSearchHit(
+                                    word = word,
+                                    chapterNumber = ref.chapterNumber,
+                                    chapterTitle = ref.chapterTitle
+                                )
+                            }
+                        } else {
+                            listOf(
+                                BookWordSearchHit(
+                                    word = word,
+                                    chapterNumber = null,
+                                    chapterTitle = "Master Book Vocabulary"
+                                )
+                            )
+                        }
                         val existing = grouped[key]
                         if (existing == null) {
-                            grouped[key] = sc to mutableListOf(hit)
+                            grouped[key] = sc to refsToAdd.toMutableList()
                         } else {
-                            existing.second.add(hit)
+                            existing.second.addAll(refsToAdd)
                             if (sc > existing.first) grouped[key] = sc to existing.second
+                        }
+                    }
+                } else {
+                    val indexed = getBookWordIndex(appContext)
+                    for (i in indexed.indices) {
+                        if ((i and 511) == 0) currentCoroutineContext().ensureActive()
+                        val e = indexed[i]
+                        val sc = scoreEntry(e, plan)
+                        if (sc > 0) {
+                            val hit = e.item
+                            val key = hit.word.korean.trim().lowercase()
+                            val existing = grouped[key]
+                            if (existing == null) {
+                                grouped[key] = sc to mutableListOf(hit)
+                            } else {
+                                existing.second.add(hit)
+                                if (sc > existing.first) grouped[key] = sc to existing.second
+                            }
                         }
                     }
                 }
@@ -2248,8 +2317,8 @@ object DeepSearchEngine {
             // Never extracts from PDF files and has no duplicate in-memory PDF cache or fallback.
             val pdfJob = async(Dispatchers.IO) {
                 currentCoroutineContext().ensureActive()
-                if (!PersistentSearchIndex.isIndexBuilt(appContext)) {
-                    PersistentSearchIndex.ensureBuilt(appContext)
+                if (!SearchPreparationCoordinator.isReady(appContext)) {
+                    SearchPreparationCoordinator.ensurePrepared(appContext)
                 }
                 currentCoroutineContext().ensureActive()
                 val docs = PersistentSearchIndex.searchTextbookJson(appContext, plan, limit = 160)
@@ -2313,16 +2382,48 @@ object DeepSearchEngine {
             }
 
             val phrasesJob = async(Dispatchers.IO) {
-                val (phraseCatCount, indexed) = getPhraseIndex(appContext)
-                val (sorted, sortedU) = scoreWithUnified(
-                    indexed, plan, sortMode, defaultImportance = 74,
-                    usageKey = { _, h -> "phrase:${h.categoryFilename}:${h.phrase.id}" },
-                    buildResult = { it.item },
-                    buildUnified = { _, h, tier, sc, ord ->
-                        UnifiedSearchResult.Phrase(h, "phr_${h.categoryFilename}_${h.phrase.id}_$ord", tier, sc, ord)
+                if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_PHRASE)) {
+                    val docs = PersistentSearchIndex.searchSourceWithFallback(
+                        appContext, PersistentSearchIndex.SRC_PHRASE, plan, limit = 180
+                    )
+                    val scored = ArrayList<TieredHit<PhraseSearchHit>>(docs.size)
+                    for (i in docs.indices) {
+                        if ((i and 63) == 0) currentCoroutineContext().ensureActive()
+                        val d = docs[i]
+                        val base = scorePersistedDocBase(d, plan)
+                        if (base <= 0) continue
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "phrase:${d.sourceKey}", d.importance, sortMode)
+                        val parts = d.extraText.split('\t')
+                        val catFile = parts.getOrNull(0).orEmpty()
+                        val catTitle = parts.getOrNull(1).orEmpty()
+                        val pNepali = parts.getOrNull(2).orEmpty()
+                        val hit = PhraseSearchHit(
+                            phrase = PhraseItem(id = d.extraIntA, korean = d.title, english = d.subtitle, nepali = pNepali),
+                            categoryTitle = catTitle,
+                            categoryFilename = catFile
+                        )
+                        scored.add(
+                            TieredHit(
+                                tier, sc, d.title.length, hit,
+                                UnifiedSearchResult.Phrase(hit, "phr_${catFile}_${d.extraIntA}_${scored.size}", tier, sc, scored.size)
+                            )
+                        )
                     }
-                )
-                Triple(sorted, phraseCatCount, sortedU)
+                    val (sorted, sortedU) = unwrapTiered(scored)
+                    Triple(sorted, PersistentSearchIndex.getPersistedSourceCount(appContext, PersistentSearchIndex.SRC_PHRASE), sortedU)
+                } else {
+                    val (phraseCatCount, indexed) = getPhraseIndex(appContext)
+                    val (sorted, sortedU) = scoreWithUnified(
+                        indexed, plan, sortMode, defaultImportance = 74,
+                        usageKey = { _, h -> "phrase:${h.categoryFilename}:${h.phrase.id}" },
+                        buildResult = { it.item },
+                        buildUnified = { _, h, tier, sc, ord ->
+                            UnifiedSearchResult.Phrase(h, "phr_${h.categoryFilename}_${h.phrase.id}_$ord", tier, sc, ord)
+                        }
+                    )
+                    Triple(sorted, phraseCatCount, sortedU)
+                }
             }
 
             // Culture & Information (60 chapters) via persistent SQLite index (zero JSON re-parse on reopen!)
@@ -2571,8 +2672,7 @@ object DeepSearchEngine {
                             listOf(
                                 "Example" to exampleText,
                                 "Note" to c.specialNote,
-                                "Forms" to formsJoined,
-                                "Category" to c.category
+                                "Forms" to formsJoined
                             )
                         )
                         val hit = CounterSearchHit(item = c, matchSnippet = snippet)
@@ -2738,7 +2838,7 @@ object DeepSearchEngine {
                         val snippet = findHiddenMatchSnippet(
                             "${item.expression} ${item.nepali} ${item.english}",
                             qLower, tokens,
-                            listOf("Context" to item.searchableText, "Category" to item.category)
+                            listOf("Context" to item.searchableText)
                         )
                         SpokenFillersSearchHit(item, snippet)
                     },
@@ -2753,7 +2853,6 @@ object DeepSearchEngine {
                         val cands = buildList {
                             for (ex in item.examples) add("Example" to "${ex.korean} — ${ex.nepali} (${ex.english})")
                             add("Situation" to item.situation)
-                            add("Category" to item.category)
                         }
                         val snippet = findHiddenMatchSnippet(
                             "${item.expression} ${item.nepali} ${item.english}",
@@ -2826,7 +2925,6 @@ object DeepSearchEngine {
                             if (entry.literalMeaning.isNotBlank()) add("Literal" to entry.literalMeaning)
                             if (entry.nepaliMessage.isNotBlank()) add("Note" to entry.nepaliMessage)
                             for (ex in entry.examples) add("Example" to "${ex.korean} — ${ex.english} (${ex.nepali})")
-                            add("Category" to entry.category.label)
                         }
                         val snippet = findHiddenMatchSnippet(
                             "${entry.number}. ${entry.korean} ${entry.englishMeaning} ${entry.nepaliMeaning}",
@@ -2941,17 +3039,6 @@ object DeepSearchEngine {
                                 TieredHit(tier, sc, item.shortForm.length, hit, UnifiedSearchResult.Shortened(hit, "shr_${grp.category.id}_${idx}_${shortenedScored.size}", tier, sc, shortenedScored.size))
                             )
                             matchedItem = true
-                        }
-                    }
-                    if (!matchedItem) {
-                        val base = scoreEntry(grp.categoryEntry, plan)
-                        if (base > 0) {
-                            val hit = ShortenedWordSearchHit(grp.category, 0, grp.category.items.firstOrNull(), findHiddenMatchSnippet("", qLower, tokens, listOf("Category" to "${grp.category.title} — ${grp.category.nepaliTitle}")))
-                            val tier = SearchMatchTier.fromBaseScore(base)
-                            val sc = applyRankingBoost(base, "shortened:${grp.category.id}", 64, sortMode)
-                            shortenedScored.add(
-                                TieredHit(tier, sc, grp.category.title.length, hit, UnifiedSearchResult.Shortened(hit, "shr_${grp.category.id}_cat_${shortenedScored.size}", tier, sc, shortenedScored.size))
-                            )
                         }
                     }
                 }
@@ -3091,8 +3178,7 @@ object DeepSearchEngine {
                     buildResult = { e ->
                         val h = e.item
                         val vis = "${h.item.korean} ${h.item.origin} ${h.item.nepali} ${h.item.exampleKorean} ${h.item.exampleNepali}"
-                        val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Category" to h.category.title))
-                        h.copy(matchSnippet = snippet)
+                        h.copy(matchSnippet = findHiddenMatchSnippet(vis, qLower, tokens, emptyList()))
                     },
                     buildUnified = { _, h, tier, sc, ord -> UnifiedSearchResult.Loanword(h, "lnw_${h.categoryIndex}_${h.item.korean}_$ord", tier, sc, ord) }
                 )
@@ -3119,10 +3205,8 @@ object DeepSearchEngine {
                         val entry = wrapper.entry
                         val lineMatch = entry.lines.firstOrNull { matchFields(plan, it.speaker, it.korean, it.nepali) }
                         val vocabMatch = entry.keyVocab.firstOrNull { matchFields(plan, it.korean, it.nepali) }
-                        val qMatch = entry.questions.firstOrNull { matchFields(plan, it.questionNepali, it.options.joinToString(" ")) }
                         val snippet = lineMatch?.let { "${it.korean} — ${it.nepali}" }
                             ?: vocabMatch?.let { "Vocab: ${it.korean} — ${it.nepali}" }
-                            ?: qMatch?.let { "Q: ${it.questionNepali} (${it.options.joinToString(" / ")})" }
                             ?: entry.titleNepali
                         val hit = DialogueSearchHit(entry, snippet)
                         val tier = SearchMatchTier.fromBaseScore(base)
@@ -3141,7 +3225,7 @@ object DeepSearchEngine {
                         val (idx, qItem) = e.item
                         val opts = qItem.options.joinToString(" / ")
                         val vis = "${qItem.pattern} ${qItem.questionKorean} ${qItem.questionNepali} ${qItem.explanationNepali}"
-                        val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Options" to opts, "Category" to qItem.category))
+                        val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Options" to opts))
                         GrammarQuizSearchHit(idx, qItem, snippet)
                     },
                     buildUnified = { _, h, tier, sc, ord -> UnifiedSearchResult.GrammarQuiz(h, "qiz_${h.questionIndex}_$ord", tier, sc, ord) }
@@ -3222,8 +3306,7 @@ object DeepSearchEngine {
                             listOf(
                                 "Desc" to s.descKo,
                                 "Desc" to s.descNe,
-                                "Badge" to s.badgeText,
-                                "Category" to "${s.category.label} (${s.category.koreanLabel})"
+                                "Badge" to s.badgeText
                             )
                         )
                         SafetySignSearchHit(s, snippet)
@@ -3432,12 +3515,13 @@ object DeepSearchEngine {
             val seenStableKeys = HashSet<String>(mergedUnified.size)
             val allRankedResults = ArrayList<UnifiedSearchResult>(mergedUnified.size)
             val practiceRankedResults = ArrayList<UnifiedSearchResult>(64)
+            val generatedRankedResults = ArrayList<UnifiedSearchResult>(32)
             for (u in mergedUnified) {
                 if (seenStableKeys.add(u.stableKey)) {
-                    if (u.contentClass == SearchContentClass.PRACTICE) {
-                        practiceRankedResults.add(u)
-                    } else {
-                        allRankedResults.add(u)
+                    when (u.contentClass) {
+                        SearchContentClass.REFERENCE -> allRankedResults.add(u)
+                        SearchContentClass.PRACTICE -> practiceRankedResults.add(u)
+                        SearchContentClass.GENERATED -> generatedRankedResults.add(u)
                     }
                 }
             }
@@ -3506,7 +3590,8 @@ object DeepSearchEngine {
                 extendedVerbMatchSnippets = extBundle.verbSnippets,
                 scannedSourcesCount = sourcesScanned,
                 allRankedResults = allRankedResults,
-                practiceRankedResults = practiceRankedResults
+                practiceRankedResults = practiceRankedResults,
+                generatedRankedResults = generatedRankedResults
             )
         }
     }

@@ -79,6 +79,10 @@ fun GrammarDetailScreen(
     }
     BackHandler { handleBack() }
 
+    androidx.compose.runtime.LaunchedEffect(item.id) {
+        com.example.data.StudyProgressStore.saveLastVisitedSection(context, "grammar_detail", item.id)
+    }
+
     val onChipClicked: (String) -> Unit = { chipText ->
         val opened = viewModel.openLinkedGrammar(chipText, item)
         if (!opened) {

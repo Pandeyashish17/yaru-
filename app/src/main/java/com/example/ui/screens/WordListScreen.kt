@@ -142,6 +142,7 @@ fun WordListScreen(
         )
     }
     LaunchedEffect(categoryId, navTrigger) {
+        StudyProgressStore.saveLastVisitedSection(context, "vocabulary", categoryId)
         if (SavedItemNavigator.peekWordHighlightTarget(context) != null ||
             StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET) != null
         ) {
@@ -200,12 +201,6 @@ fun WordListScreen(
         }
         SavedItemNavigator.consumeWordNavigationTarget(context)
         SavedItemNavigator.clearWordHighlightTarget(context)
-        StudyProgressStore.saveScrollPosition(
-            context,
-            "word_list_$categoryId",
-            listState.firstVisibleItemIndex,
-            listState.firstVisibleItemScrollOffset
-        )
         hasPendingTarget = false
     }
 

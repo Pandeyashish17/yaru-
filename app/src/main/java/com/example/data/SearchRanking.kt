@@ -565,6 +565,7 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "verb_transformer"
+        override val contentClass: SearchContentClass get() = SearchContentClass.GENERATED
     }
 
     data class PronounUsage(

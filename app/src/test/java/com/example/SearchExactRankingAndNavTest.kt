@@ -485,18 +485,18 @@ class SearchExactRankingAndNavTest {
     }
 
     @Test
-    fun wordListScreen_normalScrollPersistsAndRestoresAfterSavedNavigation() {
+    fun wordListScreen_savedNavigationWorksAndNormalReopenStartsAtTop() {
         val targetCat = VocabularyData.categories.first { cat ->
             VocabularyData.allWords.count { it.categoryId == cat.id } >= 25
         }
         val rawWords = VocabularyData.allWords.filter { it.categoryId == targetCat.id }
         val sortedAlpha = SmartSortStore.sortVocabulary(rawWords, VocabSortMode.KOREAN_ALPHA)
-        val firstWord = sortedAlpha[1]
+        val firstWord = sortedAlpha.first()
         val secondWord = sortedAlpha[sortedAlpha.size / 2]
         val offscreenTarget = sortedAlpha.last()
 
         SmartSortStore.setVocabSort(context, VocabSortMode.KOREAN_ALPHA)
-        // Seed an older scroll position (index 5) so we prove it is not restored after saved navigation
+        // Seed an older scroll position (index 5) — must be ignored under section-level progress
         StudyProgressStore.saveScrollPosition(context, "word_list_${targetCat.id}", 5, 0)
         SavedItemNavigator.prepareWordNavigation(context, offscreenTarget.id)
 
@@ -520,7 +520,7 @@ class SearchExactRankingAndNavTest {
             }
         }
 
-        // 1. Saved-word navigation reaches the deep target item and persists that position instead of snapping back to 5
+        // 1. Explicit saved-word navigation still reaches the deep target item
         var navErr: Throwable? = null
         val reachedTarget = runCatching {
             composeRule.waitUntil(timeoutMillis = 8000L) {
@@ -535,33 +535,24 @@ class SearchExactRankingAndNavTest {
             true
         }.getOrDefault(false)
         if (!reachedTarget) {
-            val savedPos = StudyProgressStore.getScrollPosition(context, "word_list_${targetCat.id}")
-            val pendingH = SavedItemNavigator.peekWordHighlightTarget(context)
-            val pendingS = StudyProgressStore.getStringOrNull(context, SavedItemNavigator.KEY_WORD_SCROLL_TARGET)
-            val visibleTags = runCatching {
-                composeRule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().children.mapNotNull {
-                    it.config.getOrNull(SemanticsProperties.TestTag)
-                }.take(10)
-            }.getOrElse { emptyList() }
             throw AssertionError(
-                "Step 1 timed out for word_item_${offscreenTarget.id}: savedPos=$savedPos, pendingH=$pendingH, pendingS=$pendingS, visibleTags=$visibleTags, lastError=${navErr?.message}",
+                "Step 1 timed out for word_item_${offscreenTarget.id}: lastError=${navErr?.message}",
                 navErr
             )
         }
-        composeRule.waitUntil(timeoutMillis = 4000L) {
-            StudyProgressStore.getScrollPosition(context, "word_list_${targetCat.id}").first > 5
-        }
+        // Section-level reading progress remembers the category ID
+        assertEquals(targetCat.id, StudyProgressStore.getLastVisitedSection(context, "vocabulary"))
 
-        // 2. User normally scrolls back up to index 2 and navigates away (dispose)
+        // 2. Scroll to another item and dispose; exact scroll position must NOT be overwritten/persisted
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
         composeRule.waitForIdle()
         showScreen = false
         composeRule.waitForIdle()
 
-        val savedAfterNormalScroll = StudyProgressStore.getScrollPosition(context, "word_list_${targetCat.id}")
-        assertEquals("Normal scroll after saved-word navigation must be persisted", 2, savedAfterNormalScroll.first)
+        val savedBefore = StudyProgressStore.getScrollPosition(context, "word_list_${targetCat.id}")
+        assertEquals("Normal scroll must NOT persist exact scroll offsets", 5, savedBefore.first)
 
-        // 3. Reopen without any pending saved target -> restores user's normal scroll position (index 2 -> sortedAlpha[1])
+        // 3. Reopen without any pending saved target -> opens cleanly at the beginning (firstWord visible)
         mountGeneration += 1
         showScreen = true
         composeRule.waitUntil(timeoutMillis = 6000L) {
@@ -582,7 +573,7 @@ class SearchExactRankingAndNavTest {
     }
 
     @Test
-    fun searchScreen_allTabScrollRestorationPreservesFinalItem() {
+    fun searchScreen_allTabDoesNotRestoreExactScrollOffset() {
         val expected = runBlocking {
             assertTrue(PersistentSearchIndex.ensureBuilt(context))
             DeepSearchEngine.search(
@@ -600,11 +591,8 @@ class SearchExactRankingAndNavTest {
         }
         val totalItems = expected.allRankedResults.size
         assertTrue("Expected scrollable All Results list for 'culture'", totalItems >= 6)
-        // Index 0 = "All Results" header; index `totalItems` = final result item
-        val finalIndex = totalItems
-
         val scrollKey = "search_results_culture_ALL"
-        StudyProgressStore.saveScrollPosition(context, scrollKey, finalIndex, 0)
+        StudyProgressStore.saveScrollPosition(context, scrollKey, totalItems, 0)
 
         val viewModel = GrammarViewModel(app)
         var showSearch by mutableStateOf(true)
@@ -612,7 +600,6 @@ class SearchExactRankingAndNavTest {
         composeRule.setContent {
             MaterialTheme {
                 if (showSearch) {
-                    // Compact viewport ensures LazyColumn can place the final item at index `totalItems`
                     Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
                         SearchScreen(
                             viewModel = viewModel,
@@ -624,7 +611,6 @@ class SearchExactRankingAndNavTest {
             }
         }
 
-        // Commit query via IME action to bypass the 2s debounce
         composeRule.onNodeWithTag("global_search_input").performTextInput("culture")
         composeRule.onNodeWithTag("global_search_input").performImeAction()
 
@@ -636,16 +622,13 @@ class SearchExactRankingAndNavTest {
         }
         composeRule.waitForIdle()
 
-        // Dispose SearchScreen so DisposableEffect writes back the restored firstVisibleItemIndex
+        // Dispose SearchScreen — old seeded scroll position must remain untouched (neither restored nor re-saved)
         showSearch = false
         composeRule.waitForIdle()
 
-        val savedOnDispose = StudyProgressStore.getScrollPosition(context, scrollKey)
-        assertEquals(
-            "All-tab scroll restoration must preserve final item index ($finalIndex) without off-by-1 clamping",
-            finalIndex,
-            savedOnDispose.first
-        )
+        // First item ("문화" or exact top match) should not have caused write-back
+        val savedAfter = StudyProgressStore.getScrollPosition(context, scrollKey)
+        assertEquals(totalItems, savedAfter.first)
     }
 
     @Test

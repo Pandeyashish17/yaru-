@@ -935,8 +935,7 @@ internal object DeepSearchIndex {
                 }
             }
             val extraRaw = buildString(256) {
-                if (item.category.isNotEmpty()) append(item.category)
-                if (item.topic.isNotEmpty()) append('\n').append(item.topic)
+                if (item.topic.isNotEmpty()) append(item.topic)
                 if (item.primaryNepaliDefinition.isNotEmpty()) append('\n').append(item.primaryNepaliDefinition)
                 if (item.explanation.isNotEmpty()) append('\n').append(item.explanation)
                 for (syn in item.synonyms) append('\n').append(syn)
@@ -1005,7 +1004,6 @@ internal object DeepSearchIndex {
             val extraRaw = buildString(128) {
                 if (w.romanization.isNotEmpty()) append(w.romanization)
                 if (w.notes.isNotEmpty()) append('\n').append(w.notes)
-                if (w.categoryId.isNotEmpty()) append('\n').append(w.categoryId)
                 for (kw in w.koreanWords) append('\n').append(kw)
                 for (em in w.englishMeanings) append('\n').append(em)
                 for (nm in w.nepaliMeanings) append('\n').append(nm)

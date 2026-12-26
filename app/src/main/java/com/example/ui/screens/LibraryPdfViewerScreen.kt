@@ -299,10 +299,7 @@ fun LibraryPdfViewerScreen(
                 isLoading = false
             } else if (pdfSession != null) {
                 val clampedSaved = savedPage.coerceIn(0, (pdfSession.pageCount - 1).coerceAtLeast(0))
-                val existingScroll = StudyProgressStore.getScrollPosition(context, "lib_pdf_scroll_$bookId")
-                if (existingScroll == (0 to 0) && clampedSaved > 0) {
-                    StudyProgressStore.saveScrollPosition(context, "lib_pdf_scroll_$bookId", clampedSaved, 0)
-                }
+                StudyProgressStore.saveLastVisitedSection(context, "library_books", bookId)
                 initialPageIndex = clampedSaved
                 currentPageIndex = clampedSaved
                 epubFile = null
@@ -539,7 +536,6 @@ fun LibraryPdfViewerScreen(
                             currentPageIndex = clamped
                             if (!deletedOffline) {
                                 LibraryBooksRepository.saveLastReadPage(context, bookId, clamped)
-                                StudyProgressStore.saveScrollPosition(context, "lib_pdf_scroll_$bookId", clamped, 0)
                             }
                             coroutineScope.launch {
                                 listState.scrollToItem(clamped)

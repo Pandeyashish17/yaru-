@@ -182,4 +182,27 @@ object StudyProgressStore {
 
     fun getScrollValue(context: Context, key: String): Int =
         prefs(context).getInt("scrollval_$key", 0).coerceAtLeast(0)
+
+    fun saveLastVisitedSection(context: Context, scope: String, sectionId: String) {
+        val cleanScope = scope.trim()
+        val cleanSection = sectionId.trim()
+        if (cleanScope.isEmpty() || cleanSection.isEmpty()) return
+        prefs(context).edit()
+            .putString("last_section_$cleanScope", cleanSection)
+            .apply()
+    }
+
+    fun getLastVisitedSection(context: Context, scope: String): String? {
+        val cleanScope = scope.trim()
+        if (cleanScope.isEmpty()) return null
+        return prefs(context).getString("last_section_$cleanScope", null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun clearLastVisitedSection(context: Context, scope: String) {
+        val cleanScope = scope.trim()
+        if (cleanScope.isEmpty()) return
+        prefs(context).edit()
+            .remove("last_section_$cleanScope")
+            .apply()
+    }
 }
