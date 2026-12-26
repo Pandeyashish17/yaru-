@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Reusable minimal Material 3 sort dropdown button with guaranteed 48.dp touch target.
+ * Reusable minimal Material 3 icon-only sort dropdown button with guaranteed 48.dp touch target.
  */
 @Composable
 fun <T> SortMenuButton(
@@ -41,7 +41,7 @@ fun <T> SortMenuButton(
     onSelect: (T) -> Unit,
     testTagPrefix: String,
     modifier: Modifier = Modifier,
-    compactIconOnly: Boolean = false
+    compactIconOnly: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -54,26 +54,35 @@ fun <T> SortMenuButton(
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .testTag("${testTagPrefix}_sort_btn")
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = if (compactIconOnly) 12.dp else 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = if (compactIconOnly) 12.dp else 10.dp, vertical = 6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Sort,
-                    contentDescription = "Sort: ${labelOf(selected)}",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                if (!compactIconOnly) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = labelOf(selected),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                if (compactIconOnly) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Sort,
+                        contentDescription = "Sort: ${labelOf(selected)}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Sort,
+                            contentDescription = "Sort: ${labelOf(selected)}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = labelOf(selected),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

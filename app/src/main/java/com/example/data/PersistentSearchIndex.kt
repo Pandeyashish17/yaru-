@@ -5,13 +5,19 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.sqlite.SQLiteStatement
+import com.example.BuildConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Compact persistent search document stored inside the dedicated global_search_index.db.
@@ -34,7 +40,10 @@ data class PersistedSearchDoc(
     val extraIntA: Int = 0,   // chapterNumber for pdf/culture
     val extraIntB: Int = 0,   // pdfPageNumber for pdf / wordCount for culture
     val extraIntC: Int = 0,   // paragraphIndex for pdf
-    val extraText: String = "" // printedPage|bookNumber for pdf; english|level|grammar for sentence
+    val extraText: String = "", // printedPage|bookNumber for pdf; english|level|grammar|topic for sentence
+    val titleLower: String = title.lowercase(),
+    val subtitleLower: String = subtitle.lowercase(),
+    val bodyLower: String = body.lowercase()
 )
 
 /**
@@ -79,6 +88,18 @@ object PersistentSearchIndex {
 
     private val dbLock = Any()
     private val rebuildMutex = Mutex()
+    private val warmUpLock = Any()
+    private val warmUpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var warmUpDeferred: Deferred<Boolean>? = null
+
+    @Volatile
+    private var warmUpDbPath: String? = null
+
+    // Diagnostics counters used by tests and performance measurements
+    internal val warmUpStartCount = AtomicInteger(0)
+    internal val rebuildExecutionCount = AtomicInteger(0)
 
     @Volatile
     private var helper: SearchDbHelper? = null
@@ -210,13 +231,28 @@ object PersistentSearchIndex {
     }
 
     /**
+     * Fast O(1) expected stamp backed by the build-time SHA-256 fingerprint generated in Gradle.
+     * Avoids reading and hashing ~12MB of assets on every cold process start while still
+     * invalidating automatically whenever any searchable asset or schema version changes.
+     */
+    fun getBuildTimeStamp(): String {
+        val fp = BuildConfig.SEARCH_ASSETS_FINGERPRINT
+        return if (fp.isNotBlank()) "${INDEX_SCHEMA_VERSION}_${fp}" else ""
+    }
+
+    /**
      * Computes a deterministic SHA-256 content fingerprint over schema version + relative paths
-     * + exact byte contents of every searchable asset. Detects edits even when byte size is unchanged.
+     * + exact byte contents of every searchable asset. Used for tests/verification or as fallback
+     * only if the build-time fingerprint is blank.
      */
     fun computeContentFingerprint(
         context: Context,
         forceRecompute: Boolean = false
     ): String {
+        if (!forceRecompute) {
+            val buildStamp = getBuildTimeStamp()
+            if (buildStamp.isNotEmpty()) return buildStamp
+        }
         val appCtx = context.applicationContext
         val ctxHash = System.identityHashCode(appCtx.assets)
         if (!forceRecompute) {
@@ -289,8 +325,8 @@ object PersistentSearchIndex {
     )
 
     /**
-     * Checks whether the persistent disk index matches the current SHA-256 content fingerprint
-     * and schema version. Rebuilds only when missing or stale.
+     * Checks whether the persistent disk index matches the current build-time SHA-256 stamp
+     * and schema version. Performs only a single primary-key SQLite read on cold start.
      */
     fun isIndexBuilt(context: Context): Boolean {
         val path = dbPathOf(context)
@@ -298,7 +334,7 @@ object PersistentSearchIndex {
         return synchronized(dbLock) {
             if (indexReady && readyDbPath == path) return@synchronized true
             try {
-                val expectedStamp = computeContentFingerprint(context)
+                val expectedStamp = getBuildTimeStamp().ifEmpty { computeContentFingerprint(context) }
                 val db = getHelper(context).readableDatabase
                 db.rawQuery("SELECT v FROM meta WHERE k = ? LIMIT 1", arrayOf(META_STAMP_KEY)).use { c ->
                     if (c.moveToFirst() && c.getString(0) == expectedStamp) {
@@ -349,32 +385,55 @@ object PersistentSearchIndex {
     }
 
     /**
-     * Builds or rebuilds the persistent SQLite index ONCE per SHA-256 content fingerprint.
-     * - Serialized via [rebuildMutex] to prevent simultaneous rebuilds.
-     * - Streams every source one item at a time inside a single DB transaction.
-     * - Never writes completion stamp until every source succeeds and FTS4 rebuild finishes.
-     * - On any failure (missing/malformed/empty JSON or I/O error), rolls back and preserves
-     *   the previous valid index intact.
+     * Starts a non-blocking single-flight background warm-up job on [Dispatchers.IO].
+     * Concurrent startup calls and searches share the same [Deferred] so the index is never
+     * validated or rebuilt twice in parallel.
      */
-    suspend fun ensureBuilt(context: Context): Boolean = withContext(Dispatchers.IO) {
-        if (isIndexBuilt(context)) return@withContext true
+    fun startWarmUp(context: Context): Deferred<Boolean> {
         val appCtx = context.applicationContext
-        val stamp = try {
-            computeContentFingerprint(appCtx)
-        } catch (_: Exception) {
-            return@withContext false
+        val path = dbPathOf(appCtx)
+        val existing = warmUpDeferred
+        if (existing != null && warmUpDbPath == path && (existing.isActive || (indexReady && readyDbPath == path))) {
+            return existing
         }
-        val sources = object : SearchRebuildSources {
-            override fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int =
-                BookPdfTextIndexRepository.forEachParagraph(appCtx, onRecord)
+        return synchronized(warmUpLock) {
+            val rechecked = warmUpDeferred
+            if (rechecked != null && warmUpDbPath == path && (rechecked.isActive || (indexReady && readyDbPath == path))) {
+                return@synchronized rechecked
+            }
+            warmUpStartCount.incrementAndGet()
+            val deferred = warmUpScope.async {
+                if (isIndexBuilt(appCtx)) return@async true
+                val stamp = try {
+                    getBuildTimeStamp().ifEmpty { computeContentFingerprint(appCtx) }
+                } catch (_: Exception) {
+                    return@async false
+                }
+                val sources = object : SearchRebuildSources {
+                    override fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int =
+                        BookPdfTextIndexRepository.forEachParagraph(appCtx, onRecord)
 
-            override fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int =
-                CultureInfoRepository.forEachChapter(appCtx, onChapter)
+                    override fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int =
+                        CultureInfoRepository.forEachChapter(appCtx, onChapter)
 
-            override fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int =
-                SentenceLibraryRepository.forEachEntry(appCtx, onEntry)
+                    override fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int =
+                        SentenceLibraryRepository.forEachEntry(appCtx, onEntry)
+                }
+                rebuildInternal(appCtx, stamp, sources, forceRebuild = false)
+            }
+            warmUpDbPath = path
+            warmUpDeferred = deferred
+            deferred
         }
-        rebuildInternal(appCtx, stamp, sources, forceRebuild = false)
+    }
+
+    /**
+     * Awaits the shared single-flight persistent SQLite index warm-up job.
+     * Multiple concurrent callers coalesce onto ONE check/rebuild without duplicating work.
+     */
+    suspend fun ensureBuilt(context: Context): Boolean {
+        if (isIndexBuilt(context)) return true
+        return startWarmUp(context).await()
     }
 
     /**
@@ -407,6 +466,7 @@ object PersistentSearchIndex {
 
         return@withLock synchronized(dbLock) {
             if (!forceRebuild && indexReady && readyDbPath == path) return@synchronized true
+            rebuildExecutionCount.incrementAndGet()
             var txStarted = false
             try {
                 db.beginTransaction()
@@ -616,7 +676,8 @@ object PersistentSearchIndex {
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
-                               extra_int_a, extra_int_b, extra_int_c, extra_text
+                               extra_int_a, extra_int_b, extra_int_c, extra_text,
+                               title_lower, subtitle_lower, body_lower
                         FROM search_docs
                         WHERE source = ? AND choseong LIKE ?
                         LIMIT ?
@@ -658,7 +719,8 @@ object PersistentSearchIndex {
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
-                               extra_int_a, extra_int_b, extra_int_c, extra_text
+                               extra_int_a, extra_int_b, extra_int_c, extra_text,
+                               title_lower, subtitle_lower, body_lower
                         FROM search_docs
                         WHERE source = ? AND $whereClause
                         LIMIT ?
@@ -710,7 +772,8 @@ object PersistentSearchIndex {
                 db.rawQuery(
                     """
                     SELECT source, source_key, title, subtitle, body, choseong, importance,
-                           extra_int_a, extra_int_b, extra_int_c, extra_text
+                           extra_int_a, extra_int_b, extra_int_c, extra_text,
+                           title_lower, subtitle_lower, body_lower
                     FROM search_docs
                     WHERE source = ? AND choseong LIKE ? ESCAPE '\'
                     LIMIT ?
@@ -728,7 +791,8 @@ object PersistentSearchIndex {
                 db.rawQuery(
                     """
                     SELECT source, source_key, title, subtitle, body, choseong, importance,
-                           extra_int_a, extra_int_b, extra_int_c, extra_text
+                           extra_int_a, extra_int_b, extra_int_c, extra_text,
+                           title_lower, subtitle_lower, body_lower
                     FROM search_docs
                     WHERE source = ?
                       AND (
@@ -763,7 +827,8 @@ object PersistentSearchIndex {
                     db.rawQuery(
                         """
                         SELECT d.source, d.source_key, d.title, d.subtitle, d.body, d.choseong, d.importance,
-                               d.extra_int_a, d.extra_int_b, d.extra_int_c, d.extra_text
+                               d.extra_int_a, d.extra_int_b, d.extra_int_c, d.extra_text,
+                               d.title_lower, d.subtitle_lower, d.body_lower
                         FROM search_fts f
                         JOIN search_docs d ON d.doc_id = f.docid
                         WHERE search_fts MATCH ? AND d.source = ?
@@ -808,7 +873,8 @@ object PersistentSearchIndex {
                     db.rawQuery(
                         """
                         SELECT source, source_key, title, subtitle, body, choseong, importance,
-                               extra_int_a, extra_int_b, extra_int_c, extra_text
+                               extra_int_a, extra_int_b, extra_int_c, extra_text,
+                               title_lower, subtitle_lower, body_lower
                         FROM search_docs
                         WHERE source = ?
                           AND (${whereParts.joinToString(" OR ")})
@@ -848,9 +914,14 @@ object PersistentSearchIndex {
                     val extra = c.getString(3)
                     val p1 = extra.indexOf('|')
                     val p2 = if (p1 >= 0) extra.indexOf('|', p1 + 1) else -1
+                    val p3 = if (p2 >= 0) extra.indexOf('|', p2 + 1) else -1
                     val en = if (p1 >= 0) extra.substring(0, p1) else extra
                     val level = if (p1 >= 0 && p2 > p1) extra.substring(p1 + 1, p2) else ""
-                    val grammar = if (p2 >= 0) extra.substring(p2 + 1) else ""
+                    val grammar = when {
+                        p2 >= 0 && p3 > p2 -> extra.substring(p2 + 1, p3)
+                        p2 >= 0 -> extra.substring(p2 + 1)
+                        else -> ""
+                    }
                     out.add(
                         SentenceLibrarySummary(
                             id = id,
@@ -874,6 +945,11 @@ object PersistentSearchIndex {
      * Used by automated tests/benchmarks to prove cross-launch persistence.
      */
     fun resetMemoryStateKeepDisk() {
+        synchronized(warmUpLock) {
+            warmUpDeferred?.cancel()
+            warmUpDeferred = null
+            warmUpDbPath = null
+        }
         synchronized(dbLock) {
             try {
                 helper?.close()
@@ -919,19 +995,25 @@ object PersistentSearchIndex {
             val sourceKey = c.getString(1)
             val dedupeKey = "$source:$sourceKey"
             if (!seenKeys.add(dedupeKey)) continue
+            val title = c.getString(2)
+            val subtitle = c.getString(3)
+            val body = c.getString(4)
             out.add(
                 PersistedSearchDoc(
                     source = source,
                     sourceKey = sourceKey,
-                    title = c.getString(2),
-                    subtitle = c.getString(3),
-                    body = c.getString(4),
+                    title = title,
+                    subtitle = subtitle,
+                    body = body,
                     choseong = c.getString(5),
                     importance = c.getInt(6),
                     extraIntA = c.getInt(7),
                     extraIntB = c.getInt(8),
                     extraIntC = c.getInt(9),
-                    extraText = c.getString(10)
+                    extraText = c.getString(10),
+                    titleLower = if (c.columnCount > 11) c.getString(11) else title.lowercase(),
+                    subtitleLower = if (c.columnCount > 12) c.getString(12) else subtitle.lowercase(),
+                    bodyLower = if (c.columnCount > 13) c.getString(13) else body.lowercase()
                 )
             )
         }

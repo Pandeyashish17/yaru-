@@ -121,34 +121,37 @@ object BookMeaningsDataLoader {
         return list
     }
 
+    @Volatile
     private var cachedAllUniqueWords: List<BookWord>? = null
+    private val uniqueWordsLock = Any()
 
     fun loadAllUniqueBookWords(context: Context): List<BookWord> {
         cachedAllUniqueWords?.let { return it }
+        return synchronized(uniqueWordsLock) {
+            cachedAllUniqueWords?.let { return@synchronized it }
+            val result = mutableListOf<BookWord>()
 
-        val result = mutableListOf<BookWord>()
-
-        // 1. Try loading from pre-compiled asset file words/new.json (fast single-file load of ~6,000 unique words)
-        try {
-            val jsonString = context.assets.open("words/new.json").bufferedReader().use { it.readText() }
-            val array = JSONArray(jsonString)
-            for (i in 0 until array.length()) {
-                val obj = array.optJSONObject(i) ?: continue
-                val id = obj.optInt("id", i + 1)
-                val kr = obj.optString("korean", "").trim()
-                val en = obj.optString("english", "").trim()
-                val np = obj.optString("nepali", "").trim()
-                if (kr.isNotEmpty()) {
-                    result.add(BookWord(id = id, korean = kr, english = en, nepali = np))
+            // 1. Try loading from pre-compiled asset file words/new.json (fast single-file load of ~6,000 unique words)
+            try {
+                val jsonString = context.assets.open("words/new.json").bufferedReader().use { it.readText() }
+                val array = JSONArray(jsonString)
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optInt("id", i + 1)
+                    val kr = obj.optString("korean", "").trim()
+                    val en = obj.optString("english", "").trim()
+                    val np = obj.optString("nepali", "").trim()
+                    if (kr.isNotEmpty()) {
+                        result.add(BookWord(id = id, korean = kr, english = en, nepali = np))
+                    }
                 }
+                if (result.isNotEmpty()) {
+                    cachedAllUniqueWords = result
+                    return@synchronized result
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-            if (result.isNotEmpty()) {
-                cachedAllUniqueWords = result
-                return result
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
 
         // 2. Fallback to iterating through chapter files if new.json is missing
         val seenKorean = mutableSetOf<String>()
@@ -164,8 +167,9 @@ object BookMeaningsDataLoader {
             }
         }
 
-        cachedAllUniqueWords = result
-        return result
+            cachedAllUniqueWords = result
+            result
+        }
     }
 
     fun getLocalPdfFile(context: Context, chapterNumber: Int): File {

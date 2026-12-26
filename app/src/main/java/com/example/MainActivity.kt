@@ -41,6 +41,7 @@ import com.example.util.AppUpdateDialogState
 import com.example.util.DailyLessonDetail
 import com.example.util.DailyStudyContentPicker
 import com.example.util.StudyReminderScheduler
+import com.example.data.PersistentSearchIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,6 +184,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Kick off lightweight single-flight persistent search index warm-up without delaying first frame.
+        PersistentSearchIndex.startWarmUp(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

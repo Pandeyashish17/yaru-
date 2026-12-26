@@ -38,7 +38,19 @@ enum class SearchMatchTier(val priority: Int, val label: String) {
 }
 
 /**
- * Polymorphic globally-ranked item rendered directly inside Search's unified "All" tab.
+ * Content classification distinguishing genuine reference learning materials from
+ * practice drills/exercises and dynamically generated content.
+ */
+enum class SearchContentClass {
+    REFERENCE,
+    PRACTICE,
+    GENERATED
+}
+
+/**
+ * Polymorphic globally-ranked item rendered inside Search tabs.
+ * `All` shows [SearchContentClass.REFERENCE] items only; [SearchContentClass.PRACTICE]
+ * items live under the dedicated `Practice` tab and their feature tabs.
  */
 @Immutable
 sealed class UnifiedSearchResult {
@@ -47,6 +59,7 @@ sealed class UnifiedSearchResult {
     abstract val matchTier: SearchMatchTier
     abstract val score: Int
     abstract val originalOrder: Int
+    open val contentClass: SearchContentClass get() = SearchContentClass.REFERENCE
 
     data class Vocab(
         val word: VocabularyWord,
@@ -479,6 +492,7 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "sentence_building"
+        override val contentClass: SearchContentClass get() = SearchContentClass.PRACTICE
     }
 
     data class Dialogue(
@@ -499,6 +513,7 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "quiz"
+        override val contentClass: SearchContentClass get() = SearchContentClass.PRACTICE
     }
 
     data class EarTraining(
@@ -509,6 +524,7 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "ear"
+        override val contentClass: SearchContentClass get() = SearchContentClass.PRACTICE
     }
 
     data class SafetySign(
@@ -579,6 +595,7 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "voice_shadowing"
+        override val contentClass: SearchContentClass get() = SearchContentClass.PRACTICE
     }
 
     data class CultureInfo(
@@ -608,24 +625,46 @@ sealed class UnifiedSearchResult {
  */
 object SearchTextMatcher {
 
-    private val MULTI_SPACE_REGEX = Regex("\\s+")
-    private val CLAUSE_SPLIT_REGEX = Regex("[,;·•\\n]+")
-    private val SEGMENT_SPLIT_REGEX = Regex("[,/;·•\\n]+")
     internal val SEARCH_PUNCT_REGEX = Regex("[()\\[\\]{}<>\"'“”‘’`.,!?;:/\\-_–—~+=*#@&|\\\\·•।॥…]+")
     private const val SEARCH_PUNCT_CHARS = "()[]{}<>\"'“”‘’`.,!?;:/-_–—~+=*#@&|\\·•।॥…"
 
     fun isSearchPunctChar(ch: Char): Boolean = SEARCH_PUNCT_CHARS.indexOf(ch) >= 0
+
+    private fun isClauseDelimiter(ch: Char): Boolean =
+        ch == ',' || ch == ';' || ch == '·' || ch == '•' || ch == '\n'
+
+    private fun isSegmentDelimiter(ch: Char): Boolean =
+        ch == ',' || ch == '/' || ch == ';' || ch == '·' || ch == '•' || ch == '\n'
+
+    /**
+     * Single-pass zero-regex normalizer: lowercases characters, converts punctuation
+     * separators into spaces, and collapses consecutive whitespace.
+     */
+    private fun normalizeRange(raw: String, start: Int = 0, end: Int = raw.length): String {
+        if (start >= end) return ""
+        val sb = StringBuilder(end - start)
+        var pendingSpace = false
+        for (i in start until end) {
+            val ch = raw[i]
+            if (ch.isWhitespace() || isSearchPunctChar(ch)) {
+                if (sb.isNotEmpty()) pendingSpace = true
+            } else {
+                if (pendingSpace) {
+                    sb.append(' ')
+                    pendingSpace = false
+                }
+                sb.append(ch.lowercaseChar())
+            }
+        }
+        return sb.toString()
+    }
 
     /**
      * Normalizes an English query or meaning for exact comparison:
      * lowercases, turns punctuation (slashes, hyphens, quotes, parens, periods, etc.)
      * into spaces, and collapses repeated whitespace.
      */
-    fun normalizeEnglish(raw: String): String {
-        if (raw.isBlank()) return ""
-        val noPunct = SEARCH_PUNCT_REGEX.replace(raw.lowercase(), " ")
-        return MULTI_SPACE_REGEX.replace(noPunct, " ").trim()
-    }
+    fun normalizeEnglish(raw: String): String = normalizeRange(raw)
 
     /**
      * Normalizes Korean, Nepali, or mixed phrases bidirectionally without breaking
@@ -634,17 +673,13 @@ object SearchTextMatcher {
      * into spaces, and collapses repeated whitespace.
      * Example: `"은/는"` -> `"은 는"`, `"은  는"` -> `"은 는"`.
      */
-    fun normalizeGeneral(raw: String): String {
-        if (raw.isBlank()) return ""
-        val noPunct = SEARCH_PUNCT_REGEX.replace(raw.lowercase(), " ")
-        return MULTI_SPACE_REGEX.replace(noPunct, " ").trim()
-    }
+    fun normalizeGeneral(raw: String): String = normalizeRange(raw)
 
     /**
      * Normalizes Nepali meaning using both general cleaning and orthographic equivalence folding.
      */
     fun normalizeNepaliMeaning(raw: String): String {
-        val gen = normalizeGeneral(raw)
+        val gen = normalizeRange(raw)
         if (gen.isEmpty()) return ""
         return FuzzyTextMatcher.normalizeNepaliPreservingLength(gen).ifEmpty { gen }
     }
@@ -652,11 +687,16 @@ object SearchTextMatcher {
     private fun normalizeByScript(
         raw: String,
         isEnglish: Boolean,
-        isNepali: Boolean
+        isNepali: Boolean,
+        start: Int = 0,
+        end: Int = raw.length
     ): String = when {
-        isEnglish -> normalizeEnglish(raw)
-        isNepali -> normalizeNepaliMeaning(raw)
-        else -> normalizeGeneral(raw)
+        isEnglish -> normalizeRange(raw, start, end)
+        isNepali -> {
+            val gen = normalizeRange(raw, start, end)
+            if (gen.isEmpty()) "" else FuzzyTextMatcher.normalizeNepaliPreservingLength(gen).ifEmpty { gen }
+        }
+        else -> normalizeRange(raw, start, end)
     }
 
     /**
@@ -671,18 +711,37 @@ object SearchTextMatcher {
         isEnglish: Boolean = false,
         isNepali: Boolean = false
     ): Boolean {
-        if (text.isBlank() || queryNorm.isBlank()) return false
+        if (text.isEmpty() || queryNorm.isEmpty()) return false
         val qNorm = normalizeByScript(queryNorm, isEnglish, isNepali)
         if (qNorm.isEmpty()) return false
-        if (normalizeByScript(text, isEnglish, isNepali) == qNorm) return true
+        val fullNorm = normalizeByScript(text, isEnglish, isNepali)
+        if (fullNorm == qNorm) return true
+        if (fullNorm.length < qNorm.length) return false
 
-        val clauses = text.split(CLAUSE_SPLIT_REGEX)
-        for (i in clauses.indices) {
-            if (normalizeByScript(clauses[i], isEnglish, isNepali) == qNorm) return true
+        val len = text.length
+        var start = 0
+        var hasClauseOrSeg = false
+        for (i in 0..len) {
+            if (i == len || isSegmentDelimiter(text[i])) {
+                if (i < len) hasClauseOrSeg = true
+                if (i > start) {
+                    val segNorm = normalizeByScript(text, isEnglish, isNepali, start, i)
+                    if (segNorm == qNorm) return true
+                }
+                start = i + 1
+            }
         }
-        val segments = text.split(SEGMENT_SPLIT_REGEX)
-        for (i in segments.indices) {
-            if (normalizeByScript(segments[i], isEnglish, isNepali) == qNorm) return true
+        if (!hasClauseOrSeg) return false
+        // Also check clause boundaries that retain '/' (e.g. "은/는" inside "은/는, 이/가")
+        start = 0
+        for (i in 0..len) {
+            if (i == len || isClauseDelimiter(text[i])) {
+                if (i > start) {
+                    val clauseNorm = normalizeByScript(text, isEnglish, isNepali, start, i)
+                    if (clauseNorm == qNorm) return true
+                }
+                start = i + 1
+            }
         }
         return false
     }
@@ -697,7 +756,7 @@ object SearchTextMatcher {
         isEnglish: Boolean = false,
         isNepali: Boolean = false
     ): Boolean {
-        if (text.isBlank() || queryNorm.isBlank()) return false
+        if (text.isEmpty() || queryNorm.isEmpty()) return false
         val qNorm = normalizeByScript(queryNorm, isEnglish, isNepali)
         val normText = normalizeByScript(text, isEnglish, isNepali)
         if (qNorm.isEmpty() || normText.isEmpty()) return false

@@ -79,7 +79,7 @@ import com.example.data.UnifiedSearchResult
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
@@ -152,6 +152,7 @@ import kotlinx.coroutines.delay
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
+    PRACTICE("Practice"),
     VOCAB("Words"),
     GRAMMAR("Grammar"),
     BOOK_WORDS("Book Words"),
@@ -447,7 +448,12 @@ fun SearchScreen(
 
     val availableTabs = remember(results) {
         buildList {
-            add(DeepFilterTab.ALL to (results.allRankedResults.size.takeIf { it > 0 } ?: results.totalCount))
+            if (results.allRankedResults.isNotEmpty() || results.practiceRankedResults.isEmpty()) {
+                add(DeepFilterTab.ALL to results.allRankedResults.size)
+            }
+            if (results.practiceRankedResults.isNotEmpty()) {
+                add(DeepFilterTab.PRACTICE to results.practiceRankedResults.size)
+            }
             if (results.vocabularyWords.isNotEmpty()) add(DeepFilterTab.VOCAB to results.vocabularyWords.size)
             if (results.grammarItems.isNotEmpty()) add(DeepFilterTab.GRAMMAR to results.grammarItems.size)
             if (results.bookWords.isNotEmpty()) add(DeepFilterTab.BOOK_WORDS to results.bookWords.size)
@@ -508,7 +514,7 @@ fun SearchScreen(
 
     LaunchedEffect(availableTabs, results.query) {
         if (results.query.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
-            selectedTab = DeepFilterTab.ALL
+            selectedTab = availableTabs.firstOrNull()?.first ?: DeepFilterTab.ALL
         }
     }
 
@@ -677,29 +683,21 @@ fun SearchScreen(
                 Box(modifier = Modifier.padding(start = 12.dp)) {
                     Surface(
                         onClick = { showSortMenu = true },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .testTag("search_sort_button")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Sort,
-                                contentDescription = "Sort results",
+                                imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                contentDescription = "Sort: ${sortMode.label}",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = sortMode.label,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -796,8 +794,14 @@ fun SearchScreen(
                 }
 
                 SearchBodyPhase.RESULTS -> {
-                    val activeItemCount = if (selectedTab == DeepFilterTab.ALL) {
-                        if (results.allRankedResults.isNotEmpty()) results.allRankedResults.size + 1 else 0
+                    val isUnifiedTab = selectedTab == DeepFilterTab.ALL || selectedTab == DeepFilterTab.PRACTICE
+                    val activeUnifiedResults = if (selectedTab == DeepFilterTab.PRACTICE) {
+                        results.practiceRankedResults
+                    } else {
+                        results.allRankedResults
+                    }
+                    val activeItemCount = if (isUnifiedTab) {
+                        if (activeUnifiedResults.isNotEmpty()) activeUnifiedResults.size + 1 else 0
                     } else {
                         val tabCount = availableTabs.firstOrNull { it.first == selectedTab }?.second ?: 0
                         if (tabCount > 0) tabCount + 1 else 0
@@ -818,12 +822,15 @@ fun SearchScreen(
                             .widthIn(max = 760.dp),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
-                        if (selectedTab == DeepFilterTab.ALL) {
-                            item(key = "hdr_all_results") {
-                                SearchSectionHeader("All Results", results.allRankedResults.size)
+                        if (isUnifiedTab) {
+                            item(key = if (selectedTab == DeepFilterTab.PRACTICE) "hdr_practice_results" else "hdr_all_results") {
+                                SearchSectionHeader(
+                                    if (selectedTab == DeepFilterTab.PRACTICE) "Practice Activities" else "All Results",
+                                    activeUnifiedResults.size
+                                )
                             }
                             items(
-                                items = results.allRankedResults,
+                                items = activeUnifiedResults,
                                 key = { it.stableKey },
                                 contentType = { it.sectionTag }
                             ) { res ->

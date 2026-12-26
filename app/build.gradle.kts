@@ -1,4 +1,55 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.io.File
+import java.security.MessageDigest
+
+fun computeSearchAssetsFingerprint(assetsDir: File): String {
+  val rootFiles = listOf(
+    "epstopik_index.json",
+    "culture_info_index.json",
+    "sentence_library.json",
+    "listening_conversations.json"
+  )
+  val assetDirs = listOf(
+    "culture",
+    "grammar",
+    "phrases",
+    "survival",
+    "words",
+    "book_meanings"
+  )
+  val paths = mutableListOf<String>()
+  paths.addAll(rootFiles)
+  for (dirName in assetDirs) {
+    val dir = File(assetsDir, dirName)
+    if (!dir.isDirectory) continue
+    dir.listFiles()?.forEach { f ->
+      if (f.isFile && (f.name.endsWith(".json", ignoreCase = true) || f.name.endsWith(".txt", ignoreCase = true))) {
+        paths.add("$dirName/${f.name}")
+      }
+    }
+  }
+  paths.sort()
+  val digest = MessageDigest.getInstance("SHA-256")
+  val buf = ByteArray(16 * 1024)
+  for (rel in paths) {
+    digest.update(rel.toByteArray(Charsets.UTF_8))
+    digest.update(0.toByte())
+    val file = File(assetsDir, rel)
+    if (file.isFile) {
+      file.inputStream().use { input ->
+        var read = input.read(buf)
+        while (read >= 0) {
+          if (read > 0) digest.update(buf, 0, read)
+          read = input.read(buf)
+        }
+      }
+    } else {
+      digest.update("MISSING".toByteArray(Charsets.UTF_8))
+    }
+    digest.update(0.toByte())
+  }
+  return digest.digest().joinToString("") { "%02x".format(it) }
+}
 
 plugins {
   alias(libs.plugins.android.application)
@@ -19,6 +70,9 @@ android {
     targetSdk = 36
     versionCode = 3
     versionName = "3.0.0"
+
+    val searchAssetsFp = computeSearchAssetsFingerprint(file("src/main/assets"))
+    buildConfigField("String", "SEARCH_ASSETS_FINGERPRINT", "\"$searchAssetsFp\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

@@ -32,7 +32,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import java.util.concurrent.ConcurrentHashMap
 
 data class BookChapterRef(
@@ -389,7 +388,8 @@ data class DeepSearchResults(
     val grammarMatchSnippets: Map<String, String> = emptyMap(),
     val extendedVerbMatchSnippets: Map<String, String> = emptyMap(),
     val scannedSourcesCount: Int = 0,
-    val allRankedResults: List<UnifiedSearchResult> = emptyList()
+    val allRankedResults: List<UnifiedSearchResult> = emptyList(),
+    val practiceRankedResults: List<UnifiedSearchResult> = emptyList()
 ) {
     val totalCount: Int
         get() = vocabularyWords.size +
@@ -666,35 +666,28 @@ object DeepSearchEngine {
             }
         }
 
-        try {
-            val jsonString = context.assets.open("words/new.json").bufferedReader().use { it.readText() }
-            val array = JSONArray(jsonString)
-            for (i in 0 until array.length()) {
-                val obj = array.optJSONObject(i) ?: continue
-                val kr = obj.optString("korean", "").trim()
-                val en = obj.optString("english", "").trim()
-                val np = obj.optString("nepali", "").trim()
-                val key = "$kr|$en"
-                if (kr.isNotEmpty() && seenKeys.add(key)) {
-                    val hit = BookWordSearchHit(
-                        word = BookWord(id = obj.optInt("id", i + 1), korean = kr, english = en, nepali = np),
-                        chapterNumber = null,
-                        chapterTitle = "Master Book Vocabulary"
+        for (w in BookMeaningsDataLoader.loadAllUniqueBookWords(context)) {
+            val kr = w.korean.trim()
+            val en = w.english.trim()
+            val np = w.nepali.trim()
+            val key = "$kr|$en"
+            if (kr.isNotEmpty() && seenKeys.add(key)) {
+                val hit = BookWordSearchHit(
+                    word = w,
+                    chapterNumber = null,
+                    chapterTitle = "Master Book Vocabulary"
+                )
+                result.add(
+                    buildIndexedEntry(
+                        item = hit,
+                        primaryRaw = kr,
+                        secondaryRaw = "$en\n$np",
+                        primaryLength = kr.length,
+                        englishRaw = en,
+                        nepaliRaw = np
                     )
-                    result.add(
-                        buildIndexedEntry(
-                            item = hit,
-                            primaryRaw = kr,
-                            secondaryRaw = "$en\n$np",
-                            extraAllRaw = "Master Book Vocabulary",
-                            primaryLength = kr.length,
-                            englishRaw = en,
-                            nepaliRaw = np
-                        )
-                    )
-                }
+                )
             }
-        } catch (_: Exception) {
         }
         result
     }
@@ -713,7 +706,6 @@ object DeepSearchEngine {
                         item = PhraseSearchHit(phrase = p, categoryTitle = cat.title, categoryFilename = cat.filename),
                         primaryRaw = p.korean,
                         secondaryRaw = p.english,
-                        extraAllRaw = cat.title,
                         primaryLength = p.korean.length,
                         englishRaw = p.english
                     )
@@ -729,7 +721,6 @@ object DeepSearchEngine {
                 item = BasicMeaningSearchHit(entry),
                 primaryRaw = entry.korean,
                 secondaryRaw = "${entry.english}\n${entry.nepali}",
-                extraAllRaw = "${entry.sectionTitle}\n${entry.categoryId}",
                 primaryLength = entry.korean.length,
                 englishRaw = entry.english,
                 nepaliRaw = entry.nepali
@@ -790,7 +781,7 @@ object DeepSearchEngine {
                 item = p,
                 primaryRaw = p.title,
                 secondaryRaw = "${p.korean}\n${p.english}\n${p.nepali}",
-                extraAllRaw = "${p.countryTag.orEmpty()}\n${p.category.label}\n${p.category.koreanLabel}",
+                extraAllRaw = p.countryTag.orEmpty(),
                 primaryLength = p.title.length,
                 choseongSource = p.title,
                 englishRaw = p.english,
@@ -805,7 +796,7 @@ object DeepSearchEngine {
                 item = s,
                 primaryRaw = "${s.shortKo}\n${s.shortEn}",
                 secondaryRaw = "${s.shortNe}\n${s.descEn}",
-                extraAllRaw = "${s.id}\n${s.descKo}\n${s.descNe}\n${s.badgeText}\n${s.category.label}\n${s.category.koreanLabel}\n${s.category.nepaliLabel}",
+                extraAllRaw = "${s.descKo}\n${s.descNe}\n${s.badgeText}",
                 primaryLength = s.shortKo.length,
                 choseongSource = s.shortKo,
                 englishRaw = "${s.shortEn}\n${s.descEn}",
@@ -821,7 +812,7 @@ object DeepSearchEngine {
                 item = e,
                 primaryRaw = e.korean,
                 secondaryRaw = "${e.englishMeaning}\n${e.nepaliMeaning}",
-                extraAllRaw = "${e.literalMeaning}\n${e.nepaliMessage}\n${e.category.label}\n$exL",
+                extraAllRaw = "${e.literalMeaning}\n${e.nepaliMessage}\n$exL",
                 primaryLength = e.korean.length,
                 choseongSource = e.korean,
                 englishRaw = e.englishMeaning,
@@ -849,7 +840,6 @@ object DeepSearchEngine {
     private fun getSurvivalIndex(context: Context): List<IndexedEntry<SurvivalGuideSearchHit>> = survivalSlot.getOrBuild {
         val out = ArrayList<IndexedEntry<SurvivalGuideSearchHit>>(1200)
         for (cat in SurvivalGuidesRepository.loadCategories(context)) {
-            val catMeta = "${cat.title}\n${cat.badge}"
             for (scen in cat.scenarios) {
                 for (phrase in scen.items) {
                     out.add(
@@ -857,7 +847,7 @@ object DeepSearchEngine {
                             item = SurvivalGuideSearchHit(cat, scen.title, phrase),
                             primaryRaw = phrase.korean,
                             secondaryRaw = "${phrase.nepali}\n${phrase.english}",
-                            extraAllRaw = "${phrase.tip}\n${scen.title}\n$catMeta",
+                            extraAllRaw = phrase.tip,
                             primaryLength = phrase.korean.length,
                             choseongSource = phrase.korean,
                             englishRaw = phrase.english,
@@ -1323,7 +1313,7 @@ object DeepSearchEngine {
                         item = LoanwordSearchHit(catIdx, cat, item),
                         primaryRaw = "${item.korean}\n${item.origin}",
                         secondaryRaw = item.nepali,
-                        extraAllRaw = "${item.exampleKorean}\n${item.exampleNepali}\n${cat.title}",
+                        extraAllRaw = "${item.exampleKorean}\n${item.exampleNepali}",
                         primaryLength = item.korean.length,
                         choseongSource = item.korean,
                         englishRaw = item.origin,
@@ -1353,12 +1343,11 @@ object DeepSearchEngine {
         OthersContentLoader.loadDialoguesPassages(context).map { entry ->
             val lineText = entry.lines.joinToString("\n") { "${it.speaker} ${it.korean} ${it.nepali}" }
             val vocabText = entry.keyVocab.joinToString("\n") { "${it.korean} ${it.nepali}" }
-            val qText = entry.questions.joinToString("\n") { "${it.questionNepali} ${it.options.joinToString(" ")}" }
             val docEntry = buildIndexedEntry(
                 item = entry,
                 primaryRaw = entry.title,
                 secondaryRaw = entry.titleNepali,
-                extraAllRaw = "${entry.level}\n${entry.type}\n$lineText\n$vocabText\n$qText",
+                extraAllRaw = "$lineText\n$vocabText",
                 primaryLength = entry.title.length,
                 choseongSource = "${entry.title} $lineText $vocabText"
             )
@@ -1373,7 +1362,7 @@ object DeepSearchEngine {
                 item = idx to qItem,
                 primaryRaw = "${qItem.pattern}\n${qItem.questionKorean}",
                 secondaryRaw = "${qItem.questionNepali}\n${qItem.explanationNepali}",
-                extraAllRaw = "${qItem.category}\n${qItem.mode}\n$opts",
+                extraAllRaw = opts,
                 primaryLength = qItem.pattern.length,
                 choseongSource = "${qItem.pattern} ${qItem.questionKorean}"
             )
@@ -1389,7 +1378,7 @@ object DeepSearchEngine {
                 item = doc,
                 primaryRaw = "${doc.titleKo}\n${doc.titleEn}",
                 secondaryRaw = doc.titleNe,
-                extraAllRaw = "${doc.id}\n${doc.summaryKo}\n${doc.summaryEn}\n${doc.summaryNe}\n${doc.sampleHeader}\n${doc.category.label}\n${doc.category.koreanLabel}\n$lineText",
+                extraAllRaw = "${doc.summaryKo}\n${doc.summaryEn}\n${doc.summaryNe}\n${doc.sampleHeader}\n$lineText",
                 primaryLength = doc.titleKo.length,
                 choseongSource = "${doc.titleKo} $lineText"
             )
@@ -1406,7 +1395,7 @@ object DeepSearchEngine {
                 item = entry,
                 primaryRaw = "${entry.number}\n${entry.titleKo}\n${entry.titleEn}",
                 secondaryRaw = "${entry.descEn}\n${entry.titleNe}",
-                extraAllRaw = "${entry.id}\n${entry.descKo}\n${entry.descNe}\n${entry.languages}\n${entry.category.label}\n${entry.category.koreanLabel}\n$scText",
+                extraAllRaw = "${entry.descKo}\n${entry.descNe}\n${entry.languages}\n$scText",
                 primaryLength = entry.titleKo.length,
                 choseongSource = "${entry.titleKo} $scText",
                 englishRaw = "${entry.titleEn}\n${entry.descEn}",
@@ -1629,6 +1618,9 @@ object DeepSearchEngine {
     ) = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         currentCoroutineContext().ensureActive()
+        // Prioritize the shared single-flight persistent SQLite FTS4 index warm-up first.
+        PersistentSearchIndex.ensureBuilt(appContext)
+        currentCoroutineContext().ensureActive()
         if (allVocabulary.isNotEmpty()) getVocabIndex(allVocabulary)
         currentCoroutineContext().ensureActive()
         if (allGrammar.isNotEmpty()) getGrammarIndex(allGrammar)
@@ -1638,13 +1630,9 @@ object DeepSearchEngine {
         currentCoroutineContext().ensureActive()
         getPhraseIndex(appContext)
         currentCoroutineContext().ensureActive()
-        getShadowingIndex()
-        currentCoroutineContext().ensureActive()
         getSurvivalIndex(appContext)
         currentCoroutineContext().ensureActive()
         getProverbIndex(appContext)
-        currentCoroutineContext().ensureActive()
-        getEarTrainingIndex(appContext)
         currentCoroutineContext().ensureActive()
         getListeningIndex(appContext)
         currentCoroutineContext().ensureActive()
@@ -1745,15 +1733,11 @@ object DeepSearchEngine {
         getNounModIndex(appContext)
         getDemonstrativeIndex(appContext)
         getLoanwordIndex(appContext)
-        getSentenceBuildingIndex(appContext)
         getDialogueIndex(appContext)
-        getQuizIndex(appContext)
         getRealLifeLabelIndex()
         getHelplineIndex()
         getVerbTransformerIndex()
-        // Build persistent SQLite FTS4 search index once on disk for instant cross-restart searches
-        currentCoroutineContext().ensureActive()
-        PersistentSearchIndex.ensureBuilt(appContext)
+        // Practice-only indexes (quiz, sentence building, ear training, shadowing) stay lazy until needed.
         Unit
     }
 
@@ -1787,9 +1771,9 @@ object DeepSearchEngine {
         plan: SearchQueryPlan
     ): Int {
         val qLower = plan.qLower
-        val tL = doc.title.lowercase()
-        val sL = doc.subtitle.lowercase()
-        val bL = doc.body.lowercase()
+        val tL = doc.titleLower
+        val sL = doc.subtitleLower
+        val bL = doc.bodyLower
         if (plan.qChoseong.isNotEmpty()) {
             return when {
                 doc.choseong == plan.qChoseong -> 755
@@ -2236,8 +2220,7 @@ object DeepSearchEngine {
                     a.second.tieLen.compareTo(b.second.tieLen)
                 }
                 val out = filteredTriples.mapTo(ArrayList(filteredTriples.size)) { it.second.item }
-                val limit = out.size.coerceAtMost(32)
-                for (i in 0 until limit) {
+                for (i in out.indices) {
                     val h = out[i]
                     val visible = "${h.word.korean} ${h.word.nepali} ${h.word.english}"
                     if (!visible.lowercase().contains(qLower)) {
@@ -2339,27 +2322,7 @@ object DeepSearchEngine {
                         UnifiedSearchResult.Phrase(h, "phr_${h.categoryFilename}_${h.phrase.id}_$ord", tier, sc, ord)
                     }
                 )
-                if (sorted.isEmpty()) {
-                    Triple(sorted, phraseCatCount, sortedU)
-                } else {
-                    val out = sorted.toMutableList()
-                    val outU = sortedU.toMutableList()
-                    val limit = out.size.coerceAtMost(32)
-                    for (i in 0 until limit) {
-                        val h = out[i]
-                        val vis = "${h.phrase.korean} ${h.phrase.english}"
-                        if (!vis.lowercase().contains(qLower)) {
-                            val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Topic" to h.categoryTitle))
-                            if (snippet != null) {
-                                val updated = h.copy(matchSnippet = snippet)
-                                out[i] = updated
-                                val prevU = outU[i] as UnifiedSearchResult.Phrase
-                                outU[i] = prevU.copy(hit = updated)
-                            }
-                        }
-                    }
-                    Triple(out, phraseCatCount, outU)
-                }
+                Triple(sorted, phraseCatCount, sortedU)
             }
 
             // Culture & Information (60 chapters) via persistent SQLite index (zero JSON re-parse on reopen!)
@@ -3468,9 +3431,14 @@ object DeepSearchEngine {
             }
             val seenStableKeys = HashSet<String>(mergedUnified.size)
             val allRankedResults = ArrayList<UnifiedSearchResult>(mergedUnified.size)
+            val practiceRankedResults = ArrayList<UnifiedSearchResult>(64)
             for (u in mergedUnified) {
                 if (seenStableKeys.add(u.stableKey)) {
-                    allRankedResults.add(u)
+                    if (u.contentClass == SearchContentClass.PRACTICE) {
+                        practiceRankedResults.add(u)
+                    } else {
+                        allRankedResults.add(u)
+                    }
                 }
             }
 
@@ -3537,7 +3505,8 @@ object DeepSearchEngine {
                 grammarMatchSnippets = grammarSnippets,
                 extendedVerbMatchSnippets = extBundle.verbSnippets,
                 scannedSourcesCount = sourcesScanned,
-                allRankedResults = allRankedResults
+                allRankedResults = allRankedResults,
+                practiceRankedResults = practiceRankedResults
             )
         }
     }
