@@ -1742,9 +1742,46 @@ object DeepSearchEngine {
         getRealLifeLabelIndex()
         getHelplineIndex()
         getVerbTransformerIndex()
-        // Practice-only indexes (quiz, sentence building, ear training, shadowing) stay lazy until needed.
+        // Prepare all reusable practice/generated indexes as well so first search is instant.
+        getShadowingIndex()
+        currentCoroutineContext().ensureActive()
+        getQuizIndex(appContext)
+        currentCoroutineContext().ensureActive()
+        getSentenceBuildingIndex(appContext)
+        currentCoroutineContext().ensureActive()
+        getEarTrainingIndex(appContext)
         Unit
     }
+
+    /**
+     * Warms up all reusable in-memory search indexes off the main thread for the shared
+     * single-flight [SearchPreparationCoordinator]. Skips parsing heavy book-word/phrase JSON
+     * when those datasets are already persisted in SQLite.
+     */
+    internal suspend fun warmUpAllReusableIndexes(context: Context) {
+        val appContext = context.applicationContext
+        val grammar = try {
+            if (cachedGrammarIndex == null) GrammarAssetDataLoader.loadAllGrammarData(appContext) else emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val vocab = if (cachedVocabIndex == null) VocabularyData.allWords else emptyList()
+        warmUp(
+            context = appContext,
+            allVocabulary = vocab,
+            allGrammar = grammar
+        )
+    }
+
+    internal fun areCoreInMemoryIndexesWarm(): Boolean =
+        survivalSlot.value != null &&
+            proverbSlot.value != null &&
+            listeningSlot.value != null &&
+            shadowingSlot.value != null &&
+            grammarQuizSlot.value != null &&
+            sentenceBuildSlot.value != null &&
+            earTrainingSlot.value != null &&
+            verbTransformerSlot.value != null
 
     private fun applyRankingBoost(
         baseScore: Int,
@@ -1755,17 +1792,17 @@ object DeepSearchEngine {
         if (baseScore <= 0) return 0
         return when (sortMode) {
             SearchSortMode.RELEVANCE -> {
-                // Strictly bounded tie-breaker (0..8) — popularity never outranks a higher relevance tier
-                baseScore + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 8)
+                // Strictly bounded tie-breaker (0..4) — never overrides match-quality step gaps (15..20)
+                baseScore + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 4)
             }
             SearchSortMode.IMPORTANCE -> {
-                // Keeps relevance tier separation while elevating core items within the same tier
-                val impBonus = (importance / 5).coerceIn(0, 20)
-                baseScore + impBonus + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 8)
+                // Meaningful importance tie-breaker (0..10) — stays strictly within match-quality band
+                val impBonus = (importance / 10).coerceIn(0, 10)
+                baseScore + impBonus + SearchUsageStore.tieBreakBoost(usageKey).coerceIn(0, 4)
             }
             SearchSortMode.POPULARITY -> {
-                // Prioritizes frequently/recently opened items among matched results
-                val popBonus = (SearchUsageStore.popularityScore(usageKey) * 18.0).toInt().coerceIn(0, 120)
+                // Bounded popularity boost (0..40) — breaks ties among similarly relevant matches
+                val popBonus = (SearchUsageStore.popularityScore(usageKey) * 18.0).toInt().coerceIn(0, 40)
                 baseScore + popBonus
             }
         }
@@ -3505,23 +3542,18 @@ object DeepSearchEngine {
                 addAll(othersBundle.unified)
                 addAll(mediaBundle.unified)
             }
-            mergedUnified.sortWith { a, b ->
-                val t = b.matchTier.priority.compareTo(a.matchTier.priority)
-                if (t != 0) return@sortWith t
-                val s = b.score.compareTo(a.score)
-                if (s != 0) return@sortWith s
-                a.originalOrder.compareTo(b.originalOrder)
-            }
+            mergedUnified.sortWith(UnifiedSearchResult.GLOBAL_COMPARATOR)
             val seenStableKeys = HashSet<String>(mergedUnified.size)
             val allRankedResults = ArrayList<UnifiedSearchResult>(mergedUnified.size)
             val practiceRankedResults = ArrayList<UnifiedSearchResult>(64)
             val generatedRankedResults = ArrayList<UnifiedSearchResult>(32)
             for (u in mergedUnified) {
                 if (seenStableKeys.add(u.stableKey)) {
+                    allRankedResults.add(u)
                     when (u.contentClass) {
-                        SearchContentClass.REFERENCE -> allRankedResults.add(u)
                         SearchContentClass.PRACTICE -> practiceRankedResults.add(u)
                         SearchContentClass.GENERATED -> generatedRankedResults.add(u)
+                        SearchContentClass.REFERENCE -> Unit
                     }
                 }
             }

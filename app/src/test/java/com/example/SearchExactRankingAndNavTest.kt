@@ -174,12 +174,20 @@ class SearchExactRankingAndNavTest {
         assertEquals(SearchMatchTier.EXACT_ENGLISH, first.matchTier)
         assertTrue("Expected top hit to be BookWord 문화, got $first", first is UnifiedSearchResult.BookWord && first.hit.word.korean == "문화")
 
-        // All exact English matches must appear before any EXACT_TOKEN, and all EXACT_TOKEN before any STRONG_PARTIAL (e.g. agriculture)
+        // All results must strictly respect GlobalRankBucket order, and matchTier order within each bucket
         for (i in 0 until ranked.lastIndex) {
+            val cur = ranked[i]
+            val next = ranked[i + 1]
             assertTrue(
-                "Tier inversion at $i: ${ranked[i].matchTier} (${ranked[i].stableKey}) before ${ranked[i + 1].matchTier} (${ranked[i + 1].stableKey})",
-                ranked[i].matchTier.priority >= ranked[i + 1].matchTier.priority
+                "GlobalRankBucket inversion at $i: ${cur.globalRankBucket} (${cur.stableKey}) before ${next.globalRankBucket} (${next.stableKey})",
+                cur.globalRankBucket.priority >= next.globalRankBucket.priority
             )
+            if (cur.globalRankBucket == next.globalRankBucket) {
+                assertTrue(
+                    "Tier inversion within ${cur.globalRankBucket} at $i: ${cur.matchTier} (${cur.stableKey}) before ${next.matchTier} (${next.stableKey})",
+                    cur.matchTier.priority >= next.matchTier.priority
+                )
+            }
         }
 
         val munhwaIdx = ranked.indexOfFirst { it is UnifiedSearchResult.BookWord && it.hit.word.korean == "문화" }
@@ -458,10 +466,18 @@ class SearchExactRankingAndNavTest {
             popularDanger.safetySigns.first().sign.id
         )
         for (i in 0 until popularDanger.allRankedResults.lastIndex) {
+            val cur = popularDanger.allRankedResults[i]
+            val next = popularDanger.allRankedResults[i + 1]
             assertTrue(
-                "POPULARITY sort inverted tier at $i",
-                popularDanger.allRankedResults[i].matchTier.priority >= popularDanger.allRankedResults[i + 1].matchTier.priority
+                "POPULARITY sort inverted global rank bucket at $i: ${cur.globalRankBucket} before ${next.globalRankBucket}",
+                cur.globalRankBucket.priority >= next.globalRankBucket.priority
             )
+            if (cur.globalRankBucket == next.globalRankBucket) {
+                assertTrue(
+                    "POPULARITY sort inverted tier within ${cur.globalRankBucket} at $i",
+                    cur.matchTier.priority >= next.matchTier.priority
+                )
+            }
         }
 
         // 2. Category Vocab & Grammar lists preserve strict tier ordering even under heavy POPULARITY boost

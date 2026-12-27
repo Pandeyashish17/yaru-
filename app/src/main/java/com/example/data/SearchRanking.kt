@@ -48,9 +48,26 @@ enum class SearchContentClass {
 }
 
 /**
+ * App-wide global relevance hierarchy used by the unified `All` tab:
+ * 1. Exact single-word/reference meaning matches (Korean, English, Nepali)
+ * 2. Perfect/exact sentence matches from the Sentence Library
+ * 3. Strong partial / exact phrase-token / multi-word reference matches
+ * 4. Fuzzy and typo-tolerant reference matches
+ * 5. Practice and generated activities (voice shadowing, sentence building, quizzes, ear training, conjugation)
+ */
+enum class GlobalRankBucket(val priority: Int, val label: String) {
+    EXACT_WORD_MEANING(500, "Exact meaning match"),
+    EXACT_SENTENCE(400, "Exact sentence match"),
+    STRONG_PARTIAL(300, "Partial match"),
+    FUZZY(200, "Fuzzy match"),
+    PRACTICE_GENERATED(100, "Practice & generated")
+}
+
+/**
  * Polymorphic globally-ranked item rendered inside Search tabs.
- * `All` shows [SearchContentClass.REFERENCE] items only; [SearchContentClass.PRACTICE]
- * items live under the dedicated `Practice` tab and their feature tabs.
+ * `All` contains EVERY matching result across all searchable categories globally ranked
+ * by [globalRankBucket], [matchTier], and match quality [score].
+ * `Practice`, `Generated`, and individual category tabs remain independently filterable.
  */
 @Immutable
 sealed class UnifiedSearchResult {
@@ -60,6 +77,38 @@ sealed class UnifiedSearchResult {
     abstract val score: Int
     abstract val originalOrder: Int
     open val contentClass: SearchContentClass get() = SearchContentClass.REFERENCE
+
+    val globalRankBucket: GlobalRankBucket
+        get() = when {
+            contentClass == SearchContentClass.PRACTICE || contentClass == SearchContentClass.GENERATED ->
+                GlobalRankBucket.PRACTICE_GENERATED
+            this is SentenceLibrary && (
+                matchTier == SearchMatchTier.EXACT_KOREAN ||
+                    matchTier == SearchMatchTier.EXACT_ENGLISH ||
+                    matchTier == SearchMatchTier.EXACT_NEPALI
+                ) -> GlobalRankBucket.EXACT_SENTENCE
+            matchTier == SearchMatchTier.EXACT_KOREAN ||
+                matchTier == SearchMatchTier.EXACT_ENGLISH ||
+                matchTier == SearchMatchTier.EXACT_NEPALI ->
+                GlobalRankBucket.EXACT_WORD_MEANING
+            matchTier == SearchMatchTier.EXACT_TOKEN ||
+                matchTier == SearchMatchTier.STRONG_PARTIAL ||
+                matchTier == SearchMatchTier.MULTI_WORD ->
+                GlobalRankBucket.STRONG_PARTIAL
+            else -> GlobalRankBucket.FUZZY
+        }
+
+    companion object {
+        val GLOBAL_COMPARATOR: Comparator<UnifiedSearchResult> = Comparator { a, b ->
+            val bucketCmp = b.globalRankBucket.priority.compareTo(a.globalRankBucket.priority)
+            if (bucketCmp != 0) return@Comparator bucketCmp
+            val tierCmp = b.matchTier.priority.compareTo(a.matchTier.priority)
+            if (tierCmp != 0) return@Comparator tierCmp
+            val scoreCmp = b.score.compareTo(a.score)
+            if (scoreCmp != 0) return@Comparator scoreCmp
+            a.originalOrder.compareTo(b.originalOrder)
+        }
+    }
 
     data class Vocab(
         val word: VocabularyWord,

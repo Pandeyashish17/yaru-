@@ -65,6 +65,7 @@ internal class IndexedEntry<T>(
     maxFuzzyTokens: Int = 18,
     val nepaliNormSecondary: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(secondaryLower),
     val nepaliNormAll: String = FuzzyTextMatcher.normalizeNepaliPreservingLength(allLower),
+    val nepaliNormRaw: String = if (nepaliRaw.isNotEmpty()) FuzzyTextMatcher.normalizeNepaliPreservingLength(nepaliRaw.lowercase()) else "",
     val primaryNorm: String = SearchTextMatcher.normalizeGeneral(primaryLower),
     val secondaryNorm: String = SearchTextMatcher.normalizeGeneral(secondaryLower),
     val allNorm: String = SearchTextMatcher.normalizeGeneral(allLower),
@@ -406,7 +407,7 @@ internal object DeepSearchIndex {
         if (qNep.isNotEmpty() && entry.nepaliNormAll.isNotEmpty()) {
             val nepTarget = entry.nepaliRaw.takeIf { it.isNotEmpty() } ?: entry.secondaryRaw
             val nepTargetNorm = if (entry.nepaliRaw.isNotEmpty()) {
-                FuzzyTextMatcher.normalizeNepaliPreservingLength(entry.nepaliRaw.lowercase())
+                entry.nepaliNormRaw
             } else {
                 entry.nepaliNormSecondary
             }

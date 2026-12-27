@@ -239,12 +239,12 @@ class SearchQualityAndPerfTest {
     }
 
     @Test
-    fun searchSeparatesReferencePracticeAndGeneratedAndPreventsDuplicates() = runBlocking {
-        assertTrue(SearchPreparationCoordinator.ensurePrepared(context))
+    fun searchAllTabIncludesEveryCategoryGloballyRankedAndPreventsDuplicates() = runBlocking {
+        assertTrue(SearchPreparationCoordinator.awaitFullWarmUp(context))
         val res = DeepSearchEngine.search(
             context = context,
             rawQuery = "가다",
-            allVocabulary = emptyList(),
+            allVocabulary = VocabularyData.allWords,
             allGrammar = emptyList(),
             everydayWordsInput = emptyList(),
             antonymsInput = emptyList(),
@@ -256,10 +256,6 @@ class SearchQualityAndPerfTest {
         )
 
         assertTrue(
-            "allRankedResults must contain ONLY REFERENCE content",
-            res.allRankedResults.all { it.contentClass == SearchContentClass.REFERENCE }
-        )
-        assertTrue(
             "practiceRankedResults must contain ONLY PRACTICE content",
             res.practiceRankedResults.all { it.contentClass == SearchContentClass.PRACTICE }
         )
@@ -267,21 +263,58 @@ class SearchQualityAndPerfTest {
             "generatedRankedResults must contain ONLY GENERATED content",
             res.generatedRankedResults.all { it.contentClass == SearchContentClass.GENERATED }
         )
-        val refKeys = res.allRankedResults.map { it.stableKey }.toSet()
+
+        val allKeys = res.allRankedResults.map { it.stableKey }.toSet()
         val practiceKeys = res.practiceRankedResults.map { it.stableKey }.toSet()
         val genKeys = res.generatedRankedResults.map { it.stableKey }.toSet()
-        assertEquals(res.allRankedResults.size, refKeys.size)
-        assertEquals(res.practiceRankedResults.size, practiceKeys.size)
-        assertEquals(res.generatedRankedResults.size, genKeys.size)
-        assertTrue(refKeys.intersect(practiceKeys).isEmpty())
-        assertTrue(refKeys.intersect(genKeys).isEmpty())
-        assertTrue(practiceKeys.intersect(genKeys).isEmpty())
+        val refKeys = res.allRankedResults
+            .filter { it.contentClass == SearchContentClass.REFERENCE }
+            .map { it.stableKey }
+            .toSet()
+
+        assertEquals("allRankedResults must have no duplicate stableKeys", res.allRankedResults.size, allKeys.size)
+        assertEquals("practiceRankedResults must have no duplicate stableKeys", res.practiceRankedResults.size, practiceKeys.size)
+        assertEquals("generatedRankedResults must have no duplicate stableKeys", res.generatedRankedResults.size, genKeys.size)
+        assertTrue("All tab must include every PRACTICE result", allKeys.containsAll(practiceKeys))
+        assertTrue("All tab must include every GENERATED result", allKeys.containsAll(genKeys))
+        assertEquals(
+            "All tab must equal union of REFERENCE + PRACTICE + GENERATED unique items",
+            refKeys.size + practiceKeys.size + genKeys.size,
+            allKeys.size
+        )
+        assertTrue("Disjoint classes: ref vs practice", refKeys.intersect(practiceKeys).isEmpty())
+        assertTrue("Disjoint classes: ref vs generated", refKeys.intersect(genKeys).isEmpty())
+        assertTrue("Disjoint classes: practice vs generated", practiceKeys.intersect(genKeys).isEmpty())
+
+        assertTrue("Expected practice hits (shadowing/sentence building/quiz) for '가다'", res.practiceRankedResults.isNotEmpty())
+        assertTrue("Expected generated hits (verb transformer) for '가다'", res.generatedRankedResults.isNotEmpty())
+        assertTrue(
+            "All tab must contain practice/generated items like VoiceShadowing/VerbTransformer/SentenceBuilding/GrammarQuiz",
+            res.allRankedResults.any { it is UnifiedSearchResult.VoiceShadowing } ||
+                res.allRankedResults.any { it is UnifiedSearchResult.SentenceBuilding } ||
+                res.allRankedResults.any { it is UnifiedSearchResult.GrammarQuiz } ||
+                res.allRankedResults.any { it is UnifiedSearchResult.VerbTransformer }
+        )
 
         for (i in 0 until res.allRankedResults.lastIndex) {
+            val a = res.allRankedResults[i]
+            val b = res.allRankedResults[i + 1]
             assertTrue(
-                res.allRankedResults[i].matchTier.priority >= res.allRankedResults[i + 1].matchTier.priority
+                "Global ranking violation at $i: $a before $b",
+                UnifiedSearchResult.GLOBAL_COMPARATOR.compare(a, b) <= 0
+            )
+            assertTrue(
+                "GlobalRankBucket inverted at $i: ${a.globalRankBucket} before ${b.globalRankBucket}",
+                a.globalRankBucket.priority >= b.globalRankBucket.priority
             )
         }
+        // Practice and generated items must appear strictly after all reference items
+        val firstNonRefIdx = res.allRankedResults.indexOfFirst { it.contentClass != SearchContentClass.REFERENCE }
+        assertTrue("Expected non-reference items in All tab for '가다'", firstNonRefIdx > 0)
+        assertTrue(
+            "No REFERENCE item may appear after a PRACTICE/GENERATED item in All tab",
+            res.allRankedResults.drop(firstNonRefIdx).all { it.contentClass != SearchContentClass.REFERENCE }
+        )
         for (i in 0 until res.practiceRankedResults.lastIndex) {
             assertTrue(
                 res.practiceRankedResults[i].matchTier.priority >= res.practiceRankedResults[i + 1].matchTier.priority
@@ -290,6 +323,195 @@ class SearchQualityAndPerfTest {
         for (i in 0 until res.generatedRankedResults.lastIndex) {
             assertTrue(
                 res.generatedRankedResults[i].matchTier.priority >= res.generatedRankedResults[i + 1].matchTier.priority
+            )
+        }
+    }
+
+    @Test
+    fun searchPreparationCoordinator_singleFlightWarmsSqliteAndReusableMemoryIndexes() = runBlocking {
+        SearchPreparationCoordinator.resetForRestartTest()
+        val startsBefore = SearchPreparationCoordinator.warmUpStartCount.get()
+        val results = (1..4).map {
+            async { SearchPreparationCoordinator.awaitFullWarmUp(context) }
+        }.awaitAll()
+        val startsDelta = SearchPreparationCoordinator.warmUpStartCount.get() - startsBefore
+
+        assertTrue("All concurrent warm-up callers must succeed", results.all { it })
+        assertEquals("Concurrent warm-up calls must coalesce into one single-flight job", 1, startsDelta)
+        assertTrue("Persistent SQLite index must be ready", SearchPreparationCoordinator.isReady(context))
+        assertTrue("Reusable in-memory indexes must be warmed", SearchPreparationCoordinator.isInMemoryWarmUpComplete())
+        assertTrue("Core in-memory indexes must report warm", DeepSearchEngine.areCoreInMemoryIndexesWarm())
+
+        // Calling startBackgroundWarmUp again after completion must reuse the completed job
+        val secondResult = SearchPreparationCoordinator.startBackgroundWarmUp(context).await()
+        assertTrue(secondResult)
+        assertEquals(
+            "Completed warm-up must be reused without starting a duplicate job",
+            1,
+            SearchPreparationCoordinator.warmUpStartCount.get() - startsBefore
+        )
+    }
+
+    @Test
+    fun globalRankHierarchy_ordersExactWordAboveExactSentenceAbovePartialAboveFuzzyAbovePracticeGenerated() {
+        val sampleWord = VocabularyData.allWords.first()
+        val exactKoreanWord = UnifiedSearchResult.Vocab(
+            word = sampleWord,
+            matchSnippet = null,
+            stableKey = "w_exact_ko",
+            matchTier = com.example.data.SearchMatchTier.EXACT_KOREAN,
+            score = 1000,
+            originalOrder = 0
+        )
+        val exactEnglishWord = UnifiedSearchResult.BookWord(
+            hit = com.example.data.BookWordSearchHit(
+                word = com.example.model.BookWord(id = 1, korean = "문화", english = "culture", nepali = "संस्कृति"),
+                chapterNumber = 1,
+                chapterTitle = "Lesson 1"
+            ),
+            stableKey = "bw_exact_en",
+            matchTier = com.example.data.SearchMatchTier.EXACT_ENGLISH,
+            score = 965,
+            originalOrder = 1
+        )
+        val exactSentence = UnifiedSearchResult.SentenceLibrary(
+            hit = com.example.data.SentenceLibrarySearchHit(
+                id = "s1",
+                level = "Beginner",
+                korean = "안녕하세요",
+                english = "Hello",
+                nepali = "नमस्ते"
+            ),
+            stableKey = "sent_exact",
+            matchTier = com.example.data.SearchMatchTier.EXACT_KOREAN,
+            score = 1040,
+            originalOrder = 2
+        )
+        val strongPartialRef = UnifiedSearchResult.Vocab(
+            word = sampleWord,
+            matchSnippet = null,
+            stableKey = "w_partial",
+            matchTier = com.example.data.SearchMatchTier.STRONG_PARTIAL,
+            score = 780,
+            originalOrder = 3
+        )
+        val fuzzyRef = UnifiedSearchResult.Vocab(
+            word = sampleWord,
+            matchSnippet = null,
+            stableKey = "w_fuzzy",
+            matchTier = com.example.data.SearchMatchTier.FUZZY,
+            score = 320,
+            originalOrder = 4
+        )
+        val practiceExact = UnifiedSearchResult.VoiceShadowing(
+            hit = com.example.data.VoiceShadowingSearchHit(
+                passage = com.example.data.ShadowingPassage(
+                    id = "sh1",
+                    number = 1,
+                    category = com.example.data.ShadowingCategory.DAILY_LIFE,
+                    title = "Greeting",
+                    difficulty = "Beginner",
+                    korean = "안녕하세요",
+                    english = "Hello",
+                    nepali = "नमस्ते"
+                ),
+                snippet = "안녕하세요"
+            ),
+            stableKey = "sh_exact",
+            matchTier = com.example.data.SearchMatchTier.EXACT_KOREAN,
+            score = 1200,
+            originalOrder = 5
+        )
+        val sampleVerb = com.example.data.VerbTransformerRepository.verbs.first()
+        val generatedExact = UnifiedSearchResult.VerbTransformer(
+            hit = com.example.data.VerbTransformerSearchHit(
+                verbIndex = 0,
+                verb = sampleVerb,
+                matchedEnding = com.example.data.VerbEndingType.entries.first(),
+                matchedForm = com.example.data.VerbFormDisplay(
+                    fullForm = sampleVerb.presentKo,
+                    nepali = sampleVerb.nePresent,
+                    exampleKo = "",
+                    exampleNe = "",
+                    grammarNoteNe = ""
+                )
+            ),
+            stableKey = "vt_exact",
+            matchTier = com.example.data.SearchMatchTier.EXACT_KOREAN,
+            score = 1250,
+            originalOrder = 6
+        )
+
+        val sorted = listOf(
+            generatedExact,
+            practiceExact,
+            fuzzyRef,
+            strongPartialRef,
+            exactSentence,
+            exactEnglishWord,
+            exactKoreanWord
+        ).sortedWith(UnifiedSearchResult.GLOBAL_COMPARATOR)
+
+        assertEquals(
+            listOf("w_exact_ko", "bw_exact_en", "sent_exact", "w_partial", "w_fuzzy", "vt_exact", "sh_exact"),
+            sorted.map { it.stableKey }
+        )
+        assertEquals(com.example.data.GlobalRankBucket.EXACT_WORD_MEANING, sorted[0].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.EXACT_WORD_MEANING, sorted[1].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.EXACT_SENTENCE, sorted[2].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.STRONG_PARTIAL, sorted[3].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.FUZZY, sorted[4].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.PRACTICE_GENERATED, sorted[5].globalRankBucket)
+        assertEquals(com.example.data.GlobalRankBucket.PRACTICE_GENERATED, sorted[6].globalRankBucket)
+    }
+
+    @Test
+    fun realSearch_exactSentenceRanksInSentenceBucketAbovePartialAndPractice() = runBlocking {
+        assertTrue(SearchPreparationCoordinator.awaitFullWarmUp(context))
+        val targetSentence = PersistentSearchIndex.loadSentenceSummaries(context)
+            ?.firstOrNull { it.korean.contains(" ") && it.korean.length in 8..30 }
+        assertTrue("Expected a multi-word sentence in SentenceLibrary", targetSentence != null)
+
+        val res = DeepSearchEngine.search(
+            context = context,
+            rawQuery = targetSentence!!.korean,
+            allVocabulary = VocabularyData.allWords,
+            allGrammar = emptyList(),
+            everydayWordsInput = emptyList(),
+            antonymsInput = emptyList(),
+            synonymsInput = emptyList(),
+            homonymsInput = emptyList(),
+            multiMeaningsInput = emptyList(),
+            extendedVerbsInput = emptyList(),
+            sortMode = SearchSortMode.RELEVANCE
+        )
+
+        val exactSentenceIdx = res.allRankedResults.indexOfFirst {
+            it is UnifiedSearchResult.SentenceLibrary &&
+                it.globalRankBucket == com.example.data.GlobalRankBucket.EXACT_SENTENCE &&
+                it.hit.korean == targetSentence.korean
+        }
+        assertTrue(
+            "Exact SentenceLibrary match '${targetSentence.korean}' must appear in EXACT_SENTENCE bucket",
+            exactSentenceIdx >= 0
+        )
+        val firstPartialIdx = res.allRankedResults.indexOfFirst {
+            it.globalRankBucket == com.example.data.GlobalRankBucket.STRONG_PARTIAL ||
+                it.globalRankBucket == com.example.data.GlobalRankBucket.FUZZY
+        }
+        if (firstPartialIdx >= 0) {
+            assertTrue(
+                "Exact sentence must rank above partial/fuzzy matches",
+                exactSentenceIdx < firstPartialIdx
+            )
+        }
+        val firstPracticeIdx = res.allRankedResults.indexOfFirst {
+            it.globalRankBucket == com.example.data.GlobalRankBucket.PRACTICE_GENERATED
+        }
+        if (firstPracticeIdx >= 0) {
+            assertTrue(
+                "Exact sentence must rank above practice/generated matches",
+                exactSentenceIdx < firstPracticeIdx
             )
         }
     }
