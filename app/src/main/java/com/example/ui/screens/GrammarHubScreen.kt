@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.rememberNavScrollState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -64,6 +65,7 @@ fun GrammarHubScreen(
     onNavigateToNounList: () -> Unit,
     onNavigateToParticles: () -> Unit = {},
     onNavigateToVerbList: () -> Unit,
+    onNavigateToDailyVerbCombinations: () -> Unit = {},
     onNavigateToDetail: (GrammarItem) -> Unit,
     onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit,
@@ -170,7 +172,7 @@ fun GrammarHubScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberNavScrollState("grammar_hub_scroll"))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -216,6 +218,15 @@ fun GrammarHubScreen(
                 },
                 onClick = onNavigateToVerbList,
                 testTag = "grammar_card_verb"
+            )
+
+            // Daily Verb Combinations Card (new section directly below Verb)
+            GrammarCategoryCard(
+                title = "Daily Verb Combinations",
+                subtitle = "४५ दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
+                countText = "45 verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "156"} patterns",
+                onClick = onNavigateToDailyVerbCombinations,
+                testTag = "grammar_card_daily_verbs"
             )
 
             Spacer(modifier = Modifier.height(12.dp))

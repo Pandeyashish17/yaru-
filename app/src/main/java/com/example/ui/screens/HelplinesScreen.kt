@@ -81,6 +81,8 @@ import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberNavLazyListState
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -97,16 +99,20 @@ fun HelplinesScreen(
     val context = LocalContext.current
     val allEntries = remember { HelplinesRepository.getAllEntries() }
 
-    var selectedCategory by remember { mutableStateOf(HelplineCategory.ALL) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var localQuery by remember { mutableStateOf("") }
-    var expandedEntryId by remember { mutableStateOf<String?>(allEntries.firstOrNull()?.id) }
-
-    val listState = rememberLazyListState()
+    var selectedCategory by rememberNavState("helplines_category") { HelplineCategory.ALL }
+    var searchOpen by rememberNavState("helplines_search_open") { false }
+    var localQuery by rememberNavState("helplines_query") { "" }
+    var expandedEntryId by rememberNavState<String?>("helplines_expanded_id") { allEntries.firstOrNull()?.id }
 
     val filteredEntries = remember(selectedCategory, localQuery) {
         HelplinesRepository.searchEntries(localQuery, selectedCategory)
     }
+
+    val listState = rememberNavLazyListState(
+        key = "helplines_list",
+        isReady = true,
+        itemCount = filteredEntries.size + 1
+    )
 
     // Consume Deep Search jump target if navigated directly to a specific helpline
     LaunchedEffect(Unit) {

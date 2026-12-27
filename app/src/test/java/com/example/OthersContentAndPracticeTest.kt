@@ -239,22 +239,5 @@ class OthersContentAndPracticeTest {
                 assertFalse("Slash in hanja word ${w.korean}", w.korean.contains("/"))
             }
         }
-
-        val collocations = OthersContentLoader.parseCollocations(
-            assetFile("grammar/collocations.json").readText(Charsets.UTF_8)
-        )
-        assertTrue("Expected >= 18 collocation groups, got ${collocations.size}", collocations.size >= 18)
-        val totalCollocations = collocations.sumOf { it.items.size }
-        assertTrue("Expected >= 120 collocation pairs, got $totalCollocations", totalCollocations >= 120)
-        assertTrue(collocations.any { grp -> grp.items.any { it.phrase == "시험을 보다" } })
-        collocations.forEach { grp ->
-            grp.items.forEach { item ->
-                assertTrue(item.phrase.isNotBlank() && item.nepali.isNotBlank())
-                assertFalse("Slash in collocation example ${item.phrase}", item.exampleKorean.contains("/"))
-                item.examples.forEach { ex ->
-                    assertFalse("Slash in extra collocation example ${item.phrase}", ex.korean.contains("/"))
-                }
-            }
-        }
     }
 }

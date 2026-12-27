@@ -87,6 +87,8 @@ import com.example.data.SmartReviewStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.KoreanDictationDiffView
 import com.example.ui.components.isDictationExactMatch
+import com.example.ui.components.rememberNavScrollState
+import com.example.ui.components.rememberNavState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -365,12 +367,16 @@ fun ListeningConversationScreen(
                     )
                 }
             } else {
-                val scrollState = rememberScrollState()
+                val scrollState = rememberNavScrollState("listening_conv_scroll_${chapterNumber}_${selectedPageNumber}")
+                var lastPageNumber by rememberNavState("listening_conv_last_page_$chapterNumber") { selectedPageNumber }
                 val linePositions = remember(chapterNumber, selectedPageNumber) {
                     mutableMapOf<Int, Float>()
                 }
                 LaunchedEffect(selectedPageNumber) {
-                    scrollState.scrollTo(0)
+                    if (lastPageNumber != selectedPageNumber) {
+                        lastPageNumber = selectedPageNumber
+                        scrollState.scrollTo(0)
+                    }
                 }
                 LaunchedEffect(activeLineIdx) {
                     val y = linePositions[activeLineIdx]
@@ -562,13 +568,6 @@ fun ListeningConversationScreen(
                                         linePositions[index] = coords.positionInParent().y
                                     }
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isLineActive) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                        } else {
-                                            androidx.compose.ui.graphics.Color.Transparent
-                                        }
-                                    )
                                     .then(
                                         if (canTapLine) {
                                             Modifier
@@ -609,13 +608,9 @@ fun ListeningConversationScreen(
                                         Text(
                                             text = line.korean,
                                             fontSize = 16.sp,
-                                            fontWeight = if (isLineActive) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontWeight = FontWeight.Medium,
                                             lineHeight = 24.5.sp,
-                                            color = if (isLineActive) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            }
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                     if (hasTranslation) {

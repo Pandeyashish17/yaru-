@@ -51,6 +51,8 @@ import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberNavScrollState
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -88,10 +90,14 @@ fun ConnectorDetailScreen(
 
     val safeIndex = if (groupList.isEmpty()) 0 else currentIndex.coerceIn(0, groupList.lastIndex)
     val currentGroup = groupList.getOrNull(safeIndex)
-    val scrollState = rememberScrollState()
+    val scrollState = rememberNavScrollState("connector_detail_scroll")
+    var lastSafeIndex by rememberNavState("connector_detail_last_index") { safeIndex }
 
     LaunchedEffect(safeIndex) {
-        scrollState.scrollTo(0)
+        if (lastSafeIndex != safeIndex) {
+            lastSafeIndex = safeIndex
+            scrollState.scrollTo(0)
+        }
     }
 
     Column(

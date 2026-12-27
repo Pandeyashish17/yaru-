@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AddressTermsSearchHit
 import com.example.data.AuxiliaryVerbsSearchHit
-import com.example.data.CollocationSearchHit
 import com.example.data.ConfusingGrammarSearchHit
 import com.example.data.DemonstrativeSearchHit
 import com.example.data.DialogueSearchHit
@@ -469,29 +468,6 @@ fun SearchHanjaRootCard(
         speakText = speak,
         onSpeak = onSpeak,
         onOpen = { onOpen(root.id) }
-    )
-}
-
-@Composable
-fun SearchCollocationCard(
-    hit: CollocationSearchHit,
-    query: String,
-    onSpeak: (String) -> Unit,
-    onOpen: (String, Int) -> Unit
-) {
-    val item = hit.item
-    val title = item?.phrase ?: hit.group.verb
-    val subtitle = item?.let { "${it.nepali} • ${it.english}" } ?: hit.group.nepaliTitle
-    val example = item?.exampleKorean?.takeIf { it.isNotBlank() }
-    ExtendedCardShell(
-        title = title,
-        subtitle = subtitle,
-        extraLine = example,
-        matchSnippet = hit.matchSnippet,
-        query = query,
-        speakText = item?.phrase ?: hit.group.verb,
-        onSpeak = onSpeak,
-        onOpen = { onOpen(hit.group.id, hit.itemIndex) }
     )
 }
 

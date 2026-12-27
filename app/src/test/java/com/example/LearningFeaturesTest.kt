@@ -40,11 +40,11 @@ class LearningFeaturesTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun sentenceLibrary_has1122UniqueCompleteLessonsAndCleanJsonSchema() = runBlocking {
+    fun sentenceLibrary_hasExpandedUniqueCompleteLessonsAndCleanJsonSchema() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val rawJson = context.assets.open("sentence_library.json").bufferedReader().use { it.readText() }
         val jsonArray = org.json.JSONArray(rawJson)
-        assertEquals(1122, jsonArray.length())
+        assertEquals(3166, jsonArray.length())
 
         val expectedKeys = setOf("id", "level", "korean", "english", "nepali", "markdown")
         for (i in 0 until jsonArray.length()) {
@@ -54,12 +54,12 @@ class LearningFeaturesTest {
         }
 
         val all = SentenceLibraryRepository.loadAll(context)
-        assertEquals("Expected 1122 sentences, got ${all.size}", 1122, all.size)
+        assertEquals("Expected 3166 sentences, got ${all.size}", 3166, all.size)
 
         val ids = all.map { it.id }.toSet()
-        assertEquals("Duplicate IDs found", 1122, ids.size)
+        assertEquals("Duplicate IDs found", 3166, ids.size)
         assertFalse("Duplicate dl_01 should be removed in favor of sent_001", "dl_01" in ids)
-        for (expectedId in listOf("sent_001", "sent_250", "sent_503", "sent_800", "sent_1000", "sent_1199", "dl_02", "wp_01", "th_01", "tp_01", "rr_01", "in_01", "ex_01", "lib_08_01", "lib_09_08", "lib_10_09", "lib_11_39")) {
+        for (expectedId in listOf("sent_001", "sent_250", "sent_503", "sent_800", "sent_1000", "sent_1199", "sent_1200", "sent_2500", "dl_02", "wp_01", "th_01", "tp_01", "rr_01", "in_01", "ex_01", "lib_08_01", "lib_09_08", "lib_10_09", "lib_11_39")) {
             assertTrue("Missing expected ID $expectedId", expectedId in ids)
         }
 

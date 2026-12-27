@@ -36,6 +36,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppNavTransitions
 import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.DailyLessonDetailDialog
+import com.example.ui.components.NavSessionState
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateDialogState
 import com.example.util.DailyLessonDetail
@@ -61,12 +62,12 @@ import com.example.ui.screens.BookMeaningsScreen
 import com.example.ui.screens.BooksPdfListScreen
 import com.example.ui.screens.CategoryFlashcardScreen
 import com.example.ui.screens.ChapterMeaningsScreen
-import com.example.ui.screens.CollocationDetailScreen
-import com.example.ui.screens.CollocationsScreen
 import com.example.ui.screens.ConfusingGrammarDetailScreen
 import com.example.ui.screens.ConfusingGrammarScreen
 import com.example.ui.screens.ConnectorDetailScreen
 import com.example.ui.screens.ConnectorsScreen
+import com.example.ui.screens.ConversationCollectionsScreen
+import com.example.ui.screens.ConversationDetailScreen
 import com.example.ui.screens.DemonstrativesQuestionsScreen
 import com.example.ui.screens.DialogueDetailScreen
 import com.example.ui.screens.DialoguesPassagesListScreen
@@ -75,6 +76,9 @@ import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
 import com.example.ui.screens.GrammarCheatSheetScreen
 import com.example.ui.screens.GrammarDetailScreen
+import com.example.ui.screens.DailyVerbCombinationExplainScreen
+import com.example.ui.screens.DailyVerbCombinationsDetailScreen
+import com.example.ui.screens.DailyVerbCombinationsListScreen
 import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.GrammarQuizScreen
@@ -97,6 +101,7 @@ import com.example.ui.screens.LibraryBooksScreen
 import com.example.ui.screens.LibraryPdfViewerScreen
 import com.example.ui.screens.ListeningConversationScreen
 import com.example.ui.screens.ListeningPracticeScreen
+import com.example.ui.screens.ListeningTtsConversationScreen
 import com.example.ui.screens.WallpapersScreen
 import com.example.ui.screens.LoanwordsScreen
 import com.example.ui.screens.MimeticIdiomDetailScreen
@@ -121,6 +126,7 @@ import com.example.ui.screens.ProverbsScreen
 import com.example.ui.screens.QuestionsChaptersScreen
 import com.example.ui.screens.QuestionsDetailScreen
 import com.example.ui.screens.RealLifeLabelsScreen
+import com.example.ui.screens.RelatedWordsScreen
 import com.example.ui.screens.SafetySignsScreen
 import com.example.ui.screens.SavedScreen
 import com.example.ui.screens.SearchScreen
@@ -170,7 +176,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
-            KoreanGrammarTheme(darkTheme = isDarkTheme) {
+            val selectedThemeId by viewModel.selectedThemeId.collectAsStateWithLifecycle()
+            KoreanGrammarTheme(themeId = selectedThemeId) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -280,6 +287,12 @@ fun KoreanGrammarApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    LaunchedEffect(navController) {
+        navController.currentBackStack.collect { entries ->
+            NavSessionState.retainOnlyScopes(entries.mapTo(HashSet()) { it.id })
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -366,7 +379,6 @@ fun KoreanGrammarApp(
                 onNavigateToSpeechLevels = { navController.navigate(Screen.SpeechLevels.route) },
                 onNavigateToShortenedWords = { navController.navigate(Screen.ShortenedWords.route) },
                 onNavigateToHanjaRoots = { navController.navigate(Screen.HanjaRoots.route) },
-                onNavigateToCollocations = { navController.navigate(Screen.Collocations.route) },
                 onNavigateToVoiceShadowing = { navController.navigate(Screen.VoiceShadowing.route) },
                 onNavigateToSafetySigns = { navController.navigate(Screen.SafetySigns.route) },
                 onNavigateToRealLifeLabels = { navController.navigate(Screen.RealLifeLabels.route) },
@@ -380,6 +392,8 @@ fun KoreanGrammarApp(
                 onNavigateToSmartReview = { navController.navigate(Screen.SmartReview.route) },
                 onNavigateToSpeechToText = { navController.navigate(Screen.SpeechToText.route) },
                 onNavigateToCultureInfo = { navController.navigate(Screen.CultureInfoList.route) },
+                onNavigateToConversationCollections = { navController.navigate(Screen.ConversationCollections.route) },
+                onNavigateToRelatedWords = { navController.navigate(Screen.RelatedWords.route) },
                 onOpenRecentRoute = { routeKey ->
                     when {
                         routeKey == "voice_shadowing" -> navController.navigate(Screen.VoiceShadowing.route)
@@ -387,6 +401,16 @@ fun KoreanGrammarApp(
                         routeKey == "smart_review" -> navController.navigate(Screen.SmartReview.route)
                         routeKey == "sentence_library" -> navController.navigate(Screen.SentenceLibrary.route)
                         routeKey == "culture_info_list" -> navController.navigate(Screen.CultureInfoList.route)
+                        routeKey == "conversation_collections" -> navController.navigate(Screen.ConversationCollections.route)
+                        routeKey == "related_words" -> navController.navigate(Screen.RelatedWords.route)
+                        routeKey.startsWith("listening_tts_conv:") -> {
+                            val cid = routeKey.removePrefix("listening_tts_conv:")
+                            if (cid.isNotBlank()) navController.navigate(Screen.ListeningTtsConversation.createRoute(cid))
+                        }
+                        routeKey.startsWith("conversation_detail:") -> {
+                            val cid = routeKey.removePrefix("conversation_detail:")
+                            if (cid.isNotBlank()) navController.navigate(Screen.ConversationDetail.createRoute(cid))
+                        }
                         routeKey.startsWith("culture_info_detail:") -> {
                             val ch = routeKey.removePrefix("culture_info_detail:").toIntOrNull()
                             if (ch != null) navController.navigate(Screen.CultureInfoDetail.createRoute(ch))
@@ -616,10 +640,57 @@ fun KoreanGrammarApp(
                 onNavigateToVerbList = {
                     navController.navigate(Screen.GrammarList.createRoute("verb"))
                 },
+                onNavigateToDailyVerbCombinations = {
+                    navController.navigate(Screen.DailyVerbCombinations.route)
+                },
                 onNavigateToDetail = {
                     navController.navigate(Screen.GrammarDetail.route)
                 },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Daily Verb Combinations: 45 verb cards -> verb table -> detailed explanation
+        composable(Screen.DailyVerbCombinations.route) {
+            DailyVerbCombinationsListScreen(
+                onVerbClick = { verbId ->
+                    navController.navigate(Screen.DailyVerbCombinationsDetail.createRoute(verbId))
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = Screen.DailyVerbCombinationsDetail.route,
+            arguments = listOf(navArgument("verbId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val verbId = backStackEntry.arguments?.getString("verbId") ?: ""
+            DailyVerbCombinationsDetailScreen(
+                verbId = verbId,
+                onCombinationClick = { selectedVerbId, grammarIndex ->
+                    navController.navigate(
+                        Screen.DailyVerbCombinationExplain.createRoute(selectedVerbId, grammarIndex)
+                    )
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = Screen.DailyVerbCombinationExplain.route,
+            arguments = listOf(
+                navArgument("verbId") { type = NavType.StringType },
+                navArgument("grammarIndex") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val verbId = backStackEntry.arguments?.getString("verbId") ?: ""
+            val grammarIndex = backStackEntry.arguments?.getInt("grammarIndex") ?: 0
+            DailyVerbCombinationExplainScreen(
+                verbId = verbId,
+                grammarIndex = grammarIndex,
+                onOpenSourceGrammar = { sourceItem ->
+                    viewModel.openGrammarById(sourceItem.id)
+                    navController.navigate(Screen.GrammarDetail.route)
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -787,10 +858,6 @@ fun KoreanGrammarApp(
                 onNavigateToHanjaDetail = { rootId ->
                     navController.navigate(Screen.HanjaRootDetail.createRoute(rootId))
                 },
-                onNavigateToCollocationDetail = { groupId, itemIdx ->
-                    com.example.data.StudyProgressStore.putInt(context, "colloc_idx_$groupId", itemIdx)
-                    navController.navigate(Screen.CollocationDetail.createRoute(groupId))
-                },
                 onNavigateToSpacingRule = { ruleIndex ->
                     com.example.data.StudyProgressStore.putInt(context, "spacing_selected_idx", ruleIndex)
                     navController.navigate(Screen.SpacingRules.route)
@@ -862,6 +929,9 @@ fun KoreanGrammarApp(
                 onNavigateToSentenceDetail = { sentId ->
                     navController.navigate(Screen.SentenceDetail.createRoute(sentId))
                 },
+                onNavigateToConversationDetail = { convId ->
+                    navController.navigate(Screen.ConversationDetail.createRoute(convId))
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -925,7 +995,7 @@ fun KoreanGrammarApp(
             )
         }
 
-        // Listening Practice Screen (60 lessons x Conversation 1 & 2 grid cards)
+        // Listening Practice Screen (60 lessons x Conversation 1 & 2 + Real-Life TTS Conversations)
         composable(Screen.ListeningPractice.route) {
             ListeningPracticeScreen(
                 viewModel = viewModel,
@@ -938,6 +1008,11 @@ fun KoreanGrammarApp(
                 onOpenPdfPage = { chapterNumber, pageNumber ->
                     navController.navigate(
                         Screen.PdfViewer.createRoute(chapterNumber, pageNumber)
+                    )
+                },
+                onOpenTtsConversation = { convId ->
+                    navController.navigate(
+                        Screen.ListeningTtsConversation.createRoute(convId)
                     )
                 }
             )
@@ -961,6 +1036,19 @@ fun KoreanGrammarApp(
                 onOpenPdfPage = { ch, page ->
                     navController.navigate(Screen.PdfViewer.createRoute(ch, page))
                 }
+            )
+        }
+
+        // Real-Life Conversation Player powered by inbuilt Korean TTS
+        composable(
+            route = Screen.ListeningTtsConversation.route,
+            arguments = listOf(navArgument("convId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val convId = backStackEntry.arguments?.getString("convId").orEmpty()
+            ListeningTtsConversationScreen(
+                convId = convId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
             )
         }
 
@@ -1658,27 +1746,6 @@ fun KoreanGrammarApp(
             )
         }
 
-        composable(Screen.Collocations.route) {
-            CollocationsScreen(
-                onOpenGroup = { groupId ->
-                    navController.navigate(Screen.CollocationDetail.createRoute(groupId))
-                },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = Screen.CollocationDetail.route,
-            arguments = listOf(navArgument("groupId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
-            CollocationDetailScreen(
-                groupId = groupId,
-                viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
         // Voice Shadowing Check (2,600+ passages, TTS & mic compare)
         composable(Screen.VoiceShadowing.route) {
             VoiceShadowingScreen(
@@ -1702,6 +1769,33 @@ fun KoreanGrammarApp(
             val sentenceId = backStackEntry.arguments?.getString("sentenceId").orEmpty()
             SentenceDetailScreen(
                 sentenceId = sentenceId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.ConversationCollections.route) {
+            ConversationCollectionsScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenConversation = { convId ->
+                    navController.navigate(Screen.ConversationDetail.createRoute(convId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.ConversationDetail.route,
+            arguments = listOf(navArgument("convId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val convId = backStackEntry.arguments?.getString("convId").orEmpty()
+            ConversationDetailScreen(
+                convId = convId,
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.RelatedWords.route) {
+            RelatedWordsScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

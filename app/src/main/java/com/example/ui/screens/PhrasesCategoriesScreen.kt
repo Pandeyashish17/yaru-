@@ -62,6 +62,7 @@ import com.example.data.SurvivalGuideCategory
 import com.example.data.SurvivalGuidesRepository
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -85,11 +86,7 @@ fun PhrasesCategoriesScreen(
     val topicCategories = remember { viewModel.getPhraseCategories() }
     val survivalCategories = remember { SurvivalGuidesRepository.loadCategories(context) }
 
-    var selectedTab by remember {
-        mutableIntStateOf(
-            StudyProgressStore.getInt(context, "korean_phrases_active_tab", 0).coerceIn(0, 1)
-        )
-    }
+    var selectedTab by rememberNavState("phrases_selected_tab") { 0 }
 
     val lastSurvivalIdx = StudyProgressStore.getInt(context, "survival_last_cat_idx", -1)
     val resumeCategory = survivalCategories.getOrNull(lastSurvivalIdx)
@@ -189,7 +186,6 @@ fun PhrasesCategoriesScreen(
                                 )
                                 .clickable {
                                     selectedTab = idx
-                                    StudyProgressStore.putInt(context, "korean_phrases_active_tab", idx)
                                 }
                                 .testTag(if (idx == 0) "phrases_tab_topics" else "phrases_tab_situations"),
                             contentAlignment = Alignment.Center

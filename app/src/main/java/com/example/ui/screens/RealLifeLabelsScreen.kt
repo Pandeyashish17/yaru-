@@ -72,6 +72,8 @@ import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberNavLazyListState
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -88,16 +90,20 @@ fun RealLifeLabelsScreen(
     val context = LocalContext.current
     val allDocs = remember { RealLifeLabelsRepository.getAllDocuments() }
 
-    var selectedCategory by remember { mutableStateOf(RealLifeLabelCategory.ALL) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var localQuery by remember { mutableStateOf("") }
-    var expandedDocId by remember { mutableStateOf<String?>(allDocs.firstOrNull()?.id) }
-
-    val listState = rememberLazyListState()
+    var selectedCategory by rememberNavState("real_life_labels_category") { RealLifeLabelCategory.ALL }
+    var searchOpen by rememberNavState("real_life_labels_search_open") { false }
+    var localQuery by rememberNavState("real_life_labels_query") { "" }
+    var expandedDocId by rememberNavState<String?>("real_life_labels_expanded_id") { allDocs.firstOrNull()?.id }
 
     val filteredDocs = remember(selectedCategory, localQuery) {
         RealLifeLabelsRepository.searchDocuments(localQuery, selectedCategory)
     }
+
+    val listState = rememberNavLazyListState(
+        key = "real_life_labels_list",
+        isReady = true,
+        itemCount = filteredDocs.size + 1
+    )
 
     // Consume Deep Search jump target if navigated directly to a specific document
     LaunchedEffect(Unit) {

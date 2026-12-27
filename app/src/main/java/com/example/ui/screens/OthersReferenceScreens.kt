@@ -58,6 +58,7 @@ import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
@@ -78,21 +79,14 @@ fun SpacingRulesScreen(
     val rules by produceState<List<SpacingRuleEntry>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadSpacingRules(context) }
     }
-    var selectedIdx by remember {
-        val saved = StudyProgressStore.getInt(context, "spacing_selected_idx", -1)
-        mutableStateOf(if (saved >= 0) saved else null)
-    }
-    var activeTab by remember {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "spacing_active_tab", 0).coerceIn(0, 1))
-    }
+    var selectedIdx by rememberNavState<Int?>("spacing_selected_idx") { null }
+    var activeTab by rememberNavState("spacing_active_tab") { 0 }
 
     val updateSelectedIdx: (Int?) -> Unit = { next ->
         selectedIdx = next
-        StudyProgressStore.putInt(context, "spacing_selected_idx", next ?: -1)
     }
     val updateActiveTab: (Int) -> Unit = { next ->
         activeTab = next
-        StudyProgressStore.putInt(context, "spacing_active_tab", next)
     }
 
     BackHandler {
@@ -310,21 +304,14 @@ fun NounModifyingScreen(
     val patterns by produceState<List<NounModifyingPattern>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadNounModifying(context) }
     }
-    var selectedIdx by remember {
-        val saved = StudyProgressStore.getInt(context, "nounmod_selected_idx", -1)
-        mutableStateOf(if (saved >= 0) saved else null)
-    }
-    var activeTab by remember {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "nounmod_active_tab", 0).coerceIn(0, 1))
-    }
+    var selectedIdx by rememberNavState<Int?>("nounmod_selected_idx") { null }
+    var activeTab by rememberNavState("nounmod_active_tab") { 0 }
 
     val updateSelectedIdx: (Int?) -> Unit = { next ->
         selectedIdx = next
-        StudyProgressStore.putInt(context, "nounmod_selected_idx", next ?: -1)
     }
     val updateActiveTab: (Int) -> Unit = { next ->
         activeTab = next
-        StudyProgressStore.putInt(context, "nounmod_active_tab", next)
     }
 
     BackHandler {

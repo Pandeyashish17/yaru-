@@ -10,12 +10,6 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.random.Random
 
-data class SearchHistoryEntry(
-    val query: String,
-    val searchCount: Int = 1,
-    val lastSearchedAt: Long = System.currentTimeMillis()
-)
-
 enum class DynamicSuggestionSource(val label: String) {
     LEARNING("Learning"),
     RECENT_RELATED("Related"),
@@ -332,7 +326,7 @@ object SearchIntelligence {
         antonyms: List<AntonymPair>,
         synonyms: List<SynonymGroup>,
         extendedVerbs: List<ExtendedVerb>,
-        recentSearches: List<SearchHistoryEntry>,
+        recentSearches: List<String>,
         maxResults: Int = 24
     ): InstantSearchSnapshot {
         val trimmed = rawQuery.trim()
@@ -342,7 +336,7 @@ object SearchIntelligence {
         val isJamoQuery = isPureChoseongQuery(trimmed)
         val qChoseong = if (isJamoQuery) trimmed.replace(" ", "") else ""
         val detectedScript = detectScriptHint(trimmed)
-        val recentSet = recentSearches.map { it.query.lowercase() }.toSet()
+        val recentSet = recentSearches.map { it.trim().lowercase() }.toSet()
 
         val allHits = ArrayList<InstantSearchHit>(48)
 
@@ -584,7 +578,7 @@ object SearchIntelligence {
         allGrammar: List<GrammarItem>,
         everydayWords: List<EverydayWord>,
         extendedVerbs: List<ExtendedVerb>,
-        recentSearches: List<SearchHistoryEntry>,
+        recentSearches: List<String>,
         seed: Int = 0,
         limit: Int = 12
     ): List<DynamicSuggestion> {
@@ -600,7 +594,7 @@ object SearchIntelligence {
         }
 
         // 1. Contextual recommendations related to recent searches (same topic/category/synonyms/overlapping chars)
-        val recentTerms = recentSearches.take(3).map { it.query.trim().lowercase() }.filter { it.isNotEmpty() }
+        val recentTerms = recentSearches.take(3).map { it.trim().lowercase() }.filter { it.isNotEmpty() }
         if (recentTerms.isNotEmpty()) {
             val relatedGrammar = allGrammar.filter { g ->
                 val text = "${g.koreanWord} ${g.primaryEnglishMeaning} ${g.primaryNepaliMeaning} ${g.topic} ${g.synonyms.joinToString(" ")}".lowercase()

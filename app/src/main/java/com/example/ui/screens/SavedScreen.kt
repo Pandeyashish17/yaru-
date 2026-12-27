@@ -67,6 +67,7 @@ import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
 import com.example.ui.navigation.SavedItemNavigator
@@ -151,9 +152,7 @@ fun SavedScreen(
     val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
     val savedGrammar = remember(allGrammar) { allGrammar.filter { it.isBookmarked } }
 
-    var selectedTab by remember {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "saved_tab", 0).coerceIn(0, 3))
-    }
+    var selectedTab by rememberNavState("saved_selected_tab") { 0 }
     var sortMode by remember { mutableStateOf(SmartSortStore.getSavedSort(context)) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
 
@@ -313,7 +312,6 @@ fun SavedScreen(
                     selected = selectedTab == index,
                     onClick = {
                         selectedTab = index
-                        StudyProgressStore.putInt(context, "saved_tab", index)
                     },
                     text = {
                         Text(

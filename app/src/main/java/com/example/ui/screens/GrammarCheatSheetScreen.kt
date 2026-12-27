@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberNavLazyListState
+import com.example.ui.components.rememberNavState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -83,8 +85,8 @@ fun GrammarCheatSheetScreen(
     val isGrammarLoaded by viewModel.isGrammarLoaded.collectAsStateWithLifecycle()
     val ext = LocalExtendedColors.current
 
-    var selectedTab by rememberSaveable { mutableStateOf(CheatSheetTab.NOUN) }
-    var filterQuery by rememberSaveable { mutableStateOf("") }
+    var selectedTab by rememberNavState("grammar_cheat_sheet_tab") { CheatSheetTab.NOUN }
+    var filterQuery by rememberNavState("grammar_cheat_sheet_query") { "" }
 
     val nounItems = remember(allGrammar) {
         allGrammar.filter { it.category.contains("Noun") }
@@ -110,9 +112,17 @@ fun GrammarCheatSheetScreen(
         }
     }
 
-    val listState = rememberLazyListState()
+    val listState = rememberNavLazyListState(
+        key = "grammar_cheat_sheet_list",
+        isReady = isGrammarLoaded,
+        itemCount = activeItems.size
+    )
+    var lastTab by rememberNavState("grammar_cheat_sheet_last_tab") { selectedTab }
     LaunchedEffect(selectedTab) {
-        listState.scrollToItem(0)
+        if (lastTab != selectedTab) {
+            lastTab = selectedTab
+            listState.scrollToItem(0)
+        }
     }
 
     Column(

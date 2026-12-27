@@ -214,6 +214,19 @@ data class VerbExercise(
     val explanationNe: String
 )
 
+data class VerbTransformCard(
+    val id: String,
+    val verb: BeginnerVerbEntry,
+    val ending: VerbEndingType,
+    val targetMeaningNe: String,
+    val answerKo: String,
+    val exampleKo: String,
+    val exampleNe: String,
+    val ruleTipNe: String,
+    val options: List<String>,
+    val correctIndex: Int
+)
+
 object VerbTransformerRepository {
 
     val verbs: List<BeginnerVerbEntry> = listOf(
@@ -393,23 +406,93 @@ object VerbTransformerRepository {
         )
     )
 
+    val activePracticeEndings: List<VerbEndingType> = listOf(
+        VerbEndingType.PRESENT,
+        VerbEndingType.PAST,
+        VerbEndingType.FUTURE,
+        VerbEndingType.WANT,
+        VerbEndingType.PLEASE,
+        VerbEndingType.DONT,
+        VerbEndingType.CAN,
+        VerbEndingType.CANT,
+        VerbEndingType.SHALL_WE
+    )
+
+    /**
+     * Generates a focused single-flow round of verb conjugation cards (default 15 per round).
+     * Each card gives the base verb + target Nepali meaning and 4 distinct Korean forms
+     * of the same verb to choose from—no mode selection required.
+     */
+    fun buildSingleFlowRound(
+        seed: Int = 0,
+        roundSize: Int = 15,
+        priorityVerbIndex: Int? = null,
+        priorityEnding: VerbEndingType? = null
+    ): List<VerbTransformCard> {
+        val pool = mutableListOf<VerbTransformCard>()
+        var seq = 1
+
+        verbs.forEach { verb ->
+            activePracticeEndings.forEach { ending ->
+                val form = verb.formFor(ending)
+                val otherForms = activePracticeEndings
+                    .filter { it != ending }
+                    .map { verb.formFor(it).fullForm }
+                    .filter { it != form.fullForm }
+                    .distinct()
+                    .shuffled(Random(seed * 31 + seq * 17))
+
+                val distractors = otherForms.take(3)
+                val options = (listOf(form.fullForm) + distractors)
+                    .shuffled(Random(seed * 53 + seq * 13))
+
+                pool += VerbTransformCard(
+                    id = "${verb.id}_${ending.name}",
+                    verb = verb,
+                    ending = ending,
+                    targetMeaningNe = verb.shortMeaningNe(ending),
+                    answerKo = form.fullForm,
+                    exampleKo = form.exampleKo,
+                    exampleNe = form.exampleNe,
+                    ruleTipNe = verb.specialNoteNe.ifBlank { ending.ruleSummaryNe },
+                    options = options,
+                    correctIndex = options.indexOf(form.fullForm)
+                )
+                seq++
+            }
+        }
+
+        val targetCount = roundSize.coerceIn(1, pool.size)
+        val shuffled = pool.shuffled(Random(seed * 97 + 1))
+
+        val priorityVerb = priorityVerbIndex
+            ?.takeIf { it in verbs.indices }
+            ?.let { verbs[it] }
+
+        val priorityCard = if (priorityVerb != null) {
+            if (priorityEnding != null && priorityEnding in activePracticeEndings) {
+                shuffled.firstOrNull { it.verb.id == priorityVerb.id && it.ending == priorityEnding }
+            } else {
+                shuffled.firstOrNull { it.verb.id == priorityVerb.id }
+            }
+        } else {
+            null
+        }
+
+        return if (priorityCard != null) {
+            listOf(priorityCard) + shuffled.filter { it.id != priorityCard.id }.take(targetCount - 1)
+        } else {
+            shuffled.take(targetCount)
+        }
+    }
+
     /**
      * Generates 1,080+ verified interactive Verb Transformer drills entirely in Nepali:
      * 20 verbs × 9 active endings × 3 modes × 2 context variants (isolated verb & short real phrase) = 1,080 exercises!
      */
     fun buildPracticeDeck(): List<VerbExercise> {
         val list = mutableListOf<VerbExercise>()
-        val activeEndings = listOf(
-            VerbEndingType.PRESENT,
-            VerbEndingType.PAST,
-            VerbEndingType.FUTURE,
-            VerbEndingType.WANT,
-            VerbEndingType.PLEASE,
-            VerbEndingType.DONT,
-            VerbEndingType.CAN,
-            VerbEndingType.CANT,
-            VerbEndingType.SHALL_WE
-        )
+        val activeEndings = activePracticeEndings
 
         var seq = 1
         verbs.forEachIndexed { vIdx, verb ->

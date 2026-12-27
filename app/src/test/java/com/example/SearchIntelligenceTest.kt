@@ -1,7 +1,6 @@
 package com.example
 
 import com.example.data.DynamicSuggestionSource
-import com.example.data.SearchHistoryEntry
 import com.example.data.SearchIntelligence
 import com.example.model.EverydayWord
 import com.example.model.ExtendedVerb
@@ -115,7 +114,7 @@ class SearchIntelligenceTest {
 
     @Test
     fun buildDynamicSuggestions_prioritizesLearningAndSavedAndVariesWithSeed() {
-        val recent = listOf(SearchHistoryEntry(query = "Apple", searchCount = 2))
+        val recent = listOf("Apple")
         val picksA = SearchIntelligence.buildDynamicSuggestions(
             allVocabulary = sampleVocab,
             allGrammar = sampleGrammar,

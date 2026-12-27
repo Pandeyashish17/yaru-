@@ -205,13 +205,6 @@ data class HanjaRootSearchHit(
     val matchSnippet: String? = null
 )
 
-data class CollocationSearchHit(
-    val group: CollocationGroup,
-    val itemIndex: Int,
-    val item: CollocationItem? = null,
-    val matchSnippet: String? = null
-)
-
 data class SpacingRuleSearchHit(
     val ruleIndex: Int,
     val rule: SpacingRuleEntry,
@@ -327,6 +320,19 @@ data class SentenceLibrarySearchHit(
     val matchSnippet: String? = null
 )
 
+data class ConversationSearchHit(
+    val id: String,
+    val situationNumber: Int,
+    val situationCategory: String,
+    val titleKorean: String,
+    val titleEnglish: String,
+    val titleNepali: String,
+    val speechLevel: String,
+    val level: String,
+    val exchangeCount: Int,
+    val matchSnippet: String? = null
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -366,7 +372,6 @@ data class DeepSearchResults(
     val speechLevels: List<SpeechLevelSearchHit> = emptyList(),
     val shortenedWords: List<ShortenedWordSearchHit> = emptyList(),
     val hanjaRoots: List<HanjaRootSearchHit> = emptyList(),
-    val collocations: List<CollocationSearchHit> = emptyList(),
     val spacingRules: List<SpacingRuleSearchHit> = emptyList(),
     val nounModifying: List<NounModifyingSearchHit> = emptyList(),
     val demonstratives: List<DemonstrativeSearchHit> = emptyList(),
@@ -384,6 +389,7 @@ data class DeepSearchResults(
     val voiceShadowing: List<VoiceShadowingSearchHit> = emptyList(),
     val cultureInfo: List<CultureInfoSearchHit> = emptyList(),
     val sentenceLibrary: List<SentenceLibrarySearchHit> = emptyList(),
+    val conversations: List<ConversationSearchHit> = emptyList(),
     val vocabMatchSnippets: Map<String, String> = emptyMap(),
     val grammarMatchSnippets: Map<String, String> = emptyMap(),
     val extendedVerbMatchSnippets: Map<String, String> = emptyMap(),
@@ -430,7 +436,6 @@ data class DeepSearchResults(
             speechLevels.size +
             shortenedWords.size +
             hanjaRoots.size +
-            collocations.size +
             spacingRules.size +
             nounModifying.size +
             demonstratives.size +
@@ -447,7 +452,8 @@ data class DeepSearchResults(
             listeningConversations.size +
             voiceShadowing.size +
             cultureInfo.size +
-            sentenceLibrary.size
+            sentenceLibrary.size +
+            conversations.size
 }
 
 object DeepSearchEngine {
@@ -540,12 +546,6 @@ object DeepSearchEngine {
         val rootEntry: IndexedEntry<HanjaRootEntry>
     )
 
-    private class IndexedCollocationGroup(
-        val group: CollocationGroup,
-        val items: List<IndexedEntry<Pair<Int, CollocationItem>>>,
-        val groupEntry: IndexedEntry<CollocationGroup>
-    )
-
     private class IndexedDemonstrativeGroup(
         val groupIndex: Int,
         val group: DemonstrativeQuestionGroup,
@@ -600,7 +600,6 @@ object DeepSearchEngine {
     private val speechLevelSlot = IndexSlot<List<IndexedSpeechGroup>>()
     private val shortenedSlot = IndexSlot<List<IndexedShortenedGroup>>()
     private val hanjaSlot = IndexSlot<List<IndexedHanjaGroup>>()
-    private val collocationSlot = IndexSlot<List<IndexedCollocationGroup>>()
     private val spacingSlot = IndexSlot<List<IndexedEntry<Pair<Int, SpacingRuleEntry>>>>()
     private val nounModSlot = IndexSlot<List<IndexedEntry<Pair<Int, NounModifyingPattern>>>>()
     private val demonstrativeSlot = IndexSlot<List<IndexedDemonstrativeGroup>>()
@@ -1224,33 +1223,6 @@ object DeepSearchEngine {
         }
     }
 
-    private fun getCollocationIndex(context: Context): List<IndexedCollocationGroup> = collocationSlot.getOrBuild {
-        OthersContentLoader.loadCollocations(context).map { grp ->
-            val itemEntries = grp.items.mapIndexed { idx, item ->
-                val exText = item.examples.joinToString("\n") { "${it.korean} — ${it.nepali}" }
-                buildIndexedEntry(
-                    item = idx to item,
-                    primaryRaw = item.phrase,
-                    secondaryRaw = "${item.nepali}\n${item.english}",
-                    extraAllRaw = "${item.exampleKorean}\n${item.exampleNepali}\n$exText\n${grp.verb}",
-                    primaryLength = item.phrase.length,
-                    choseongSource = item.phrase,
-                    englishRaw = item.english,
-                    nepaliRaw = item.nepali
-                )
-            }
-            val grpEntry = buildIndexedEntry(
-                item = grp,
-                primaryRaw = grp.verb,
-                secondaryRaw = grp.nepaliTitle,
-                primaryLength = grp.verb.length,
-                choseongSource = grp.verb,
-                nepaliRaw = grp.nepaliTitle
-            )
-            IndexedCollocationGroup(grp, itemEntries, grpEntry)
-        }
-    }
-
     private fun getSpacingIndex(context: Context): List<IndexedEntry<Pair<Int, SpacingRuleEntry>>> = spacingSlot.getOrBuild {
         OthersContentLoader.loadSpacingRules(context).mapIndexed { idx, rule ->
             val pairText = rule.pairs.joinToString("\n") { "${it.wrong} / ${it.right} (${it.nepali})" }
@@ -1733,7 +1705,6 @@ object DeepSearchEngine {
         getSpeechLevelIndex(appContext)
         getShortenedIndex(appContext)
         getHanjaIndex(appContext)
-        getCollocationIndex(appContext)
         getSpacingIndex(appContext)
         getNounModIndex(appContext)
         getDemonstrativeIndex(appContext)
@@ -2647,6 +2618,105 @@ object DeepSearchEngine {
                 unwrapTiered(scored)
             }
 
+            // Realistic Korean Conversation Collections (17 situations across 4 speech levels)
+            val conversationsJob = async(Dispatchers.IO) {
+                val entries = ConversationCollectionsRepository.loadAll(appContext)
+                val scored = ArrayList<TieredHit<ConversationSearchHit>>(entries.size.coerceAtMost(24))
+                for (c in entries) {
+                    currentCoroutineContext().ensureActive()
+                    val titleKoLower = c.titleKorean.lowercase()
+                    val titleEnLower = c.titleEnglish.lowercase()
+                    val titleNeLower = c.titleNepali.lowercase()
+                    val visibleCombined = "${c.titleKorean} ${c.titleNepali} ${c.titleEnglish} ${c.situationCategory} ${c.speechLevel}"
+                    val exchangeJoined = c.exchanges.joinToString("\n") { "${it.korean} ${it.english} ${it.nepali}" }
+                    val vocabJoined = c.vocabulary.joinToString("\n") { "${it.korean} ${it.english} ${it.nepali}" }
+                    val grammarJoined = c.grammarNotes.joinToString("\n") { "${it.pattern} ${it.meaningEnglish} ${it.meaningNepali} ${it.explanationNepali}" }
+                    val contextJoined = "${c.contextNoteEnglish} ${c.contextNoteNepali}"
+                    val fullLower = c.searchLower
+                    val fullNorm = SearchTextMatcher.normalizeGeneral(fullLower)
+
+                    val base = when {
+                        plan.qChoseong.isNotEmpty() -> {
+                            val cho = SearchIntelligence.extractChoseong("${c.titleKorean} $exchangeJoined")
+                            if (cho.contains(plan.qChoseong)) 700 else 0
+                        }
+                        titleKoLower == qLower ||
+                            (plan.hasHangul && plan.qGeneralNorm.isNotEmpty() &&
+                                SearchTextMatcher.matchesExactNormalizedSegment(c.titleKorean, plan.qGeneralNorm)) -> 1000
+                        plan.isLatinOnlyQuery && SearchTextMatcher.matchesExactNormalizedSegment(c.titleEnglish, plan.qEnglishNorm, isEnglish = true) -> 950
+                        plan.hasDevanagari && SearchTextMatcher.matchesExactNormalizedSegment(c.titleNepali, plan.qNepaliClean, isNepali = true) -> 900
+                        plan.isLatinOnlyQuery && SearchTextMatcher.matchesWholeWordToken(c.titleEnglish, plan.qEnglishNorm, isEnglish = true) -> 855
+                        plan.hasDevanagari && SearchTextMatcher.matchesWholeWordToken(c.titleNepali, plan.qNepaliClean, isNepali = true) -> 850
+                        plan.hasHangul && c.exchanges.any {
+                            SearchTextMatcher.matchesWholeWordToken(it.korean, plan.qGeneralNorm)
+                        } -> 845
+                        plan.isLatinOnlyQuery && c.exchanges.any {
+                            SearchTextMatcher.matchesWholeWordToken(it.english, plan.qEnglishNorm, isEnglish = true)
+                        } -> 840
+                        plan.hasDevanagari && c.exchanges.any {
+                            SearchTextMatcher.matchesWholeWordToken(it.nepali, plan.qNepaliClean, isNepali = true)
+                        } -> 840
+                        titleKoLower.startsWith(qLower) || titleEnLower.startsWith(qLower) -> 760
+                        titleKoLower.contains(qLower) || titleEnLower.contains(qLower) || titleNeLower.contains(qLower) -> 720
+                        fullLower.contains(qLower) ||
+                            (plan.qGeneralNorm.isNotEmpty() && fullNorm.contains(plan.qGeneralNorm)) -> 680
+                        plan.tokens.size > 1 && allTokensPresent(fullLower, plan.tokens, fullNorm) -> 500
+                        plan.hasDevanagari && plan.qNepaliNorm.isNotEmpty() &&
+                            FuzzyTextMatcher.normalizeNepaliPreservingLength(fullLower).contains(plan.qNepaliNorm) -> 665
+                        plan.hasIncompleteJamo && plan.qJamo.length >= 2 &&
+                            FuzzyTextMatcher.matchesIncompleteHangulJamo("${c.titleKorean} $exchangeJoined", plan.qJamo) -> 660
+                        else -> 0
+                    }
+
+                    if (base > 0) {
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val sc = applyRankingBoost(base, "conv:${c.id}", 78, sortMode)
+                        val matchedExchange = c.exchanges.firstOrNull { ex ->
+                            matchFields(plan, ex.korean, ex.english, ex.nepali)
+                        }
+                        val matchedVocab = c.vocabulary.firstOrNull { v ->
+                            matchFields(plan, v.korean, v.english, v.nepali)
+                        }
+                        val matchedGrammar = c.grammarNotes.firstOrNull { g ->
+                            matchFields(plan, g.pattern, g.meaningEnglish, g.meaningNepali, g.explanationNepali)
+                        }
+                        val snippet = findHiddenMatchSnippet(
+                            visibleText = visibleCombined,
+                            qLower = qLower,
+                            tokens = tokens,
+                            candidates = listOf(
+                                "Dialogue" to (matchedExchange?.let { "${it.speaker}: ${it.korean} — ${it.nepali}" } ?: ""),
+                                "Vocab" to (matchedVocab?.let { "${it.korean} (${it.nepali} · ${it.english})" } ?: ""),
+                                "Grammar" to (matchedGrammar?.let { "${it.pattern}: ${it.meaningNepali}" } ?: ""),
+                                "Note" to contextJoined,
+                                "Dialogue" to exchangeJoined,
+                                "Vocab" to vocabJoined,
+                                "Grammar" to grammarJoined
+                            )
+                        )
+                        val hit = ConversationSearchHit(
+                            id = c.id,
+                            situationNumber = c.situationNumber,
+                            situationCategory = c.situationCategory,
+                            titleKorean = c.titleKorean,
+                            titleEnglish = c.titleEnglish,
+                            titleNepali = c.titleNepali,
+                            speechLevel = c.speechLevel,
+                            level = c.level,
+                            exchangeCount = c.exchanges.size,
+                            matchSnippet = snippet
+                        )
+                        scored.add(
+                            TieredHit(
+                                tier, sc, c.titleKorean.length, hit,
+                                UnifiedSearchResult.Conversation(hit, "conv_${hit.id}", tier, sc, scored.size)
+                            )
+                        )
+                    }
+                }
+                unwrapTiered(scored)
+            }
+
             val referenceJob = async {
                 // Irregular verbs (pre-indexed)
                 val irregularScored = ArrayList<TieredHit<IrregularSearchHit>>()
@@ -3109,39 +3179,6 @@ object DeepSearchEngine {
                     }
                 }
 
-                // Collocations
-                val collocationScored = ArrayList<TieredHit<CollocationSearchHit>>()
-                for (grp in getCollocationIndex(appContext)) {
-                    var matchedItem = false
-                    for (ie in grp.items) {
-                        val base = scoreEntry(ie, plan)
-                        if (base > 0) {
-                            val (idx, item) = ie.item
-                            val exText = item.examples.joinToString("\n") { "${it.korean} — ${it.nepali}" }
-                            val vis = "${item.phrase} ${item.nepali} ${item.english} ${item.exampleKorean}"
-                            val snippet = findHiddenMatchSnippet(vis, qLower, tokens, listOf("Example" to item.exampleNepali, "Example" to exText, "Verb" to grp.group.verb))
-                            val hit = CollocationSearchHit(grp.group, idx, item, snippet)
-                            val tier = SearchMatchTier.fromBaseScore(base)
-                            val sc = applyRankingBoost(base, "colloc:${grp.group.verb}:$idx", 68, sortMode)
-                            collocationScored.add(
-                                TieredHit(tier, sc, item.phrase.length, hit, UnifiedSearchResult.Collocation(hit, "col_${grp.group.verb}_${idx}_${collocationScored.size}", tier, sc, collocationScored.size))
-                            )
-                            matchedItem = true
-                        }
-                    }
-                    if (!matchedItem) {
-                        val base = scoreEntry(grp.groupEntry, plan)
-                        if (base > 0) {
-                            val hit = CollocationSearchHit(grp.group, 0, grp.group.items.firstOrNull())
-                            val tier = SearchMatchTier.fromBaseScore(base)
-                            val sc = applyRankingBoost(base, "colloc:${grp.group.verb}", 68, sortMode)
-                            collocationScored.add(
-                                TieredHit(tier, sc, grp.group.verb.length, hit, UnifiedSearchResult.Collocation(hit, "col_${grp.group.verb}_g_${collocationScored.size}", tier, sc, collocationScored.size))
-                            )
-                        }
-                    }
-                }
-
                 // Spacing rules
                 val (spacingOut, spcU) = scoreWithUnified(
                     getSpacingIndex(appContext), plan, sortMode, defaultImportance = 70,
@@ -3271,16 +3308,15 @@ object DeepSearchEngine {
                 val (spOut, spU) = unwrapTiered(speechScored)
                 val (shOut, shU) = unwrapTiered(shortenedScored)
                 val (hnOut, hnU) = unwrapTiered(hanjaScored)
-                val (coOut, coU) = unwrapTiered(collocationScored)
                 val (dmOut, dmU) = unwrapTiered(demoScored)
                 val (dlOut, dlU) = unwrapTiered(dialogueScored)
                 val allOthersU = ArrayList<UnifiedSearchResult>().apply {
-                    addAll(spU); addAll(shU); addAll(hnU); addAll(coU); addAll(spcU)
+                    addAll(spU); addAll(shU); addAll(hnU); addAll(spcU)
                     addAll(nmdU); addAll(dmU); addAll(lnwU); addAll(sbU); addAll(dlU); addAll(quizU)
                 }
 
                 OthersBundle(
-                    spOut, shOut, hnOut, coOut, spacingOut, nounModOut,
+                    spOut, shOut, hnOut, spacingOut, nounModOut,
                     dmOut, loanwordsOut, sbOut, dlOut, quizOut, allOthersU
                 )
             }
@@ -3516,6 +3552,7 @@ object DeepSearchEngine {
             val (phraseMatches, phraseCount, phraseU) = phrasesJob.await()
             val (cultureMatches, cultureU) = cultureJob.await()
             val (sentenceLibMatches, sentenceLibU) = sentenceLibJob.await()
+            val (convMatches, convU) = conversationsJob.await()
             val refBundle = referenceJob.await()
             val mdBundle = markdownGuidesJob.await()
             val practicalBundle = practicalJob.await()
@@ -3524,7 +3561,7 @@ object DeepSearchEngine {
 
             val mergedUnified = ArrayList<UnifiedSearchResult>(
                 vocabU.size + grammarU.size + extBundle.unified.size + bookWordU.size +
-                    pdfU.size + phraseU.size + cultureU.size + sentenceLibU.size +
+                    pdfU.size + phraseU.size + cultureU.size + sentenceLibU.size + convU.size +
                     refBundle.unified.size + mdBundle.unified.size + practicalBundle.unified.size +
                     othersBundle.unified.size + mediaBundle.unified.size
             ).apply {
@@ -3536,6 +3573,7 @@ object DeepSearchEngine {
                 addAll(phraseU)
                 addAll(cultureU)
                 addAll(sentenceLibU)
+                addAll(convU)
                 addAll(refBundle.unified)
                 addAll(mdBundle.unified)
                 addAll(practicalBundle.unified)
@@ -3558,7 +3596,7 @@ object DeepSearchEngine {
                 }
             }
 
-            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 2
+            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 3
 
             DeepSearchResults(
                 query = q,
@@ -3599,7 +3637,6 @@ object DeepSearchEngine {
                 speechLevels = othersBundle.speech,
                 shortenedWords = othersBundle.shortened,
                 hanjaRoots = othersBundle.hanja,
-                collocations = othersBundle.collocations,
                 spacingRules = othersBundle.spacing,
                 nounModifying = othersBundle.nounMod,
                 demonstratives = othersBundle.demonstratives,
@@ -3617,6 +3654,7 @@ object DeepSearchEngine {
                 voiceShadowing = mediaBundle.shadowing,
                 cultureInfo = cultureMatches,
                 sentenceLibrary = sentenceLibMatches,
+                conversations = convMatches,
                 vocabMatchSnippets = vocabSnippets,
                 grammarMatchSnippets = grammarSnippets,
                 extendedVerbMatchSnippets = extBundle.verbSnippets,
@@ -3679,7 +3717,6 @@ object DeepSearchEngine {
         val speech: List<SpeechLevelSearchHit>,
         val shortened: List<ShortenedWordSearchHit>,
         val hanja: List<HanjaRootSearchHit>,
-        val collocations: List<CollocationSearchHit>,
         val spacing: List<SpacingRuleSearchHit>,
         val nounMod: List<NounModifyingSearchHit>,
         val demonstratives: List<DemonstrativeSearchHit>,

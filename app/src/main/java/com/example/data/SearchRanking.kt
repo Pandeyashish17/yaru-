@@ -483,16 +483,6 @@ sealed class UnifiedSearchResult {
         override val sectionTag: String get() = "hanja"
     }
 
-    data class Collocation(
-        val hit: CollocationSearchHit,
-        override val stableKey: String,
-        override val matchTier: SearchMatchTier,
-        override val score: Int,
-        override val originalOrder: Int
-    ) : UnifiedSearchResult() {
-        override val sectionTag: String get() = "collocation"
-    }
-
     data class SpacingRule(
         val hit: SpacingRuleSearchHit,
         override val stableKey: String,
@@ -666,6 +656,16 @@ sealed class UnifiedSearchResult {
         override val originalOrder: Int
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "sentence_lib"
+    }
+
+    data class Conversation(
+        val hit: ConversationSearchHit,
+        override val stableKey: String,
+        override val matchTier: SearchMatchTier,
+        override val score: Int,
+        override val originalOrder: Int
+    ) : UnifiedSearchResult() {
+        override val sectionTag: String get() = "conversation"
     }
 }
 

@@ -65,6 +65,7 @@ import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -82,12 +83,8 @@ fun KoreanCountersScreen(
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
-    var selectedTab by remember {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "counters_selected_tab", 0).coerceIn(0, 2))
-    }
-    var expandedId by remember {
-        mutableStateOf(StudyProgressStore.getStringOrNull(context, "counters_expanded_id"))
-    }
+    var selectedTab by rememberNavState("counters_selected_tab") { 0 }
+    var expandedId by rememberNavState<String?>("counters_expanded_id") { null }
 
     val sinoCounters = CountersData.sinoKoreanCounters
     val nativeCounters = CountersData.nativeKoreanCounters
@@ -163,8 +160,6 @@ fun KoreanCountersScreen(
                     onClick = {
                         selectedTab = index
                         expandedId = null
-                        StudyProgressStore.putInt(context, "counters_selected_tab", index)
-                        StudyProgressStore.remove(context, "counters_expanded_id")
                     },
                     text = {
                         Text(
@@ -245,11 +240,6 @@ fun KoreanCountersScreen(
                             onToggle = {
                                 val next = if (isExpanded) null else item.id
                                 expandedId = next
-                                if (next == null) {
-                                    StudyProgressStore.remove(context, "counters_expanded_id")
-                                } else {
-                                    StudyProgressStore.putString(context, "counters_expanded_id", next)
-                                }
                             },
                             onSpeak = { viewModel.speakKorean(it) }
                         )

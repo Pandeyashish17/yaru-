@@ -41,6 +41,7 @@ import com.example.data.BatchimSearchHit
 import com.example.data.BookPdfSearchHit
 import com.example.data.BookWordSearchHit
 import com.example.data.CounterSearchHit
+import com.example.data.ConversationSearchHit
 import com.example.data.CultureInfoSearchHit
 import com.example.data.HangulSearchHit
 import com.example.data.IrregularSearchHit
@@ -1313,6 +1314,66 @@ fun SearchSentenceLibraryCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (!hit.matchSnippet.isNullOrBlank()) {
+                MatchedSnippetLine(snippet = hit.matchSnippet, query = query, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchConversationCard(
+    hit: ConversationSearchHit,
+    query: String,
+    onOpen: (String) -> Unit
+) {
+    val sub = remember(hit.titleNepali, hit.titleEnglish) {
+        joinMeanings(hit.titleNepali, hit.titleEnglish)
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onOpen(hit.id) }
+            .testTag("search_conversation_${hit.id}")
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            HighlightedText(
+                text = hit.titleKorean,
+                query = query,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                highlightColor = SearchYellowHighlight,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (sub.isNotBlank()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                HighlightedText(
+                    text = sub,
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    highlightColor = SearchYellowHighlight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            HighlightedText(
+                text = "${hit.situationCategory} · ${hit.speechLevel} · ${hit.exchangeCount} turns",
+                query = query,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                color = MinimalTextSecondary,
+                highlightColor = SearchYellowHighlight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             if (!hit.matchSnippet.isNullOrBlank()) {
                 MatchedSnippetLine(snippet = hit.matchSnippet, query = query, maxLines = 2)
             }

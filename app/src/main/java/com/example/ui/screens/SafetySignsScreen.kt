@@ -73,6 +73,8 @@ import com.example.ui.components.SafetySignPreviewDialog
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberNavLazyListState
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -89,17 +91,21 @@ fun SafetySignsScreen(
     val context = LocalContext.current
     val allSigns = remember { SafetySignsRepository.getAllSigns() }
 
-    var selectedCategory by remember { mutableStateOf(SafetySignCategory.ALL) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var localQuery by remember { mutableStateOf("") }
-    var expandedSignId by remember { mutableStateOf<String?>(null) }
+    var selectedCategory by rememberNavState("safety_signs_category") { SafetySignCategory.ALL }
+    var searchOpen by rememberNavState("safety_signs_search_open") { false }
+    var localQuery by rememberNavState("safety_signs_query") { "" }
+    var expandedSignId by rememberNavState<String?>("safety_signs_expanded_id") { null }
     var previewSign by remember { mutableStateOf<SafetySign?>(null) }
-
-    val listState = rememberLazyListState()
 
     val filteredSigns = remember(selectedCategory, localQuery) {
         SafetySignsRepository.searchSigns(localQuery, selectedCategory)
     }
+
+    val listState = rememberNavLazyListState(
+        key = "safety_signs_list",
+        isReady = true,
+        itemCount = filteredSigns.size + 1
+    )
 
     // Consume Deep Search jump target if navigated directly to a specific sign
     LaunchedEffect(Unit) {

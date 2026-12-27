@@ -338,11 +338,7 @@ fun CultureInfoDetailScreen(
                     // 1. Full Korean Passage card (with TTS play/stop)
                     item(key = "passage_header") {
                         Surface(
-                            color = if (isSpeaking) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -543,11 +539,7 @@ private fun CultureSentenceHeaderCard(
     onToggleSpeak: () -> Unit
 ) {
     Surface(
-        color = if (isSpeaking) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()

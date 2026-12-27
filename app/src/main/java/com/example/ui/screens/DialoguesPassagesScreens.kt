@@ -62,6 +62,7 @@ import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
@@ -86,10 +87,7 @@ fun DialoguesPassagesListScreen(
     }
 
     val tabs = listOf("all" to "All", "dialogue" to "Dialogues", "passage" to "Passages")
-    var selectedType by remember {
-        val raw = StudyProgressStore.getString(context, "dp_filter_type", "all")
-        mutableStateOf(if (tabs.any { it.first == raw }) raw else "all")
-    }
+    var selectedType by rememberNavState("dp_filter_type") { "all" }
 
     val filtered = remember(items, selectedType) {
         val list = items ?: return@remember emptyList()
@@ -127,7 +125,6 @@ fun DialoguesPassagesListScreen(
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
                             selectedType = key
-                            StudyProgressStore.putString(context, "dp_filter_type", key)
                         }
                         .testTag("dp_filter_$key")
                 ) {

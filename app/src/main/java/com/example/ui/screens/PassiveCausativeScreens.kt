@@ -66,6 +66,7 @@ import com.example.data.PassiveCausativeItem
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -90,12 +91,7 @@ fun PassiveCausativeListScreen(
         value = withContext(Dispatchers.IO) { PassiveCausativeGuideLoader.loadItems(context) }
     }
 
-    var selectedType by remember {
-        mutableStateOf(
-            StudyProgressStore.getString(context, "passive_causative_filter_type", "All")
-                .takeIf { it in PassiveCausativeGuideLoader.TYPES } ?: "All"
-        )
-    }
+    var selectedType by rememberNavState("passive_causative_filter_type") { "All" }
 
     val filteredItems = remember(items, selectedType) {
         val all = items.orEmpty()
@@ -167,7 +163,6 @@ fun PassiveCausativeListScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .clickable {
                                     selectedType = type
-                                    StudyProgressStore.putString(context, "passive_causative_filter_type", type)
                                 }
                                 .testTag("passive_causative_filter_${type.lowercase()}")
                         ) {

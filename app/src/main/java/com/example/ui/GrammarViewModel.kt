@@ -30,6 +30,23 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class SearchSessionState(
+    val query: String = "",
+    val committedQuery: String = "",
+    val selectedTabName: String = "ALL",
+    val sortMode: com.example.data.SearchSortMode = com.example.data.SearchSortMode.RELEVANCE,
+    val results: com.example.data.DeepSearchResults = com.example.data.DeepSearchResults(),
+    val resultsSortMode: com.example.data.SearchSortMode = com.example.data.SearchSortMode.RELEVANCE,
+    val resultsWordCount: Int = -1,
+    val resultsGrammarCount: Int = -1,
+    val isWaitingDebounce: Boolean = false,
+    val isSearching: Boolean = false,
+    val scrollQuery: String = "",
+    val scrollTabName: String = "ALL",
+    val scrollIndex: Int = 0,
+    val scrollOffset: Int = 0
+)
+
 class GrammarViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = GrammarDatabase.getDatabase(application)
@@ -44,18 +61,56 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     private val themePrefs = application.getSharedPreferences("yaru_ui_prefs", android.content.Context.MODE_PRIVATE)
     private val searchPrefs = application.getSharedPreferences("yaru_search_prefs", android.content.Context.MODE_PRIVATE)
 
-    val isDarkTheme = MutableStateFlow(themePrefs.getBoolean("is_dark_theme", true))
+    private val initialDarkFlag = themePrefs.getBoolean("is_dark_theme", true)
+    private val initialThemeId = themePrefs.getString("selected_theme_id", null)
+        ?.takeIf { it.isNotBlank() }
+        ?: if (initialDarkFlag) com.example.ui.theme.AppThemes.DEFAULT_DARK_ID else com.example.ui.theme.AppThemes.DEFAULT_LIGHT_ID
+    private val initialPreset = com.example.ui.theme.AppThemes.findById(initialThemeId)
+
+    val selectedThemeId = MutableStateFlow(initialPreset.id)
+    val isDarkTheme = MutableStateFlow(initialPreset.isDark)
+
+    private var lastDarkThemeId: String = themePrefs.getString(
+        "last_dark_theme_id",
+        if (initialPreset.isDark) initialPreset.id else com.example.ui.theme.AppThemes.DEFAULT_DARK_ID
+    ) ?: com.example.ui.theme.AppThemes.DEFAULT_DARK_ID
+
+    private var lastLightThemeId: String = themePrefs.getString(
+        "last_light_theme_id",
+        if (!initialPreset.isDark) initialPreset.id else com.example.ui.theme.AppThemes.DEFAULT_LIGHT_ID
+    ) ?: com.example.ui.theme.AppThemes.DEFAULT_LIGHT_ID
+
+    fun selectTheme(themeId: String) {
+        val preset = com.example.ui.theme.AppThemes.findById(themeId)
+        selectedThemeId.value = preset.id
+        isDarkTheme.value = preset.isDark
+        val editor = themePrefs.edit()
+            .putString("selected_theme_id", preset.id)
+            .putBoolean("is_dark_theme", preset.isDark)
+        if (preset.isDark) {
+            lastDarkThemeId = preset.id
+            editor.putString("last_dark_theme_id", preset.id)
+        } else {
+            lastLightThemeId = preset.id
+            editor.putString("last_light_theme_id", preset.id)
+        }
+        editor.apply()
+    }
 
     fun toggleTheme() {
-        val next = !isDarkTheme.value
-        isDarkTheme.value = next
-        themePrefs.edit().putBoolean("is_dark_theme", next).apply()
+        val targetId = if (isDarkTheme.value) lastLightThemeId else lastDarkThemeId
+        selectTheme(targetId)
     }
 
     // ==========================================
-    // SEARCH HISTORY (Persistent offline history, max 25)
+    // SIMPLE PREVIOUS SEARCHES (Persistent offline list, deduplicated, no counts/timestamps/limits)
     // ==========================================
-    val recentSearches = MutableStateFlow<List<com.example.data.SearchHistoryEntry>>(emptyList())
+    val recentSearches = MutableStateFlow<List<String>>(loadPreviousSearchesSync())
+
+    // ==========================================
+    // ACTIVE SEARCH SESSION (Survives navigation + process recreation)
+    // ==========================================
+    val searchSession = MutableStateFlow(loadPersistedSearchSession(application))
 
     val universalSavedItems: StateFlow<List<com.example.data.UniversalSavedItem>> =
         com.example.data.UniversalSavedStore.savedItems
@@ -84,27 +139,48 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch(Dispatchers.IO) {
             com.example.data.UniversalSavedStore.init(application)
-            recentSearches.value = loadSearchHistory()
         }
     }
 
-    private fun loadSearchHistory(): List<com.example.data.SearchHistoryEntry> {
-        val raw = searchPrefs.getString("search_history_json", null).orEmpty()
-        if (raw.isBlank()) return emptyList()
-        return try {
-            val arr = org.json.JSONArray(raw)
-            buildList(arr.length()) {
+    private fun loadPreviousSearchesSync(): List<String> {
+        val raw = searchPrefs.getString("previous_searches_json", null).orEmpty()
+        if (raw.isNotBlank()) {
+            return parseUniqueQueries(raw)
+        }
+        // One-time migration from legacy array if present: keep only unique query strings, strip counters/timestamps
+        val legacyRaw = searchPrefs.getString("search_history_json", null).orEmpty()
+        if (legacyRaw.isBlank()) return emptyList()
+        val migrated = try {
+            val arr = org.json.JSONArray(legacyRaw)
+            val seen = HashSet<String>()
+            buildList {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
                     val q = obj.optString("q").trim()
-                    if (q.isNotEmpty()) {
-                        add(
-                            com.example.data.SearchHistoryEntry(
-                                query = q,
-                                searchCount = obj.optInt("c", 1).coerceAtLeast(1),
-                                lastSearchedAt = obj.optLong("t", 0L)
-                            )
-                        )
+                    if (q.isNotEmpty() && seen.add(q.lowercase())) {
+                        add(q)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (migrated.isNotEmpty()) {
+            persistPreviousSearchesSync(migrated)
+        }
+        searchPrefs.edit().remove("search_history_json").apply()
+        return migrated
+    }
+
+    private fun parseUniqueQueries(raw: String): List<String> {
+        return try {
+            val arr = org.json.JSONArray(raw)
+            val seen = HashSet<String>()
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val q = arr.optString(i).trim()
+                    if (q.isNotEmpty() && seen.add(q.lowercase())) {
+                        add(q)
                     }
                 }
             }
@@ -113,51 +189,182 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun persistSearchHistory(list: List<com.example.data.SearchHistoryEntry>) {
+    private fun persistPreviousSearchesSync(list: List<String>) {
         try {
             val arr = org.json.JSONArray()
-            list.forEach { entry ->
-                arr.put(
-                    org.json.JSONObject()
-                        .put("q", entry.query)
-                        .put("c", entry.searchCount)
-                        .put("t", entry.lastSearchedAt)
-                )
-            }
-            searchPrefs.edit().putString("search_history_json", arr.toString()).apply()
+            list.forEach { query -> arr.put(query) }
+            searchPrefs.edit().putString("previous_searches_json", arr.toString()).apply()
         } catch (_: Exception) {
         }
     }
 
     fun recordSearchQuery(rawQuery: String) {
         val cleaned = rawQuery.trim()
-        if (cleaned.length < 1) return
+        if (cleaned.isEmpty()) return
         val current = recentSearches.value
-        val prevCount = current.firstOrNull { it.query.equals(cleaned, ignoreCase = true) }?.searchCount ?: 0
-        val updated = (listOf(
-            com.example.data.SearchHistoryEntry(
-                query = cleaned,
-                searchCount = prevCount + 1,
-                lastSearchedAt = System.currentTimeMillis()
-            )
-        ) + current.filterNot { it.query.equals(cleaned, ignoreCase = true) }).take(25)
+        val updated = listOf(cleaned) + current.filterNot { it.equals(cleaned, ignoreCase = true) }
         recentSearches.value = updated
-        viewModelScope.launch(Dispatchers.IO) {
-            persistSearchHistory(updated)
-        }
+        persistPreviousSearchesSync(updated)
     }
 
     fun removeRecentSearch(query: String) {
-        val updated = recentSearches.value.filterNot { it.query.equals(query, ignoreCase = true) }
+        val updated = recentSearches.value.filterNot { it.equals(query, ignoreCase = true) }
         recentSearches.value = updated
-        viewModelScope.launch(Dispatchers.IO) {
-            persistSearchHistory(updated)
-        }
+        persistPreviousSearchesSync(updated)
     }
 
     fun clearRecentSearches() {
         recentSearches.value = emptyList()
-        searchPrefs.edit().remove("search_history_json").apply()
+        searchPrefs.edit()
+            .remove("previous_searches_json")
+            .remove("search_history_json")
+            .apply()
+    }
+
+    private fun loadPersistedSearchSession(application: Application): SearchSessionState {
+        val q = searchPrefs.getString("active_search_query", "").orEmpty()
+        val cq = searchPrefs.getString("active_search_committed_query", "").orEmpty()
+        val tab = searchPrefs.getString("active_search_tab", "ALL").orEmpty().ifBlank { "ALL" }
+        val sortName = searchPrefs.getString("active_search_sort", null)
+        val sortMode = com.example.data.SearchSortMode.entries.firstOrNull { it.name == sortName }
+            ?: com.example.data.SearchUsageStore.getSortMode(application)
+        if (searchPrefs.contains("active_search_scroll_index") ||
+            searchPrefs.contains("active_search_scroll_offset")
+        ) {
+            searchPrefs.edit()
+                .remove("active_search_scroll_index")
+                .remove("active_search_scroll_offset")
+                .apply()
+        }
+        return SearchSessionState(
+            query = q,
+            committedQuery = cq,
+            selectedTabName = tab,
+            sortMode = sortMode,
+            scrollQuery = cq,
+            scrollTabName = tab,
+            scrollIndex = 0,
+            scrollOffset = 0
+        )
+    }
+
+    private fun persistActiveSearchSessionMeta(state: SearchSessionState) {
+        searchPrefs.edit()
+            .putString("active_search_query", state.query)
+            .putString("active_search_committed_query", state.committedQuery)
+            .putString("active_search_tab", state.selectedTabName)
+            .putString("active_search_sort", state.sortMode.name)
+            .apply()
+    }
+
+    fun updateSearchQuery(newQuery: String) {
+        val cur = searchSession.value
+        if (cur.query == newQuery) return
+        val next = cur.copy(query = newQuery)
+        searchSession.value = next
+        persistActiveSearchSessionMeta(next)
+    }
+
+    fun setSearchWaitingDebounce(waiting: Boolean) {
+        val cur = searchSession.value
+        if (cur.isWaitingDebounce != waiting) {
+            searchSession.value = cur.copy(isWaitingDebounce = waiting)
+        }
+    }
+
+    fun setSearchSearching(searching: Boolean) {
+        val cur = searchSession.value
+        if (cur.isSearching != searching) {
+            searchSession.value = cur.copy(isSearching = searching)
+        }
+    }
+
+    fun commitSearchQuery(trimmedQuery: String) {
+        val cur = searchSession.value
+        val changed = !cur.committedQuery.equals(trimmedQuery, ignoreCase = true)
+        val next = cur.copy(
+            query = if (cur.query.trim().equals(trimmedQuery, ignoreCase = true)) cur.query else trimmedQuery,
+            committedQuery = trimmedQuery,
+            isWaitingDebounce = false,
+            scrollQuery = if (changed) trimmedQuery else cur.scrollQuery,
+            scrollIndex = if (changed) 0 else cur.scrollIndex,
+            scrollOffset = if (changed) 0 else cur.scrollOffset
+        )
+        searchSession.value = next
+        persistActiveSearchSessionMeta(next)
+    }
+
+    fun updateSearchResults(
+        results: com.example.data.DeepSearchResults,
+        sortMode: com.example.data.SearchSortMode,
+        wordCount: Int,
+        grammarCount: Int
+    ) {
+        val cur = searchSession.value
+        val next = cur.copy(
+            results = results,
+            resultsSortMode = sortMode,
+            resultsWordCount = wordCount,
+            resultsGrammarCount = grammarCount,
+            isSearching = false
+        )
+        searchSession.value = next
+    }
+
+    fun updateSearchTab(tabName: String) {
+        val cur = searchSession.value
+        if (cur.selectedTabName == tabName) return
+        val next = cur.copy(
+            selectedTabName = tabName,
+            scrollQuery = cur.results.query,
+            scrollTabName = tabName,
+            scrollIndex = 0,
+            scrollOffset = 0
+        )
+        searchSession.value = next
+        persistActiveSearchSessionMeta(next)
+    }
+
+    fun updateSearchSortMode(sortMode: com.example.data.SearchSortMode) {
+        val cur = searchSession.value
+        if (cur.sortMode == sortMode) return
+        com.example.data.SearchUsageStore.setSortMode(getApplication(), sortMode)
+        val next = cur.copy(
+            sortMode = sortMode,
+            scrollIndex = 0,
+            scrollOffset = 0
+        )
+        searchSession.value = next
+        persistActiveSearchSessionMeta(next)
+    }
+
+    fun updateSearchScroll(query: String, tabName: String, index: Int, offset: Int) {
+        val cur = searchSession.value
+        if (cur.scrollQuery.equals(query, ignoreCase = true) &&
+            cur.scrollTabName == tabName &&
+            cur.scrollIndex == index &&
+            cur.scrollOffset == offset
+        ) return
+        val next = cur.copy(
+            scrollQuery = query,
+            scrollTabName = tabName,
+            scrollIndex = index.coerceAtLeast(0),
+            scrollOffset = offset.coerceAtLeast(0)
+        )
+        searchSession.value = next
+    }
+
+    fun clearSearchSession() {
+        val sortMode = com.example.data.SearchUsageStore.getSortMode(getApplication())
+        searchSession.value = SearchSessionState(sortMode = sortMode)
+        searchPrefs.edit()
+            .remove("active_search_query")
+            .remove("active_search_committed_query")
+            .remove("active_search_tab")
+            .remove("active_search_sort")
+            .remove("active_search_scroll_index")
+            .remove("active_search_scroll_offset")
+            .apply()
     }
 
     // ==========================================

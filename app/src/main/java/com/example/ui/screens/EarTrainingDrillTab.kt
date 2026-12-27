@@ -72,6 +72,8 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.rememberNavScrollState
+import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -84,10 +86,7 @@ internal fun EarTrainingDrillTab(
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var selectedFilter by remember {
-        val raw = StudyProgressStore.getString(context, "ear_drill_filter", EarDrillFilter.ALL.name)
-        mutableStateOf(EarDrillFilter.entries.firstOrNull { it.name == raw } ?: EarDrillFilter.ALL)
-    }
+    var selectedFilter by rememberNavState("ear_drill_filter") { EarDrillFilter.ALL }
     var drillSeed by remember { mutableIntStateOf(0) }
     val questions = remember(selectedFilter, drillSeed) {
         EarTrainingRepository.buildDrillQueue(context, selectedFilter, count = 25)
@@ -147,7 +146,6 @@ internal fun EarTrainingDrillTab(
                             selectedFilter = filter
                             currentIdx = 0
                             resetQuestionUi()
-                            StudyProgressStore.putString(context, "ear_drill_filter", filter.name)
                         }
                         .testTag("ear_drill_filter_${filter.name.lowercase()}")
                 ) {
@@ -189,7 +187,7 @@ internal fun EarTrainingDrillTab(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberNavScrollState("ear_drill_scroll"))
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

@@ -206,12 +206,6 @@ class DeepSearchAllModulesTest {
             runDeepSearch(hanjaQuery).hanjaRoots.isNotEmpty()
         )
 
-        val collocationQuery = OthersContentLoader.loadCollocations(context).first().items.first().phrase
-        assertTrue(
-            "Collocation hit expected",
-            runDeepSearch(collocationQuery).collocations.isNotEmpty()
-        )
-
         val spacingQuery = OthersContentLoader.loadSpacingRules(context).first().title
         assertTrue(
             "Spacing rule hit expected",

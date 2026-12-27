@@ -56,6 +56,8 @@ import com.example.data.PronounLessonChapter
 import com.example.data.PronounUsageRepository
 import com.example.data.TenseDataLoader
 import com.example.ui.components.CleanStudyTable
+import com.example.ui.components.rememberNavScrollState
+import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -155,10 +157,14 @@ private fun PronounChapterReaderContent(
     modifier: Modifier = Modifier
 ) {
     val chapter = chapters[currentIndex]
-    val scrollState = rememberScrollState()
+    val scrollState = rememberNavScrollState("pronoun_chapter_scroll_$currentIndex")
+    var lastChapterIndex by rememberNavState("pronoun_last_chapter_index") { currentIndex }
 
     LaunchedEffect(currentIndex) {
-        scrollState.scrollTo(0)
+        if (lastChapterIndex != currentIndex) {
+            lastChapterIndex = currentIndex
+            scrollState.scrollTo(0)
+        }
     }
 
     Column(

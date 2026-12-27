@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.StudyProgressStore
@@ -56,7 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.DynamicSuggestion
-import com.example.data.SearchHistoryEntry
 import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
 import com.example.ui.theme.MinimalBorder
@@ -73,7 +74,7 @@ private enum class SavedFilterMode(val label: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchDiscoveryContent(
-    recentSearches: List<SearchHistoryEntry>,
+    recentSearches: List<String>,
     savedGrammar: List<GrammarItem>,
     savedWords: List<VocabularyWord>,
     dynamicSuggestions: List<DynamicSuggestion>,
@@ -117,7 +118,38 @@ fun SearchDiscoveryContent(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Recent searches intentionally removed: Search always starts clean.
+        // 1. Simple Previous Searches (horizontal scrollable pills, persistent, deduplicated, unlimited)
+        if (recentSearches.isNotEmpty()) {
+            item(key = "previous_searches_header") {
+                SectionTitleRow(
+                    title = "Previous Searches",
+                    count = recentSearches.size,
+                    actionLabel = "Clear",
+                    onActionClick = onClearRecent,
+                    actionTestTag = "clear_previous_searches"
+                )
+            }
+            item(key = "previous_searches_pills_row") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("previous_searches_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(
+                        items = recentSearches,
+                        key = { q -> "prev_search_${q.lowercase()}" }
+                    ) { prevQuery ->
+                        PreviousSearchPill(
+                            query = prevQuery,
+                            onSelect = { onQuickSelect(prevQuery) },
+                            onRemove = { onRemoveRecent(prevQuery) }
+                        )
+                    }
+                }
+            }
+        }
 
         // 2. Saved Items (only shown when user has saved items)
         if (totalSaved > 0) {
@@ -522,6 +554,63 @@ private fun SavedDiscoveryRow(
                     contentDescription = "Remove bookmark for $koreanText",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviousSearchPill(
+    query: String,
+    onSelect: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MinimalBorderSubtle),
+        modifier = Modifier.clip(RoundedCornerShape(50))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(onClick = onSelect)
+                    .padding(start = 14.dp, end = 6.dp)
+                    .testTag("previous_search_item_$query"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.History,
+                    contentDescription = null,
+                    tint = MinimalTextMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = query,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 220.dp)
+                )
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("remove_previous_search_$query")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Remove $query from previous searches",
+                    tint = MinimalTextMuted,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

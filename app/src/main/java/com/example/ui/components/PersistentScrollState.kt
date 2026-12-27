@@ -4,33 +4,31 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 
 /**
- * Scroll-state helpers kept for API compatibility across screens.
+ * Scroll-state helpers delegating to pure in-memory [NavSessionState].
  *
- * Exact pixel/item scroll offsets are intentionally NOT persisted or restored:
- * every section and topic opens cleanly from the beginning (position 0, 0),
- * eliminating per-screen SharedPreferences I/O and snapshotFlow overhead.
- * Section/topic-level progress is tracked separately via `StudyProgressStore.saveLastVisitedSection`
- * and `HomeWorkspaceStore.recordActivity`.
+ * Exact scroll positions are preserved strictly in RAM while the screen remains on the
+ * navigation back stack (so pressing Back restores the exact scroll position), and are
+ * automatically discarded when popped or when the app restarts.
+ * Nothing is written to SharedPreferences, DataStore, or any database.
  */
 @Composable
 fun rememberPersistentScrollState(
     key: String,
     isReady: Boolean = true
-): ScrollState = remember(key) { ScrollState(initial = 0) }
+): ScrollState = rememberNavScrollState(key = key, isReady = isReady)
 
 @Composable
 fun rememberPersistentLazyListState(
     key: String,
     isReady: Boolean = true,
     itemCount: Int = Int.MAX_VALUE
-): LazyListState = remember(key) { LazyListState(0, 0) }
+): LazyListState = rememberNavLazyListState(key = key, isReady = isReady, itemCount = itemCount)
 
 @Composable
 fun rememberPersistentLazyGridState(
     key: String,
     isReady: Boolean = true,
     itemCount: Int = Int.MAX_VALUE
-): LazyGridState = remember(key) { LazyGridState(0, 0) }
+): LazyGridState = rememberNavLazyGridState(key = key, isReady = isReady, itemCount = itemCount)

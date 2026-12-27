@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -51,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -92,8 +94,8 @@ import com.example.ui.components.SearchBasicMeaningCard
 import com.example.ui.components.SearchBatchimCard
 import com.example.ui.components.SearchBookPdfCard
 import com.example.ui.components.SearchBookWordCard
-import com.example.ui.components.SearchCollocationCard
 import com.example.ui.components.SearchConfusingGrammarCard
+import com.example.ui.components.SearchConversationCard
 import com.example.ui.components.SearchCounterCard
 import com.example.ui.components.SearchCultureInfoCard
 import com.example.ui.components.SearchDemonstrativeCard
@@ -143,7 +145,6 @@ import com.example.ui.components.SearchTextingShorthandCard
 import com.example.ui.components.SearchVerbTransformerCard
 import com.example.ui.components.SearchVoiceShadowingCard
 import com.example.ui.components.SearchWordCard
-import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -192,7 +193,6 @@ private enum class DeepFilterTab(val label: String) {
     SPEECH_LEVELS("Speech"),
     SHORTENED("Shortened"),
     HANJA("Hanja"),
-    COLLOCATIONS("Collocations"),
     SPACING("Spacing"),
     NOUN_MOD("Modifiers"),
     DEMONSTRATIVES("Demonstratives"),
@@ -209,7 +209,8 @@ private enum class DeepFilterTab(val label: String) {
     LISTENING("Listening"),
     VOICE_SHADOWING("Shadowing"),
     CULTURE_INFO("Culture"),
-    SENTENCE_LIB("Sentence Lib")
+    SENTENCE_LIB("Sentence Lib"),
+    CONVERSATIONS("Conversations")
 }
 
 private enum class SearchBodyPhase {
@@ -252,7 +253,6 @@ fun SearchScreen(
     onNavigateToSpeechLevelDetail: (String, Int) -> Unit = { _, _ -> },
     onNavigateToShortenedDetail: (String, Int) -> Unit = { _, _ -> },
     onNavigateToHanjaDetail: (String) -> Unit = {},
-    onNavigateToCollocationDetail: (String, Int) -> Unit = { _, _ -> },
     onNavigateToSpacingRule: (Int) -> Unit = {},
     onNavigateToNounModifying: (Int) -> Unit = {},
     onNavigateToDemonstratives: (Int) -> Unit = {},
@@ -270,9 +270,13 @@ fun SearchScreen(
     onNavigateToVoiceShadowing: (String) -> Unit = {},
     onNavigateToCultureChapter: (Int) -> Unit = {},
     onNavigateToSentenceDetail: (String) -> Unit = {},
+    onNavigateToConversationDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBackClick() }
+    BackHandler {
+        viewModel.clearSearchSession()
+        onBackClick()
+    }
 
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -287,6 +291,7 @@ fun SearchScreen(
     val multiMeanings by viewModel.multiMeaningsList.collectAsStateWithLifecycle()
     val extendedVerbs by viewModel.verbsList.collectAsStateWithLifecycle()
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val session by viewModel.searchSession.collectAsStateWithLifecycle()
     val categories = viewModel.vocabularyCategories
 
     val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
@@ -316,13 +321,15 @@ fun SearchScreen(
         )
     }
 
-    var query by remember { mutableStateOf("") }
-    var committedQuery by remember { mutableStateOf("") }
-    var isWaitingDebounce by remember { mutableStateOf(false) }
-    var isSearching by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf(DeepSearchResults()) }
-    var selectedTab by remember { mutableStateOf(DeepFilterTab.ALL) }
-    var sortMode by remember { mutableStateOf(SearchUsageStore.getSortMode(context)) }
+    val query = session.query
+    val committedQuery = session.committedQuery
+    val isWaitingDebounce = session.isWaitingDebounce
+    val isSearching = session.isSearching
+    val results = session.results
+    val selectedTab = remember(session.selectedTabName) {
+        DeepFilterTab.entries.firstOrNull { it.name == session.selectedTabName } ?: DeepFilterTab.ALL
+    }
+    val sortMode = session.sortMode
     var showSortMenu by remember { mutableStateOf(false) }
     var isSearchFocused by remember { mutableStateOf(false) }
 
@@ -331,12 +338,11 @@ fun SearchScreen(
     LaunchedEffect(Unit) {
         viewModel.ensureGrammarLoaded()
         viewModel.ensureAllExtendedWordsLoaded()
-        StudyProgressStore.remove(context, "search_query")
-        StudyProgressStore.remove(context, "search_committed_query")
-        StudyProgressStore.remove(context, "search_selected_tab")
-        try {
-            focusRequester.requestFocus()
-        } catch (_: Exception) {
+        if (session.query.isBlank() && session.committedQuery.isBlank()) {
+            try {
+                focusRequester.requestFocus()
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -349,30 +355,43 @@ fun SearchScreen(
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
-            committedQuery = ""
-            isWaitingDebounce = false
-            isSearching = false
-            results = DeepSearchResults()
-            selectedTab = DeepFilterTab.ALL
+            if (committedQuery.isNotEmpty() || results.query.isNotEmpty()) {
+                viewModel.commitSearchQuery("")
+                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
+                viewModel.updateSearchTab(DeepFilterTab.ALL.name)
+            }
+            viewModel.setSearchWaitingDebounce(false)
+            viewModel.setSearchSearching(false)
         } else if (trimmed == committedQuery) {
-            isWaitingDebounce = false
+            viewModel.setSearchWaitingDebounce(false)
         } else {
-            isWaitingDebounce = true
+            viewModel.setSearchWaitingDebounce(true)
             delay(2000L)
-            committedQuery = trimmed
-            isWaitingDebounce = false
+            viewModel.commitSearchQuery(trimmed)
             viewModel.recordSearchQuery(trimmed)
         }
     }
 
-    // Execute full Deep Research across all study datasets (excluding 120-book PDF Library)
+    // Execute full Deep Research across all study datasets unless valid results for this exact state are already cached
     LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size) {
         if (committedQuery.isBlank()) {
-            isSearching = false
-            results = DeepSearchResults()
+            viewModel.setSearchSearching(false)
+            if (results.query.isNotEmpty()) {
+                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
+            }
             return@LaunchedEffect
         }
-        isSearching = true
+        val currentSession = viewModel.searchSession.value
+        val alreadyFresh =
+            currentSession.results.query.equals(committedQuery, ignoreCase = true) &&
+                currentSession.resultsSortMode == sortMode &&
+                currentSession.resultsWordCount == allWords.size &&
+                currentSession.resultsGrammarCount == allGrammar.size
+        if (alreadyFresh) {
+            viewModel.setSearchSearching(false)
+            return@LaunchedEffect
+        }
+        viewModel.setSearchSearching(true)
         try {
             val searchOutput = DeepSearchEngine.search(
                 context = context,
@@ -387,35 +406,25 @@ fun SearchScreen(
                 extendedVerbsInput = extendedVerbs,
                 sortMode = sortMode
             )
-            results = searchOutput
+            viewModel.updateSearchResults(searchOutput, sortMode, allWords.size, allGrammar.size)
         } catch (e: CancellationException) {
+            viewModel.setSearchSearching(false)
             throw e
-        } finally {
-            isSearching = false
         }
     }
 
     fun commitQueryImmediately(target: String, hideIme: Boolean = true) {
         val trimmed = target.trim()
         if (trimmed.isNotEmpty()) {
-            query = trimmed
-            isWaitingDebounce = false
-            committedQuery = trimmed
+            viewModel.updateSearchQuery(trimmed)
+            viewModel.commitSearchQuery(trimmed)
             viewModel.recordSearchQuery(trimmed)
             if (hideIme) keyboardController?.hide()
         }
     }
 
     fun clearSearchState() {
-        query = ""
-        committedQuery = ""
-        isWaitingDebounce = false
-        isSearching = false
-        results = DeepSearchResults()
-        selectedTab = DeepFilterTab.ALL
-        StudyProgressStore.remove(context, "search_query")
-        StudyProgressStore.remove(context, "search_committed_query")
-        StudyProgressStore.remove(context, "search_selected_tab")
+        viewModel.clearSearchSession()
     }
 
     val categoryNameMap = remember(categories) {
@@ -474,7 +483,6 @@ fun SearchScreen(
             if (results.speechLevels.isNotEmpty()) add(DeepFilterTab.SPEECH_LEVELS to results.speechLevels.size)
             if (results.shortenedWords.isNotEmpty()) add(DeepFilterTab.SHORTENED to results.shortenedWords.size)
             if (results.hanjaRoots.isNotEmpty()) add(DeepFilterTab.HANJA to results.hanjaRoots.size)
-            if (results.collocations.isNotEmpty()) add(DeepFilterTab.COLLOCATIONS to results.collocations.size)
             if (results.spacingRules.isNotEmpty()) add(DeepFilterTab.SPACING to results.spacingRules.size)
             if (results.nounModifying.isNotEmpty()) add(DeepFilterTab.NOUN_MOD to results.nounModifying.size)
             if (results.demonstratives.isNotEmpty()) add(DeepFilterTab.DEMONSTRATIVES to results.demonstratives.size)
@@ -492,12 +500,13 @@ fun SearchScreen(
             if (results.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to results.voiceShadowing.size)
             if (results.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to results.cultureInfo.size)
             if (results.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to results.sentenceLibrary.size)
+            if (results.conversations.isNotEmpty()) add(DeepFilterTab.CONVERSATIONS to results.conversations.size)
         }
     }
 
     LaunchedEffect(availableTabs, results.query) {
         if (results.query.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
-            selectedTab = availableTabs.firstOrNull()?.first ?: DeepFilterTab.ALL
+            viewModel.updateSearchTab((availableTabs.firstOrNull()?.first ?: DeepFilterTab.ALL).name)
         }
     }
 
@@ -543,7 +552,10 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = onBackClick,
+                    onClick = {
+                        viewModel.clearSearchSession()
+                        onBackClick()
+                    },
                     modifier = Modifier
                         .size(48.dp)
                         .testTag("search_back_button")
@@ -605,7 +617,7 @@ fun SearchScreen(
                             }
                             BasicTextField(
                                 value = query,
-                                onValueChange = { query = it },
+                                onValueChange = { viewModel.updateSearchQuery(it) },
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     fontSize = 15.sp,
@@ -697,8 +709,7 @@ fun SearchScreen(
                                     )
                                 },
                                 onClick = {
-                                    sortMode = mode
-                                    SearchUsageStore.setSortMode(context, mode)
+                                    viewModel.updateSearchSortMode(mode)
                                     showSortMenu = false
                                 },
                                 modifier = Modifier.testTag("search_sort_${mode.name.lowercase()}")
@@ -708,7 +719,9 @@ fun SearchScreen(
                 }
 
                 LazyRow(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("search_filter_tabs_row"),
                     contentPadding = PaddingValues(start = 6.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -717,7 +730,7 @@ fun SearchScreen(
                             label = "${tab.label} $count",
                             isSelected = selectedTab == tab,
                             onClick = {
-                                selectedTab = tab
+                                viewModel.updateSearchTab(tab.name)
                             }
                         )
                     }
@@ -791,11 +804,22 @@ fun SearchScreen(
                         val tabCount = availableTabs.firstOrNull { it.first == selectedTab }?.second ?: 0
                         if (tabCount > 0) tabCount + 1 else 0
                     }
-                    val resultsListState = rememberPersistentLazyListState(
-                        key = "search_results_${effectiveQuery}_${selectedTab.name}",
-                        isReady = activeItemCount > 0,
-                        itemCount = activeItemCount
-                    )
+                    val resultsListState = remember(effectiveQuery, selectedTab.name, sortMode) {
+                        val matchesSession =
+                            session.scrollQuery.equals(effectiveQuery, ignoreCase = true) &&
+                                session.scrollTabName == selectedTab.name
+                        LazyListState(
+                            firstVisibleItemIndex = if (matchesSession) session.scrollIndex else 0,
+                            firstVisibleItemScrollOffset = if (matchesSession) session.scrollOffset else 0
+                        )
+                    }
+                    LaunchedEffect(resultsListState, effectiveQuery, selectedTab.name) {
+                        snapshotFlow {
+                            resultsListState.firstVisibleItemIndex to resultsListState.firstVisibleItemScrollOffset
+                        }.collect { (idx, off) ->
+                            viewModel.updateSearchScroll(effectiveQuery, selectedTab.name, idx, off)
+                        }
+                    }
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.TopCenter
@@ -1050,12 +1074,6 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpen = onNavigateToHanjaDetail
                                     )
-                                    is UnifiedSearchResult.Collocation -> SearchCollocationCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToCollocationDetail
-                                    )
                                     is UnifiedSearchResult.SpacingRule -> SearchSpacingRuleCard(
                                         hit = res.hit,
                                         query = effectiveQuery,
@@ -1164,6 +1182,17 @@ fun SearchScreen(
                                             onOpen = { sid ->
                                                 SearchUsageStore.recordOpen(context, "sentence:$sid")
                                                 onNavigateToSentenceDetail(sid)
+                                            }
+                                        )
+                                    }
+                                    is UnifiedSearchResult.Conversation -> {
+                                        val hit = res.hit
+                                        SearchConversationCard(
+                                            hit = hit,
+                                            query = effectiveQuery,
+                                            onOpen = { cid ->
+                                                SearchUsageStore.recordOpen(context, "conv:$cid")
+                                                onNavigateToConversationDetail(cid)
                                             }
                                         )
                                     }
@@ -1686,20 +1715,6 @@ fun SearchScreen(
                             }
                         }
 
-                        if (showSection(DeepFilterTab.COLLOCATIONS) && results.collocations.isNotEmpty()) {
-                            item(key = "hdr_collocations") {
-                                SearchSectionHeader("Collocations", results.collocations.size)
-                            }
-                            items(count = results.collocations.size, key = { "col_$it" }) { idx ->
-                                SearchCollocationCard(
-                                    hit = results.collocations[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToCollocationDetail
-                                )
-                            }
-                        }
-
                         if (showSection(DeepFilterTab.SPACING) && results.spacingRules.isNotEmpty()) {
                             item(key = "hdr_spacing") {
                                 SearchSectionHeader("Spacing Rules", results.spacingRules.size)
@@ -1948,6 +1963,25 @@ fun SearchScreen(
                                     onOpen = { sid ->
                                         SearchUsageStore.recordOpen(context, "sentence:$sid")
                                         onNavigateToSentenceDetail(sid)
+                                    }
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.CONVERSATIONS) && results.conversations.isNotEmpty()) {
+                            item(key = "hdr_conversations") {
+                                SearchSectionHeader("Conversations", results.conversations.size)
+                            }
+                            items(
+                                items = results.conversations,
+                                key = { "conv_${it.id}" }
+                            ) { hit ->
+                                SearchConversationCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onOpen = { cid ->
+                                        SearchUsageStore.recordOpen(context, "conv:$cid")
+                                        onNavigateToConversationDetail(cid)
                                     }
                                 )
                             }

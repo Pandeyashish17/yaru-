@@ -123,10 +123,19 @@ object SavedItemNavigator {
                 val rootId = id.removePrefix("hanja_word:").substringBefore(':')
                 if (rootId.isNotBlank()) Screen.HanjaRootDetail.createRoute(rootId) else Screen.HanjaRoots.route
             }
-            id.startsWith("colloc:") -> {
-                val groupId = id.removePrefix("colloc:").substringBefore(':')
-                if (groupId.isNotBlank()) Screen.CollocationDetail.createRoute(groupId) else Screen.Collocations.route
+            id.startsWith("conv_line:") -> {
+                val convId = id.removePrefix("conv_line:").substringBefore(':')
+                if (convId.isNotBlank()) Screen.ConversationDetail.createRoute(convId) else Screen.ConversationCollections.route
             }
+            id.startsWith("conv_vocab:") -> {
+                val convId = id.removePrefix("conv_vocab:").substringBefore(':')
+                if (convId.isNotBlank()) Screen.ConversationDetail.createRoute(convId) else Screen.ConversationCollections.route
+            }
+            id.startsWith("conv:") -> {
+                val convId = id.removePrefix("conv:").substringBefore(':')
+                if (convId.isNotBlank()) Screen.ConversationDetail.createRoute(convId) else Screen.ConversationCollections.route
+            }
+            id.startsWith("gwange:") -> Screen.RelatedWords.route
             else -> null
         }
     }

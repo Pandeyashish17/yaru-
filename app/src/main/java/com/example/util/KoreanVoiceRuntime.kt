@@ -19,7 +19,7 @@ import java.util.Locale
 /**
  * Shared Korean TTS runtime using the phone's built-in TextToSpeech engine.
  * Tracks only which sentence/item tag is currently speaking (`activeSpeechTag`)
- * so the UI highlights the entire active sentence cleanly without word-level timing guesses.
+ * so play/stop icons and sequential turn playback stay synchronized.
  */
 object KoreanVoiceRuntime {
 

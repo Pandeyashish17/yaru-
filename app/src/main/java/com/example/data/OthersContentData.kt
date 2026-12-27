@@ -216,29 +216,6 @@ internal data class HanjaRootsRoot(
     val roots: List<HanjaRootEntry> = emptyList()
 )
 
-@JsonClass(generateAdapter = true)
-data class CollocationItem(
-    val phrase: String = "",
-    val nepali: String = "",
-    val english: String = "",
-    val exampleKorean: String = "",
-    val exampleNepali: String = "",
-    val examples: List<KoreanNepaliExample> = emptyList()
-)
-
-@JsonClass(generateAdapter = true)
-data class CollocationGroup(
-    val id: String = "",
-    val verb: String = "",
-    val nepaliTitle: String = "",
-    val items: List<CollocationItem> = emptyList()
-)
-
-@JsonClass(generateAdapter = true)
-internal data class CollocationsRoot(
-    val groups: List<CollocationGroup> = emptyList()
-)
-
 object OthersContentLoader {
 
     private val moshi: Moshi by lazy { Moshi.Builder().build() }
@@ -252,7 +229,6 @@ object OthersContentLoader {
     @Volatile private var cachedSpeechLevels: List<SpeechLevelSection>? = null
     @Volatile private var cachedShortenedWords: List<ShortenedWordCategory>? = null
     @Volatile private var cachedHanjaRoots: List<HanjaRootEntry>? = null
-    @Volatile private var cachedCollocations: List<CollocationGroup>? = null
 
     fun loadSpacingRules(context: Context): List<SpacingRuleEntry> {
         cachedSpacing?.let { return it }
@@ -404,15 +380,6 @@ object OthersContentLoader {
         }
     }
 
-    fun loadCollocations(context: Context): List<CollocationGroup> {
-        cachedCollocations?.let { return it }
-        synchronized(this) {
-            cachedCollocations?.let { return it }
-            val json = readAsset(context, "grammar/collocations.json")
-            return parseCollocations(json).also { cachedCollocations = it }
-        }
-    }
-
     private fun readAsset(context: Context, path: String): String {
         return context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
@@ -460,10 +427,5 @@ object OthersContentLoader {
     internal fun parseHanjaRoots(rawJson: String): List<HanjaRootEntry> {
         return moshi.adapter(HanjaRootsRoot::class.java).fromJson(rawJson)?.roots
             ?.filter { it.id.isNotBlank() && it.syllable.isNotBlank() } ?: emptyList()
-    }
-
-    internal fun parseCollocations(rawJson: String): List<CollocationGroup> {
-        return moshi.adapter(CollocationsRoot::class.java).fromJson(rawJson)?.groups
-            ?.filter { it.id.isNotBlank() && it.verb.isNotBlank() } ?: emptyList()
     }
 }

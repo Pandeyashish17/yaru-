@@ -68,6 +68,7 @@ import com.example.data.SmartSortStore
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.PersonalNoteSection
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.util.KoreanVoiceRuntime
 import kotlinx.coroutines.Dispatchers
@@ -294,7 +295,7 @@ fun SentenceLibraryScreen(
 }
 
 /**
- * Clean, calm sentence lesson view — highlights the whole sentence only while speaking,
+ * Clean, calm sentence lesson view with crisp typography and built-in TTS playback.
  * with zero extra pills or clutter.
  */
 @Composable
@@ -418,25 +419,14 @@ fun SentenceDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberNavScrollState("sentence_detail_scroll_${item.id}"))
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (isSpeakingThis) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                } else {
-                                    Color.Transparent
-                                }
-                            )
-                            .padding(
-                                horizontal = if (isSpeakingThis) 10.dp else 0.dp,
-                                vertical = 6.dp
-                            ),
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
@@ -444,11 +434,7 @@ fun SentenceDetailScreen(
                             fontSize = 22.sp,
                             lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSpeakingThis) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onBackground
-                            },
+                            color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f)
                         )
                         Surface(

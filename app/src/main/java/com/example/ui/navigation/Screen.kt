@@ -150,10 +150,6 @@ sealed class Screen(val route: String) {
     object HanjaRootDetail : Screen("hanja_root_detail/{rootId}") {
         fun createRoute(rootId: String) = "hanja_root_detail/$rootId"
     }
-    object Collocations : Screen("collocations")
-    object CollocationDetail : Screen("collocation_detail/{groupId}") {
-        fun createRoute(groupId: String) = "collocation_detail/$groupId"
-    }
     object VoiceShadowing : Screen("voice_shadowing")
     object SafetySigns : Screen("safety_signs")
     object RealLifeLabels : Screen("real_life_labels")
@@ -175,5 +171,21 @@ sealed class Screen(val route: String) {
     object CultureInfoList : Screen("culture_info_list")
     object CultureInfoDetail : Screen("culture_info_detail/{chapterNumber}") {
         fun createRoute(chapterNumber: Int) = "culture_info_detail/$chapterNumber"
+    }
+    object ConversationCollections : Screen("conversation_collections")
+    object ConversationDetail : Screen("conversation_detail/{convId}") {
+        fun createRoute(convId: String) = "conversation_detail/$convId"
+    }
+    object ListeningTtsConversation : Screen("listening_tts_conversation/{convId}") {
+        fun createRoute(convId: String) = "listening_tts_conversation/$convId"
+    }
+    object RelatedWords : Screen("related_words")
+    object DailyVerbCombinations : Screen("daily_verb_combinations")
+    object DailyVerbCombinationsDetail : Screen("daily_verb_combinations/{verbId}") {
+        fun createRoute(verbId: String) = "daily_verb_combinations/$verbId"
+    }
+    object DailyVerbCombinationExplain : Screen("daily_verb_combination_explain/{verbId}/{grammarIndex}") {
+        fun createRoute(verbId: String, grammarIndex: Int) =
+            "daily_verb_combination_explain/$verbId/$grammarIndex"
     }
 }

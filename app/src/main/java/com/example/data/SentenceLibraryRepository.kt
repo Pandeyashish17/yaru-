@@ -83,10 +83,11 @@ object SentenceLibraryRepository {
                 return@withContext fromDb
             }
             val parsed = try {
-                val raw = appCtx.assets.open(ASSET_FILE).use { stream ->
-                    BufferedReader(InputStreamReader(stream, Charsets.UTF_8), 32 * 1024).use { it.readText() }
+                appCtx.assets.open(ASSET_FILE).use { stream ->
+                    JsonReader(BufferedReader(InputStreamReader(stream, Charsets.UTF_8), 32 * 1024)).use { reader ->
+                        readSummariesFromStream(reader)
+                    }
                 }
-                parseSummariesFast(raw)
             } catch (_: Exception) {
                 emptyList()
             }
@@ -222,27 +223,49 @@ object SentenceLibraryRepository {
         }
     }
 
-    private fun parseSummariesFast(rawJson: String): List<SentenceLibrarySummary> {
-        val array = JSONArray(rawJson)
-        val out = ArrayList<SentenceLibrarySummary>(array.length())
-        for (i in 0 until array.length()) {
-            val obj = array.optJSONObject(i) ?: continue
-            val id = obj.optString("id", "").trim()
-            val ko = obj.optString("korean", "").trim()
-            if (id.isEmpty() || ko.isEmpty()) continue
-            out.add(
-                SentenceLibrarySummary(
-                    id = id,
-                    level = obj.optString("level", "").trim(),
-                    korean = ko,
-                    english = obj.optString("english", "").trim(),
-                    nepali = obj.optString("nepali", "").trim(),
-                    category = obj.optString("category", "").trim(),
-                    topic = obj.optString("topic", "").trim(),
-                    grammar = obj.optString("grammar", "").trim()
+    private fun readSummariesFromStream(reader: JsonReader): List<SentenceLibrarySummary> {
+        val out = ArrayList<SentenceLibrarySummary>(1200)
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var id = ""
+            var level = ""
+            var ko = ""
+            var en = ""
+            var ne = ""
+            var cat = ""
+            var topic = ""
+            var grammar = ""
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> id = reader.nextStringSafe().trim()
+                    "level" -> level = reader.nextStringSafe().trim()
+                    "korean" -> ko = reader.nextStringSafe().trim()
+                    "english" -> en = reader.nextStringSafe().trim()
+                    "nepali" -> ne = reader.nextStringSafe().trim()
+                    "category" -> cat = reader.nextStringSafe().trim()
+                    "topic" -> topic = reader.nextStringSafe().trim()
+                    "grammar" -> grammar = reader.nextStringSafe().trim()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (id.isNotEmpty() && ko.isNotEmpty()) {
+                out.add(
+                    SentenceLibrarySummary(
+                        id = id,
+                        level = level,
+                        korean = ko,
+                        english = en,
+                        nepali = ne,
+                        category = cat,
+                        topic = topic,
+                        grammar = grammar
+                    )
                 )
-            )
+            }
         }
+        reader.endArray()
         return out
     }
 

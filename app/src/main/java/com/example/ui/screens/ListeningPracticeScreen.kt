@@ -29,10 +29,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,15 +63,19 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.ConversationCollectionEntry
+import com.example.data.ConversationCollectionsRepository
 import com.example.data.ConversationLine
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPageSpec
 import com.example.data.ListeningPracticeRepository
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.util.KoreanVoiceRuntime
 
 private enum class LessonRangeFilter(val label: String, val range: IntRange) {
     ALL("All 60", 1..60),
@@ -83,15 +90,26 @@ fun ListeningPracticeScreen(
     onBackClick: () -> Unit,
     onOpenConversation: (chapterNumber: Int, pageNumber: Int) -> Unit,
     onOpenPdfPage: (chapterNumber: Int, pageNumber: Int) -> Unit = { _, _ -> },
+    onOpenTtsConversation: (convId: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
 
+    val context = LocalContext.current
     val allChapters = viewModel.bookChapters
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
+    val activeSpeechTag by KoreanVoiceRuntime.activeSpeechTag.collectAsStateWithLifecycle()
 
-    var query by remember { mutableStateOf("") }
-    var selectedRange by remember { mutableStateOf(LessonRangeFilter.ALL) }
+    val allTtsConversations by produceState<List<ConversationCollectionEntry>>(
+        initialValue = emptyList(),
+        context
+    ) {
+        value = ConversationCollectionsRepository.loadAll(context)
+    }
+
+    var query by rememberNavState("listening_practice_query") { "" }
+    var selectedRange by rememberNavState("listening_practice_range") { LessonRangeFilter.ALL }
+    var selectedSpeechLevel by rememberNavState("listening_practice_speech_level") { "All" }
 
     val filteredChapters = remember(allChapters, query, selectedRange) {
         val q = query.trim().lowercase()
@@ -105,6 +123,14 @@ fun ListeningPracticeScreen(
                 ch.englishTitle.lowercase().contains(q) ||
                 ch.nepaliTitle.lowercase().contains(q)
         }
+    }
+
+    val filteredTtsConversations = remember(allTtsConversations, selectedSpeechLevel, query) {
+        ConversationCollectionsRepository.filterEntries(
+            entries = allTtsConversations,
+            speechLevelFilter = selectedSpeechLevel,
+            query = query
+        )
     }
 
     Column(
@@ -148,7 +174,7 @@ fun ListeningPracticeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "60 lessons · Conversations 1 & 2 · 듣기 연습",
+                        text = "60 lessons · Conversations 1 & 2 · Real-Life TTS",
                         fontSize = 12.sp,
                         color = MinimalTextSecondary,
                         maxLines = 1,
@@ -170,15 +196,22 @@ fun ListeningPracticeScreen(
                 maxWidth >= 680.dp -> 2
                 else -> 1
             }
+            val convsPerRow = when {
+                maxWidth >= 1060.dp -> 3
+                else -> 2
+            }
             val horizontalPadding = if (lessonsPerRow > 1) 24.dp else 16.dp
             val rowSpacing = if (lessonsPerRow > 1) 24.dp else 20.dp
             val chapterRows = remember(filteredChapters, lessonsPerRow) {
                 filteredChapters.chunked(lessonsPerRow)
             }
+            val ttsConvRows = remember(filteredTtsConversations, convsPerRow) {
+                filteredTtsConversations.chunked(convsPerRow)
+            }
             val listState = rememberPersistentLazyListState(
                 key = "listening_practice_list_${selectedRange.name}_c$lessonsPerRow",
-                isReady = chapterRows.isNotEmpty(),
-                itemCount = chapterRows.size + 1
+                isReady = chapterRows.isNotEmpty() || ttsConvRows.isNotEmpty(),
+                itemCount = chapterRows.size + ttsConvRows.size + 3
             )
 
             LazyColumn(
@@ -191,7 +224,7 @@ fun ListeningPracticeScreen(
                     start = horizontalPadding,
                     end = horizontalPadding,
                     top = 12.dp,
-                    bottom = 28.dp
+                    bottom = 32.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(rowSpacing)
             ) {
@@ -202,7 +235,7 @@ fun ListeningPracticeScreen(
                             onValueChange = { query = it },
                             placeholder = {
                                 Text(
-                                    text = "Filter lesson number or topic...",
+                                    text = "Filter lesson, topic, or conversation...",
                                     fontSize = 14.sp,
                                     color = MinimalTextSecondary
                                 )
@@ -298,7 +331,7 @@ fun ListeningPracticeScreen(
                     }
                 }
 
-                if (chapterRows.isEmpty()) {
+                if (chapterRows.isEmpty() && ttsConvRows.isEmpty()) {
                     item(key = "empty_state") {
                         Column(
                             modifier = Modifier
@@ -314,7 +347,7 @@ fun ListeningPracticeScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
-                                text = "No matching lessons found.",
+                                text = "No matching lessons or conversations found.",
                                 fontSize = 14.sp,
                                 color = MinimalTextSecondary
                             )
@@ -351,6 +384,258 @@ fun ListeningPracticeScreen(
                         }
                     }
                 }
+
+                // Bottom Section: Real-Life Conversations (Using Inbuilt TTS Instead of Listening Audio)
+                if (allTtsConversations.isNotEmpty()) {
+                    item(key = "tts_conversations_header") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .testTag("listening_tts_conversations_section"),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.RecordVoiceOver,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Real-Life Conversations (실전 한국어 대화)",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${filteredTtsConversations.size} situations · Uses built-in Text-to-Speech",
+                                        fontSize = 12.sp,
+                                        color = MinimalTextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("listening_tts_speech_filter_row")
+                            ) {
+                                items(
+                                    items = ConversationCollectionsRepository.speechLevelOptions,
+                                    key = { it }
+                                ) { option ->
+                                    val isSelected = selectedSpeechLevel == option
+                                    val tagKey = option.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                                    Surface(
+                                        onClick = { selectedSpeechLevel = option },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
+                                        ),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("listening_tts_filter_$tagKey")
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = option,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.onPrimary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (ttsConvRows.isEmpty()) {
+                        item(key = "tts_conversations_empty") {
+                            Text(
+                                text = "No matching conversations for the current filter.",
+                                fontSize = 13.sp,
+                                color = MinimalTextSecondary,
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            )
+                        }
+                    } else {
+                        items(
+                            items = ttsConvRows,
+                            key = { rowEntries -> "tts_conv_row_${rowEntries.first().id}" }
+                        ) { rowEntries ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                rowEntries.forEach { entry ->
+                                    val isSpeakingThis = activeSpeechTag.startsWith("tts_conv_${entry.id}_")
+                                    TtsConversationGridCard(
+                                        entry = entry,
+                                        isSpeakingThis = isSpeakingThis,
+                                        onClick = { onOpenTtsConversation(entry.id) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(convsPerRow - rowEntries.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TtsConversationGridCard(
+    entry: ConversationCollectionEntry,
+    isSpeakingThis: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("listening_tts_conv_card_${entry.id}"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MinimalBorderSubtle
+        ),
+        shadowElevation = 0.dp
+    ) {
+        Column {
+            // Miniature script preview matching Lesson Conversation cards
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.84f)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "${entry.situationNumber}. ${entry.speechLevel}",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+                val primaryColor = MaterialTheme.colorScheme.onSurface
+                entry.exchanges.take(4).forEach { ex ->
+                    val preview = remember(ex.speaker, ex.korean) {
+                        buildAnnotatedString {
+                            if (ex.speaker.isNotBlank()) {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = primaryColor)) {
+                                    append("${ex.speaker}: ")
+                                }
+                            }
+                            append(ex.korean)
+                        }
+                    }
+                    Text(
+                        text = preview,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = primaryColor.copy(alpha = 0.85f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.titleKorean,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Built-in TTS · ${entry.exchanges.size} turns",
+                        fontSize = 11.sp,
+                        color = if (isSpeakingThis) MaterialTheme.colorScheme.primary else MinimalTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Icon(
+                    imageVector = if (isSpeakingThis) {
+                        Icons.Default.GraphicEq
+                    } else {
+                        Icons.AutoMirrored.Filled.VolumeUp
+                    },
+                    contentDescription = if (isSpeakingThis) {
+                        "Playing ${entry.titleKorean} with TTS"
+                    } else {
+                        "Open ${entry.titleKorean} with TTS"
+                    },
+                    tint = if (isSpeakingThis) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

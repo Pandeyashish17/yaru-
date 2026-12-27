@@ -87,6 +87,8 @@ import com.example.data.ShadowingCategory
 import com.example.data.ShadowingPassage
 import com.example.data.ShadowingPassagesRepository
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberNavScrollState
+import com.example.ui.components.rememberNavState
 import com.example.util.KoreanVoiceRuntime
 import com.example.util.VoiceShadowingRecorder
 
@@ -368,10 +370,14 @@ fun VoiceShadowingScreen(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
         // Calm, Open Passage Area
-        val passageScrollState = rememberScrollState()
+        val passageScrollState = rememberNavScrollState("voice_shadowing_scroll_${currentPassage.id}")
+        var lastPassageId by rememberNavState("voice_shadowing_last_passage_id") { currentPassage.id }
         val activeShadowTag = "shadow_${currentPassage.id}"
         LaunchedEffect(currentPassage.id) {
-            passageScrollState.scrollTo(0)
+            if (lastPassageId != currentPassage.id) {
+                lastPassageId = currentPassage.id
+                passageScrollState.scrollTo(0)
+            }
         }
 
         Box(
@@ -457,28 +463,15 @@ fun VoiceShadowingScreen(
                             lineHeight = 25.sp
                         )
 
-                        val isSpeakingPassage = voiceState.isSpeaking && activeSpeechTag == "shadow_${passage.id}"
                         Text(
                             text = passage.korean,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Normal,
-                            color = if (isSpeakingPassage) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onBackground
-                            },
+                            color = MaterialTheme.colorScheme.onBackground,
                             lineHeight = 34.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isSpeakingPassage) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                                    } else {
-                                        Color.Transparent
-                                    }
-                                )
-                                .padding(horizontal = if (isSpeakingPassage) 10.dp else 0.dp, vertical = 6.dp)
+                                .padding(vertical = 6.dp)
                         )
                     }
                 }

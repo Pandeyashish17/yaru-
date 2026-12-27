@@ -67,6 +67,7 @@ import com.example.data.MimeticIdiomsGuideLoader
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.LocalExtendedColors
@@ -92,12 +93,7 @@ fun MimeticIdiomsListScreen(
         value = withContext(Dispatchers.IO) { MimeticIdiomsGuideLoader.loadItems(context) }
     }
 
-    var selectedCategory by remember {
-        mutableStateOf(
-            StudyProgressStore.getString(context, "mimetic_idioms_filter_cat", "All")
-                .takeIf { it in MimeticIdiomsGuideLoader.CATEGORIES } ?: "All"
-        )
-    }
+    var selectedCategory by rememberNavState("mimetic_idioms_filter_cat") { "All" }
 
     val filteredItems = remember(items, selectedCategory) {
         val all = items.orEmpty()
@@ -168,7 +164,6 @@ fun MimeticIdiomsListScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .clickable {
                                     selectedCategory = cat
-                                    StudyProgressStore.putString(context, "mimetic_idioms_filter_cat", cat)
                                 }
                                 .testTag("mimetic_idioms_filter_${cat.lowercase()}")
                         ) {
