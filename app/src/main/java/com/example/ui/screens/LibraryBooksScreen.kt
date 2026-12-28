@@ -208,7 +208,6 @@ fun LibraryBooksScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -702,6 +701,7 @@ private fun LibraryBookGridCard(
         label = "book_cover_fade"
     )
 
+    val bookIdx = remember(book.id) { book.id.hashCode() }
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -709,8 +709,13 @@ private fun LibraryBookGridCard(
             .clickable(onClick = onCardClick)
             .testTag("library_book_card_${book.id}"),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MinimalBorder),
+        colors = CardDefaults.cardColors(
+            containerColor = extColors.cardSurfaceFor(bookIdx, MaterialTheme.colorScheme.surface)
+        ),
+        border = BorderStroke(
+            if (extColors.isMulticolor) 1.2.dp else 1.dp,
+            extColors.cardBorderFor(bookIdx, MinimalBorder)
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -735,20 +740,20 @@ private fun LibraryBookGridCard(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                            .background(extColors.cardSurfaceFor(bookIdx, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)))
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            color = extColors.pillBgFor(bookIdx, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                         ) {
                             Text(
                                 text = if (book.isEpub()) "EPUB" else "PDF",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = extColors.textAccentFor(bookIdx, MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }

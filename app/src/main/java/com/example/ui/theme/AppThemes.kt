@@ -24,6 +24,7 @@ data class AppThemePreset(
     val name: String,
     val subtitle: String,
     val isDark: Boolean,
+    val isMulticolor: Boolean,
     val categories: Set<AppThemeCategory>,
     val background: Color,
     val surface: Color,
@@ -44,46 +45,47 @@ data class AppThemePreset(
     val highlightText: Color,
     val error: Color,
     val bgGradientStart: Color? = null,
-    val bgGradientEnd: Color? = null
+    val bgGradientMid: Color? = null,
+    val bgGradientEnd: Color? = null,
+    val accentPalette: List<Color> = emptyList(),
+    val cardPalette: List<Color> = emptyList()
 ) {
     val hasGradient: Boolean
         get() = bgGradientStart != null && bgGradientEnd != null
 
     fun toColorScheme(): ColorScheme {
         val primaryContainer = if (isDark) {
-            lerp(surface, primary, 0.24f)
+            lerp(surface, primary, 0.28f)
         } else {
-            lerp(surface, primary, 0.18f)
+            lerp(surface, primary, 0.20f)
         }
         val onPrimaryContainer = if (isDark) {
-            lerp(textPrimary, primary, 0.22f)
+            lerp(textPrimary, primary, 0.24f)
         } else {
             lerp(textPrimary, primary, 0.28f)
         }
         val secondaryContainer = if (isDark) {
-            lerp(surface, secondary, 0.24f)
+            lerp(surface, secondary, 0.28f)
         } else {
-            lerp(surface, secondary, 0.18f)
+            lerp(surface, secondary, 0.20f)
         }
         val onSecondaryContainer = if (isDark) {
-            lerp(textPrimary, secondary, 0.18f)
+            lerp(textPrimary, secondary, 0.22f)
         } else {
-            lerp(textPrimary, secondary, 0.24f)
+            lerp(textPrimary, secondary, 0.26f)
         }
         val tertiaryContainer = if (isDark) {
-            lerp(surface, tertiary, 0.22f)
+            lerp(surface, tertiary, 0.26f)
         } else {
-            lerp(surface, tertiary, 0.16f)
+            lerp(surface, tertiary, 0.18f)
         }
         val onTertiaryContainer = if (isDark) {
-            lerp(textPrimary, tertiary, 0.18f)
+            lerp(textPrimary, tertiary, 0.22f)
         } else {
-            lerp(textPrimary, tertiary, 0.24f)
+            lerp(textPrimary, tertiary, 0.26f)
         }
         val surfaceLowest = if (isDark) lerp(background, Color.Black, 0.18f) else lerp(surface, Color.White, 0.35f)
         val surfaceLow = lerp(background, surface, 0.65f)
-        val surfaceHighTone = surfaceHigh
-        val surfaceHighestTone = surfaceVariant
         val inverseSurface = textPrimary
         val inverseOnSurface = background
         val inversePrimary = if (isDark) lerp(primary, Color.Black, 0.45f) else lerp(primary, Color.White, 0.45f)
@@ -111,8 +113,8 @@ data class AppThemePreset(
                 surfaceContainerLowest = surfaceLowest,
                 surfaceContainerLow = surfaceLow,
                 surfaceContainer = surface,
-                surfaceContainerHigh = surfaceHighTone,
-                surfaceContainerHighest = surfaceHighestTone,
+                surfaceContainerHigh = surfaceHigh,
+                surfaceContainerHighest = surfaceVariant,
                 outline = border,
                 outlineVariant = borderSubtle,
                 inverseSurface = inverseSurface,
@@ -144,8 +146,8 @@ data class AppThemePreset(
                 surfaceContainerLowest = surfaceLowest,
                 surfaceContainerLow = surfaceLow,
                 surfaceContainer = surface,
-                surfaceContainerHigh = surfaceHighTone,
-                surfaceContainerHighest = surfaceHighestTone,
+                surfaceContainerHigh = surfaceHigh,
+                surfaceContainerHighest = surfaceVariant,
                 outline = border,
                 outlineVariant = borderSubtle,
                 inverseSurface = inverseSurface,
@@ -158,15 +160,22 @@ data class AppThemePreset(
     }
 
     fun toExtendedColors(): MonochromeExtendedColors {
-        val altRow = if (isDark) lerp(background, surface, 0.52f) else lerp(background, surface, 0.42f)
+        val altRow = if (isDark) lerp(background, surface, 0.56f) else lerp(background, surface, 0.48f)
         val green = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-        val greenBg = if (isDark) lerp(surface, green, 0.18f) else lerp(surface, green, 0.13f)
-        val amber = if (isDark) Color(0xFFFBBF24) else Color(0xFFC2410C)
-        val noteBg = if (isDark) lerp(surface, amber, 0.14f) else lerp(surface, amber, 0.11f)
-        val noteBorder = lerp(border, amber, 0.40f)
+        val greenBg = if (isDark) lerp(surface, green, 0.20f) else lerp(surface, green, 0.14f)
+        val amber = if (isMulticolor && accentPalette.size >= 4) {
+            if (isDark) lerp(accentPalette[3], Color.White, 0.10f) else lerp(accentPalette[3], Color.Black, 0.25f)
+        } else if (isDark) {
+            Color(0xFFFBBF24)
+        } else {
+            Color(0xFFC2410C)
+        }
+        val noteBg = if (isDark) lerp(surface, amber, 0.16f) else lerp(surface, amber, 0.12f)
+        val noteBorder = lerp(border, amber, 0.42f)
         val noteText = if (isDark) lerp(textPrimary, amber, 0.28f) else lerp(textPrimary, amber, 0.35f)
         return MonochromeExtendedColors(
             isDark = isDark,
+            isMulticolor = isMulticolor,
             mutedText = mutedText,
             subtleBorder = borderSubtle,
             alternatingRow = altRow,
@@ -179,12 +188,15 @@ data class AppThemePreset(
             noteBannerBg = noteBg,
             noteBannerBorder = noteBorder,
             noteBannerText = noteText,
-            phoneticPillBg = surfaceVariant,
-            phoneticPillBorder = border,
+            phoneticPillBg = if (isMulticolor && accentPalette.size >= 2) lerp(surfaceVariant, accentPalette[1], if (isDark) 0.22f else 0.16f) else surfaceVariant,
+            phoneticPillBorder = if (isMulticolor && accentPalette.size >= 2) lerp(border, accentPalette[1], 0.40f) else border,
             phoneticPillText = textPrimary,
             bgGradientStart = bgGradientStart,
+            bgGradientMid = bgGradientMid,
             bgGradientEnd = bgGradientEnd,
-            secondaryAccent = secondary
+            secondaryAccent = secondary,
+            accentPalette = accentPalette,
+            cardPalette = cardPalette
         )
     }
 }
@@ -201,7 +213,7 @@ data class AppThemeFamily(
     fun variant(isDark: Boolean): AppThemePreset = if (isDark) dark else light
 }
 
-private fun makeVariant(
+private fun makeMulticolorVariant(
     id: String,
     familyId: String,
     familyName: String,
@@ -220,21 +232,31 @@ private fun makeVariant(
     text: Long,
     textSec: Long,
     border: Long,
-    bgGradStart: Long? = null,
-    bgGradEnd: Long? = null,
+    bgGradStart: Long,
+    bgGradMid: Long,
+    bgGradEnd: Long,
+    accents: List<Long>,
     highlightBg: Long = if (isDark) 0xFFFACC15 else 0xFFFFEB3B,
     highlightText: Long = 0xFF111112,
-    error: Long = if (isDark) 0xFFFCA5A5 else 0xFFB91C1C
+    error: Long = if (isDark) 0xFFFF8A8A else 0xFFC62828
 ): AppThemePreset {
     val bgC = Color(bg)
     val surfC = Color(surface)
     val borderC = Color(border)
     val textC = Color(text)
     val textSecC = Color(textSec)
-    val surfaceHigh = if (isDark) lerp(surfC, textC, 0.08f) else lerp(bgC, surfC, 0.35f)
-    val surfaceVariant = if (isDark) lerp(surfC, textC, 0.13f) else lerp(bgC, borderC, 0.36f)
-    val borderSubtle = if (isDark) lerp(surfC, borderC, 0.68f) else lerp(surfC, borderC, 0.62f)
-    val muted = lerp(textSecC, surfC, 0.24f)
+    val accentColors = accents.map { Color(it) }
+    val cardTints = accentColors.map { accent ->
+        if (isDark) {
+            lerp(surfC, accent, 0.20f)
+        } else {
+            lerp(Color.White, accent, 0.24f)
+        }
+    }
+    val surfaceHigh = if (isDark) lerp(surfC, textC, 0.09f) else lerp(bgC, surfC, 0.42f)
+    val surfaceVariant = if (isDark) lerp(surfC, accentColors[1], 0.16f) else lerp(Color.White, accentColors[1], 0.20f)
+    val borderSubtle = if (isDark) lerp(surfC, borderC, 0.72f) else lerp(surfC, borderC, 0.65f)
+    val muted = lerp(textSecC, surfC, 0.16f)
     return AppThemePreset(
         id = id,
         familyId = familyId,
@@ -242,6 +264,7 @@ private fun makeVariant(
         name = variantName,
         subtitle = subtitle,
         isDark = isDark,
+        isMulticolor = true,
         categories = categories,
         background = bgC,
         surface = surfC,
@@ -261,8 +284,11 @@ private fun makeVariant(
         highlightBg = Color(highlightBg),
         highlightText = Color(highlightText),
         error = Color(error),
-        bgGradientStart = bgGradStart?.let { Color(it) },
-        bgGradientEnd = bgGradEnd?.let { Color(it) }
+        bgGradientStart = Color(bgGradStart),
+        bgGradientMid = Color(bgGradMid),
+        bgGradientEnd = Color(bgGradEnd),
+        accentPalette = accentColors,
+        cardPalette = cardTints
     )
 }
 
@@ -290,7 +316,7 @@ object AppThemes {
     const val DEFAULT_LIGHT_ID = "mono_light"
 
     val families: List<AppThemeFamily> = listOf(
-        // 1. Default Monochrome (Obsidian / Porcelain)
+        // 1. Obsidian (Default — EXACTLY UNCHANGED crisp monochrome)
         AppThemeFamily(
             id = "obsidian",
             name = "Obsidian",
@@ -303,6 +329,7 @@ object AppThemes {
                 name = "Porcelain",
                 subtitle = "Crisp minimal light",
                 isDark = false,
+                isMulticolor = false,
                 categories = setOf(AppThemeCategory.MINIMAL),
                 background = MonoLightBg,
                 surface = MonoLightSurface,
@@ -330,6 +357,7 @@ object AppThemes {
                 name = "Obsidian",
                 subtitle = "Signature monochrome dark",
                 isDark = true,
+                isMulticolor = false,
                 categories = setOf(AppThemeCategory.MINIMAL),
                 background = MonoDarkBg,
                 surface = MonoDarkSurface,
@@ -352,665 +380,416 @@ object AppThemes {
             )
         ),
 
-        // 2. Royal Purple
+        // 2. Candy Pop — Bubblegum pink, lavender, baby blue, peach, mint, coral
         family(
-            "royal_purple", "Royal Purple", "Amethyst & regal violet",
-            AppThemeCategory.VIBRANT,
-            light = { cats ->
-                makeVariant(
-                    "royal_purple_light", "royal_purple", "Royal Purple", "Royal Purple", "Bright amethyst & plum",
-                    isDark = false, categories = cats,
-                    bg = 0xFFE5D2FF, surface = 0xFFF2E8FF,
-                    primary = 0xFF6D28D9, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFA21CAF, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF4338CA, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF21093D, textSec = 0xFF4E2A75, border = 0xFFC09BF2
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "royal_purple_dark", "royal_purple", "Royal Purple", "Royal Purple", "Deep velvet amethyst",
-                    isDark = true, categories = cats,
-                    bg = 0xFF1D0E36, surface = 0xFF2C174F,
-                    primary = 0xFFC084FC, onPrimary = 0xFF1B0730,
-                    secondary = 0xFFF0ABFC, onSecondary = 0xFF2A0930,
-                    tertiary = 0xFF93C5FD, onTertiary = 0xFF0A1D3D,
-                    text = 0xFFF6EEFF, textSec = 0xFFC9B2EB, border = 0xFF533387
-                )
-            }
-        ),
-
-        // 3. Lavender Dream
-        family(
-            "lavender", "Lavender Dream", "Soft lilac & periwinkle",
-            AppThemeCategory.PASTEL,
-            light = { cats ->
-                makeVariant(
-                    "lavender_light", "lavender", "Lavender Dream", "Lavender Dream", "Soft lilac canvas",
-                    isDark = false, categories = cats,
-                    bg = 0xFFEDE2FC, surface = 0xFFF7F0FF,
-                    primary = 0xFF5B3CE0, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF8B5CF6, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF6366F1, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF211338, textSec = 0xFF513E73, border = 0xFFCEB8F5,
-                    bgGradStart = 0xFFE9DAFF, bgGradEnd = 0xFFF5E6FA
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "lavender_dark", "lavender", "Lavender Dream", "Lavender Dream", "Dusk lilac & violet",
-                    isDark = true, categories = cats,
-                    bg = 0xFF1A1433, surface = 0xFF271F4A,
-                    primary = 0xFFC4B5FD, onPrimary = 0xFF1A1138,
-                    secondary = 0xFFA5B4FC, onSecondary = 0xFF12183B,
-                    tertiary = 0xFFE9D5FF, onTertiary = 0xFF241038,
-                    text = 0xFFF4F0FF, textSec = 0xFFBDB2E6, border = 0xFF493C7D,
-                    bgGradStart = 0xFF1D1538, bgGradEnd = 0xFF26183D
-                )
-            }
-        ),
-
-        // 4. Sakura Pink
-        family(
-            "sakura", "Sakura Pink", "Cherry blossom & rose",
+            "candy_pop", "Candy Pop", "Pink, lavender, sky, peach & mint",
             AppThemeCategory.PASTEL, AppThemeCategory.VIBRANT,
             light = { cats ->
-                makeVariant(
-                    "sakura_light", "sakura", "Sakura Pink", "Sakura Pink", "Blossom pink canvas",
+                makeMulticolorVariant(
+                    "candy_pop_light", "candy_pop", "Candy Pop", "Candy Pop", "Sweet multicolor pastel",
                     isDark = false, categories = cats,
-                    bg = 0xFFFCDDE8, surface = 0xFFFFEEF4,
-                    primary = 0xFFC2185B, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFD81B60, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF9C27B0, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF38091C, textSec = 0xFF6B2945, border = 0xFFF0ACC6,
-                    bgGradStart = 0xFFFBD4E3, bgGradEnd = 0xFFFFE6DC
+                    bg = 0xFFFFEEF8, surface = 0xFFFFF8FC,
+                    primary = 0xFFD81B7A, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF7C3AED, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF0284C7, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF28102A, textSec = 0xFF5E3361, border = 0xFFECBCE0,
+                    bgGradStart = 0xFFFFDCF0, bgGradMid = 0xFFEEE4FF, bgGradEnd = 0xFFD8F3FF,
+                    accents = listOf(
+                        0xFFFF79B8, // bubblegum pink
+                        0xFFB39DFF, // lavender
+                        0xFF69C6FF, // baby blue
+                        0xFFFFB48A, // peach
+                        0xFF6CE5BA, // mint
+                        0xFFFF8282  // coral
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "sakura_dark", "sakura", "Sakura Pink", "Sakura Pink", "Twilight plum blossom",
+                makeMulticolorVariant(
+                    "candy_pop_dark", "candy_pop", "Candy Pop", "Candy Pop", "Neon candy twilight",
                     isDark = true, categories = cats,
-                    bg = 0xFF2E0F1D, surface = 0xFF42182B,
-                    primary = 0xFFFF85B3, onPrimary = 0xFF2E0718,
-                    secondary = 0xFFF9A8D4, onSecondary = 0xFF2B0A1B,
-                    tertiary = 0xFFFDA4AF, onTertiary = 0xFF2E0910,
-                    text = 0xFFFFEFF5, textSec = 0xFFE5AEC5, border = 0xFF702D4B,
-                    bgGradStart = 0xFF331120, bgGradEnd = 0xFF241129
+                    bg = 0xFF181128, surface = 0xFF231938,
+                    primary = 0xFFFF79C6, onPrimary = 0xFF240619,
+                    secondary = 0xFF9DE2FF, onSecondary = 0xFF042233,
+                    tertiary = 0xFF7BF2C8, onTertiary = 0xFF032619,
+                    text = 0xFFFFF4FB, textSec = 0xFFD8C2E6, border = 0xFF4A366E,
+                    bgGradStart = 0xFF2A122E, bgGradMid = 0xFF181533, bgGradEnd = 0xFF102436,
+                    accents = listOf(
+                        0xFFFF6FB5, // bubblegum pink
+                        0xFFBC9BFF, // lavender
+                        0xFF66CFFF, // baby blue
+                        0xFFFFAC7A, // peach
+                        0xFF64E8B6, // mint
+                        0xFFFF7C7C  // coral
+                    )
                 )
             }
         ),
 
-        // 5. Bubblegum Berry
+        // 3. Tropical Paradise — Turquoise, ocean blue, coral, sunny yellow, tropical green, pink
         family(
-            "berry", "Bubblegum Berry", "Vibrant magenta & berry",
-            AppThemeCategory.VIBRANT,
-            light = { cats ->
-                makeVariant(
-                    "berry_light", "berry", "Bubblegum Berry", "Bubblegum Berry", "Vivid berry & orchid",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFAD8F3, surface = 0xFFFEEBFF,
-                    primary = 0xFF9D177B, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFC026D3, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF7E22CE, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF33072A, textSec = 0xFF69295B, border = 0xFFECA8DE
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "berry_dark", "berry", "Bubblegum Berry", "Bubblegum Berry", "Neon berry noir",
-                    isDark = true, categories = cats,
-                    bg = 0xFF290D2B, surface = 0xFF3D1640,
-                    primary = 0xFFF472D0, onPrimary = 0xFF290420,
-                    secondary = 0xFFE879F9, onSecondary = 0xFF240529,
-                    tertiary = 0xFFC084FC, onTertiary = 0xFF1A072E,
-                    text = 0xFFFFEDFA, textSec = 0xFFE0B0D5, border = 0xFF6A2B70
-                )
-            }
-        ),
-
-        // 6. Ocean Blue
-        family(
-            "ocean", "Ocean Blue", "Deep sapphire & marine cyan",
+            "tropical_paradise", "Tropical Paradise", "Turquoise, coral, sun & jungle green",
             AppThemeCategory.NATURE, AppThemeCategory.VIBRANT,
             light = { cats ->
-                makeVariant(
-                    "ocean_light", "ocean", "Ocean Blue", "Ocean Blue", "Breezy marine blue",
+                makeMulticolorVariant(
+                    "tropical_paradise_light", "tropical_paradise", "Tropical Paradise", "Tropical Paradise", "Sunlit island colors",
                     isDark = false, categories = cats,
-                    bg = 0xFFD4ECFF, surface = 0xFFE8F5FF,
-                    primary = 0xFF0353A4, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF0284C7, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF0E7490, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF041E3A, textSec = 0xFF1E4C78, border = 0xFF93C5F2,
-                    bgGradStart = 0xFFCBE8FF, bgGradEnd = 0xFFD6F4F7
+                    bg = 0xFFDFFBF7, surface = 0xFFF4FFFD,
+                    primary = 0xFF007A73, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFE0484D, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF0369A1, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF07292D, textSec = 0xFF1F5861, border = 0xFF8EDBD3,
+                    bgGradStart = 0xFFC5F7EE, bgGradMid = 0xFFFFF4C8, bgGradEnd = 0xFFFFE0E8,
+                    accents = listOf(
+                        0xFF2AD9C6, // turquoise
+                        0xFF38A8FF, // ocean blue
+                        0xFFFF7A66, // coral
+                        0xFFFFD84D, // sunny yellow
+                        0xFF44D67A, // tropical green
+                        0xFFFF74B2  // hibiscus pink
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "ocean_dark", "ocean", "Ocean Blue", "Ocean Blue", "Abyssal sapphire sea",
+                makeMulticolorVariant(
+                    "tropical_paradise_dark", "tropical_paradise", "Tropical Paradise", "Tropical Paradise", "Lagoon glow at dusk",
                     isDark = true, categories = cats,
-                    bg = 0xFF071F3A, surface = 0xFF0E3057,
-                    primary = 0xFF38BDF8, onPrimary = 0xFF031A2C,
-                    secondary = 0xFF60A5FA, onSecondary = 0xFF051833,
-                    tertiary = 0xFF22D3EE, onTertiary = 0xFF031E24,
-                    text = 0xFFEBF6FF, textSec = 0xFF9FC8EB, border = 0xFF1F538C,
-                    bgGradStart = 0xFF062140, bgGradEnd = 0xFF0A2E3D
+                    bg = 0xFF08222B, surface = 0xFF10313D,
+                    primary = 0xFF2CE6CF, onPrimary = 0xFF03211E,
+                    secondary = 0xFFFF866B, onSecondary = 0xFF2E0B05,
+                    tertiary = 0xFFFEDB47, onTertiary = 0xFF261D00,
+                    text = 0xFFEDFFFD, textSec = 0xFFA4D6DC, border = 0xFF24596B,
+                    bgGradStart = 0xFF072C33, bgGradMid = 0xFF0A2438, bgGradEnd = 0xFF29142B,
+                    accents = listOf(
+                        0xFF2CE6CF, // turquoise
+                        0xFF47B3FF, // ocean blue
+                        0xFFFF7D6B, // coral
+                        0xFFFFD94A, // sunny yellow
+                        0xFF4AE685, // tropical green
+                        0xFFFF75BA  // hibiscus pink
+                    )
                 )
             }
         ),
 
-        // 7. Turquoise Lagoon
+        // 4. Aurora — Violet, electric blue, teal, emerald, pink, cyan
         family(
-            "turquoise", "Turquoise Lagoon", "Tropical aqua & sea glass",
-            AppThemeCategory.NATURE, AppThemeCategory.VIBRANT,
+            "aurora", "Aurora", "Violet, electric blue, teal & pink",
+            AppThemeCategory.VIBRANT, AppThemeCategory.NATURE,
             light = { cats ->
-                makeVariant(
-                    "turquoise_light", "turquoise", "Turquoise Lagoon", "Turquoise Lagoon", "Bright aqua lagoon",
+                makeMulticolorVariant(
+                    "aurora_light", "aurora", "Aurora", "Aurora", "Northern lights prism",
                     isDark = false, categories = cats,
-                    bg = 0xFFC4F5F0, surface = 0xFFE0FBF8,
-                    primary = 0xFF006E67, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF0284A8, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF0F766E, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF032926, textSec = 0xFF16544F, border = 0xFF7AD8CE,
-                    bgGradStart = 0xFFBBF4EE, bgGradEnd = 0xFFD1F2FA
+                    bg = 0xFFE6F4FF, surface = 0xFFF6FAFF,
+                    primary = 0xFF5B21B6, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF0F766E, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFFDB2777, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF121836, textSec = 0xFF354270, border = 0xFFAED0F5,
+                    bgGradStart = 0xFFE8DAFF, bgGradMid = 0xFFD0F4FF, bgGradEnd = 0xFFCFFCE8,
+                    accents = listOf(
+                        0xFFA46DFF, // violet
+                        0xFF4A94FF, // electric blue
+                        0xFF2CD4C7, // teal
+                        0xFF3CD993, // emerald
+                        0xFFFF6EB4, // aurora pink
+                        0xFF36D7F7  // cyan
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "turquoise_dark", "turquoise", "Turquoise Lagoon", "Turquoise Lagoon", "Deep coral lagoon",
+                makeMulticolorVariant(
+                    "aurora_dark", "aurora", "Aurora", "Aurora", "Arctic sky ribbons",
                     isDark = true, categories = cats,
-                    bg = 0xFF06292B, surface = 0xFF0C3D40,
-                    primary = 0xFF2DD4BF, onPrimary = 0xFF02211E,
-                    secondary = 0xFF38BDF8, onSecondary = 0xFF031B29,
-                    tertiary = 0xFF5EEAD4, onTertiary = 0xFF042420,
-                    text = 0xFFE6FFFC, textSec = 0xFF99DCD4, border = 0xFF1E6669,
-                    bgGradStart = 0xFF052B2E, bgGradEnd = 0xFF092A3D
+                    bg = 0xFF0C152B, surface = 0xFF152240,
+                    primary = 0xFF2EE6CE, onPrimary = 0xFF03211E,
+                    secondary = 0xFFB78BFF, onSecondary = 0xFF1A0738,
+                    tertiary = 0xFFFF72C6, onTertiary = 0xFF2E051E,
+                    text = 0xFFF0F9FF, textSec = 0xFFACC6E6, border = 0xFF2A4473,
+                    bgGradStart = 0xFF1C103A, bgGradMid = 0xFF0A2036, bgGradEnd = 0xFF072B29,
+                    accents = listOf(
+                        0xFFB37AFF, // violet
+                        0xFF549BFF, // electric blue
+                        0xFF2CE0D1, // teal
+                        0xFF3DE89E, // emerald
+                        0xFFFF72BE, // aurora pink
+                        0xFF40DDFC  // cyan
+                    )
                 )
             }
         ),
 
-        // 8. Mint Green
+        // 5. Sunset Festival — Orange, coral, magenta, golden yellow, rose, purple
         family(
-            "mint", "Mint Green", "Fresh spearmint & jade",
-            AppThemeCategory.NATURE, AppThemeCategory.PASTEL,
+            "sunset_festival", "Sunset Festival", "Orange, magenta, gold & purple",
+            AppThemeCategory.WARM, AppThemeCategory.VIBRANT,
             light = { cats ->
-                makeVariant(
-                    "mint_light", "mint", "Mint Green", "Mint Green", "Cool spearmint breeze",
+                makeMulticolorVariant(
+                    "sunset_festival_light", "sunset_festival", "Sunset Festival", "Sunset Festival", "Golden hour carnival",
                     isDark = false, categories = cats,
-                    bg = 0xFFCEF5DF, surface = 0xFFE6FBF0,
-                    primary = 0xFF0A7347, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF0D9488, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF15803D, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF062B1A, textSec = 0xFF1D593E, border = 0xFF84D6AB
+                    bg = 0xFFFFE7D9, surface = 0xFFFFF6F0,
+                    primary = 0xFFC83E10, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFAE1B7E, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF6D28D9, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF341016, textSec = 0xFF692D36, border = 0xFFF2B2A2,
+                    bgGradStart = 0xFFFFE8AD, bgGradMid = 0xFFFFD0BF, bgGradEnd = 0xFFF0C7FF,
+                    accents = listOf(
+                        0xFFFF9242, // tangerine orange
+                        0xFFFF6E6E, // warm coral
+                        0xFFE855C4, // magenta
+                        0xFFFFCA45, // golden yellow
+                        0xFFFF6B9E, // festival rose
+                        0xFF9F6EFF  // twilight purple
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "mint_dark", "mint", "Mint Green", "Mint Green", "Midnight mint leaf",
+                makeMulticolorVariant(
+                    "sunset_festival_dark", "sunset_festival", "Sunset Festival", "Sunset Festival", "Amber dusk & neon rose",
                     isDark = true, categories = cats,
-                    bg = 0xFF08291A, surface = 0xFF103D28,
-                    primary = 0xFF4ADE80, onPrimary = 0xFF04210F,
-                    secondary = 0xFF2DD4BF, onSecondary = 0xFF021F1C,
-                    tertiary = 0xFF86EFAC, onTertiary = 0xFF052611,
-                    text = 0xFFE8FFF2, textSec = 0xFFA1DBB9, border = 0xFF206645
+                    bg = 0xFF241126, surface = 0xFF331936,
+                    primary = 0xFFFF984F, onPrimary = 0xFF2E1100,
+                    secondary = 0xFFFF68BD, onSecondary = 0xFF2E041D,
+                    tertiary = 0xFFFFD24D, onTertiary = 0xFF291D00,
+                    text = 0xFFFFF2F0, textSec = 0xFFE3B8C8, border = 0xFF66325C,
+                    bgGradStart = 0xFF361B12, bgGradMid = 0xFF2B122E, bgGradEnd = 0xFF1E1038,
+                    accents = listOf(
+                        0xFFFF9447, // orange
+                        0xFFFF706B, // coral
+                        0xFFED5CC9, // magenta
+                        0xFFFFCF4A, // golden yellow
+                        0xFFFF6BA3, // rose
+                        0xFFA97AFF  // purple
+                    )
                 )
             }
         ),
 
-        // 9. Emerald Forest
+        // 6. Ocean Reef — Deep blue, aqua, turquoise, seafoam green, coral, sand
         family(
-            "emerald", "Emerald Forest", "Lush botanical & pine",
+            "ocean_reef", "Ocean Reef", "Sapphire, aqua, coral & warm sand",
             AppThemeCategory.NATURE,
             light = { cats ->
-                makeVariant(
-                    "emerald_light", "emerald", "Emerald Forest", "Emerald Forest", "Garden emerald canvas",
+                makeMulticolorVariant(
+                    "ocean_reef_light", "ocean_reef", "Ocean Reef", "Ocean Reef", "Coral reef daylight",
                     isDark = false, categories = cats,
-                    bg = 0xFFCDEBD7, surface = 0xFFE3F5E9,
-                    primary = 0xFF0F6B3E, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF047857, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF3F6212, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF0B2918, textSec = 0xFF26543A, border = 0xFF8BC9A0
+                    bg = 0xFFD9F0FF, surface = 0xFFF2FAFF,
+                    primary = 0xFF0B4F9E, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF007A82, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFFC94436, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF082238, textSec = 0xFF234D6E, border = 0xFF9ACAE8,
+                    bgGradStart = 0xFFC7E6FF, bgGradMid = 0xFFD1FAF5, bgGradEnd = 0xFFFFEBD6,
+                    accents = listOf(
+                        0xFF3B82F6, // deep blue
+                        0xFF2DD4F7, // aqua
+                        0xFF2AD1C9, // turquoise
+                        0xFF5AE0A8, // seafoam green
+                        0xFFFF826E, // reef coral
+                        0xFFF0C684  // warm sand
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "emerald_dark", "emerald", "Emerald Forest", "Emerald Forest", "Deep pine canopy",
+                makeMulticolorVariant(
+                    "ocean_reef_dark", "ocean_reef", "Ocean Reef", "Ocean Reef", "Bioluminescent reef",
                     isDark = true, categories = cats,
-                    bg = 0xFF0B2418, surface = 0xFF143625,
-                    primary = 0xFF34D399, onPrimary = 0xFF032116,
-                    secondary = 0xFF6EE7B7, onSecondary = 0xFF052419,
-                    tertiary = 0xFFA3E635, onTertiary = 0xFF162403,
-                    text = 0xFFECFAF2, textSec = 0xFF9ECDB5, border = 0xFF285C42
+                    bg = 0xFF081D33, surface = 0xFF102C47,
+                    primary = 0xFF47C5FF, onPrimary = 0xFF031B2B,
+                    secondary = 0xFFFF8770, onSecondary = 0xFF2E0B05,
+                    tertiary = 0xFF5FE8B0, onTertiary = 0xFF042618,
+                    text = 0xFFEDF8FF, textSec = 0xFFA2C9E0, border = 0xFF234E73,
+                    bgGradStart = 0xFF061B38, bgGradMid = 0xFF082D3B, bgGradEnd = 0xFF291D1A,
+                    accents = listOf(
+                        0xFF4D94FF, // deep blue
+                        0xFF38D9FA, // aqua
+                        0xFF2CE0D1, // turquoise
+                        0xFF5CEBA8, // seafoam green
+                        0xFFFF856E, // reef coral
+                        0xFFF2C98A  // warm sand
+                    )
                 )
             }
         ),
 
-        // 10. Matcha Sage
+        // 7. Sakura Garden — Cherry blossom pink, rose, peach, cream, soft purple, mint
         family(
-            "matcha", "Matcha Sage", "Earthy tea green & moss",
-            AppThemeCategory.NATURE, AppThemeCategory.PASTEL,
-            light = { cats ->
-                makeVariant(
-                    "matcha_light", "matcha", "Matcha Sage", "Matcha Sage", "Warm matcha & linen",
-                    isDark = false, categories = cats,
-                    bg = 0xFFDCE8CE, surface = 0xFFEDF4E5,
-                    primary = 0xFF3E6327, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF5D7A36, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF4D6B53, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF1C2912, textSec = 0xFF425732, border = 0xFFB0C799
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "matcha_dark", "matcha", "Matcha Sage", "Matcha Sage", "Moss forest evening",
-                    isDark = true, categories = cats,
-                    bg = 0xFF182414, surface = 0xFF24361F,
-                    primary = 0xFFA3D977, onPrimary = 0xFF162609,
-                    secondary = 0xFFBEF264, onSecondary = 0xFF1B2605,
-                    tertiary = 0xFF9CC5A1, onTertiary = 0xFF0F2112,
-                    text = 0xFFF2F8EC, textSec = 0xFFB8CFA8, border = 0xFF3F5937
-                )
-            }
-        ),
-
-        // 11. Sunset Coral (Gradient!)
-        family(
-            "sunset", "Sunset Coral", "Warm coral-to-rose sunset",
-            AppThemeCategory.WARM, AppThemeCategory.VIBRANT,
-            light = { cats ->
-                makeVariant(
-                    "sunset_light", "sunset", "Sunset Coral", "Sunset Coral", "Golden coral sunset",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFFDACB, surface = 0xFFFFEEE6,
-                    primary = 0xFFC93B2B, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFC2185B, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFFD97706, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF3B100A, textSec = 0xFF702C24, border = 0xFFF5A993,
-                    bgGradStart = 0xFFFFDFC4, bgGradEnd = 0xFFFFCCE0
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "sunset_dark", "sunset", "Sunset Coral", "Sunset Coral", "Twilight dusk gradient",
-                    isDark = true, categories = cats,
-                    bg = 0xFF2E121B, surface = 0xFF421C29,
-                    primary = 0xFFFF8A65, onPrimary = 0xFF2E0D05,
-                    secondary = 0xFFF472B6, onSecondary = 0xFF2E081B,
-                    tertiary = 0xFFFBBF24, onTertiary = 0xFF291A02,
-                    text = 0xFFFFEFEA, textSec = 0xFFE6B1A8, border = 0xFF753546,
-                    bgGradStart = 0xFF3B1818, bgGradEnd = 0xFF241236
-                )
-            }
-        ),
-
-        // 12. Tangerine Orange
-        family(
-            "tangerine", "Tangerine", "Energetic orange & apricot",
-            AppThemeCategory.WARM, AppThemeCategory.VIBRANT,
-            light = { cats ->
-                makeVariant(
-                    "tangerine_light", "tangerine", "Tangerine", "Tangerine", "Bright citrus orange",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFFE0BA, surface = 0xFFFFF0DB,
-                    primary = 0xFFB84700, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFCC5803, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFFB45309, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF381600, textSec = 0xFF6E3810, border = 0xFFF2B370,
-                    bgGradStart = 0xFFFFDCB0, bgGradEnd = 0xFFFFE9C7
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "tangerine_dark", "tangerine", "Tangerine", "Tangerine", "Warm ember & amber",
-                    isDark = true, categories = cats,
-                    bg = 0xFF2E1605, surface = 0xFF42220B,
-                    primary = 0xFFFFA94D, onPrimary = 0xFF2E1400,
-                    secondary = 0xFFFB923C, onSecondary = 0xFF2E1202,
-                    tertiary = 0xFFFCD34D, onTertiary = 0xFF291C02,
-                    text = 0xFFFFF4E8, textSec = 0xFFE8BC92, border = 0xFF75401A
-                )
-            }
-        ),
-
-        // 13. Golden Honey
-        family(
-            "honey", "Golden Honey", "Sunlit amber & warm gold",
-            AppThemeCategory.WARM,
-            light = { cats ->
-                makeVariant(
-                    "honey_light", "honey", "Golden Honey", "Golden Honey", "Sunlit cream & gold",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFAEBBA, surface = 0xFFFFF6D6,
-                    primary = 0xFF945200, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFB45309, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF854D0E, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF301C00, textSec = 0xFF664616, border = 0xFFE6C873
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "honey_dark", "honey", "Golden Honey", "Golden Honey", "Midnight honey gold",
-                    isDark = true, categories = cats,
-                    bg = 0xFF261C06, surface = 0xFF382A0C,
-                    primary = 0xFFFACC15, onPrimary = 0xFF241A02,
-                    secondary = 0xFFFBBF24, onSecondary = 0xFF261802,
-                    tertiary = 0xFFFDE68A, onTertiary = 0xFF291F05,
-                    text = 0xFFFFF9E6, textSec = 0xFFE0CB8B, border = 0xFF69501C
-                )
-            }
-        ),
-
-        // 14. Crimson Rose
-        family(
-            "crimson", "Crimson Rose", "Bold ruby & velvet wine",
-            AppThemeCategory.VIBRANT, AppThemeCategory.WARM,
-            light = { cats ->
-                makeVariant(
-                    "crimson_light", "crimson", "Crimson Rose", "Crimson Rose", "Ruby blush & wine",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFAD4DC, surface = 0xFFFFE9EE,
-                    primary = 0xFFA61238, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFBE123C, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF881337, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF360814, textSec = 0xFF6B2437, border = 0xFFEB9EB0
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "crimson_dark", "crimson", "Crimson Rose", "Crimson Rose", "Deep ruby noir",
-                    isDark = true, categories = cats,
-                    bg = 0xFF2B0B14, surface = 0xFF3F1320,
-                    primary = 0xFFFB7185, onPrimary = 0xFF2E050D,
-                    secondary = 0xFFFDA4AF, onSecondary = 0xFF2E0710,
-                    tertiary = 0xFFF43F5E, onTertiary = 0xFFFFFFFF,
-                    text = 0xFFFFEDF1, textSec = 0xFFE6A8B6, border = 0xFF70283B
-                )
-            }
-        ),
-
-        // 15. Sky Horizon
-        family(
-            "sky", "Sky Horizon", "Crisp azure & cloud blue",
+            "sakura_garden", "Sakura Garden", "Blossom pink, peach, lilac & mint",
             AppThemeCategory.PASTEL, AppThemeCategory.NATURE,
             light = { cats ->
-                makeVariant(
-                    "sky_light", "sky", "Sky Horizon", "Sky Horizon", "Clear morning sky",
+                makeMulticolorVariant(
+                    "sakura_garden_light", "sakura_garden", "Sakura Garden", "Sakura Garden", "Spring petal breeze",
                     isDark = false, categories = cats,
-                    bg = 0xFFD6E9FF, surface = 0xFFEBF4FF,
-                    primary = 0xFF1D4ED8, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF0284C7, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF4338CA, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF0A1D42, textSec = 0xFF29467A, border = 0xFF9AC2F5
+                    bg = 0xFFFFE6EE, surface = 0xFFFFF8FA,
+                    primary = 0xFFBE185D, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF7E43B8, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF0D7A5F, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF301020, textSec = 0xFF66314A, border = 0xFFF0B6CB,
+                    bgGradStart = 0xFFFFD8E6, bgGradMid = 0xFFFFF3E0, bgGradEnd = 0xFFE3F9EC,
+                    accents = listOf(
+                        0xFFFF91BA, // cherry blossom pink
+                        0xFFFC6F92, // petal rose
+                        0xFFFFBA94, // soft peach
+                        0xFFF7E0B0, // warm cream
+                        0xFFC3A3F5, // soft purple
+                        0xFF7FE0B8  // garden mint
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "sky_dark", "sky", "Sky Horizon", "Sky Horizon", "Starlit cobalt night",
+                makeMulticolorVariant(
+                    "sakura_garden_dark", "sakura_garden", "Sakura Garden", "Sakura Garden", "Moonlit cherry garden",
                     isDark = true, categories = cats,
-                    bg = 0xFF0D1B3B, surface = 0xFF162A57,
-                    primary = 0xFF60A5FA, onPrimary = 0xFF051836,
-                    secondary = 0xFF38BDF8, onSecondary = 0xFF031A29,
-                    tertiary = 0xFF818CF8, onTertiary = 0xFF0D1038,
-                    text = 0xFFEDF4FF, textSec = 0xFFA6C0EB, border = 0xFF2D4C8A
+                    bg = 0xFF241221, surface = 0xFF321B2E,
+                    primary = 0xFFFF94C2, onPrimary = 0xFF2E0718,
+                    secondary = 0xFFD0AEFF, onSecondary = 0xFF1F0A38,
+                    tertiary = 0xFF7CE8BE, onTertiary = 0xFF042619,
+                    text = 0xFFFFF2F7, textSec = 0xFFE3BBD0, border = 0xFF63375A,
+                    bgGradStart = 0xFF2E1220, bgGradMid = 0xFF211630, bgGradEnd = 0xFF112622,
+                    accents = listOf(
+                        0xFFFF91C0, // cherry blossom pink
+                        0xFFFF6E91, // petal rose
+                        0xFFFFB48A, // soft peach
+                        0xFFF5DFB3, // warm cream
+                        0xFFC4A1FF, // soft purple
+                        0xFF78E6B8  // garden mint
+                    )
                 )
             }
         ),
 
-        // 16. Midnight Indigo (Gradient!)
+        // 8. Citrus Pop — Lemon yellow, tangerine, lime green, coral, turquoise, white
         family(
-            "indigo", "Midnight Indigo", "Electric indigo & periwinkle",
+            "citrus_pop", "Citrus Pop", "Lemon, tangerine, lime & turquoise",
+            AppThemeCategory.VIBRANT, AppThemeCategory.WARM,
+            light = { cats ->
+                makeMulticolorVariant(
+                    "citrus_pop_light", "citrus_pop", "Citrus Pop", "Citrus Pop", "Zesty fresh splash",
+                    isDark = false, categories = cats,
+                    bg = 0xFFFFF7CC, surface = 0xFFFFFEF7,
+                    primary = 0xFFC04200, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF007B83, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF3C7A00, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF261B05, textSec = 0xFF57441A, border = 0xFFE8D17B,
+                    bgGradStart = 0xFFFFF2A6, bgGradMid = 0xFFE6FAD0, bgGradEnd = 0xFFD6F7F7,
+                    accents = listOf(
+                        0xFFFFDD33, // lemon yellow
+                        0xFFFF9336, // tangerine
+                        0xFF7ED936, // lime green
+                        0xFFFF7666, // coral
+                        0xFF2CD4CC, // turquoise
+                        0xFFEAF3FF  // crisp ice white
+                    )
+                )
+            },
+            dark = { cats ->
+                makeMulticolorVariant(
+                    "citrus_pop_dark", "citrus_pop", "Citrus Pop", "Citrus Pop", "Electric citrus night",
+                    isDark = true, categories = cats,
+                    bg = 0xFF171F14, surface = 0xFF222E1E,
+                    primary = 0xFFFFE047, onPrimary = 0xFF241D00,
+                    secondary = 0xFF35E0D5, onSecondary = 0xFF03211E,
+                    tertiary = 0xFFFF9245, onTertiary = 0xFF2E1200,
+                    text = 0xFFFFFDF0, textSec = 0xFFC7D9B4, border = 0xFF455E3A,
+                    bgGradStart = 0xFF26210C, bgGradMid = 0xFF142416, bgGradEnd = 0xFF0C2629,
+                    accents = listOf(
+                        0xFFFFDF38, // lemon yellow
+                        0xFFFF9438, // tangerine
+                        0xFF8BE83C, // lime green
+                        0xFFFF7866, // coral
+                        0xFF30E0D5, // turquoise
+                        0xFFF0F4FA  // crisp white
+                    )
+                )
+            }
+        ),
+
+        // 9. Retro Arcade — Electric purple, neon pink, cyan, royal blue, orange, yellow
+        family(
+            "retro_arcade", "Retro Arcade", "Neon purple, pink, cyan & gold",
             AppThemeCategory.VIBRANT,
             light = { cats ->
-                makeVariant(
-                    "indigo_light", "indigo", "Midnight Indigo", "Midnight Indigo", "Bright periwinkle blue",
+                makeMulticolorVariant(
+                    "retro_arcade_light", "retro_arcade", "Retro Arcade", "Retro Arcade", "80s pop poster energy",
                     isDark = false, categories = cats,
-                    bg = 0xFFD9DEFF, surface = 0xFFECEFFF,
-                    primary = 0xFF3730A3, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF4F46E5, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF6D28D9, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF111342, textSec = 0xFF323675, border = 0xFFA5B0F5,
-                    bgGradStart = 0xFFD2DAFF, bgGradEnd = 0xFFE3D4FF
+                    bg = 0xFFE9E2FF, surface = 0xFFFAF8FF,
+                    primary = 0xFF6D28D9, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFD9147A, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF0369A1, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF170B36, textSec = 0xFF452E78, border = 0xFFC1AEF5,
+                    bgGradStart = 0xFFE0D1FF, bgGradMid = 0xFFD4F1FF, bgGradEnd = 0xFFFFD8EC,
+                    accents = listOf(
+                        0xFF9C5CFF, // electric purple
+                        0xFFFF4DA6, // neon pink
+                        0xFF21D4F0, // arcade cyan
+                        0xFF437BFF, // royal blue
+                        0xFFFF8F33, // arcade orange
+                        0xFFFFD429  // coin yellow
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "indigo_dark", "indigo", "Midnight Indigo", "Midnight Indigo", "Indigo starlight gradient",
+                makeMulticolorVariant(
+                    "retro_arcade_dark", "retro_arcade", "Retro Arcade", "Retro Arcade", "Midnight cabinet glow",
                     isDark = true, categories = cats,
-                    bg = 0xFF12153B, surface = 0xFF1D2157,
-                    primary = 0xFF818CF8, onPrimary = 0xFF0B0D33,
-                    secondary = 0xFFA78BFA, onSecondary = 0xFF170B33,
-                    tertiary = 0xFF60A5FA, onTertiary = 0xFF051836,
-                    text = 0xFFEEEFFF, textSec = 0xFFADB2ED, border = 0xFF393E87,
-                    bgGradStart = 0xFF0E183D, bgGradEnd = 0xFF241342
+                    bg = 0xFF110E28, surface = 0xFF1B163D,
+                    primary = 0xFFFF4EB8, onPrimary = 0xFF29021A,
+                    secondary = 0xFF33E8FF, onSecondary = 0xFF00242B,
+                    tertiary = 0xFFFFD83B, onTertiary = 0xFF241D00,
+                    text = 0xFFF7F2FF, textSec = 0xFFC4B5ED, border = 0xFF3F337A,
+                    bgGradStart = 0xFF220E38, bgGradMid = 0xFF101336, bgGradEnd = 0xFF09243A,
+                    accents = listOf(
+                        0xFFB06BFF, // electric purple
+                        0xFFFF4EB8, // neon pink
+                        0xFF2EE8FF, // cyan
+                        0xFF5C8CFF, // royal blue
+                        0xFFFF9638, // orange
+                        0xFFFFDB3D  // yellow
+                    )
                 )
             }
         ),
 
-        // 17. Aurora Borealis (Gradient!)
+        // 10. Rainbow Pastel — Baby pink, sky blue, lilac, mint, butter yellow, peach
         family(
-            "aurora", "Aurora", "Northern lights teal & violet",
-            AppThemeCategory.VIBRANT, AppThemeCategory.NATURE,
+            "rainbow_pastel", "Rainbow Pastel", "Pink, sky, lilac, mint, butter & peach",
+            AppThemeCategory.PASTEL,
             light = { cats ->
-                makeVariant(
-                    "aurora_light", "aurora", "Aurora", "Aurora", "Aqua-to-lilac glow",
+                makeMulticolorVariant(
+                    "rainbow_pastel_light", "rainbow_pastel", "Rainbow Pastel", "Rainbow Pastel", "Soft dreamy rainbow",
                     isDark = false, categories = cats,
-                    bg = 0xFFCEF2F5, surface = 0xFFE6FAFC,
-                    primary = 0xFF0F6B7A, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF6D28D9, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF047857, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF092530, textSec = 0xFF294E66, border = 0xFF8ED4E0,
-                    bgGradStart = 0xFFC2F5E9, bgGradEnd = 0xFFE2D4FF
+                    bg = 0xFFF4ECFF, surface = 0xFFFFFDFF,
+                    primary = 0xFF7B4EC9, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFF1976A8, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFFC94A7B, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF241933, textSec = 0xFF57446E, border = 0xFFD9C7ED,
+                    bgGradStart = 0xFFFFE0EC, bgGradMid = 0xFFE3F2FF, bgGradEnd = 0xFFFFF4D1,
+                    accents = listOf(
+                        0xFFFFA3C7, // baby pink
+                        0xFF87CCFF, // sky blue
+                        0xFFC5A3FF, // lilac
+                        0xFF86E8C2, // mint
+                        0xFFFFE380, // butter yellow
+                        0xFFFFB994  // peach
+                    )
                 )
             },
             dark = { cats ->
-                makeVariant(
-                    "aurora_dark", "aurora", "Aurora", "Aurora", "Arctic teal & violet sky",
+                makeMulticolorVariant(
+                    "rainbow_pastel_dark", "rainbow_pastel", "Rainbow Pastel", "Rainbow Pastel", "Soft glowing macaron",
                     isDark = true, categories = cats,
-                    bg = 0xFF0B2230, surface = 0xFF143347,
-                    primary = 0xFF2DD4BF, onPrimary = 0xFF03211E,
-                    secondary = 0xFFC084FC, onSecondary = 0xFF1E0836,
-                    tertiary = 0xFF38BDF8, onTertiary = 0xFF041C2E,
-                    text = 0xFFEBFCFF, textSec = 0xFFA2D1E0, border = 0xFF265773,
-                    bgGradStart = 0xFF062E2B, bgGradEnd = 0xFF24143D
-                )
-            }
-        ),
-
-        // 18. Peach Blossom (Gradient!)
-        family(
-            "peach", "Peach Blossom", "Soft apricot & blush cream",
-            AppThemeCategory.PASTEL, AppThemeCategory.WARM,
-            light = { cats ->
-                makeVariant(
-                    "peach_light", "peach", "Peach Blossom", "Peach Blossom", "Apricot-to-pink pastel",
-                    isDark = false, categories = cats,
-                    bg = 0xFFFFE0CE, surface = 0xFFFFF0E7,
-                    primary = 0xFFB84323, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFFC24168, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFFC2640A, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF36170E, textSec = 0xFF6B392B, border = 0xFFF2B699,
-                    bgGradStart = 0xFFFFE3C7, bgGradEnd = 0xFFFFD6DF
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "peach_dark", "peach", "Peach Blossom", "Peach Blossom", "Warm dusk apricot",
-                    isDark = true, categories = cats,
-                    bg = 0xFF2B1714, surface = 0xFF3D221E,
-                    primary = 0xFFFFA07A, onPrimary = 0xFF2E0F05,
-                    secondary = 0xFFF9A8D4, onSecondary = 0xFF2B0A1B,
-                    tertiary = 0xFFFDBA74, onTertiary = 0xFF291402,
-                    text = 0xFFFFF0EB, textSec = 0xFFE6B7A8, border = 0xFF6E3F38,
-                    bgGradStart = 0xFF301915, bgGradEnd = 0xFF2E1422
-                )
-            }
-        ),
-
-        // 19. Teal Slate
-        family(
-            "teal_slate", "Fjord Teal", "Cool fjord teal & seafoam",
-            AppThemeCategory.NATURE, AppThemeCategory.MINIMAL,
-            light = { cats ->
-                makeVariant(
-                    "teal_slate_light", "teal_slate", "Fjord Teal", "Fjord Teal", "Nordic seafoam slate",
-                    isDark = false, categories = cats,
-                    bg = 0xFFD2E6E6, surface = 0xFFE6F2F2,
-                    primary = 0xFF155E63, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF0E7490, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF3B6E68, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF0E2626, textSec = 0xFF315454, border = 0xFF9AC2C2
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "teal_slate_dark", "teal_slate", "Fjord Teal", "Fjord Teal", "Moody northern fjord",
-                    isDark = true, categories = cats,
-                    bg = 0xFF0E2124, surface = 0xFF173338,
-                    primary = 0xFF5EEAD4, onPrimary = 0xFF052420,
-                    secondary = 0xFF67E8F9, onSecondary = 0xFF042229,
-                    tertiary = 0xFF99F6E4, onTertiary = 0xFF072621,
-                    text = 0xFFEBFAF8, textSec = 0xFF9FC7C5, border = 0xFF2B545C
-                )
-            }
-        ),
-
-        // 20. Desert Terracotta
-        family(
-            "terracotta", "Terracotta", "Warm canyon clay & sand",
-            AppThemeCategory.WARM, AppThemeCategory.NATURE,
-            light = { cats ->
-                makeVariant(
-                    "terracotta_light", "terracotta", "Terracotta", "Terracotta", "Sun-baked clay & sand",
-                    isDark = false, categories = cats,
-                    bg = 0xFFF2D8CA, surface = 0xFFFAECE4,
-                    primary = 0xFF9C3D24, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF8C5327, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF7C4A33, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF2E150E, textSec = 0xFF633A2E, border = 0xFFDBAD95
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "terracotta_dark", "terracotta", "Terracotta", "Terracotta", "Canyon dusk & copper",
-                    isDark = true, categories = cats,
-                    bg = 0xFF261510, surface = 0xFF382019,
-                    primary = 0xFFF09673, onPrimary = 0xFF2B0E06,
-                    secondary = 0xFFE2B088, onSecondary = 0xFF291607,
-                    tertiary = 0xFFFBBF24, onTertiary = 0xFF261902,
-                    text = 0xFFFAF0EB, textSec = 0xFFDAB4A5, border = 0xFF663B2F
-                )
-            }
-        ),
-
-        // 21. Coffee Sepia
-        family(
-            "sepia", "Coffee Sepia", "Espresso roast & book paper",
-            AppThemeCategory.WARM, AppThemeCategory.MINIMAL,
-            light = { cats ->
-                makeVariant(
-                    "sepia_light", "sepia", "Coffee Sepia", "Coffee Sepia", "Classic warm parchment",
-                    isDark = false, categories = cats,
-                    bg = 0xFFEDE0C8, surface = 0xFFF7EFE0,
-                    primary = 0xFF5C3A1E, onPrimary = 0xFFFCF7EE,
-                    secondary = 0xFF7A5029, onSecondary = 0xFFFCF7EE,
-                    tertiary = 0xFF6E5835, onTertiary = 0xFFFCF7EE,
-                    text = 0xFF2B1C0E, textSec = 0xFF5E4730, border = 0xFFD1BC97
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "sepia_dark", "sepia", "Coffee Sepia", "Coffee Sepia", "Dark roast & latte gold",
-                    isDark = true, categories = cats,
-                    bg = 0xFF211812, surface = 0xFF30231B,
-                    primary = 0xFFE0B489, onPrimary = 0xFF24160A,
-                    secondary = 0xFFD4A373, onSecondary = 0xFF241608,
-                    tertiary = 0xFFE9C46A, onTertiary = 0xFF241B05,
-                    text = 0xFFF7EFE6, textSec = 0xFFD1BCA7, border = 0xFF574031
-                )
-            }
-        ),
-
-        // 22. Lemon Lime
-        family(
-            "citrus_lime", "Lemon Lime", "Zesty lime & sunlit leaf",
-            AppThemeCategory.VIBRANT, AppThemeCategory.NATURE,
-            light = { cats ->
-                makeVariant(
-                    "citrus_lime_light", "citrus_lime", "Lemon Lime", "Lemon Lime", "Crisp zesty citrus",
-                    isDark = false, categories = cats,
-                    bg = 0xFFE1F5BE, surface = 0xFFF1FCDA,
-                    primary = 0xFF3E6B00, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF15803D, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF65A30D, onTertiary = 0xFF111F00,
-                    text = 0xFF1A2903, textSec = 0xFF425918, border = 0xFFB8DB7F
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "citrus_lime_dark", "citrus_lime", "Lemon Lime", "Lemon Lime", "Electric lime night",
-                    isDark = true, categories = cats,
-                    bg = 0xFF172408, surface = 0xFF24360E,
-                    primary = 0xFFBEF264, onPrimary = 0xFF192602,
-                    secondary = 0xFF4ADE80, onSecondary = 0xFF04210F,
-                    tertiary = 0xFFFDE047, onTertiary = 0xFF241E02,
-                    text = 0xFFF4FFE6, textSec = 0xFFC2DC9C, border = 0xFF43611B
-                )
-            }
-        ),
-
-        // 23. Plum Velvet (Gradient!)
-        family(
-            "plum", "Plum Velvet", "Moody plum & dusty mauve",
-            AppThemeCategory.PASTEL, AppThemeCategory.WARM,
-            light = { cats ->
-                makeVariant(
-                    "plum_light", "plum", "Plum Velvet", "Plum Velvet", "Dusty mauve & fig",
-                    isDark = false, categories = cats,
-                    bg = 0xFFEAD4E8, surface = 0xFFF5E8F4,
-                    primary = 0xFF7A266A, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF9333EA, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF9D174D, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF2E0F29, textSec = 0xFF61325A, border = 0xFFD4A8D0,
-                    bgGradStart = 0xFFE8D1EB, bgGradEnd = 0xFFF5D4DE
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "plum_dark", "plum", "Plum Velvet", "Plum Velvet", "Velvet wine & mauve",
-                    isDark = true, categories = cats,
-                    bg = 0xFF261229, surface = 0xFF381C3D,
-                    primary = 0xFFE89AE0, onPrimary = 0xFF290926,
-                    secondary = 0xFFC084FC, onSecondary = 0xFF1E0836,
-                    tertiary = 0xFFF9A8D4, onTertiary = 0xFF2B0A1B,
-                    text = 0xFFF9EDFA, textSec = 0xFFD6B0D9, border = 0xFF63336B,
-                    bgGradStart = 0xFF2B122B, bgGradEnd = 0xFF1F1230
-                )
-            }
-        ),
-
-        // 24. Nordic Glacier
-        family(
-            "glacier", "Nordic Glacier", "Arctic frost & steel blue",
-            AppThemeCategory.PASTEL, AppThemeCategory.MINIMAL,
-            light = { cats ->
-                makeVariant(
-                    "glacier_light", "glacier", "Nordic Glacier", "Nordic Glacier", "Crisp frost & slate",
-                    isDark = false, categories = cats,
-                    bg = 0xFFD7E6EE, surface = 0xFFEBF4F8,
-                    primary = 0xFF1E5270, onPrimary = 0xFFFFFFFF,
-                    secondary = 0xFF2563EB, onSecondary = 0xFFFFFFFF,
-                    tertiary = 0xFF336578, onTertiary = 0xFFFFFFFF,
-                    text = 0xFF10232E, textSec = 0xFF355366, border = 0xFFA2C2D4
-                )
-            },
-            dark = { cats ->
-                makeVariant(
-                    "glacier_dark", "glacier", "Nordic Glacier", "Nordic Glacier", "Arctic slate & ice",
-                    isDark = true, categories = cats,
-                    bg = 0xFF13202B, surface = 0xFF1E3040,
-                    primary = 0xFF7DD3FC, onPrimary = 0xFF071E2E,
-                    secondary = 0xFF93C5FD, onSecondary = 0xFF0A1D3D,
-                    tertiary = 0xFF67E8F9, onTertiary = 0xFF042229,
-                    text = 0xFFEDF6FC, textSec = 0xFFA8C6DB, border = 0xFF335169
+                    bg = 0xFF1A1726, surface = 0xFF252136,
+                    primary = 0xFFFFA6C9, onPrimary = 0xFF290817,
+                    secondary = 0xFF8AD1FF, onSecondary = 0xFF062133,
+                    tertiary = 0xFF8CEBC6, onTertiary = 0xFF052418,
+                    text = 0xFFFCF7FF, textSec = 0xFFD1C5E3, border = 0xFF4A4269,
+                    bgGradStart = 0xFF291A2B, bgGradMid = 0xFF181E30, bgGradEnd = 0xFF1C2926,
+                    accents = listOf(
+                        0xFFFFA3C7, // baby pink
+                        0xFF8AD1FF, // sky blue
+                        0xFFC9A8FF, // lilac
+                        0xFF8CEBC6, // mint
+                        0xFFFFE685, // butter yellow
+                        0xFFFFBE99  // peach
+                    )
                 )
             }
         )
@@ -1023,45 +802,75 @@ object AppThemes {
 
     private val legacyIdMap: Map<String, String> = mapOf(
         "amoled_pure" to DEFAULT_DARK_ID,
-        "graphite" to "glacier_dark",
-        "paper_ink" to "sepia_light",
-        "nord_dark" to "glacier_dark",
-        "lavender_mist" to "lavender_light",
-        "sage_linen" to "matcha_light",
-        "sky_cloud" to "sky_light",
-        "blush_petal" to "sakura_light",
-        "cream_matcha" to "matcha_light",
-        "sand_dune" to "terracotta_light",
-        "peach_sorbet" to "peach_light",
-        "mint_breeze" to "mint_light",
-        "sepia_book" to "sepia_light",
-        "kindle_warm" to "sepia_light",
-        "espresso_dark" to "sepia_dark",
-        "honey_amber" to "honey_light",
-        "mocha_night" to "sepia_dark",
-        "autumn_leaf" to "terracotta_dark",
-        "candlelight" to "honey_dark",
-        "forest_night" to "emerald_dark",
-        "ocean_abyss" to "ocean_dark",
-        "botanical_light" to "emerald_light",
-        "fjord_teal" to "teal_slate_dark",
-        "desert_night" to "peach_dark",
-        "moss_stone" to "matcha_dark",
-        "sakura_night" to "sakura_dark",
-        "midnight_indigo" to "indigo_dark",
-        "cyber_teal" to "turquoise_dark",
-        "tokyo_night" to "indigo_dark",
-        "dracula" to "royal_purple_dark",
-        "gruvbox_dark" to "honey_dark",
-        "sunset_coral" to "sunset_dark",
-        "emerald_pro" to "emerald_dark",
-        "crimson_noir" to "crimson_dark",
-        "royal_cobalt" to "sky_dark",
-        "gold_luxury" to "honey_dark",
-        "cobalt_light" to "sky_light",
-        "teal_light" to "turquoise_light",
-        "amber_light" to "honey_light",
-        "hanok_jade" to "teal_slate_light"
+        "graphite" to DEFAULT_DARK_ID,
+        "paper_ink" to DEFAULT_LIGHT_ID,
+        "nord_dark" to "aurora_dark",
+        "glacier_dark" to "aurora_dark",
+        "glacier_light" to "aurora_light",
+        "royal_purple_dark" to "retro_arcade_dark",
+        "royal_purple_light" to "retro_arcade_light",
+        "lavender_mist" to "rainbow_pastel_light",
+        "lavender_light" to "rainbow_pastel_light",
+        "lavender_dark" to "rainbow_pastel_dark",
+        "berry_light" to "candy_pop_light",
+        "berry_dark" to "candy_pop_dark",
+        "sage_linen" to "rainbow_pastel_light",
+        "sky_cloud" to "rainbow_pastel_light",
+        "sky_light" to "ocean_reef_light",
+        "sky_dark" to "ocean_reef_dark",
+        "blush_petal" to "sakura_garden_light",
+        "sakura_light" to "sakura_garden_light",
+        "sakura_dark" to "sakura_garden_dark",
+        "sakura_night" to "sakura_garden_dark",
+        "cream_matcha" to "sakura_garden_light",
+        "matcha_light" to "sakura_garden_light",
+        "matcha_dark" to "sakura_garden_dark",
+        "sand_dune" to "ocean_reef_light",
+        "peach_sorbet" to "rainbow_pastel_light",
+        "peach_light" to "rainbow_pastel_light",
+        "peach_dark" to "rainbow_pastel_dark",
+        "mint_breeze" to "tropical_paradise_light",
+        "mint_light" to "tropical_paradise_light",
+        "mint_dark" to "tropical_paradise_dark",
+        "emerald_light" to "tropical_paradise_light",
+        "emerald_dark" to "tropical_paradise_dark",
+        "emerald_pro" to "tropical_paradise_dark",
+        "forest_night" to "tropical_paradise_dark",
+        "botanical_light" to "tropical_paradise_light",
+        "turquoise_light" to "tropical_paradise_light",
+        "turquoise_dark" to "tropical_paradise_dark",
+        "teal_slate_light" to "ocean_reef_light",
+        "teal_slate_dark" to "ocean_reef_dark",
+        "fjord_teal" to "ocean_reef_dark",
+        "ocean_light" to "ocean_reef_light",
+        "ocean_dark" to "ocean_reef_dark",
+        "ocean_abyss" to "ocean_reef_dark",
+        "sunset_light" to "sunset_festival_light",
+        "sunset_dark" to "sunset_festival_dark",
+        "sunset_coral" to "sunset_festival_dark",
+        "tangerine_light" to "citrus_pop_light",
+        "tangerine_dark" to "citrus_pop_dark",
+        "honey_light" to "citrus_pop_light",
+        "honey_dark" to "citrus_pop_dark",
+        "honey_amber" to "citrus_pop_light",
+        "citrus_lime_light" to "citrus_pop_light",
+        "citrus_lime_dark" to "citrus_pop_dark",
+        "crimson_light" to "sunset_festival_light",
+        "crimson_dark" to "sunset_festival_dark",
+        "crimson_noir" to "sunset_festival_dark",
+        "indigo_light" to "retro_arcade_light",
+        "indigo_dark" to "retro_arcade_dark",
+        "midnight_indigo" to "retro_arcade_dark",
+        "tokyo_night" to "retro_arcade_dark",
+        "dracula" to "retro_arcade_dark",
+        "cyber_teal" to "aurora_dark",
+        "plum_light" to "candy_pop_light",
+        "plum_dark" to "candy_pop_dark",
+        "sepia_light" to DEFAULT_LIGHT_ID,
+        "sepia_dark" to DEFAULT_DARK_ID,
+        "terracotta_light" to "sunset_festival_light",
+        "terracotta_dark" to "sunset_festival_dark",
+        "terracotta" to "sunset_festival_dark"
     )
 
     fun findById(id: String?): AppThemePreset {

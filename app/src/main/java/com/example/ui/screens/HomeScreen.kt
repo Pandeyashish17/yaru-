@@ -92,6 +92,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -118,6 +119,7 @@ import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.appThemeBackground
+import com.example.ui.theme.bestReadableOnColor
 import com.example.util.StudyReminderScheduler
 
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
@@ -808,7 +810,8 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Minimalist Monochrome Top Bar
+            val homeExt = LocalExtendedColors.current
+            // Top Bar (stays crisp monochrome in Obsidian, coordinates theme accents in multicolor themes)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -840,7 +843,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onBackground,
+                            tint = homeExt.iconAccentFor(2, MaterialTheme.colorScheme.onBackground),
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -857,8 +860,8 @@ fun HomeScreen(
                             BadgedBox(
                                 badge = {
                                     Badge(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                        containerColor = if (homeExt.isMulticolor) homeExt.accentAt(5) else MaterialTheme.colorScheme.primary,
+                                        contentColor = if (homeExt.isMulticolor) bestReadableOnColor(homeExt.accentAt(5)) else MaterialTheme.colorScheme.onPrimary
                                     ) {
                                         Text(
                                             text = if (totalSaved > 99) "99+" else "$totalSaved",
@@ -871,7 +874,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.Bookmark,
                                     contentDescription = "Saved items",
-                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    tint = homeExt.iconAccentFor(0, MaterialTheme.colorScheme.onBackground),
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
@@ -879,7 +882,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Default.BookmarkBorder,
                                 contentDescription = "Saved items",
-                                tint = MaterialTheme.colorScheme.onBackground,
+                                tint = homeExt.iconAccentFor(0, MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -910,7 +913,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
                                 contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
-                                tint = MaterialTheme.colorScheme.onBackground,
+                                tint = homeExt.iconAccentFor(3, MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier
                                     .size(21.dp)
                                     .graphicsLayer { rotationZ = spin }
@@ -920,7 +923,20 @@ fun HomeScreen(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+            if (homeExt.isMulticolor) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                homeExt.gradientStops(0, 6)
+                            )
+                        )
+                )
+            } else {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+            }
 
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (useNavigationRail) {
@@ -980,12 +996,13 @@ fun HomeScreen(
                                             .horizontalScroll(rememberNavScrollState("home_pinned_strip_scroll")),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        pinnedModules.forEach { mod ->
+                                        pinnedModules.forEachIndexed { idx, mod ->
+                                            val pinExt = LocalExtendedColors.current
                                             Surface(
                                                 onClick = mod.onClick,
                                                 shape = RoundedCornerShape(12.dp),
-                                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                                color = pinExt.cardSurfaceFor(idx, MaterialTheme.colorScheme.surfaceVariant),
+                                                border = BorderStroke(1.dp, pinExt.cardBorderFor(idx, MaterialTheme.colorScheme.outlineVariant))
                                             ) {
                                                 Text(
                                                     text = mod.title.substringBefore(" ("),
@@ -1006,18 +1023,20 @@ fun HomeScreen(
                             val continueEntry = recentEntries.first()
                             item(key = "home_continue_recent", contentType = "recent") {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    SectionHeaderTitle("Continue")
+                                    SectionHeaderTitle("Continue", accentIndex = 1)
                                     MinimalActivityRow(
                                         entry = continueEntry,
+                                        colorIndex = 1,
                                         onClick = { onOpenRecentRoute(continueEntry.routeKey) }
                                     )
                                     val moreRecent = recentEntries.drop(1).take(2)
                                     if (moreRecent.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(2.dp))
-                                        SectionHeaderTitle("Recent")
-                                        moreRecent.forEach { entry ->
+                                        SectionHeaderTitle("Recent", accentIndex = 2)
+                                        moreRecent.forEachIndexed { idx, entry ->
                                             MinimalActivityRow(
                                                 entry = entry,
+                                                colorIndex = idx + 2,
                                                 onClick = { onOpenRecentRoute(entry.routeKey) }
                                             )
                                         }
@@ -1059,7 +1078,7 @@ fun HomeScreen(
                             ).show()
                         }
 
-                        homeCategories.forEach { (categoryTitle, categoryItems) ->
+                        homeCategories.forEachIndexed { catIdx, (categoryTitle, categoryItems) ->
                             val visibleItems = if (selectedTab == HomeSectionTab.ALL) {
                                 categoryItems
                             } else {
@@ -1067,7 +1086,7 @@ fun HomeScreen(
                             }
                             if (visibleItems.isNotEmpty()) {
                                 item(key = "hdr_$categoryTitle", contentType = "header") {
-                                    SectionHeaderTitle(categoryTitle)
+                                    SectionHeaderTitle(categoryTitle, accentIndex = catIdx)
                                 }
                                 items(
                                     items = visibleItems,
@@ -1143,6 +1162,7 @@ fun HomeScreen(
                         } else {
                             Icons.Outlined.NotificationsNone
                         },
+                        accentIndex = 3,
                         testTag = "home_fab_option_notifications",
                         onClick = {
                             fabMenuExpanded = false
@@ -1157,6 +1177,7 @@ fun HomeScreen(
                             "Saved"
                         },
                         icon = if (totalSaved > 0) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        accentIndex = 0,
                         testTag = "home_fab_option_saved",
                         onClick = {
                             fabMenuExpanded = false
@@ -1166,6 +1187,7 @@ fun HomeScreen(
                     FabMenuPill(
                         label = "Themes",
                         icon = Icons.Outlined.Palette,
+                        accentIndex = 1,
                         testTag = "home_fab_option_themes",
                         onClick = {
                             fabMenuExpanded = false
@@ -1175,6 +1197,7 @@ fun HomeScreen(
                     FabMenuPill(
                         label = "Wallpapers",
                         icon = Icons.Outlined.Wallpaper,
+                        accentIndex = 4,
                         testTag = "home_fab_option_wallpapers",
                         onClick = {
                             fabMenuExpanded = false
@@ -1184,22 +1207,60 @@ fun HomeScreen(
                 }
             }
 
+            val fabExt = LocalExtendedColors.current
             FloatingActionButton(
                 onClick = { fabMenuExpanded = !fabMenuExpanded },
                 interactionSource = fabInteraction,
                 shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 4.dp,
-                    pressedElevation = 6.dp
-                ),
+                containerColor = if (fabExt.isMulticolor) Color.Transparent else MaterialTheme.colorScheme.primary,
+                contentColor = if (fabExt.isMulticolor) bestReadableOnColor(fabExt.accentAt(0)) else MaterialTheme.colorScheme.onPrimary,
+                elevation = if (fabExt.isMulticolor) {
+                    FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp
+                    )
+                } else {
+                    FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 4.dp,
+                        pressedElevation = 6.dp
+                    )
+                },
                 modifier = Modifier
                     .graphicsLayer {
                         scaleX = fabScale.value
                         scaleY = fabScale.value
                     }
                     .pressScale(fabInteraction, pressedScale = 0.90f)
+                    .then(
+                        if (fabExt.isMulticolor) {
+                            Modifier
+                                .shadow(
+                                    elevation = 6.dp,
+                                    shape = CircleShape,
+                                    clip = false
+                                )
+                                .background(
+                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                        fabExt.gradientStops(0, 3)
+                                    ),
+                                    shape = CircleShape
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (fabExt.isDark) {
+                                        Color.White.copy(alpha = 0.24f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.55f)
+                                    },
+                                    shape = CircleShape
+                                )
+                                .clip(CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .testTag("home_fab_books_library")
             ) {
                 AnimatedContent(
@@ -1280,12 +1341,14 @@ private fun MonochromeNavigationRail(
                     label = "Learn",
                     icon = Icons.Outlined.School,
                     selected = selectedTab == HomeSectionTab.ALL,
+                    accentIndex = 0,
                     onClick = { onSelectTab(HomeSectionTab.ALL) }
                 )
                 RailDestination(
                     label = "Hangul",
                     icon = Icons.Default.Translate,
                     selected = selectedTab == HomeSectionTab.BASICS,
+                    accentIndex = 1,
                     onClick = {
                         onSelectTab(HomeSectionTab.BASICS)
                     }
@@ -1294,24 +1357,28 @@ private fun MonochromeNavigationRail(
                     label = "Books",
                     icon = Icons.Outlined.AutoStories,
                     selected = selectedTab == HomeSectionTab.BOOKS,
+                    accentIndex = 2,
                     onClick = { onSelectTab(HomeSectionTab.BOOKS) }
                 )
                 RailDestination(
                     label = "Grammar",
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     selected = selectedTab == HomeSectionTab.GRAMMAR,
+                    accentIndex = 3,
                     onClick = { onSelectTab(HomeSectionTab.GRAMMAR) }
                 )
                 RailDestination(
                     label = "Other",
                     icon = Icons.Outlined.GridView,
                     selected = selectedTab == HomeSectionTab.OTHER,
+                    accentIndex = 4,
                     onClick = { onSelectTab(HomeSectionTab.OTHER) }
                 )
                 RailDestination(
                     label = "Saved",
                     icon = Icons.Outlined.BookmarkBorder,
                     selected = false,
+                    accentIndex = 5,
                     onClick = onOpenSaved
                 )
             }
@@ -1330,8 +1397,12 @@ private fun RailDestination(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    accentIndex: Int,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
+    val pillColor = if (ext.isMulticolor) ext.accentAt(accentIndex) else MaterialTheme.colorScheme.primary
+    val selectedIconTint = if (ext.isMulticolor) bestReadableOnColor(pillColor) else MaterialTheme.colorScheme.onPrimary
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -1343,7 +1414,7 @@ private fun RailDestination(
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            color = if (selected) pillColor else Color.Transparent,
             modifier = Modifier
                 .width(52.dp)
                 .height(32.dp)
@@ -1353,9 +1424,9 @@ private fun RailDestination(
                     imageVector = icon,
                     contentDescription = label,
                     tint = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary
+                        selectedIconTint
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        ext.iconAccentFor(accentIndex, MaterialTheme.colorScheme.onSurfaceVariant)
                     },
                     modifier = Modifier.size(19.dp)
                 )
@@ -1367,7 +1438,7 @@ private fun RailDestination(
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) {
-                MaterialTheme.colorScheme.onBackground
+                ext.textAccentFor(accentIndex, MaterialTheme.colorScheme.onBackground)
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -1406,6 +1477,7 @@ private fun SegmentedPillBar(
                 label = "pill_indicator_offset"
             )
 
+            val ext = LocalExtendedColors.current
             // Sliding pill capsule (GPU-translated for zero relayout cost)
             Box(
                 modifier = Modifier
@@ -1413,7 +1485,17 @@ private fun SegmentedPillBar(
                     .width(tabWidth)
                     .height(48.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.primary)
+                    .then(
+                        if (ext.isMulticolor) {
+                            Modifier.background(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    ext.gradientStops(selectedIndex, 2)
+                                )
+                            )
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.primary)
+                        }
+                    )
             )
 
             Row(
@@ -1424,9 +1506,14 @@ private fun SegmentedPillBar(
             ) {
                 tabs.forEachIndexed { index, tab ->
                     val isSelected = tab == selectedTab
+                    val selectedTextColor = if (ext.isMulticolor) {
+                        bestReadableOnColor(ext.accentAt(selectedIndex))
+                    } else {
+                        MaterialTheme.colorScheme.onPrimary
+                    }
                     val labelColor by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
+                            selectedTextColor
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -1479,7 +1566,14 @@ private fun FeaturedBannerCard(
 ) {
     val shape = remember { RoundedCornerShape(16.dp) }
     val ext = LocalExtendedColors.current
-    val bannerBgModifier = if (ext.bgGradientStart != null && ext.bgGradientEnd != null) {
+    val bannerBgModifier = if (ext.isMulticolor) {
+        Modifier.background(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                colors = ext.gradientStops(0, 3)
+            ),
+            shape = shape
+        )
+    } else if (ext.bgGradientStart != null && ext.bgGradientEnd != null) {
         Modifier.background(
             brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
                 colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
@@ -1488,6 +1582,11 @@ private fun FeaturedBannerCard(
         )
     } else {
         Modifier.background(MaterialTheme.colorScheme.primary, shape)
+    }
+    val bannerFg = if (ext.isMulticolor) {
+        bestReadableOnColor(ext.accentAt(1))
+    } else {
+        MaterialTheme.colorScheme.onPrimary
     }
     Row(
         modifier = modifier
@@ -1508,7 +1607,7 @@ private fun FeaturedBannerCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = bannerFg,
                 modifier = Modifier.size(22.dp)
             )
 
@@ -1516,7 +1615,7 @@ private fun FeaturedBannerCard(
                 text = title,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = bannerFg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1527,7 +1626,7 @@ private fun FeaturedBannerCard(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = "Open Hangul Guide",
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = bannerFg,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -1539,12 +1638,14 @@ private fun DailyHomeworkSectionCard(
     modifier: Modifier = Modifier
 ) {
     val cardShape = remember { RoundedCornerShape(16.dp) }
+    val ext = LocalExtendedColors.current
+    val idx = 3
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surface, cardShape)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), cardShape)
+            .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), cardShape)
+            .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), cardShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("home_card_homework"),
@@ -1560,13 +1661,13 @@ private fun DailyHomeworkSectionCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .background(ext.circleBgFor(idx, MaterialTheme.colorScheme.surfaceVariant), CircleShape)
+                    .border(1.dp, ext.circleBorderFor(idx, MaterialTheme.colorScheme.outline), CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AssignmentTurnedIn,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = ext.circleTextFor(idx, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -1587,7 +1688,7 @@ private fun DailyHomeworkSectionCard(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = "Open Daily Homework",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ext.iconAccentFor(idx, MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.size(18.dp)
         )
     }
@@ -1601,12 +1702,14 @@ private fun QuickLinkRowButton(
     modifier: Modifier = Modifier
 ) {
     val shape = remember { RoundedCornerShape(16.dp) }
+    val ext = LocalExtendedColors.current
+    val idx = 4
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), shape)
+            .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), shape)
+            .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(testTag),
@@ -1628,7 +1731,7 @@ private fun QuickLinkRowButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = "Open $title",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ext.iconAccentFor(idx, MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.size(18.dp)
         )
     }
@@ -1637,30 +1740,48 @@ private fun QuickLinkRowButton(
 @Composable
 private fun SectionHeaderTitle(
     title: String,
+    accentIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = title,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(top = 4.dp, bottom = 2.dp)
-    )
+    val ext = LocalExtendedColors.current
+    Row(
+        modifier = modifier.padding(top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(ext.accentAt(accentIndex))
+            )
+        }
+        Text(
+            text = title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = ext.textAccentFor(accentIndex, MaterialTheme.colorScheme.onBackground)
+        )
+    }
 }
 
 @Composable
 private fun MinimalActivityRow(
     entry: RecentActivityEntry,
+    colorIndex: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = remember { RoundedCornerShape(12.dp) }
+    val ext = LocalExtendedColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .background(ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface), shape)
+            .border(1.dp, ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outlineVariant), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1679,7 +1800,7 @@ private fun MinimalActivityRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.size(16.dp)
         )
     }
@@ -1693,12 +1814,14 @@ private fun NumberedStudyCard(
     modifier: Modifier = Modifier
 ) {
     val cardShape = remember { RoundedCornerShape(16.dp) }
+    val ext = LocalExtendedColors.current
+    val colorIndex = (item.number - 1).coerceAtLeast(0)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surface, cardShape)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), cardShape)
+            .background(ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface), cardShape)
+            .border(1.dp, ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), cardShape)
             .then(
                 if (onLongClick != null) {
                     Modifier.combinedClickable(onClick = item.onClick, onLongClick = onLongClick)
@@ -1720,14 +1843,14 @@ private fun NumberedStudyCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .background(ext.circleBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant), CircleShape)
+                    .border(1.dp, ext.circleBorderFor(colorIndex, MaterialTheme.colorScheme.outline), CircleShape)
             ) {
                 Text(
                     text = "${item.number}",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = FontWeight.Bold,
+                    color = ext.circleTextFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
                 )
             }
 
@@ -1747,7 +1870,7 @@ private fun NumberedStudyCard(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.size(18.dp)
         )
     }
@@ -1757,14 +1880,16 @@ private fun NumberedStudyCard(
 private fun FabMenuPill(
     label: String,
     icon: ImageVector,
+    accentIndex: Int = 0,
     testTag: String,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
+        color = ext.cardSurfaceFor(accentIndex, MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, ext.cardBorderFor(accentIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))),
         tonalElevation = 2.dp,
         shadowElevation = 4.dp,
         modifier = Modifier
@@ -1786,7 +1911,7 @@ private fun FabMenuPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = ext.iconAccentFor(accentIndex, MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.size(19.dp)
             )
         }

@@ -5,11 +5,11 @@ import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasTestTag
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.GrammarViewModel
 import com.example.ui.screens.HomeScreen
@@ -59,15 +59,32 @@ class ThemesAndNoAudioHighlightTest {
     }
 
     @Test
-    fun appThemes_has24Families48UniquePresetsWithHighContrast() {
-        assertEquals(24, AppThemes.families.size)
-        assertEquals(48, AppThemes.all.size)
+    fun appThemes_has10Families20UniquePresetsWithMulticolorAndHighContrast() {
+        val expectedFamilies = listOf(
+            "obsidian",
+            "candy_pop",
+            "tropical_paradise",
+            "aurora",
+            "sunset_festival",
+            "ocean_reef",
+            "sakura_garden",
+            "citrus_pop",
+            "retro_arcade",
+            "rainbow_pastel"
+        )
+        assertEquals(10, AppThemes.families.size)
+        assertEquals(expectedFamilies, AppThemes.families.map { it.id })
+        assertEquals(20, AppThemes.all.size)
         assertEquals(AppThemes.all.size, AppThemes.all.map { it.id }.distinct().size)
 
-        // Default remains Obsidian dark paired with Porcelain light
-        assertEquals(AppThemes.DEFAULT_DARK_ID, AppThemes.findById(AppThemes.DEFAULT_DARK_ID).id)
-        assertEquals("obsidian", AppThemes.findById(AppThemes.DEFAULT_DARK_ID).familyId)
-        assertEquals(AppThemes.DEFAULT_LIGHT_ID, AppThemes.toggledVariant(AppThemes.DEFAULT_DARK_ID).id)
+        // Default remains Obsidian dark paired with Porcelain light (unchanged, non-multicolor)
+        val defaultDark = AppThemes.findById(AppThemes.DEFAULT_DARK_ID)
+        val defaultLight = AppThemes.toggledVariant(AppThemes.DEFAULT_DARK_ID)
+        assertEquals(AppThemes.DEFAULT_DARK_ID, defaultDark.id)
+        assertEquals("obsidian", defaultDark.familyId)
+        assertFalse("Obsidian dark must stay monochrome", defaultDark.isMulticolor)
+        assertFalse("Obsidian light must stay monochrome", defaultLight.isMulticolor)
+        assertEquals(AppThemes.DEFAULT_LIGHT_ID, defaultLight.id)
 
         // Every category is non-empty
         AppThemeCategory.entries.forEach { category ->
@@ -87,6 +104,7 @@ class ThemesAndNoAudioHighlightTest {
                 assertEquals(preset.surface, scheme.surface)
                 assertEquals(preset.primary, scheme.primary)
                 assertEquals(preset.isDark, ext.isDark)
+                assertEquals(preset.isMulticolor, ext.isMulticolor)
 
                 val textBgRatio = contrastRatio(preset.textPrimary, preset.background)
                 val textSurfRatio = contrastRatio(preset.textPrimary, preset.surface)
@@ -97,16 +115,36 @@ class ThemesAndNoAudioHighlightTest {
                 assertTrue("${preset.id} text/surface contrast too low: $textSurfRatio", textSurfRatio >= 7.0f)
                 assertTrue("${preset.id} textSecondary/surface contrast too low: $secSurfRatio", secSurfRatio >= 4.5f)
                 assertTrue("${preset.id} onPrimary/primary contrast too low: $btnRatio", btnRatio >= 4.5f)
+
+                if (fam.id != "obsidian") {
+                    assertTrue("${preset.id} must be multicolor", preset.isMulticolor)
+                    assertEquals("${preset.id} must have 6 accents", 6, preset.accentPalette.size)
+                    assertEquals("${preset.id} must have 6 distinct accents", 6, preset.accentPalette.distinct().size)
+                    assertTrue("${preset.id} must have a 3-stop gradient", preset.hasGradient && ext.bgGradientMid != null)
+                    assertNotEquals(
+                        "${preset.id} adjacent card surfaces must differ",
+                        ext.cardSurfaceFor(0, preset.surface),
+                        ext.cardSurfaceFor(1, preset.surface)
+                    )
+                    assertNotEquals(
+                        "${preset.id} card surface 1 and 2 must differ",
+                        ext.cardSurfaceFor(1, preset.surface),
+                        ext.cardSurfaceFor(2, preset.surface)
+                    )
+                    assertNotEquals(
+                        "${preset.id} primary/secondary must differ",
+                        preset.primary,
+                        preset.secondary
+                    )
+                }
             }
         }
 
-        // Non-obsidian light themes have genuinely tinted backgrounds (not pure white)
+        // All 9 non-obsidian light themes have uniquely tinted backgrounds (not pure white)
         val coloredLights = AppThemes.families.filter { it.id != "obsidian" }.map { it.light }
-        assertTrue(coloredLights.all { it.background != Color.White && it.surface != Color.White })
-        // Every non-obsidian light background is unique
+        assertEquals(9, coloredLights.size)
+        assertTrue(coloredLights.all { it.background != Color.White })
         assertEquals(coloredLights.size, coloredLights.map { it.background }.distinct().size)
-        // Gradient themes are present
-        assertTrue(AppThemes.families.count { it.light.hasGradient && it.dark.hasGradient } >= 4)
     }
 
     @Test
@@ -120,28 +158,30 @@ class ThemesAndNoAudioHighlightTest {
         assertEquals(AppThemes.DEFAULT_LIGHT_ID, vm.selectedThemeId.value)
         assertFalse(vm.isDarkTheme.value)
 
-        // Select Ocean Blue Dark, toggle flips to Ocean Blue Light (same family!)
-        vm.selectTheme("ocean_dark")
-        assertEquals("ocean_dark", vm.selectedThemeId.value)
+        // Select Ocean Reef Dark, toggle flips to Ocean Reef Light (same family!)
+        vm.selectTheme("ocean_reef_dark")
+        assertEquals("ocean_reef_dark", vm.selectedThemeId.value)
         assertTrue(vm.isDarkTheme.value)
 
         vm.toggleTheme()
-        assertEquals("ocean_light", vm.selectedThemeId.value)
+        assertEquals("ocean_reef_light", vm.selectedThemeId.value)
         assertFalse(vm.isDarkTheme.value)
 
         // setThemeMode switches directly to Dark variant of current family
         vm.setThemeMode(true)
-        assertEquals("ocean_dark", vm.selectedThemeId.value)
+        assertEquals("ocean_reef_dark", vm.selectedThemeId.value)
         assertTrue(vm.isDarkTheme.value)
 
         // Persists across recreation
         val recreated = GrammarViewModel(app)
-        assertEquals("ocean_dark", recreated.selectedThemeId.value)
+        assertEquals("ocean_reef_dark", recreated.selectedThemeId.value)
         assertTrue(recreated.isDarkTheme.value)
 
-        // Legacy theme IDs resolve gracefully
-        assertEquals("lavender_light", AppThemes.findById("lavender_mist").id)
-        assertEquals("indigo_dark", AppThemes.findById("tokyo_night").id)
+        // Legacy theme IDs resolve gracefully to the new multicolor families
+        assertEquals("rainbow_pastel_light", AppThemes.findById("lavender_mist").id)
+        assertEquals("retro_arcade_dark", AppThemes.findById("tokyo_night").id)
+        assertEquals("ocean_reef_dark", AppThemes.findById("ocean_dark").id)
+        assertEquals("sunset_festival_light", AppThemes.findById("sunset_light").id)
     }
 
     @Test
@@ -180,20 +220,20 @@ class ThemesAndNoAudioHighlightTest {
         assertEquals(AppThemes.DEFAULT_LIGHT_ID, vm.selectedThemeId.value)
         assertFalse(vm.isDarkTheme.value)
 
-        // Filter to Warm & Sunset and pick Sunset Coral Light
+        // Filter to Warm & Sunset and pick Sunset Festival Light
         composeRule.onNodeWithTag("theme_category_warm").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("theme_picker_grid")
-            .performScrollToNode(hasTestTag("theme_option_sunset_light"))
-        composeRule.onNodeWithTag("theme_option_sunset_light").assertIsDisplayed().performClick()
+            .performScrollToNode(hasTestTag("theme_option_sunset_festival_light"))
+        composeRule.onNodeWithTag("theme_option_sunset_festival_light").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
-        assertEquals("sunset_light", vm.selectedThemeId.value)
+        assertEquals("sunset_festival_light", vm.selectedThemeId.value)
         assertFalse(vm.isDarkTheme.value)
 
-        // Flip to Dark mode — switches directly to Sunset Coral Dark!
+        // Flip to Dark mode — switches directly to Sunset Festival Dark!
         composeRule.onNodeWithTag("theme_mode_dark").performClick()
         composeRule.waitForIdle()
-        assertEquals("sunset_dark", vm.selectedThemeId.value)
+        assertEquals("sunset_festival_dark", vm.selectedThemeId.value)
         assertTrue(vm.isDarkTheme.value)
     }
 }

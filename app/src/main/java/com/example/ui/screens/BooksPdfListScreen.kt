@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -74,6 +75,7 @@ import com.example.ui.components.ChapterAudioBottomSheet
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.StickyAudioPlayerBar
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import com.example.util.PdfShareUtils
@@ -117,10 +119,10 @@ fun BooksPdfListScreen(
         itemCount = chapters.size + 1
     )
 
+    val ext = LocalExtendedColors.current
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -193,7 +195,16 @@ fun BooksPdfListScreen(
                 }
             }
 
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+            if (ext.isMulticolor) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+                )
+            } else {
+                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+            }
 
             Box(
                 modifier = Modifier
@@ -620,7 +631,8 @@ private fun PdfChapterCard(
     onOpen: () -> Unit,
     onDownload: () -> Unit
 ) {
-        val extColors = com.example.ui.theme.LocalExtendedColors.current
+        val extColors = LocalExtendedColors.current
+        val colorIdx = (chapter.chapterNumber - 1).coerceAtLeast(0)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -628,10 +640,16 @@ private fun PdfChapterCard(
                 .clickable(onClick = onOpen)
                 .testTag("pdf_chapter_card_${chapter.chapterNumber}"),
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = CardDefaults.cardColors(
+                containerColor = extColors.cardSurfaceFor(colorIdx, MaterialTheme.colorScheme.surface)
+            ),
             border = BorderStroke(
-                1.dp,
-                if (isDownloaded) extColors.downloadedGreen.copy(alpha = 0.45f) else MinimalBorderSubtle
+                if (extColors.isMulticolor) 1.2.dp else 1.dp,
+                if (isDownloaded) {
+                    extColors.downloadedGreen.copy(alpha = 0.55f)
+                } else {
+                    extColors.cardBorderFor(colorIdx, MinimalBorderSubtle)
+                }
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -651,14 +669,22 @@ private fun PdfChapterCard(
                             .size(40.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(
-                                if (isDownloaded) extColors.downloadedGreenBg else MaterialTheme.colorScheme.surfaceVariant
+                                when {
+                                    isDownloaded -> extColors.downloadedGreenBg
+                                    extColors.isMulticolor -> extColors.circleBgFor(colorIdx, MaterialTheme.colorScheme.surfaceVariant)
+                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = null,
-                            tint = if (isDownloaded) extColors.downloadedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = when {
+                                isDownloaded -> extColors.downloadedGreen
+                                extColors.isMulticolor -> extColors.circleTextFor(colorIdx, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             modifier = Modifier.size(22.dp)
                         )
                     }

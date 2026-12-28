@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -61,9 +62,10 @@ import com.example.ui.theme.AppThemeCategory
 import com.example.ui.theme.AppThemeFamily
 import com.example.ui.theme.AppThemePreset
 import com.example.ui.theme.AppThemes
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
-import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.theme.bestReadableOnColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +76,7 @@ fun ThemePickerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val activePreset = remember(selectedThemeId) { AppThemes.findById(selectedThemeId) }
+    val ext = LocalExtendedColors.current
     var previewDark by remember(activePreset.isDark) { mutableStateOf(activePreset.isDark) }
     var selectedCategory by remember { mutableStateOf(AppThemeCategory.ALL) }
     val filteredFamilies = remember(selectedCategory) { AppThemes.filterFamilies(selectedCategory) }
@@ -87,10 +90,18 @@ fun ThemePickerSheet(
             Box(
                 modifier = Modifier
                     .padding(top = 10.dp, bottom = 4.dp)
-                    .width(38.dp)
+                    .width(42.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.outline)
+                    .then(
+                        if (ext.isMulticolor) {
+                            Modifier.background(
+                                Brush.horizontalGradient(ext.gradientStops(0, 4))
+                            )
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.outline)
+                        }
+                    )
             )
         }
     ) {
@@ -138,7 +149,7 @@ fun ThemePickerSheet(
                 }
             }
 
-            // Global Light / Dark Mode Switch (flips active theme AND every preview card live)
+            // Independent Light / Dark Mode Switch
             ModeSegmentedControl(
                 isDarkSelected = previewDark,
                 onSelectMode = { wantDark ->
@@ -166,15 +177,26 @@ fun ThemePickerSheet(
                     items = AppThemeCategory.entries,
                     key = { it.name }
                 ) { category ->
+                    val index = AppThemeCategory.entries.indexOf(category)
                     val isSelected = selectedCategory == category
                     val count = remember(category) { AppThemes.filterFamilies(category).size }
+                    val selectedBg = if (ext.isMulticolor) {
+                        ext.accentAt(index, MaterialTheme.colorScheme.primary)
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    val selectedFg = if (ext.isMulticolor) {
+                        bestReadableOnColor(selectedBg)
+                    } else {
+                        MaterialTheme.colorScheme.onPrimary
+                    }
                     val bgColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        targetValue = if (isSelected) selectedBg else MaterialTheme.colorScheme.surface,
                         animationSpec = tween(180),
                         label = "cat_bg"
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = tween(180),
                         label = "cat_fg"
                     )
@@ -189,12 +211,19 @@ fun ThemePickerSheet(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = bgColor,
-                            border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f))
+                            border = if (isSelected) null else BorderStroke(
+                                1.dp,
+                                if (ext.isMulticolor) {
+                                    ext.cardBorderFor(index, MaterialTheme.colorScheme.outline)
+                                } else {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
+                                }
+                            )
                         ) {
                             Text(
                                 text = if (category == AppThemeCategory.ALL) "${category.label} $count" else category.label,
                                 fontSize = 12.5.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = contentColor,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                             )
@@ -206,7 +235,7 @@ fun ThemePickerSheet(
             Spacer(modifier = Modifier.height(6.dp))
             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-            // 2-column live visual preview grid
+            // 2-column rich multicolor visual preview grid
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 152.dp),
                 modifier = Modifier
@@ -241,6 +270,7 @@ private fun ModeSegmentedControl(
     onSelectMode: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = LocalExtendedColors.current
     Surface(
         modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(14.dp),
@@ -257,6 +287,7 @@ private fun ModeSegmentedControl(
                 label = "Light",
                 icon = Icons.Rounded.LightMode,
                 selected = !isDarkSelected,
+                accentColor = if (ext.isMulticolor) ext.accentAt(3) else MaterialTheme.colorScheme.primary,
                 onClick = { onSelectMode(false) },
                 testTag = "theme_mode_light",
                 modifier = Modifier.weight(1f)
@@ -265,6 +296,7 @@ private fun ModeSegmentedControl(
                 label = "Dark",
                 icon = Icons.Rounded.DarkMode,
                 selected = isDarkSelected,
+                accentColor = if (ext.isMulticolor) ext.accentAt(1) else MaterialTheme.colorScheme.primary,
                 onClick = { onSelectMode(true) },
                 testTag = "theme_mode_dark",
                 modifier = Modifier.weight(1f)
@@ -278,20 +310,20 @@ private fun ModeSegmentOption(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    accentColor: Color,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
-    val bg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = tween(180),
-        label = "mode_bg"
-    )
-    val fg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(180),
-        label = "mode_fg"
-    )
+    val ext = LocalExtendedColors.current
+    val targetBg = if (selected) accentColor else Color.Transparent
+    val targetFg = when {
+        !selected -> MaterialTheme.colorScheme.onSurfaceVariant
+        ext.isMulticolor -> bestReadableOnColor(accentColor)
+        else -> MaterialTheme.colorScheme.onPrimary
+    }
+    val bg by animateColorAsState(targetValue = targetBg, animationSpec = tween(180), label = "mode_bg")
+    val fg by animateColorAsState(targetValue = targetFg, animationSpec = tween(180), label = "mode_fg")
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -328,16 +360,26 @@ private fun ThemeFamilyPreviewCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(16.dp)
-    val bgModifier = if (preset.bgGradientStart != null && preset.bgGradientEnd != null) {
+    val cardShape = RoundedCornerShape(18.dp)
+    val bgModifier = if (preset.isMulticolor && preset.bgGradientStart != null && preset.bgGradientEnd != null) {
         Modifier.background(
             brush = Brush.verticalGradient(
-                colors = listOf(preset.bgGradientStart, preset.background, preset.bgGradientEnd)
+                colors = listOf(
+                    preset.bgGradientStart,
+                    preset.bgGradientMid ?: preset.background,
+                    preset.bgGradientEnd
+                )
             ),
             shape = cardShape
         )
     } else {
         Modifier.background(preset.background, cardShape)
+    }
+
+    val previewBorder = when {
+        isSelected && preset.isMulticolor -> Brush.linearGradient(preset.accentPalette)
+        isSelected -> Brush.linearGradient(listOf(preset.primary, preset.primary))
+        else -> Brush.linearGradient(listOf(preset.border, preset.border))
     }
 
     Box(
@@ -346,8 +388,8 @@ private fun ThemeFamilyPreviewCard(
             .clip(cardShape)
             .then(bgModifier)
             .border(
-                width = if (isSelected) 2.2.dp else 1.dp,
-                color = if (isSelected) preset.primary else preset.border,
+                width = if (isSelected) 2.5.dp else 1.dp,
+                brush = previewBorder,
                 shape = cardShape
             )
             .clickable(onClick = onClick)
@@ -359,7 +401,7 @@ private fun ThemeFamilyPreviewCard(
                 .padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Mini top app bar preview
+            // Top bar: full 6-color spectrum swatch + check badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -367,32 +409,28 @@ private fun ThemeFamilyPreviewCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(preset.primary)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(preset.secondary)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(preset.tertiary)
-                    )
+                    val swatches = if (preset.isMulticolor && preset.accentPalette.isNotEmpty()) {
+                        preset.accentPalette
+                    } else {
+                        listOf(preset.primary, preset.secondary, preset.tertiary)
+                    }
+                    swatches.forEach { dotColor ->
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(dotColor)
+                                .border(0.6.dp, Color.Black.copy(alpha = 0.14f), CircleShape)
+                        )
+                    }
                 }
 
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(21.dp)
                         .clip(CircleShape)
                         .background(if (isSelected) preset.primary else preset.surface)
                         .border(1.dp, if (isSelected) preset.primary else preset.border, CircleShape)
@@ -417,76 +455,75 @@ private fun ThemeFamilyPreviewCard(
                 }
             }
 
-            // Miniature phone-card UI preview
-            Surface(
-                shape = RoundedCornerShape(11.dp),
-                color = preset.surface,
-                border = BorderStroke(1.dp, preset.borderSubtle),
-                modifier = Modifier.fillMaxWidth()
+            // Miniature Home Screen preview: 3 multicolored cards showing real app look!
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 9.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
+                val miniIndices = listOf(0, 2, 4)
+                miniIndices.forEachIndexed { rowIdx, colorIdx ->
+                    val miniBg = if (preset.isMulticolor && preset.cardPalette.isNotEmpty()) {
+                        preset.cardPalette[colorIdx % preset.cardPalette.size]
+                    } else {
+                        preset.surface
+                    }
+                    val miniAccent = if (preset.isMulticolor && preset.accentPalette.isNotEmpty()) {
+                        preset.accentPalette[colorIdx % preset.accentPalette.size]
+                    } else {
+                        preset.surfaceVariant
+                    }
+                    val miniBorder = if (preset.isMulticolor && preset.accentPalette.isNotEmpty()) {
+                        lerp(preset.border, miniAccent, 0.45f)
+                    } else {
+                        preset.borderSubtle
+                    }
+                    val miniText = if (preset.isMulticolor) {
+                        bestReadableOnColor(miniAccent)
+                    } else {
+                        preset.textSecondary
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(miniBg)
+                            .border(0.8.dp, miniBorder, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 4.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = "한글",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = preset.textPrimary
-                        )
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(preset.primary)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(miniAccent)
                         ) {
                             Text(
-                                text = "Aa",
-                                fontSize = 9.5.sp,
+                                text = "${rowIdx + 1}",
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = preset.onPrimary
+                                color = miniText
                             )
                         }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.75f)
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(preset.textSecondary.copy(alpha = 0.65f))
-                    )
-                    // Mini bottom nav bar indicator strip
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1.3f)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(preset.secondary.copy(alpha = 0.85f))
-                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(preset.borderSubtle)
+                                .height(4.5.dp)
+                                .clip(RoundedCornerShape(2.5.dp))
+                                .background(preset.textPrimary.copy(alpha = if (preset.isDark) 0.72f else 0.62f))
                         )
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(4.dp)
+                                .size(width = 10.dp, height = 4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(preset.borderSubtle)
+                                .background(
+                                    if (preset.isMulticolor) {
+                                        if (preset.isDark) lerp(miniAccent, Color.White, 0.25f) else lerp(miniAccent, Color.Black, 0.15f)
+                                    } else {
+                                        preset.textSecondary.copy(alpha = 0.55f)
+                                    }
+                                )
                         )
                     }
                 }
@@ -508,18 +545,28 @@ private fun ThemeFamilyPreviewCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    if (preset.hasGradient) {
-                        Text(
-                            text = "Grad",
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = preset.secondary
-                        )
+                    if (preset.isMulticolor) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = preset.accentPalette.first().copy(alpha = if (preset.isDark) 0.26f else 0.22f)
+                        ) {
+                            Text(
+                                text = "Multi",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (preset.isDark) {
+                                    lerp(preset.accentPalette.first(), Color.White, 0.35f)
+                                } else {
+                                    lerp(preset.accentPalette.first(), Color.Black, 0.45f)
+                                },
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
                     }
                 }
                 Text(
                     text = family.subtitle,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = preset.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

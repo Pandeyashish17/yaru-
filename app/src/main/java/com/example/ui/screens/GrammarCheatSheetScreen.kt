@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +65,7 @@ import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.theme.bestReadableOnColor
 
 private enum class CheatSheetTab(val label: String) {
     NOUN("Noun"),
@@ -132,7 +134,6 @@ fun GrammarCheatSheetScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -174,7 +175,16 @@ fun GrammarCheatSheetScreen(
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        } else {
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
 
         Column(
             modifier = Modifier
@@ -192,6 +202,9 @@ fun GrammarCheatSheetScreen(
                 CheatSheetTab.entries.forEach { tab ->
                     val isSelected = !isSearching && tab == selectedTab
                     val count = if (tab == CheatSheetTab.NOUN) nounItems.size else verbItems.size
+                    val tabAccentIdx = if (tab == CheatSheetTab.NOUN) 0 else 2
+                    val selectedBg = if (ext.isMulticolor) ext.accentAt(tabAccentIdx) else MaterialTheme.colorScheme.primary
+                    val selectedFg = if (ext.isMulticolor) bestReadableOnColor(selectedBg) else MaterialTheme.colorScheme.onPrimary
                     Surface(
                         onClick = {
                             selectedTab = tab
@@ -199,13 +212,13 @@ fun GrammarCheatSheetScreen(
                         },
                         shape = RoundedCornerShape(10.dp),
                         color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
+                            selectedBg
                         } else {
-                            MaterialTheme.colorScheme.surface
+                            ext.cardSurfaceFor(tabAccentIdx, MaterialTheme.colorScheme.surface)
                         },
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
+                            if (isSelected) selectedBg else ext.cardBorderFor(tabAccentIdx, MinimalBorderSubtle)
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -218,7 +231,7 @@ fun GrammarCheatSheetScreen(
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimary
+                                    selectedFg
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },
@@ -325,7 +338,13 @@ fun GrammarCheatSheetScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(IntrinsicSize.Min)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+                                .background(
+                                    if (ext.isMulticolor) {
+                                        ext.pillBgFor(if (selectedTab == CheatSheetTab.NOUN) 0 else 2, MaterialTheme.colorScheme.surfaceVariant)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                    }
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -374,7 +393,9 @@ fun GrammarCheatSheetScreen(
                                             com.example.ui.components.stripMarkdownToPlainPreview(item.explanation, 80)
                                         }
                                 }
-                                val rowBg = if (idx % 2 == 1) {
+                                val rowBg = if (ext.isMulticolor) {
+                                    ext.listRowTintFor(idx % 6, MaterialTheme.colorScheme.surface)
+                                } else if (idx % 2 == 1) {
                                     ext.alternatingRow
                                 } else {
                                     MaterialTheme.colorScheme.surface

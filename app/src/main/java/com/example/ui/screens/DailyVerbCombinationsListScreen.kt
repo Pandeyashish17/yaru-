@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -53,6 +53,7 @@ import com.example.data.DailyVerbEntry
 import com.example.data.VerbIrregularType
 import com.example.ui.components.rememberNavLazyGridState
 import com.example.ui.components.rememberNavState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -108,7 +109,6 @@ fun DailyVerbCombinationsListScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
@@ -227,10 +227,11 @@ fun DailyVerbCombinationsListScreen(
                             .fillMaxWidth()
                             .testTag("daily_verbs_grid")
                     ) {
-                        items(filteredVerbs, key = { it.id }) { verb ->
+                        itemsIndexed(filteredVerbs, key = { _, verb -> verb.id }) { idx, verb ->
                             DailyVerbCard(
                                 verb = verb,
                                 combinationCount = comboCounts[verb.id],
+                                colorIndex = idx,
                                 onClick = { onVerbClick(verb.id) }
                             )
                         }
@@ -245,13 +246,18 @@ fun DailyVerbCombinationsListScreen(
 private fun DailyVerbCard(
     verb: DailyVerbEntry,
     combinationCount: Int?,
+    colorIndex: Int = 0,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
     val showBadge = verb.irregularType != VerbIrregularType.REGULAR
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MinimalBorderSubtle),
+        color = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            if (ext.isMulticolor) 1.2.dp else 1.dp,
+            ext.cardBorderFor(colorIndex, MinimalBorderSubtle)
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
@@ -299,14 +305,14 @@ private fun DailyVerbCard(
             ) {
                 if (showBadge) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = ext.pillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant),
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
                             text = verb.irregularType.shortBadge,
                             fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MinimalTextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ext.textAccentFor(colorIndex, MinimalTextSecondary),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             maxLines = 1
                         )
@@ -315,7 +321,7 @@ private fun DailyVerbCard(
                     Text(
                         text = if (verb.isAdjective) "Adj." else "Regular",
                         fontSize = 10.5.sp,
-                        color = MinimalTextMuted
+                        color = ext.textAccentFor(colorIndex, MinimalTextMuted)
                     )
                 }
 
@@ -323,7 +329,8 @@ private fun DailyVerbCard(
                     Text(
                         text = "$combinationCount forms",
                         fontSize = 11.sp,
-                        color = MinimalTextMuted,
+                        fontWeight = if (ext.isMulticolor) FontWeight.Medium else FontWeight.Normal,
+                        color = ext.textAccentFor(colorIndex, MinimalTextMuted),
                         maxLines = 1
                     )
                 }

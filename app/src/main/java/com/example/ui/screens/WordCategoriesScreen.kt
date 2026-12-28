@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -69,10 +71,10 @@ fun WordCategoriesScreen(
         itemCount = 2 + categories.size
     )
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
         // Top Bar with Back Arrow & Search Icon
@@ -135,7 +137,16 @@ fun WordCategoriesScreen(
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        } else {
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
 
         // Category Cards List
         Box(
@@ -157,16 +168,18 @@ fun WordCategoriesScreen(
                 CategoryLargeCard(
                     emoji = "⭐",
                     title = "기초 표현 (Basic Meanings)",
+                    colorIndex = 0,
                     onClick = onNavigateToBasicMeanings,
                     testTag = "category_card_basic_meanings"
                 )
             }
 
             // Standard categorized vocabulary
-            items(categories, key = { it.id }) { cat ->
+            itemsIndexed(categories, key = { _, cat -> cat.id }) { idx, cat ->
                 CategoryLargeCard(
                     emoji = cat.emoji,
                     title = "${cat.koreanTitle} (${cat.englishTitle})",
+                    colorIndex = idx + 1,
                     onClick = { onSelectCategory(cat.id) },
                     testTag = "category_card_${cat.id}"
                 )
@@ -184,9 +197,11 @@ fun WordCategoriesScreen(
 private fun CategoryLargeCard(
     @Suppress("UNUSED_PARAMETER") emoji: String,
     title: String,
+    colorIndex: Int = 0,
     onClick: () -> Unit,
     testTag: String
 ) {
+    val ext = LocalExtendedColors.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -195,9 +210,12 @@ private fun CategoryLargeCard(
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
+        border = BorderStroke(
+            if (ext.isMulticolor) 1.2.dp else 1.dp,
+            ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -222,7 +240,7 @@ private fun CategoryLargeCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MinimalTextSecondary,
+                tint = ext.iconAccentFor(colorIndex, MinimalTextSecondary),
                 modifier = Modifier.size(18.dp)
             )
         }

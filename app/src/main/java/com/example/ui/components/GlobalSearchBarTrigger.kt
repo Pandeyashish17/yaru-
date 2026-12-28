@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalTextMuted
 
 @Composable
@@ -33,14 +36,25 @@ fun GlobalSearchBarTrigger(
     placeholder: String = "Search every word (सबै खोज्नुहोस्)...",
     testTag: String = "global_search_bar_trigger"
 ) {
+    val ext = LocalExtendedColors.current
+    val shape = RoundedCornerShape(14.dp)
+    val borderMod = if (ext.isMulticolor) {
+        Modifier.border(
+            width = 1.3.dp,
+            brush = Brush.horizontalGradient(ext.gradientStops(0, 4)),
+            shape = shape
+        )
+    } else {
+        Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
+    }
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = shape,
+        color = if (ext.isMulticolor) ext.listRowTintFor(2, MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surface,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
+            .then(borderMod)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
@@ -53,7 +67,7 @@ fun GlobalSearchBarTrigger(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Search",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ext.iconAccentFor(2, MaterialTheme.colorScheme.onSurfaceVariant),
                 modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))

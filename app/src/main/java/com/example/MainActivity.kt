@@ -904,6 +904,9 @@ fun KoreanGrammarApp(
                     com.example.data.StudyProgressStore.putInt(context, "related_words_target_number", entryNumber)
                     navController.navigate(Screen.RelatedWords.route)
                 },
+                onOpenAppRoute = { route ->
+                    navController.navigate(route)
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }

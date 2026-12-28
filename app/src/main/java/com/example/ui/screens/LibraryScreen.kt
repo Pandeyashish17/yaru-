@@ -244,12 +244,14 @@ fun MinimalGrammarItem(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onNavigateToDetail: () -> Unit,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    colorIndex: Int = 0
 ) {
+    val ext = com.example.ui.theme.LocalExtendedColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
             .clickable(onClick = onNavigateToDetail)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             .testTag("grammar_item_${item.id}")
@@ -284,7 +286,11 @@ fun MinimalGrammarItem(
                     Icon(
                         imageVector = if (item.isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = "Bookmark",
-                        tint = if (item.isBookmarked) MaterialTheme.colorScheme.secondary else MinimalTextMuted,
+                        tint = if (item.isBookmarked) {
+                            ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.secondary)
+                        } else {
+                            MinimalTextMuted
+                        },
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -292,7 +298,7 @@ fun MinimalGrammarItem(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = MinimalTextMuted,
+                    tint = ext.iconAccentFor(colorIndex, MinimalTextMuted),
                     modifier = Modifier.size(18.dp)
                 )
             }

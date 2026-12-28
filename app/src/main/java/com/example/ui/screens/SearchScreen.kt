@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -71,6 +76,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.AppSearchAction
+import com.example.data.AppSectionSearchCatalog
+import com.example.data.AppSectionSearchEntry
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.SearchIntelligence
@@ -87,6 +95,11 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CuteSearchLoader
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SearchAppSectionCard
+import com.example.ui.components.StudyRemindersDialog
+import com.example.ui.components.ThemePickerSheet
+import com.example.ui.theme.AppThemes
+import com.example.util.StudyReminderScheduler
 import com.example.ui.components.SearchAddressTermsChapterCard
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
@@ -156,6 +169,7 @@ import kotlinx.coroutines.delay
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
+    SECTIONS("Sections"),
     PRACTICE("Practice"),
     GENERATED("Generated"),
     VOCAB("Words"),
@@ -277,6 +291,7 @@ fun SearchScreen(
     onNavigateToConversationDetail: (String) -> Unit = {},
     onNavigateToVerbCombination: (String, Int) -> Unit = { _, _ -> },
     onNavigateToRelatedWords: (Int) -> Unit = {},
+    onOpenAppRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler {
@@ -287,6 +302,24 @@ fun SearchScreen(
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isDark = LocalExtendedColors.current.isDark
+    val selectedThemeId by viewModel.selectedThemeId.collectAsStateWithLifecycle()
+    val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
+    var showThemeSheet by remember { mutableStateOf(false) }
+    var showRemindersDialog by remember { mutableStateOf(false) }
+    var remindersEnabled by remember { mutableStateOf(StudyReminderScheduler.isEnabled(context)) }
+    var dailyLessonsEnabled by remember { mutableStateOf(StudyReminderScheduler.isDailyLessonsEnabled(context)) }
+    var remindersPerDay by remember { mutableStateOf(StudyReminderScheduler.getRemindersPerDay(context)) }
+    var hasNotificationPermission by remember {
+        mutableStateOf(StudyReminderScheduler.hasNotificationPermission(context))
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = granted || StudyReminderScheduler.hasNotificationPermission(context)
+        if (granted) {
+            StudyReminderScheduler.scheduleAll(context)
+        }
+    }
 
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
@@ -439,82 +472,32 @@ fun SearchScreen(
     val latestWordMap = remember(allWords) { allWords.associateBy { it.id } }
     val latestGrammarMap = remember(allGrammar) { allGrammar.associateBy { it.id } }
 
-    val availableTabs = remember(results) {
-        buildList {
-            if (results.allRankedResults.isNotEmpty() ||
-                (results.practiceRankedResults.isEmpty() && results.generatedRankedResults.isEmpty())
-            ) {
-                add(DeepFilterTab.ALL to results.allRankedResults.size)
-            }
-            if (results.practiceRankedResults.isNotEmpty()) {
-                add(DeepFilterTab.PRACTICE to results.practiceRankedResults.size)
-            }
-            if (results.generatedRankedResults.isNotEmpty()) {
-                add(DeepFilterTab.GENERATED to results.generatedRankedResults.size)
-            }
-            if (results.vocabularyWords.isNotEmpty()) add(DeepFilterTab.VOCAB to results.vocabularyWords.size)
-            if (results.grammarItems.isNotEmpty()) add(DeepFilterTab.GRAMMAR to results.grammarItems.size)
-            if (results.bookWords.isNotEmpty()) add(DeepFilterTab.BOOK_WORDS to results.bookWords.size)
-            if (results.bookPdfs.isNotEmpty()) add(DeepFilterTab.BOOK_PDFS to results.bookPdfs.size)
-            if (results.phrases.isNotEmpty()) add(DeepFilterTab.PHRASES to results.phrases.size)
-            if (results.irregularVerbs.isNotEmpty()) add(DeepFilterTab.IRREGULAR to results.irregularVerbs.size)
-            if (results.counters.isNotEmpty()) add(DeepFilterTab.COUNTERS to results.counters.size)
-            if (results.batchim.isNotEmpty()) add(DeepFilterTab.BATCHIM to results.batchim.size)
-            if (results.everydayWords.isNotEmpty()) add(DeepFilterTab.EVERYDAY to results.everydayWords.size)
-            if (results.antonyms.isNotEmpty()) add(DeepFilterTab.ANTONYMS to results.antonyms.size)
-            if (results.synonyms.isNotEmpty()) add(DeepFilterTab.SYNONYMS to results.synonyms.size)
-            if (results.homonyms.isNotEmpty()) add(DeepFilterTab.HOMONYMS to results.homonyms.size)
-            if (results.multiMeanings.isNotEmpty()) add(DeepFilterTab.MULTI_MEANINGS to results.multiMeanings.size)
-            if (results.extendedVerbs.isNotEmpty()) add(DeepFilterTab.EXT_VERBS to results.extendedVerbs.size)
-            if (results.basicMeanings.isNotEmpty()) add(DeepFilterTab.BASIC to results.basicMeanings.size)
-            if (results.hangul.isNotEmpty()) add(DeepFilterTab.HANGUL to results.hangul.size)
-            if (results.confusingGrammar.isNotEmpty()) add(DeepFilterTab.CONFUSING to results.confusingGrammar.size)
-            if (results.tenseChapters.isNotEmpty()) add(DeepFilterTab.TENSE to results.tenseChapters.size)
-            if (results.questionChapters.isNotEmpty()) add(DeepFilterTab.QUESTIONS to results.questionChapters.size)
-            if (results.particleChapters.isNotEmpty()) add(DeepFilterTab.PARTICLES to results.particleChapters.size)
-            if (results.negationChapters.isNotEmpty()) add(DeepFilterTab.NEGATION to results.negationChapters.size)
-            if (results.honorificChapters.isNotEmpty()) add(DeepFilterTab.HONORIFICS to results.honorificChapters.size)
-            if (results.spokenFillersChapters.isNotEmpty()) add(DeepFilterTab.FILLERS to results.spokenFillersChapters.size)
-            if (results.mimeticIdiomsChapters.isNotEmpty()) add(DeepFilterTab.MIMETIC to results.mimeticIdiomsChapters.size)
-            if (results.indirectSpeechChapters.isNotEmpty()) add(DeepFilterTab.INDIRECT_SPEECH to results.indirectSpeechChapters.size)
-            if (results.nuanceEndingsChapters.isNotEmpty()) add(DeepFilterTab.NUANCE_ENDINGS to results.nuanceEndingsChapters.size)
-            if (results.auxiliaryVerbsChapters.isNotEmpty()) add(DeepFilterTab.AUXILIARY_VERBS to results.auxiliaryVerbsChapters.size)
-            if (results.addressTermsChapters.isNotEmpty()) add(DeepFilterTab.ADDRESS_TERMS to results.addressTermsChapters.size)
-            if (results.passiveCausativeItems.isNotEmpty()) add(DeepFilterTab.PASSIVE_CAUSATIVE to results.passiveCausativeItems.size)
-            if (results.survivalGuides.isNotEmpty()) add(DeepFilterTab.SURVIVAL to results.survivalGuides.size)
-            if (results.textingShorthand.isNotEmpty()) add(DeepFilterTab.TEXTING_SHORTHAND to results.textingShorthand.size)
-            if (results.proverbs.isNotEmpty()) add(DeepFilterTab.PROVERBS to results.proverbs.size)
-            if (results.adverbs.isNotEmpty()) add(DeepFilterTab.ADVERBS to results.adverbs.size)
-            if (results.connectors.isNotEmpty()) add(DeepFilterTab.CONNECTORS to results.connectors.size)
-            if (results.speechLevels.isNotEmpty()) add(DeepFilterTab.SPEECH_LEVELS to results.speechLevels.size)
-            if (results.shortenedWords.isNotEmpty()) add(DeepFilterTab.SHORTENED to results.shortenedWords.size)
-            if (results.hanjaRoots.isNotEmpty()) add(DeepFilterTab.HANJA to results.hanjaRoots.size)
-            if (results.spacingRules.isNotEmpty()) add(DeepFilterTab.SPACING to results.spacingRules.size)
-            if (results.nounModifying.isNotEmpty()) add(DeepFilterTab.NOUN_MOD to results.nounModifying.size)
-            if (results.demonstratives.isNotEmpty()) add(DeepFilterTab.DEMONSTRATIVES to results.demonstratives.size)
-            if (results.loanwords.isNotEmpty()) add(DeepFilterTab.LOANWORDS to results.loanwords.size)
-            if (results.sentenceBuilding.isNotEmpty()) add(DeepFilterTab.SENTENCE_BUILD to results.sentenceBuilding.size)
-            if (results.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to results.dialoguesPassages.size)
-            if (results.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to results.grammarQuiz.size)
-            if (results.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to results.earTraining.size)
-            if (results.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to results.safetySigns.size)
-            if (results.realLifeLabels.isNotEmpty()) add(DeepFilterTab.REAL_LIFE_LABELS to results.realLifeLabels.size)
-            if (results.helplines.isNotEmpty()) add(DeepFilterTab.HELPLINES to results.helplines.size)
-            if (results.verbTransformer.isNotEmpty()) add(DeepFilterTab.VERB_TRANSFORMER to results.verbTransformer.size)
-            if (results.pronounUsage.isNotEmpty()) add(DeepFilterTab.PRONOUN_USAGE to results.pronounUsage.size)
-            if (results.listeningConversations.isNotEmpty()) add(DeepFilterTab.LISTENING to results.listeningConversations.size)
-            if (results.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to results.voiceShadowing.size)
-            if (results.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to results.cultureInfo.size)
-            if (results.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to results.sentenceLibrary.size)
-            if (results.conversations.isNotEmpty()) add(DeepFilterTab.CONVERSATIONS to results.conversations.size)
-            if (results.verbCombinations.isNotEmpty()) add(DeepFilterTab.VERB_COMBINATIONS to results.verbCombinations.size)
-            if (results.relatedWords.isNotEmpty()) add(DeepFilterTab.RELATED_WORDS to results.relatedWords.size)
-        }
+    val appSectionMatches = remember(query) {
+        AppSectionSearchCatalog.search(query)
     }
 
-    LaunchedEffect(availableTabs, results.query) {
-        if (results.query.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
-            viewModel.updateSearchTab((availableTabs.firstOrNull()?.first ?: DeepFilterTab.ALL).name)
+    fun handleAppSectionClick(entry: AppSectionSearchEntry) {
+        keyboardController?.hide()
+        when (val action = entry.action) {
+            is AppSearchAction.NavigateRoute -> onOpenAppRoute(action.route)
+            is AppSearchAction.OpenThemePicker -> showThemeSheet = true
+            is AppSearchAction.SelectThemeFamily -> {
+                val target = AppThemes.findFamily(action.familyId).variant(isDarkTheme)
+                viewModel.selectTheme(target.id)
+                Toast.makeText(context, "Theme: ${target.name}", Toast.LENGTH_SHORT).show()
+            }
+            is AppSearchAction.SetThemeMode -> {
+                viewModel.setThemeMode(action.isDark)
+                Toast.makeText(
+                    context,
+                    if (action.isDark) "Dark mode enabled" else "Light mode enabled",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            is AppSearchAction.OpenReminders -> {
+                hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
+                showRemindersDialog = true
+            }
         }
     }
 
@@ -526,20 +509,102 @@ fun SearchScreen(
             effectiveQuery.equals(trimmedQuery, ignoreCase = true) &&
             !isWaitingDebounce &&
             !isSearching
+    val displayResults = if (deepResultsReadyForCurrentQuery) results else DeepSearchResults()
+
+    val availableTabs = remember(displayResults, appSectionMatches) {
+        buildList {
+            if (displayResults.allRankedResults.isNotEmpty() ||
+                appSectionMatches.isNotEmpty() ||
+                (displayResults.practiceRankedResults.isEmpty() && displayResults.generatedRankedResults.isEmpty())
+            ) {
+                add(DeepFilterTab.ALL to (displayResults.allRankedResults.size + appSectionMatches.size))
+            }
+            if (appSectionMatches.isNotEmpty()) {
+                add(DeepFilterTab.SECTIONS to appSectionMatches.size)
+            }
+            if (displayResults.practiceRankedResults.isNotEmpty()) {
+                add(DeepFilterTab.PRACTICE to displayResults.practiceRankedResults.size)
+            }
+            if (displayResults.generatedRankedResults.isNotEmpty()) {
+                add(DeepFilterTab.GENERATED to displayResults.generatedRankedResults.size)
+            }
+            if (displayResults.vocabularyWords.isNotEmpty()) add(DeepFilterTab.VOCAB to displayResults.vocabularyWords.size)
+            if (displayResults.grammarItems.isNotEmpty()) add(DeepFilterTab.GRAMMAR to displayResults.grammarItems.size)
+            if (displayResults.bookWords.isNotEmpty()) add(DeepFilterTab.BOOK_WORDS to displayResults.bookWords.size)
+            if (displayResults.bookPdfs.isNotEmpty()) add(DeepFilterTab.BOOK_PDFS to displayResults.bookPdfs.size)
+            if (displayResults.phrases.isNotEmpty()) add(DeepFilterTab.PHRASES to displayResults.phrases.size)
+            if (displayResults.irregularVerbs.isNotEmpty()) add(DeepFilterTab.IRREGULAR to displayResults.irregularVerbs.size)
+            if (displayResults.counters.isNotEmpty()) add(DeepFilterTab.COUNTERS to displayResults.counters.size)
+            if (displayResults.batchim.isNotEmpty()) add(DeepFilterTab.BATCHIM to displayResults.batchim.size)
+            if (displayResults.everydayWords.isNotEmpty()) add(DeepFilterTab.EVERYDAY to displayResults.everydayWords.size)
+            if (displayResults.antonyms.isNotEmpty()) add(DeepFilterTab.ANTONYMS to displayResults.antonyms.size)
+            if (displayResults.synonyms.isNotEmpty()) add(DeepFilterTab.SYNONYMS to displayResults.synonyms.size)
+            if (displayResults.homonyms.isNotEmpty()) add(DeepFilterTab.HOMONYMS to displayResults.homonyms.size)
+            if (displayResults.multiMeanings.isNotEmpty()) add(DeepFilterTab.MULTI_MEANINGS to displayResults.multiMeanings.size)
+            if (displayResults.extendedVerbs.isNotEmpty()) add(DeepFilterTab.EXT_VERBS to displayResults.extendedVerbs.size)
+            if (displayResults.basicMeanings.isNotEmpty()) add(DeepFilterTab.BASIC to displayResults.basicMeanings.size)
+            if (displayResults.hangul.isNotEmpty()) add(DeepFilterTab.HANGUL to displayResults.hangul.size)
+            if (displayResults.confusingGrammar.isNotEmpty()) add(DeepFilterTab.CONFUSING to displayResults.confusingGrammar.size)
+            if (displayResults.tenseChapters.isNotEmpty()) add(DeepFilterTab.TENSE to displayResults.tenseChapters.size)
+            if (displayResults.questionChapters.isNotEmpty()) add(DeepFilterTab.QUESTIONS to displayResults.questionChapters.size)
+            if (displayResults.particleChapters.isNotEmpty()) add(DeepFilterTab.PARTICLES to displayResults.particleChapters.size)
+            if (displayResults.negationChapters.isNotEmpty()) add(DeepFilterTab.NEGATION to displayResults.negationChapters.size)
+            if (displayResults.honorificChapters.isNotEmpty()) add(DeepFilterTab.HONORIFICS to displayResults.honorificChapters.size)
+            if (displayResults.spokenFillersChapters.isNotEmpty()) add(DeepFilterTab.FILLERS to displayResults.spokenFillersChapters.size)
+            if (displayResults.mimeticIdiomsChapters.isNotEmpty()) add(DeepFilterTab.MIMETIC to displayResults.mimeticIdiomsChapters.size)
+            if (displayResults.indirectSpeechChapters.isNotEmpty()) add(DeepFilterTab.INDIRECT_SPEECH to displayResults.indirectSpeechChapters.size)
+            if (displayResults.nuanceEndingsChapters.isNotEmpty()) add(DeepFilterTab.NUANCE_ENDINGS to displayResults.nuanceEndingsChapters.size)
+            if (displayResults.auxiliaryVerbsChapters.isNotEmpty()) add(DeepFilterTab.AUXILIARY_VERBS to displayResults.auxiliaryVerbsChapters.size)
+            if (displayResults.addressTermsChapters.isNotEmpty()) add(DeepFilterTab.ADDRESS_TERMS to displayResults.addressTermsChapters.size)
+            if (displayResults.passiveCausativeItems.isNotEmpty()) add(DeepFilterTab.PASSIVE_CAUSATIVE to displayResults.passiveCausativeItems.size)
+            if (displayResults.survivalGuides.isNotEmpty()) add(DeepFilterTab.SURVIVAL to displayResults.survivalGuides.size)
+            if (displayResults.textingShorthand.isNotEmpty()) add(DeepFilterTab.TEXTING_SHORTHAND to displayResults.textingShorthand.size)
+            if (displayResults.proverbs.isNotEmpty()) add(DeepFilterTab.PROVERBS to displayResults.proverbs.size)
+            if (displayResults.adverbs.isNotEmpty()) add(DeepFilterTab.ADVERBS to displayResults.adverbs.size)
+            if (displayResults.connectors.isNotEmpty()) add(DeepFilterTab.CONNECTORS to displayResults.connectors.size)
+            if (displayResults.speechLevels.isNotEmpty()) add(DeepFilterTab.SPEECH_LEVELS to displayResults.speechLevels.size)
+            if (displayResults.shortenedWords.isNotEmpty()) add(DeepFilterTab.SHORTENED to displayResults.shortenedWords.size)
+            if (displayResults.hanjaRoots.isNotEmpty()) add(DeepFilterTab.HANJA to displayResults.hanjaRoots.size)
+            if (displayResults.spacingRules.isNotEmpty()) add(DeepFilterTab.SPACING to displayResults.spacingRules.size)
+            if (displayResults.nounModifying.isNotEmpty()) add(DeepFilterTab.NOUN_MOD to displayResults.nounModifying.size)
+            if (displayResults.demonstratives.isNotEmpty()) add(DeepFilterTab.DEMONSTRATIVES to displayResults.demonstratives.size)
+            if (displayResults.loanwords.isNotEmpty()) add(DeepFilterTab.LOANWORDS to displayResults.loanwords.size)
+            if (displayResults.sentenceBuilding.isNotEmpty()) add(DeepFilterTab.SENTENCE_BUILD to displayResults.sentenceBuilding.size)
+            if (displayResults.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to displayResults.dialoguesPassages.size)
+            if (displayResults.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to displayResults.grammarQuiz.size)
+            if (displayResults.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to displayResults.earTraining.size)
+            if (displayResults.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to displayResults.safetySigns.size)
+            if (displayResults.realLifeLabels.isNotEmpty()) add(DeepFilterTab.REAL_LIFE_LABELS to displayResults.realLifeLabels.size)
+            if (displayResults.helplines.isNotEmpty()) add(DeepFilterTab.HELPLINES to displayResults.helplines.size)
+            if (displayResults.verbTransformer.isNotEmpty()) add(DeepFilterTab.VERB_TRANSFORMER to displayResults.verbTransformer.size)
+            if (displayResults.pronounUsage.isNotEmpty()) add(DeepFilterTab.PRONOUN_USAGE to displayResults.pronounUsage.size)
+            if (displayResults.listeningConversations.isNotEmpty()) add(DeepFilterTab.LISTENING to displayResults.listeningConversations.size)
+            if (displayResults.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to displayResults.voiceShadowing.size)
+            if (displayResults.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to displayResults.cultureInfo.size)
+            if (displayResults.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to displayResults.sentenceLibrary.size)
+            if (displayResults.conversations.isNotEmpty()) add(DeepFilterTab.CONVERSATIONS to displayResults.conversations.size)
+            if (displayResults.verbCombinations.isNotEmpty()) add(DeepFilterTab.VERB_COMBINATIONS to displayResults.verbCombinations.size)
+            if (displayResults.relatedWords.isNotEmpty()) add(DeepFilterTab.RELATED_WORDS to displayResults.relatedWords.size)
+        }
+    }
+
+    LaunchedEffect(availableTabs, trimmedQuery) {
+        if (trimmedQuery.isNotEmpty() && availableTabs.none { it.first == selectedTab }) {
+            viewModel.updateSearchTab((availableTabs.firstOrNull()?.first ?: DeepFilterTab.ALL).name)
+        }
+    }
 
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
+        appSectionMatches.isNotEmpty() && (!deepResultsReadyForCurrentQuery || displayResults.totalCount == 0) -> SearchBodyPhase.RESULTS
         !deepResultsReadyForCurrentQuery -> SearchBodyPhase.LOADING
-        results.totalCount == 0 -> SearchBodyPhase.EMPTY
+        displayResults.totalCount == 0 && appSectionMatches.isEmpty() -> SearchBodyPhase.EMPTY
         else -> SearchBodyPhase.RESULTS
     }
-
-    val bgColor = MaterialTheme.colorScheme.background
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(bgColor)
     ) {
         Column(
             modifier = Modifier
@@ -802,30 +867,25 @@ fun SearchScreen(
                         selectedTab == DeepFilterTab.PRACTICE ||
                         selectedTab == DeepFilterTab.GENERATED
                     val activeUnifiedResults = when (selectedTab) {
-                        DeepFilterTab.PRACTICE -> results.practiceRankedResults
-                        DeepFilterTab.GENERATED -> results.generatedRankedResults
-                        else -> results.allRankedResults
+                        DeepFilterTab.PRACTICE -> displayResults.practiceRankedResults
+                        DeepFilterTab.GENERATED -> displayResults.generatedRankedResults
+                        else -> displayResults.allRankedResults
                     }
-                    val activeItemCount = if (isUnifiedTab) {
-                        if (activeUnifiedResults.isNotEmpty()) activeUnifiedResults.size + 1 else 0
-                    } else {
-                        val tabCount = availableTabs.firstOrNull { it.first == selectedTab }?.second ?: 0
-                        if (tabCount > 0) tabCount + 1 else 0
-                    }
-                    val resultsListState = remember(effectiveQuery, selectedTab.name, sortMode) {
+                    val listQueryKey = trimmedQuery
+                    val resultsListState = remember(listQueryKey, selectedTab.name, sortMode) {
                         val matchesSession =
-                            session.scrollQuery.equals(effectiveQuery, ignoreCase = true) &&
+                            session.scrollQuery.equals(listQueryKey, ignoreCase = true) &&
                                 session.scrollTabName == selectedTab.name
                         LazyListState(
                             firstVisibleItemIndex = if (matchesSession) session.scrollIndex else 0,
                             firstVisibleItemScrollOffset = if (matchesSession) session.scrollOffset else 0
                         )
                     }
-                    LaunchedEffect(resultsListState, effectiveQuery, selectedTab.name) {
+                    LaunchedEffect(resultsListState, listQueryKey, selectedTab.name) {
                         snapshotFlow {
                             resultsListState.firstVisibleItemIndex to resultsListState.firstVisibleItemScrollOffset
                         }.collect { (idx, off) ->
-                            viewModel.updateSearchScroll(effectiveQuery, selectedTab.name, idx, off)
+                            viewModel.updateSearchScroll(listQueryKey, selectedTab.name, idx, off)
                         }
                     }
                     Box(
@@ -840,21 +900,38 @@ fun SearchScreen(
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
                         if (isUnifiedTab) {
-                            item(
-                                key = when (selectedTab) {
-                                    DeepFilterTab.PRACTICE -> "hdr_practice_results"
-                                    DeepFilterTab.GENERATED -> "hdr_generated_results"
-                                    else -> "hdr_all_results"
+                            if (selectedTab == DeepFilterTab.ALL && appSectionMatches.isNotEmpty()) {
+                                item(key = "hdr_app_sections") {
+                                    SearchSectionHeader("Sections & Buttons", appSectionMatches.size)
                                 }
-                            ) {
-                                SearchSectionHeader(
-                                    when (selectedTab) {
-                                        DeepFilterTab.PRACTICE -> "Practice Activities"
-                                        DeepFilterTab.GENERATED -> "Generated Results"
-                                        else -> "All Results"
-                                    },
-                                    activeUnifiedResults.size
-                                )
+                                items(
+                                    items = appSectionMatches,
+                                    key = { "app_sec_${it.id}" },
+                                    contentType = { "app_section" }
+                                ) { entry ->
+                                    SearchAppSectionCard(
+                                        entry = entry,
+                                        onClick = { handleAppSectionClick(entry) }
+                                    )
+                                }
+                            }
+                            if (activeUnifiedResults.isNotEmpty()) {
+                                item(
+                                    key = when (selectedTab) {
+                                        DeepFilterTab.PRACTICE -> "hdr_practice_results"
+                                        DeepFilterTab.GENERATED -> "hdr_generated_results"
+                                        else -> "hdr_all_results"
+                                    }
+                                ) {
+                                    SearchSectionHeader(
+                                        when (selectedTab) {
+                                            DeepFilterTab.PRACTICE -> "Practice Activities"
+                                            DeepFilterTab.GENERATED -> "Generated Results"
+                                            else -> "All Results"
+                                        },
+                                        activeUnifiedResults.size
+                                    )
+                                }
                             }
                             items(
                                 items = activeUnifiedResults,
@@ -1232,6 +1309,22 @@ fun SearchScreen(
                             }
                         } else {
                         fun showSection(tab: DeepFilterTab): Boolean = selectedTab == tab
+
+                        if (showSection(DeepFilterTab.SECTIONS) && appSectionMatches.isNotEmpty()) {
+                            item(key = "hdr_app_sections_tab") {
+                                SearchSectionHeader("Sections & Buttons", appSectionMatches.size)
+                            }
+                            items(
+                                items = appSectionMatches,
+                                key = { "app_sec_tab_${it.id}" },
+                                contentType = { "app_section" }
+                            ) { entry ->
+                                SearchAppSectionCard(
+                                    entry = entry,
+                                    onClick = { handleAppSectionClick(entry) }
+                                )
+                            }
+                        }
 
                         if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
                             item(key = "hdr_vocab") {
@@ -2063,6 +2156,40 @@ fun SearchScreen(
                 }
             }
         }
+    }
+
+    if (showRemindersDialog) {
+        StudyRemindersDialog(
+            enabled = remindersEnabled,
+            perDay = remindersPerDay,
+            hasPermission = hasNotificationPermission,
+            dailyLessonsEnabled = dailyLessonsEnabled,
+            onToggleEnabled = { next ->
+                remindersEnabled = next
+                StudyReminderScheduler.setEnabled(context, next)
+            },
+            onToggleDailyLessons = { next ->
+                dailyLessonsEnabled = next
+                StudyReminderScheduler.setDailyLessonsEnabled(context, next)
+            },
+            onRequestPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    StudyReminderScheduler.markPermissionPrompted(context)
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
+                }
+            },
+            onDismiss = { showRemindersDialog = false }
+        )
+    }
+
+    if (showThemeSheet) {
+        ThemePickerSheet(
+            selectedThemeId = selectedThemeId,
+            onSelectTheme = { themeId -> viewModel.selectTheme(themeId) },
+            onDismiss = { showThemeSheet = false }
+        )
     }
     }
 }

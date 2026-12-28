@@ -54,6 +54,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -73,6 +75,7 @@ import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.theme.bestReadableOnColor
 
 internal data class SectionIntroExample(
     val korean: String,
@@ -126,14 +129,19 @@ internal fun SectionIntroCard(
         }
     }
 
+    val ext = LocalExtendedColors.current
     AnimatedVisibility(
         visible = !isDismissed,
         exit = fadeOut(tween(160)) + shrinkVertically(tween(200))
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MinimalBorderSubtle),
+            color = if (ext.isMulticolor) {
+                ext.cardSurfaceFor(2, MaterialTheme.colorScheme.surface)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            },
+            border = BorderStroke(1.dp, ext.cardBorderFor(2, MinimalBorderSubtle)),
             modifier = modifier
                 .fillMaxWidth()
                 .let { base ->
@@ -154,7 +162,7 @@ internal fun SectionIntroCard(
                         text = spec.badge,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = ext.textAccentFor(2, MaterialTheme.colorScheme.primary),
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
@@ -249,42 +257,53 @@ internal fun MinimalOthersTopBar(
     backTestTag: String,
     trailingContent: @Composable RowScope.() -> Unit = {}
 ) {
+    val ext = LocalExtendedColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBackClick,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .size(48.dp)
-                    .testTag(backTestTag)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurface
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag(backTestTag)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurface)
+                    )
+                }
+                Text(
+                    text = title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 21.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
+                )
+                trailingContent()
+            }
+            if (ext.isMulticolor) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
                 )
             }
-            Text(
-                text = title,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 21.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 4.dp)
-            )
-            trailingContent()
         }
     }
 }
@@ -294,12 +313,14 @@ internal fun MinimalListNavigationRow(
     title: String,
     secondary: String,
     testTag: String,
+    colorIndex: Int = 0,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp)
             .testTag(testTag),
@@ -330,11 +351,11 @@ internal fun MinimalListNavigationRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MinimalTextMuted,
+            tint = ext.iconAccentFor(colorIndex, MinimalTextMuted),
             modifier = Modifier.size(20.dp)
         )
     }
-    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+    HorizontalDivider(color = ext.cardBorderFor(colorIndex, MinimalBorderSubtle), thickness = 1.dp)
 }
 
 @Composable
@@ -361,15 +382,32 @@ internal fun CleanProgressHeader(
         animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "clean_progress_header"
     ).value
+    val ext = LocalExtendedColors.current
     Column(modifier = Modifier.fillMaxWidth()) {
-        LinearProgressIndicator(
-            progress = { animatedProgress },
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MinimalBorderSubtle,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-        )
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(MinimalBorderSubtle)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedProgress)
+                        .height(4.dp)
+                        .background(Brush.horizontalGradient(ext.gradientStops(0, 4)))
+                )
+            }
+        } else {
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MinimalBorderSubtle,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+            )
+        }
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -386,14 +424,14 @@ internal fun CleanProgressHeader(
                     text = "${currentIndex + 1} / $total",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MinimalTextMuted
+                    color = ext.textAccentFor(0, MinimalTextMuted)
                 )
                 if (!label.isNullOrBlank()) {
                     Text(
                         text = label,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = ext.textAccentFor(2, MaterialTheme.colorScheme.primary),
                         textAlign = TextAlign.End,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -416,7 +454,11 @@ internal fun FocusedPagerFooter(
     prevTag: String = "pager_prev_btn",
     nextTag: String = "pager_next_btn"
 ) {
-    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+    val ext = LocalExtendedColors.current
+    val nextBg = if (ext.isMulticolor) ext.accentAt(0) else MaterialTheme.colorScheme.primary
+    val nextFg = if (ext.isMulticolor) bestReadableOnColor(nextBg) else MaterialTheme.colorScheme.onPrimary
+    val prevBorderColor = if (ext.isMulticolor && currentIndex > 0) ext.accentAt(1) else MaterialTheme.colorScheme.outline
+    HorizontalDivider(color = if (ext.isMulticolor) ext.cardBorderFor(1, MinimalBorderSubtle) else MinimalBorderSubtle, thickness = 1.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,6 +477,10 @@ internal fun FocusedPagerFooter(
                 onClick = onPrevious,
                 enabled = currentIndex > 0,
                 shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, if (currentIndex > 0) prevBorderColor else MinimalBorderSubtle),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = if (ext.isMulticolor) ext.textAccentFor(1, MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.primary
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
@@ -457,8 +503,8 @@ internal fun FocusedPagerFooter(
                 enabled = currentIndex < total - 1,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = nextBg,
+                    contentColor = nextFg
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -533,10 +579,11 @@ internal fun CleanExampleRow(
             onClick = onSpeak,
             modifier = Modifier.size(48.dp)
         ) {
+            val ext = LocalExtendedColors.current
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = "Listen",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = ext.iconAccentFor(2, MaterialTheme.colorScheme.primary),
                 modifier = Modifier.size(20.dp)
             )
         }

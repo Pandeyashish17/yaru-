@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -64,6 +65,7 @@ import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -84,10 +86,10 @@ fun BookMeaningsScreen(
         itemCount = chapters.size + 1
     )
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
         // Top Bar
@@ -156,7 +158,16 @@ fun BookMeaningsScreen(
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        } else {
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
 
         Box(
             modifier = Modifier
@@ -188,6 +199,8 @@ private fun ChapterCard(
     chapter: BookChapter,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
+    val idx = (chapter.chapterNumber - 1).coerceAtLeast(0)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -195,8 +208,13 @@ private fun ChapterCard(
             .clickable(onClick = onClick)
             .testTag("chapter_card_${chapter.chapterNumber}"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+        colors = CardDefaults.cardColors(
+            containerColor = ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface)
+        ),
+        border = BorderStroke(
+            if (ext.isMulticolor) 1.2.dp else 1.dp,
+            ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f))
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -210,19 +228,20 @@ private fun ChapterCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = ext.circleBgFor(idx, MaterialTheme.colorScheme.surfaceVariant),
+                    border = if (ext.isMulticolor) BorderStroke(1.dp, ext.circleBorderFor(idx, MinimalBorderSubtle)) else null,
+                    modifier = Modifier.size(42.dp)
                 ) {
-                    Text(
-                        text = "${chapter.chapterNumber}",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${chapter.chapterNumber}",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ext.circleTextFor(idx, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surfaceVariant)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -259,7 +278,7 @@ private fun ChapterCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MinimalTextSecondary,
+                tint = ext.iconAccentFor(idx, MinimalTextSecondary),
                 modifier = Modifier.size(18.dp)
             )
         }

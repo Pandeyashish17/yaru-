@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,7 @@ import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
 import com.example.ui.navigation.SavedItemNavigator
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -212,10 +214,10 @@ fun SavedScreen(
         itemCount = displayedRows.size
     )
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
         // Minimal Top Header
@@ -293,11 +295,20 @@ fun SavedScreen(
             divider = { HorizontalDivider(color = MinimalBorderSubtle) },
             indicator = { tabPositions ->
                 if (selectedTab < tabPositions.size) {
-                    TabRowDefaults.SecondaryIndicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        height = 2.dp
-                    )
+                    if (ext.isMulticolor) {
+                        Box(
+                            Modifier
+                                .tabIndicatorOffset(tabPositions[selectedTab])
+                                .height(3.dp)
+                                .background(Brush.horizontalGradient(ext.gradientStops(selectedTab, 2)))
+                        )
+                    } else {
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            height = 2.dp
+                        )
+                    }
                 }
             }
         ) {
@@ -331,8 +342,7 @@ fun SavedScreen(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background),
+                .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
             if (displayedRows.isEmpty()) {
@@ -364,13 +374,14 @@ fun SavedScreen(
                         .widthIn(max = 760.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = displayedRows,
-                        key = { it.key },
-                        contentType = { "saved_row" }
-                    ) { row ->
+                        key = { _, it -> it.key },
+                        contentType = { _, _ -> "saved_row" }
+                    ) { index, row ->
                         SavedListItemRow(
                             row = row,
+                            colorIndex = index,
                             onOpen = {
                                 when (row) {
                                     is UnifiedSavedRow.WordRow -> {
@@ -397,7 +408,7 @@ fun SavedScreen(
                                 }
                             }
                         )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.7.dp)
+                        HorizontalDivider(color = ext.cardBorderFor(index, MinimalBorderSubtle), thickness = 0.7.dp)
                     }
                 }
             }
@@ -424,13 +435,16 @@ fun SavedScreen(
 @Composable
 private fun SavedListItemRow(
     row: UnifiedSavedRow,
+    colorIndex: Int = 0,
     onOpen: () -> Unit,
     onSpeak: () -> Unit,
     onRemove: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
             .clickable(onClick = onOpen)
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
             .testTag("saved_row_${row.key}"),
@@ -440,8 +454,8 @@ private fun SavedListItemRow(
             Text(
                 text = row.sourceLabel,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                color = ext.textAccentFor(colorIndex, MaterialTheme.colorScheme.primary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

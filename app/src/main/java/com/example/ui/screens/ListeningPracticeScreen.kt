@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -80,8 +81,10 @@ import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.theme.bestReadableOnColor
 import com.example.util.KoreanVoiceRuntime
 
 private enum class LessonRangeFilter(val label: String, val range: IntRange) {
@@ -154,10 +157,10 @@ fun ListeningPracticeScreen(
         )
     }
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -285,7 +288,16 @@ fun ListeningPracticeScreen(
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        } else {
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
@@ -379,17 +391,20 @@ fun ListeningPracticeScreen(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(LessonRangeFilter.entries) { filter ->
                                 val selected = filter == selectedRange
+                                val chipIdx = filter.ordinal
+                                val chipBg = if (ext.isMulticolor) ext.accentAt(chipIdx) else MaterialTheme.colorScheme.primary
+                                val chipFg = if (ext.isMulticolor) bestReadableOnColor(chipBg) else MaterialTheme.colorScheme.onPrimary
                                 Surface(
                                     onClick = { selectedRange = filter },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
+                                        chipBg
                                     } else {
-                                        MaterialTheme.colorScheme.surface
+                                        ext.cardSurfaceFor(chipIdx, MaterialTheme.colorScheme.surface)
                                     },
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
+                                        if (selected) chipBg else ext.cardBorderFor(chipIdx, MinimalBorderSubtle)
                                     ),
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 48.dp)
@@ -404,7 +419,7 @@ fun ListeningPracticeScreen(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (selected) {
-                                                MaterialTheme.colorScheme.onPrimary
+                                                chipFg
                                             } else {
                                                 MaterialTheme.colorScheme.onSurface
                                             }
@@ -634,16 +649,18 @@ private fun TtsConversationGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = LocalExtendedColors.current
+    val cardIdx = entry.situationNumber
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag("listening_tts_conv_card_${entry.id}"),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface),
         border = BorderStroke(
-            width = 1.dp,
-            color = MinimalBorderSubtle
+            width = if (ext.isMulticolor) 1.2.dp else 1.dp,
+            color = ext.cardBorderFor(cardIdx, MinimalBorderSubtle)
         ),
         shadowElevation = 0.dp
     ) {
@@ -653,7 +670,13 @@ private fun TtsConversationGridCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.84f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .background(
+                        if (ext.isMulticolor) {
+                            ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                        }
+                    )
                     .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -661,11 +684,11 @@ private fun TtsConversationGridCard(
                     text = "${entry.situationNumber}. ${entry.speechLevel}",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = ext.textAccentFor(cardIdx, MaterialTheme.colorScheme.primary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                HorizontalDivider(color = ext.cardBorderFor(cardIdx, MinimalBorderSubtle), thickness = 1.dp)
 
                 val primaryColor = MaterialTheme.colorScheme.onSurface
                 entry.exchanges.take(4).forEach { ex ->
@@ -753,6 +776,8 @@ private fun LessonConversationGridSection(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val ext = LocalExtendedColors.current
+    val lessonIdx = (chapter.chapterNumber - 1).coerceAtLeast(0)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -766,13 +791,14 @@ private fun LessonConversationGridSection(
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
+                color = ext.circleBgFor(lessonIdx, MaterialTheme.colorScheme.surfaceVariant),
+                border = if (ext.isMulticolor) BorderStroke(1.dp, ext.circleBorderFor(lessonIdx, MinimalBorderSubtle)) else null
             ) {
                 Text(
                     text = chapter.chapterNumber.toString().padStart(2, '0'),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ext.circleTextFor(lessonIdx, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                 )
             }
@@ -844,16 +870,22 @@ private fun ConversationBookGridCard(
         "Conversation 2"
     }
 
+    val ext = LocalExtendedColors.current
+    val cardIdx = (chapterNumber - 1) * 2 + (if (spec.pageNumber == ListeningPracticeRepository.PAGE_FOUR) 0 else 1)
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag("listening_card_ch_${chapterNumber}_p_${spec.pageNumber}"),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface),
         border = BorderStroke(
-            width = if (isPlayingThis) 2.dp else 1.dp,
-            color = if (isPlayingThis) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
+            width = if (isPlayingThis) 2.dp else if (ext.isMulticolor) 1.2.dp else 1.dp,
+            color = if (isPlayingThis) {
+                ext.accentAt(cardIdx, MaterialTheme.colorScheme.primary)
+            } else {
+                ext.cardBorderFor(cardIdx, MinimalBorderSubtle)
+            }
         ),
         shadowElevation = 0.dp
     ) {
@@ -863,7 +895,13 @@ private fun ConversationBookGridCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.84f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .background(
+                        if (ext.isMulticolor) {
+                            ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                        }
+                    )
                     .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -871,10 +909,10 @@ private fun ConversationBookGridCard(
                     text = spec.koreanLabel,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = ext.textAccentFor(cardIdx, MaterialTheme.colorScheme.primary),
                     maxLines = 1
                 )
-                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                HorizontalDivider(color = ext.cardBorderFor(cardIdx, MinimalBorderSubtle), thickness = 1.dp)
 
                 if (lines.isEmpty()) {
                     Box(

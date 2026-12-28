@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +57,7 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.rememberNavScrollState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -86,10 +88,10 @@ fun GrammarHubScreen(
         allGrammar.filter { !it.category.contains("Noun") }
     }
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
     ) {
         // Single, Clean Top Bar (White background, black text)
@@ -118,7 +120,7 @@ fun GrammarHubScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurface)
                         )
                     }
 
@@ -153,14 +155,23 @@ fun GrammarHubScreen(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Search all grammar",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = ext.iconAccentFor(2, MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        } else {
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
 
         // Main Content Area: Search trigger + Noun, Particles, and Verb cards
         Box(
@@ -194,6 +205,7 @@ fun GrammarHubScreen(
                     nounSaved > 0 -> "${nounItems.size} patterns · $nounSaved saved"
                     else -> "${nounItems.size} patterns"
                 },
+                accentIndex = 0,
                 onClick = onNavigateToNounList,
                 testTag = "grammar_card_noun"
             )
@@ -203,6 +215,7 @@ fun GrammarHubScreen(
                 title = "Particles (조사)",
                 subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
                 countText = "41 parts",
+                accentIndex = 1,
                 onClick = onNavigateToParticles,
                 testTag = "grammar_card_particles"
             )
@@ -217,6 +230,7 @@ fun GrammarHubScreen(
                     verbSaved > 0 -> "${verbItems.size} patterns · $verbSaved saved"
                     else -> "${verbItems.size} patterns"
                 },
+                accentIndex = 2,
                 onClick = onNavigateToVerbList,
                 testTag = "grammar_card_verb"
             )
@@ -226,6 +240,7 @@ fun GrammarHubScreen(
                 title = "Verb Combinations",
                 subtitle = "१०० दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
                 countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "156"} patterns",
+                accentIndex = 3,
                 onClick = onNavigateToDailyVerbCombinations,
                 testTag = "grammar_card_daily_verbs"
             )
@@ -241,9 +256,11 @@ private fun GrammarCategoryCard(
     title: String,
     subtitle: String,
     countText: String,
+    accentIndex: Int = 0,
     onClick: () -> Unit,
     testTag: String
 ) {
+    val ext = LocalExtendedColors.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -252,9 +269,12 @@ private fun GrammarCategoryCard(
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = ext.cardSurfaceFor(accentIndex, MaterialTheme.colorScheme.surface)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
+        border = BorderStroke(
+            if (ext.isMulticolor) 1.2.dp else 1.dp,
+            ext.cardBorderFor(accentIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -272,13 +292,28 @@ private fun GrammarCategoryCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                Text(
-                    text = countText,
-                    fontSize = 12.5.sp,
-                    color = MinimalTextMuted
-                )
+                if (ext.isMulticolor) {
+                    Surface(
+                        color = ext.pillBgFor(accentIndex, MaterialTheme.colorScheme.surfaceVariant),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = countText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ext.textAccentFor(accentIndex, MinimalTextMuted),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = countText,
+                        fontSize = 12.5.sp,
+                        color = MinimalTextMuted
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -295,7 +330,7 @@ private fun GrammarCategoryCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MinimalTextMuted,
+                tint = ext.iconAccentFor(accentIndex, MinimalTextMuted),
                 modifier = Modifier.size(18.dp)
             )
         }
