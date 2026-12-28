@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -33,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -86,8 +84,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.ConversationCollectionEntry
 import com.example.data.ConversationCollectionsRepository
 import com.example.data.HomeWorkspaceStore
-import com.example.data.ReviewRating
-import com.example.data.SmartReviewStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
@@ -302,31 +298,6 @@ fun ListeningTtsConversationScreen(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        val firstLine = loadedEntry.exchanges.firstOrNull()
-                        SmartReviewStore.ensureQueued(
-                            context = context,
-                            id = "conv:${loadedEntry.id}",
-                            type = "conversation",
-                            korean = loadedEntry.titleKorean,
-                            answer = loadedEntry.titleNepali,
-                            secondary = firstLine?.korean ?: loadedEntry.titleEnglish
-                        )
-                        Toast.makeText(context, "Added to Smart Review", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("listening_tts_conv_review_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.BookmarkAdd,
-                        contentDescription = "Add to Smart Review",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -568,16 +539,6 @@ fun ListeningTtsConversationScreen(
                                 Surface(
                                     onClick = {
                                         dictationChecked = true
-                                        val ok = isDictationExactMatch(targetEx.korean, dictationInput)
-                                        SmartReviewStore.recordResult(
-                                            context = context,
-                                            id = "tts_dict:${item.id}_$safeIdx",
-                                            type = "dictation",
-                                            korean = targetEx.korean,
-                                            answer = targetEx.english.ifBlank { item.titleEnglish },
-                                            rating = if (ok) ReviewRating.GOOD else ReviewRating.AGAIN,
-                                            secondary = targetEx.speaker
-                                        )
                                     },
                                     enabled = dictationInput.isNotBlank(),
                                     shape = RoundedCornerShape(10.dp),

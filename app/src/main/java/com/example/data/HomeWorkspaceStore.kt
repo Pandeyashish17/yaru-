@@ -46,7 +46,7 @@ object HomeWorkspaceStore {
                     val arr = JSONArray(rawPinned)
                     for (i in 0 until arr.length()) {
                         val id = arr.optString(i).trim()
-                        if (id.isNotEmpty() && id !in pinned) pinned.add(id)
+                        if (id.isNotEmpty() && !id.contains("smart_review") && id !in pinned) pinned.add(id)
                     }
                 } catch (_: Exception) {
                 }
@@ -61,7 +61,9 @@ object HomeWorkspaceStore {
                         val id = obj.optString("id").trim()
                         val title = obj.optString("t").trim()
                         val route = obj.optString("r").trim()
-                        if (id.isNotEmpty() && title.isNotEmpty() && route.isNotEmpty()) {
+                        if (id.isNotEmpty() && title.isNotEmpty() && route.isNotEmpty() &&
+                            !route.contains("smart_review") && !id.contains("smart_review")
+                        ) {
                             recent.add(
                                 RecentActivityEntry(
                                     id = id,
@@ -76,6 +78,8 @@ object HomeWorkspaceStore {
                 } catch (_: Exception) {
                 }
             }
+            // Clear any leftover persisted queue from the removed feature
+            StudyProgressStore.putString(appCtx, "yaru_smart_review_v1", "")
             _pinnedIds.value = pinned.take(MAX_PINNED)
             _recentEntries.value = recent.take(MAX_RECENT)
             loaded = true

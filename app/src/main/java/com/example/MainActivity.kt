@@ -138,7 +138,6 @@ import com.example.ui.screens.CultureInfoListScreen
 import com.example.ui.screens.CultureInfoDetailScreen
 import com.example.ui.screens.ShortenedWordsDetailScreen
 import com.example.ui.screens.ShortenedWordsScreen
-import com.example.ui.screens.SmartReviewScreen
 import com.example.ui.screens.SpacingRulesScreen
 import com.example.ui.screens.SpeechLevelDetailScreen
 import com.example.ui.screens.SpeechLevelsScreen
@@ -392,7 +391,6 @@ fun KoreanGrammarApp(
                 onNavigateToHomework = { navController.navigate(Screen.Homework.route) },
                 onNavigateToGrammarCheatSheet = { navController.navigate(Screen.GrammarCheatSheet.route) },
                 onNavigateToSentenceLibrary = { navController.navigate(Screen.SentenceLibrary.route) },
-                onNavigateToSmartReview = { navController.navigate(Screen.SmartReview.route) },
                 onNavigateToSpeechToText = { navController.navigate(Screen.SpeechToText.route) },
                 onNavigateToCultureInfo = { navController.navigate(Screen.CultureInfoList.route) },
                 onNavigateToConversationCollections = { navController.navigate(Screen.ConversationCollections.route) },
@@ -406,7 +404,6 @@ fun KoreanGrammarApp(
                     when {
                         routeKey == "voice_shadowing" -> navController.navigate(Screen.VoiceShadowing.route)
                         routeKey == "speech_to_text" -> navController.navigate(Screen.SpeechToText.route)
-                        routeKey == "smart_review" -> navController.navigate(Screen.SmartReview.route)
                         routeKey == "sentence_library" -> navController.navigate(Screen.SentenceLibrary.route)
                         routeKey == "culture_info_list" -> navController.navigate(Screen.CultureInfoList.route)
                         routeKey == "conversation_collections" -> navController.navigate(Screen.ConversationCollections.route)
@@ -1779,13 +1776,6 @@ fun KoreanGrammarApp(
             }
             RelatedWordsScreen(
                 initialEntryNumber = initialNumber,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        composable(Screen.SmartReview.route) {
-            SmartReviewScreen(
-                viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

@@ -97,4 +97,11 @@ class AppSectionSearchCatalogTest {
             assertFalse("Theme family ${family.name} was not searchable", match == null)
         }
     }
+
+    @Test
+    fun smartReviewIsCompletelyRemovedFromSearchCatalog() {
+        assertTrue(AppSectionSearchCatalog.search("smart review").isEmpty())
+        assertTrue(AppSectionSearchCatalog.search("spaced repetition").isEmpty())
+        assertTrue(AppSectionSearchCatalog.allEntries.none { it.id == "smart_review" })
+    }
 }

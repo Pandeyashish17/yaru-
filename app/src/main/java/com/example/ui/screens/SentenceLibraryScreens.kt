@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
@@ -63,7 +61,6 @@ import com.example.data.SentenceLibraryEntry
 import com.example.data.SentenceLibraryRepository
 import com.example.data.SentenceLibrarySummary
 import com.example.data.SentenceSortMode
-import com.example.data.SmartReviewStore
 import com.example.data.SmartSortStore
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.PersonalNoteSection
@@ -367,30 +364,6 @@ fun SentenceDetailScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            entry?.let { e ->
-                IconButton(
-                    onClick = {
-                        SmartReviewStore.ensureQueued(
-                            context = context,
-                            id = "sentence:${e.id}",
-                            type = "sentence",
-                            korean = e.korean,
-                            answer = e.nepali,
-                            secondary = e.grammar.ifBlank { e.english }
-                        )
-                        Toast.makeText(context, "Added to Smart Review", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("sentence_detail_review_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.BookmarkAdd,
-                        contentDescription = "Add to Smart Review",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)

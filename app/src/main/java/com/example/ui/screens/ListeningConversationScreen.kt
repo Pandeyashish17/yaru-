@@ -82,8 +82,6 @@ import androidx.compose.ui.layout.positionInParent
 import com.example.data.HomeWorkspaceStore
 import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPracticeRepository
-import com.example.data.ReviewRating
-import com.example.data.SmartReviewStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.KoreanDictationDiffView
 import com.example.ui.components.isDictationExactMatch
@@ -477,16 +475,6 @@ fun ListeningConversationScreen(
                                 Surface(
                                     onClick = {
                                         dictationChecked = true
-                                        val ok = isDictationExactMatch(targetLine.korean, dictationInput)
-                                        SmartReviewStore.recordResult(
-                                            context = context,
-                                            id = "dict:${chapterNumber}_${selectedPageNumber}_$targetIdx",
-                                            type = "dictation",
-                                            korean = targetLine.korean,
-                                            answer = targetLine.english.ifBlank { "Lesson $chapterNumber dictation" },
-                                            rating = if (ok) ReviewRating.GOOD else ReviewRating.AGAIN,
-                                            secondary = targetLine.speaker
-                                        )
                                     },
                                     enabled = dictationInput.isNotBlank(),
                                     shape = RoundedCornerShape(10.dp),

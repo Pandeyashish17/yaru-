@@ -84,8 +84,6 @@ import com.example.data.HomeWorkspaceStore
 import com.example.data.RelatedWordEntry
 import com.example.data.RelatedWordFilter
 import com.example.data.RelatedWordsRepository
-import com.example.data.ReviewRating
-import com.example.data.SmartReviewStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.components.SavedBookmarkIconButton
@@ -917,17 +915,7 @@ private fun RelatedWordsQuizPane(
                             if (!isAnswered) {
                                 selectedAnswerKo = option.korean
                                 answeredCount += 1
-                                val ok = isThisCorrect
-                                if (ok) correctCount += 1
-                                SmartReviewStore.recordResult(
-                                    context = context,
-                                    id = "gwange:${currentEntry.number}",
-                                    type = "related_words",
-                                    korean = currentEntry.correctAnswer.korean,
-                                    answer = currentEntry.correctAnswer.nepali.ifBlank { currentEntry.correctAnswer.english },
-                                    rating = if (ok) ReviewRating.GOOD else ReviewRating.AGAIN,
-                                    secondary = currentEntry.words.joinToString(", ") { it.korean }
-                                )
+                                if (isThisCorrect) correctCount += 1
                             } else {
                                 onSpeak(option.korean)
                             }

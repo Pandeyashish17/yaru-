@@ -202,7 +202,6 @@ fun HomeScreen(
     onNavigateToHomework: () -> Unit = {},
     onNavigateToGrammarCheatSheet: () -> Unit = {},
     onNavigateToSentenceLibrary: () -> Unit = {},
-    onNavigateToSmartReview: () -> Unit = {},
     onNavigateToSpeechToText: () -> Unit = {},
     onNavigateToCultureInfo: () -> Unit = {},
     onNavigateToConversationCollections: () -> Unit = {},

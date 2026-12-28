@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -34,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
@@ -71,7 +69,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.ConversationCollectionEntry
 import com.example.data.ConversationCollectionsRepository
 import com.example.data.HomeWorkspaceStore
-import com.example.data.SmartReviewStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
@@ -460,31 +457,6 @@ fun ConversationDetailScreen(
                         color = MinimalTextMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            entry?.let { e ->
-                IconButton(
-                    onClick = {
-                        val firstLine = e.exchanges.firstOrNull()
-                        SmartReviewStore.ensureQueued(
-                            context = context,
-                            id = "conv:${e.id}",
-                            type = "conversation",
-                            korean = e.titleKorean,
-                            answer = e.titleNepali,
-                            secondary = firstLine?.korean ?: e.titleEnglish
-                        )
-                        Toast.makeText(context, "Added to Smart Review", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("conv_detail_review_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.BookmarkAdd,
-                        contentDescription = "Add to Smart Review",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

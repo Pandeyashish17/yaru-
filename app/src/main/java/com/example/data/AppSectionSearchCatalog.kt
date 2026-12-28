@@ -445,15 +445,6 @@ object AppSectionSearchCatalog {
             colorIndex = 1,
             action = AppSearchAction.NavigateRoute(Screen.ConversationCollections.route)
         ),
-        AppSectionSearchEntry(
-            id = "smart_review",
-            title = "Smart Review",
-            subtitle = "Review saved & tricky items",
-            badge = "Practice",
-            keywords = listOf("smart review", "review", "revision", "spaced repetition", "study"),
-            colorIndex = 2,
-            action = AppSearchAction.NavigateRoute(Screen.SmartReview.route)
-        ),
 
         // === Intermediate Grammar (31–40) ===
         AppSectionSearchEntry(
