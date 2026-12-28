@@ -116,6 +116,8 @@ import com.example.ui.components.pressScale
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
+import com.example.ui.theme.appThemeBackground
 import com.example.util.StudyReminderScheduler
 
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
@@ -203,6 +205,11 @@ fun HomeScreen(
     onNavigateToCultureInfo: () -> Unit = {},
     onNavigateToConversationCollections: () -> Unit = {},
     onNavigateToRelatedWords: () -> Unit = {},
+    onNavigateToEverydayWords: () -> Unit = {},
+    onNavigateToAntonyms: () -> Unit = {},
+    onNavigateToSynonyms: () -> Unit = {},
+    onNavigateToHomonyms: () -> Unit = {},
+    onNavigateToMultiMeanings: () -> Unit = {},
     onOpenRecentRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -279,7 +286,7 @@ fun HomeScreen(
         StudyModuleItem(
             number = 2,
             title = "Basic Meaning (기초 표현)",
-            subtitle = "days · numbers · vocabulary · verbs",
+            subtitle = "days · numbers · time · topic vocabulary",
             testTag = "home_card_basic_meanings",
             section = HomeSectionTab.BASICS,
             onClick = onNavigateToBasicMeanings
@@ -515,6 +522,7 @@ fun HomeScreen(
 
     val othersModules = remember(
         onNavigateToPhrases,
+        onNavigateToEverydayWords,
         onNavigateToSpeechLevels,
         onNavigateToCounters,
         onNavigateToDemonstrativesQuestions,
@@ -529,7 +537,11 @@ fun HomeScreen(
         onNavigateToPracticePrice,
         onNavigateToSentenceBuilding,
         onNavigateToGrammarQuiz,
+        onNavigateToAntonyms,
+        onNavigateToSynonyms,
         onNavigateToRelatedWords,
+        onNavigateToMultiMeanings,
+        onNavigateToHomonyms,
         onNavigateToNounModifying,
         onNavigateToPassiveCausative,
         onNavigateToLoanwords,
@@ -551,6 +563,14 @@ fun HomeScreen(
         ),
         StudyModuleItem(
             number = 2,
+            title = "Everyday Words (दैनिक शब्दहरू)",
+            subtitle = "daily-life Korean vocabulary",
+            testTag = "home_card_everyday_words",
+            section = HomeSectionTab.OTHER,
+            onClick = onNavigateToEverydayWords
+        ),
+        StudyModuleItem(
+            number = 3,
             title = "Speech Levels (높임말 · 말투)",
             subtitle = "",
             testTag = "home_card_speech_levels",
@@ -558,7 +578,7 @@ fun HomeScreen(
             onClick = onNavigateToSpeechLevels
         ),
         StudyModuleItem(
-            number = 3,
+            number = 4,
             title = "Counters (단위 명사)",
             subtitle = "",
             testTag = "home_card_counters",
@@ -566,7 +586,7 @@ fun HomeScreen(
             onClick = onNavigateToCounters
         ),
         StudyModuleItem(
-            number = 4,
+            number = 5,
             title = "Demonstratives & Questions (지시사)",
             subtitle = "",
             testTag = "home_card_demonstratives",
@@ -574,7 +594,7 @@ fun HomeScreen(
             onClick = onNavigateToDemonstrativesQuestions
         ),
         StudyModuleItem(
-            number = 5,
+            number = 6,
             title = "Address Terms & Ranks (호칭)",
             subtitle = "형 · 오빠 · 누나 · 언니 · 님 · 직장 서열",
             testTag = "home_card_address_terms",
@@ -582,7 +602,7 @@ fun HomeScreen(
             onClick = onNavigateToAddressTerms
         ),
         StudyModuleItem(
-            number = 6,
+            number = 7,
             title = "Special Honorifics (특수 높임말)",
             subtitle = "드시다 · 주무시다 · 계시다 · 40 entries",
             testTag = "home_card_honorifics",
@@ -591,7 +611,7 @@ fun HomeScreen(
         ),
         // Everyday communication & real-life reading
         StudyModuleItem(
-            number = 7,
+            number = 8,
             title = "Dialogues & Passages (대화 · 읽기)",
             subtitle = "",
             testTag = "home_card_dialogues_passages",
@@ -599,7 +619,7 @@ fun HomeScreen(
             onClick = onNavigateToDialoguesPassages
         ),
         StudyModuleItem(
-            number = 8,
+            number = 9,
             title = "Fillers & Spoken Words (추임새)",
             subtitle = "fillers · reactions · softeners · endings",
             testTag = "home_card_spoken_fillers",
@@ -607,7 +627,7 @@ fun HomeScreen(
             onClick = onNavigateToSpokenFillers
         ),
         StudyModuleItem(
-            number = 9,
+            number = 10,
             title = "Real-Life Labels & Slips (약 봉투 · 고지서)",
             subtitle = "medicine · pay stub · bills · bank · parcel",
             testTag = "home_card_real_life_labels",
@@ -615,7 +635,7 @@ fun HomeScreen(
             onClick = onNavigateToRealLifeLabels
         ),
         StudyModuleItem(
-            number = 10,
+            number = 11,
             title = "Safety Signs & Symbols (안전 표지판)",
             subtitle = "268 symbols · KO · EN · NE",
             testTag = "home_card_safety_signs",
@@ -623,7 +643,7 @@ fun HomeScreen(
             onClick = onNavigateToSafetySigns
         ),
         StudyModuleItem(
-            number = 11,
+            number = 12,
             title = "Korean Helplines & Scripts (긴급 연락 · 신고)",
             subtitle = "119 · 112 · 1345 · 1350 · offline scripts",
             testTag = "home_card_helplines",
@@ -632,7 +652,7 @@ fun HomeScreen(
         ),
         // Regular practice & drills
         StudyModuleItem(
-            number = 12,
+            number = 13,
             title = "Practice Time (시간 연습)",
             subtitle = "",
             testTag = "home_card_practice_time",
@@ -640,7 +660,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticeTime
         ),
         StudyModuleItem(
-            number = 13,
+            number = 14,
             title = "Practice Price (가격 연습)",
             subtitle = "",
             testTag = "home_card_practice_price",
@@ -648,7 +668,7 @@ fun HomeScreen(
             onClick = onNavigateToPracticePrice
         ),
         StudyModuleItem(
-            number = 14,
+            number = 15,
             title = "Sentence Building (문장 만들기)",
             subtitle = "",
             testTag = "home_card_sentence_building",
@@ -656,24 +676,57 @@ fun HomeScreen(
             onClick = onNavigateToSentenceBuilding
         ),
         StudyModuleItem(
-            number = 15,
+            number = 16,
             title = "Grammar Quiz (문법 퀴즈)",
             subtitle = "",
             testTag = "home_card_grammar_quiz",
             section = HomeSectionTab.OTHER,
             onClick = onNavigateToGrammarQuiz
         ),
+        // Word relationships & vocabulary study
         StudyModuleItem(
-            number = 16,
+            number = 17,
+            title = "Antonyms (반대말)",
+            subtitle = "opposite word pairs",
+            testTag = "home_card_antonyms",
+            section = HomeSectionTab.OTHER,
+            onClick = onNavigateToAntonyms
+        ),
+        StudyModuleItem(
+            number = 18,
+            title = "Synonyms (유의어 · 동의어)",
+            subtitle = "similar meaning word pairs",
+            testTag = "home_card_synonyms",
+            section = HomeSectionTab.OTHER,
+            onClick = onNavigateToSynonyms
+        ),
+        StudyModuleItem(
+            number = 19,
             title = "관계 있는 (Related Words)",
             subtitle = "694 word associations · study & quiz",
             testTag = "home_card_related_words",
             section = HomeSectionTab.OTHER,
             onClick = onNavigateToRelatedWords
         ),
+        StudyModuleItem(
+            number = 20,
+            title = "Multiple Meanings (다의어)",
+            subtitle = "one word with multiple meanings",
+            testTag = "home_card_multi_meanings",
+            section = HomeSectionTab.OTHER,
+            onClick = onNavigateToMultiMeanings
+        ),
+        StudyModuleItem(
+            number = 21,
+            title = "Homonyms (동음이의어)",
+            subtitle = "same spelling, different meanings",
+            testTag = "home_card_homonyms",
+            section = HomeSectionTab.OTHER,
+            onClick = onNavigateToHomonyms
+        ),
         // Intermediate patterns & vocabulary
         StudyModuleItem(
-            number = 17,
+            number = 22,
             title = "Noun-Modifying Forms (관형형)",
             subtitle = "",
             testTag = "home_card_noun_modifying",
@@ -681,7 +734,7 @@ fun HomeScreen(
             onClick = onNavigateToNounModifying
         ),
         StudyModuleItem(
-            number = 18,
+            number = 23,
             title = "Passive & Causative (피동 · 사동)",
             subtitle = "열리다 · 보이다 · 먹이다 · 68 entries",
             testTag = "home_card_passive_causative",
@@ -689,7 +742,7 @@ fun HomeScreen(
             onClick = onNavigateToPassiveCausative
         ),
         StudyModuleItem(
-            number = 19,
+            number = 24,
             title = "Loanwords & Konglish (외래어)",
             subtitle = "",
             testTag = "home_card_loanwords",
@@ -697,7 +750,7 @@ fun HomeScreen(
             onClick = onNavigateToLoanwords
         ),
         StudyModuleItem(
-            number = 20,
+            number = 25,
             title = "Shortened Words (줄임말)",
             subtitle = "",
             testTag = "home_card_shortened_words",
@@ -706,7 +759,7 @@ fun HomeScreen(
         ),
         // Less common / writing / advanced topics
         StudyModuleItem(
-            number = 21,
+            number = 26,
             title = "Spacing Rules (띄어쓰기)",
             subtitle = "",
             testTag = "home_card_spacing_rules",
@@ -714,7 +767,7 @@ fun HomeScreen(
             onClick = onNavigateToSpacingRules
         ),
         StudyModuleItem(
-            number = 22,
+            number = 27,
             title = "Texting Shorthand (카톡 줄임말)",
             subtitle = "",
             testTag = "home_card_texting_shorthand",
@@ -722,7 +775,7 @@ fun HomeScreen(
             onClick = onNavigateToTextingShorthand
         ),
         StudyModuleItem(
-            number = 23,
+            number = 28,
             title = "Hanja Word Roots (한자어)",
             subtitle = "",
             testTag = "home_card_hanja_roots",
@@ -730,7 +783,7 @@ fun HomeScreen(
             onClick = onNavigateToHanjaRoots
         ),
         StudyModuleItem(
-            number = 24,
+            number = 29,
             title = "Mimetic & Body Idioms (의성어)",
             subtitle = "두근두근 · 반짝반짝 · 눈이 높다 · 45 entries",
             testTag = "home_card_mimetic_idioms",
@@ -738,7 +791,7 @@ fun HomeScreen(
             onClick = onNavigateToMimeticIdioms
         ),
         StudyModuleItem(
-            number = 25,
+            number = 30,
             title = "Proverbs & Idioms (속담 · 관용어)",
             subtitle = "100 proverbs · 50 idioms · meaning & examples",
             testTag = "home_card_proverbs",
@@ -763,7 +816,7 @@ fun HomeScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .appThemeBackground()
     ) {
         val useNavigationRail = maxWidth >= 600.dp
 
@@ -1254,7 +1307,7 @@ private fun MonochromeNavigationRail(
         modifier = Modifier
             .width(76.dp)
             .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.background.copy(alpha = 0.72f)
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -1331,7 +1384,7 @@ private fun RailDestination(
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
             modifier = Modifier
                 .width(52.dp)
                 .height(32.dp)
@@ -1466,11 +1519,22 @@ private fun FeaturedBannerCard(
     modifier: Modifier = Modifier
 ) {
     val shape = remember { RoundedCornerShape(16.dp) }
+    val ext = LocalExtendedColors.current
+    val bannerBgModifier = if (ext.bgGradientStart != null && ext.bgGradientEnd != null) {
+        Modifier.background(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+            ),
+            shape = shape
+        )
+    } else {
+        Modifier.background(MaterialTheme.colorScheme.primary, shape)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.primary, shape)
+            .then(bannerBgModifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(testTag),

@@ -52,16 +52,8 @@ import com.example.ui.theme.MinimalTextSecondary
 @Composable
 fun BasicMeaningsCategoriesScreen(
     viewModel: GrammarViewModel,
-    onNavigateToBatchim: () -> Unit,
     onSelectBasicMeaningCategory: (String) -> Unit,
     onSelectWordCategory: (String) -> Unit,
-    onNavigateToCounters: () -> Unit,
-    onNavigateToEverydayWords: () -> Unit,
-    onNavigateToAntonyms: () -> Unit,
-    onNavigateToSynonyms: () -> Unit,
-    onNavigateToVerbs: () -> Unit,
-    onNavigateToHomonyms: () -> Unit,
-    onNavigateToMultiMeanings: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -72,7 +64,7 @@ fun BasicMeaningsCategoriesScreen(
     val listState = rememberPersistentLazyListState(
         key = "basic_meanings_hub",
         isReady = true,
-        itemCount = 13 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
+        itemCount = 4 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
     )
 
     Column(
@@ -155,12 +147,10 @@ fun BasicMeaningsCategoriesScreen(
             item(key = "basic_meanings_intro") {
                 SectionIntroCard(
                     spec = SectionIntroSpec(
-                        summaryNepali = "कोरियाली भाषा सुरु गर्दा र दैनिक जीवनमा सबैभन्दा पहिले चाहिने आधारभूत शब्द र तालिकाहरू (Basic Expressions & Vocabulary) यहाँ एकै ठाउँमा राखिएका छन्। बार, महिना, संख्या, समय, परिवार, क्रिया, समानार्थी शब्द (Synonyms), विपरीतार्थी शब्द (Antonyms) र सामान गन्ने एकाइ (Counters) सजिलै छानेर उच्चारण सुन्दै सिक्न सक्नुहुन्छ।",
+                        summaryNepali = "कोरियाली भाषा सुरु गर्दा र दैनिक जीवनमा सबैभन्दा पहिले चाहिने आधारभूत अभिव्यक्ति र विषयगत शब्दहरू (Basic Expressions & Topic Vocabulary) यहाँ एकै ठाउँमा राखिएका छन्। बार, महिना, संख्या, समय र दैनिक विषयका शब्दहरू सजिलै छानेर उच्चारण सुन्दै सिक्न सक्नुहुन्छ।",
                         examples = listOf(
                             SectionIntroExample("월요일 · 화요일 · 수요일", "सोमबार · मङ्गलबार · बुधबार (बार र समयका शब्द)।"),
-                            SectionIntroExample("하나 / 일 · 둘 / 이", "Pure Korean र Sino-Korean दुवै संख्या प्रणाली।"),
-                            SectionIntroExample("사다 ↔ 팔다", "किन्नु ↔ बेच्नु (दैनिक विपरीतार्थी शब्दजोडी)।"),
-                            SectionIntroExample("한 개 · 두 명 · 세 잔", "१ वटा · २ जना · ३ कप (गन्ने एकाइ — Counters)।")
+                            SectionIntroExample("하나 / 일 · 둘 / 이", "Pure Korean र Sino-Korean दुवै संख्या प्रणाली।")
                         ),
                         testTag = "basic_meanings_intro_card"
                     )
@@ -170,15 +160,6 @@ fun BasicMeaningsCategoriesScreen(
             // Section 1: Core Basic Meanings
             item(key = "header_core_basic_meanings") {
                 SectionLabel(text = "Basic Expressions (기초 필수 표현)")
-            }
-
-            item(key = "basic_batchim_card") {
-                CategoryRowCard(
-                    title = "받침 발음 규칙 (Batchim Rules)",
-                    subtitle = "7 final consonant rules",
-                    onClick = onNavigateToBatchim,
-                    testTag = "basic_category_card_batchim"
-                )
             }
 
             items(BasicMeaningsCatalog.CATEGORIES, key = { "basic_${it.id}" }) { category ->
@@ -202,68 +183,6 @@ fun BasicMeaningsCategoriesScreen(
                     subtitle = cat.nepaliTitle,
                     onClick = { onSelectWordCategory(cat.id) },
                     testTag = "word_category_card_${cat.id}"
-                )
-            }
-
-            // Section 3: Extended Vocabulary
-            item(key = "header_extended_categories") {
-                Spacer(modifier = Modifier.height(8.dp))
-                SectionLabel(text = "Extended Vocabulary (विस्तृत शब्दावली)")
-            }
-
-            item(key = "category_everyday_words") {
-                CategoryRowCard(
-                    title = "दैनिक शब्दहरू (Everyday Words)",
-                    onClick = onNavigateToEverydayWords,
-                    testTag = "category_card_everyday_words"
-                )
-            }
-
-            item(key = "category_antonyms") {
-                CategoryRowCard(
-                    title = "반대말 (Antonyms)",
-                    onClick = onNavigateToAntonyms,
-                    testTag = "category_card_antonyms"
-                )
-            }
-
-            item(key = "category_synonyms") {
-                CategoryRowCard(
-                    title = "유의어 / 동의어 (Synonyms)",
-                    onClick = onNavigateToSynonyms,
-                    testTag = "category_card_synonyms"
-                )
-            }
-
-            item(key = "category_verbs") {
-                CategoryRowCard(
-                    title = "동사 (Verbs)",
-                    onClick = onNavigateToVerbs,
-                    testTag = "category_card_verbs"
-                )
-            }
-
-            item(key = "category_homonyms") {
-                CategoryRowCard(
-                    title = "동음이의어 (Homonyms)",
-                    onClick = onNavigateToHomonyms,
-                    testTag = "category_card_homonyms"
-                )
-            }
-
-            item(key = "category_multi_meanings") {
-                CategoryRowCard(
-                    title = "다의어 (Multiple Meanings)",
-                    onClick = onNavigateToMultiMeanings,
-                    testTag = "category_card_multi_meanings"
-                )
-            }
-
-            item(key = "category_korean_counters") {
-                CategoryRowCard(
-                    title = "단위 명사 (Counters)",
-                    onClick = onNavigateToCounters,
-                    testTag = "category_card_counters"
                 )
             }
 

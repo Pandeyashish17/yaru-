@@ -97,9 +97,14 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         editor.apply()
     }
 
+    fun setThemeMode(isDark: Boolean) {
+        val target = com.example.ui.theme.AppThemes.variantFor(selectedThemeId.value, isDark)
+        selectTheme(target.id)
+    }
+
     fun toggleTheme() {
-        val targetId = if (isDarkTheme.value) lastLightThemeId else lastDarkThemeId
-        selectTheme(targetId)
+        val target = com.example.ui.theme.AppThemes.toggledVariant(selectedThemeId.value)
+        selectTheme(target.id)
     }
 
     // ==========================================

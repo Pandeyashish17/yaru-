@@ -55,13 +55,6 @@ fun WordCategoriesScreen(
     viewModel: GrammarViewModel,
     onSelectCategory: (String) -> Unit,
     onNavigateToBasicMeanings: () -> Unit,
-    onNavigateToCounters: () -> Unit,
-    onNavigateToEverydayWords: () -> Unit,
-    onNavigateToAntonyms: () -> Unit,
-    onNavigateToSynonyms: () -> Unit,
-    onNavigateToVerbs: () -> Unit,
-    onNavigateToHomonyms: () -> Unit,
-    onNavigateToMultiMeanings: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -73,7 +66,7 @@ fun WordCategoriesScreen(
     val listState = rememberPersistentLazyListState(
         key = "word_categories_list",
         isReady = categories.isNotEmpty(),
-        itemCount = 10 + categories.size
+        itemCount = 2 + categories.size
     )
 
     Column(
@@ -176,96 +169,6 @@ fun WordCategoriesScreen(
                     title = "${cat.koreanTitle} (${cat.englishTitle})",
                     onClick = { onSelectCategory(cat.id) },
                     testTag = "category_card_${cat.id}"
-                )
-            }
-
-            // ==========================================
-            // EXTENDED WORD CATEGORIES (After All Categories)
-            // ==========================================
-            item(key = "header_extended_categories") {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "विस्तृत शब्दावली (Extended Vocabulary)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // 0. Everyday Words (दैनिक शब्दहरू)
-            item(key = "category_everyday_words") {
-                CategoryLargeCard(
-                    emoji = "💬",
-                    title = "दैनिक शब्दहरू (Everyday Words)",
-                    onClick = onNavigateToEverydayWords,
-                    testTag = "category_card_everyday_words"
-                )
-            }
-
-            // 1. Antonyms (반대말)
-            item(key = "category_antonyms") {
-                CategoryLargeCard(
-                    emoji = "🔄",
-                    title = "반대말 (Antonyms)",
-                    onClick = onNavigateToAntonyms,
-                    testTag = "category_card_antonyms"
-                )
-            }
-
-            // 2. Synonyms (유의어 / 동의어)
-            item(key = "category_synonyms") {
-                CategoryLargeCard(
-                    emoji = "🤝",
-                    title = "유의어 / 동의어 (Synonyms)",
-                    onClick = onNavigateToSynonyms,
-                    testTag = "category_card_synonyms"
-                )
-            }
-
-            // 3. Verbs (동사 - Alphabetical order)
-            item(key = "category_verbs") {
-                CategoryLargeCard(
-                    emoji = "🏃",
-                    title = "동사 (Verbs)",
-                    onClick = onNavigateToVerbs,
-                    testTag = "category_card_verbs"
-                )
-            }
-
-            // 4. Homonyms (동음이의어)
-            item(key = "category_homonyms") {
-                CategoryLargeCard(
-                    emoji = "🎭",
-                    title = "동음이의어 (Homonyms)",
-                    onClick = onNavigateToHomonyms,
-                    testTag = "category_card_homonyms"
-                )
-            }
-
-            // 5. Multiple Meanings (다의어)
-            item(key = "category_multi_meanings") {
-                CategoryLargeCard(
-                    emoji = "📖",
-                    title = "다의어 (Multiple Meanings)",
-                    onClick = onNavigateToMultiMeanings,
-                    testTag = "category_card_multi_meanings"
-                )
-            }
-
-            // 6. Korean Counters (단위 명사) - Separate Category
-            item(key = "category_korean_counters") {
-                CategoryLargeCard(
-                    emoji = "🔢",
-                    title = "단위 명사 (Counters)",
-                    onClick = onNavigateToCounters,
-                    testTag = "category_card_counters"
                 )
             }
 

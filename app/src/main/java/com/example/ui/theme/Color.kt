@@ -50,7 +50,10 @@ data class MonochromeExtendedColors(
     val noteBannerText: Color = Color(0xFFF5E6B8),
     val phoneticPillBg: Color = Color(0xFF232328),
     val phoneticPillBorder: Color = Color(0xFF34343B),
-    val phoneticPillText: Color = Color(0xFFF5F5F7)
+    val phoneticPillText: Color = Color(0xFFF5F5F7),
+    val bgGradientStart: Color? = null,
+    val bgGradientEnd: Color? = null,
+    val secondaryAccent: Color = MonoDarkPrimary
 )
 
 val DarkExtendedColors = MonochromeExtendedColors(

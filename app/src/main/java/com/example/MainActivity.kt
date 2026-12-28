@@ -156,6 +156,7 @@ import com.example.ui.screens.VoiceShadowingScreen
 import com.example.ui.screens.WordCategoriesScreen
 import com.example.ui.screens.WordListScreen
 import com.example.ui.theme.KoreanGrammarTheme
+import com.example.ui.theme.appThemeBackground
 
 data class DailyLessonLaunchRequest(
     val lessonType: String,
@@ -179,8 +180,10 @@ class MainActivity : ComponentActivity() {
             val selectedThemeId by viewModel.selectedThemeId.collectAsStateWithLifecycle()
             KoreanGrammarTheme(themeId = selectedThemeId) {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .appThemeBackground(),
+                    color = androidx.compose.ui.graphics.Color.Transparent
                 ) {
                     KoreanGrammarApp(
                         viewModel = viewModel,
@@ -394,6 +397,11 @@ fun KoreanGrammarApp(
                 onNavigateToCultureInfo = { navController.navigate(Screen.CultureInfoList.route) },
                 onNavigateToConversationCollections = { navController.navigate(Screen.ConversationCollections.route) },
                 onNavigateToRelatedWords = { navController.navigate(Screen.RelatedWords.route) },
+                onNavigateToEverydayWords = { navController.navigate(Screen.EverydayWords.route) },
+                onNavigateToAntonyms = { navController.navigate(Screen.Antonyms.route) },
+                onNavigateToSynonyms = { navController.navigate(Screen.Synonyms.route) },
+                onNavigateToHomonyms = { navController.navigate(Screen.Homonyms.route) },
+                onNavigateToMultiMeanings = { navController.navigate(Screen.MultiMeanings.route) },
                 onOpenRecentRoute = { routeKey ->
                     when {
                         routeKey == "voice_shadowing" -> navController.navigate(Screen.VoiceShadowing.route)
@@ -455,65 +463,20 @@ fun KoreanGrammarApp(
                 onNavigateToBasicMeanings = {
                     navController.navigate(Screen.BasicMeanings.route)
                 },
-                onNavigateToCounters = {
-                    navController.navigate(Screen.KoreanCounters.route)
-                },
-                onNavigateToEverydayWords = {
-                    navController.navigate(Screen.EverydayWords.route)
-                },
-                onNavigateToAntonyms = {
-                    navController.navigate(Screen.Antonyms.route)
-                },
-                onNavigateToSynonyms = {
-                    navController.navigate(Screen.Synonyms.route)
-                },
-                onNavigateToVerbs = {
-                    navController.navigate(Screen.ExtendedVerbs.route)
-                },
-                onNavigateToHomonyms = {
-                    navController.navigate(Screen.Homonyms.route)
-                },
-                onNavigateToMultiMeanings = {
-                    navController.navigate(Screen.MultiMeanings.route)
-                },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        // 2. Basic Meanings flow: Hub with Batchim, Days, Numbers, Time, and All Word Subcategories
+        // 2. Basic Meanings flow: Hub with Days, Numbers, Time, and Topic Vocabulary
         composable(Screen.BasicMeanings.route) {
             BasicMeaningsCategoriesScreen(
                 viewModel = viewModel,
-                onNavigateToBatchim = {
-                    navController.navigate(Screen.BatchimRules.route)
-                },
                 onSelectBasicMeaningCategory = { categoryId ->
                     navController.navigate(Screen.BasicMeaningDetail.createRoute(categoryId))
                 },
                 onSelectWordCategory = { categoryId ->
                     navController.navigate(Screen.WordList.createRoute(categoryId))
-                },
-                onNavigateToCounters = {
-                    navController.navigate(Screen.KoreanCounters.route)
-                },
-                onNavigateToEverydayWords = {
-                    navController.navigate(Screen.EverydayWords.route)
-                },
-                onNavigateToAntonyms = {
-                    navController.navigate(Screen.Antonyms.route)
-                },
-                onNavigateToSynonyms = {
-                    navController.navigate(Screen.Synonyms.route)
-                },
-                onNavigateToVerbs = {
-                    navController.navigate(Screen.ExtendedVerbs.route)
-                },
-                onNavigateToHomonyms = {
-                    navController.navigate(Screen.Homonyms.route)
-                },
-                onNavigateToMultiMeanings = {
-                    navController.navigate(Screen.MultiMeanings.route)
                 },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }

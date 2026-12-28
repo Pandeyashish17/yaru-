@@ -1,11 +1,14 @@
 package com.example.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -50,5 +53,22 @@ fun KoreanGrammarTheme(
             typography = Typography,
             content = content
         )
+    }
+}
+
+@Composable
+fun Modifier.appThemeBackground(): Modifier {
+    val ext = LocalExtendedColors.current
+    val bg = MaterialTheme.colorScheme.background
+    val start = ext.bgGradientStart
+    val end = ext.bgGradientEnd
+    return if (start != null && end != null) {
+        this.background(
+            brush = Brush.verticalGradient(
+                colors = listOf(start, bg, end)
+            )
+        )
+    } else {
+        this.background(bg)
     }
 }
