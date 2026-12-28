@@ -142,6 +142,8 @@ import com.example.ui.components.SearchSurvivalGuideCard
 import com.example.ui.components.SearchSynonymCard
 import com.example.ui.components.SearchTenseChapterCard
 import com.example.ui.components.SearchTextingShorthandCard
+import com.example.ui.components.SearchRelatedWordCard
+import com.example.ui.components.SearchVerbCombinationCard
 import com.example.ui.components.SearchVerbTransformerCard
 import com.example.ui.components.SearchVoiceShadowingCard
 import com.example.ui.components.SearchWordCard
@@ -210,7 +212,9 @@ private enum class DeepFilterTab(val label: String) {
     VOICE_SHADOWING("Shadowing"),
     CULTURE_INFO("Culture"),
     SENTENCE_LIB("Sentence Lib"),
-    CONVERSATIONS("Conversations")
+    CONVERSATIONS("Conversations"),
+    VERB_COMBINATIONS("Verb Combos"),
+    RELATED_WORDS("Related Words")
 }
 
 private enum class SearchBodyPhase {
@@ -271,6 +275,8 @@ fun SearchScreen(
     onNavigateToCultureChapter: (Int) -> Unit = {},
     onNavigateToSentenceDetail: (String) -> Unit = {},
     onNavigateToConversationDetail: (String) -> Unit = {},
+    onNavigateToVerbCombination: (String, Int) -> Unit = { _, _ -> },
+    onNavigateToRelatedWords: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler {
@@ -501,6 +507,8 @@ fun SearchScreen(
             if (results.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to results.cultureInfo.size)
             if (results.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to results.sentenceLibrary.size)
             if (results.conversations.isNotEmpty()) add(DeepFilterTab.CONVERSATIONS to results.conversations.size)
+            if (results.verbCombinations.isNotEmpty()) add(DeepFilterTab.VERB_COMBINATIONS to results.verbCombinations.size)
+            if (results.relatedWords.isNotEmpty()) add(DeepFilterTab.RELATED_WORDS to results.relatedWords.size)
         }
     }
 
@@ -1193,6 +1201,30 @@ fun SearchScreen(
                                             onOpen = { cid ->
                                                 SearchUsageStore.recordOpen(context, "conv:$cid")
                                                 onNavigateToConversationDetail(cid)
+                                            }
+                                        )
+                                    }
+                                    is UnifiedSearchResult.VerbCombination -> {
+                                        val hit = res.hit
+                                        SearchVerbCombinationCard(
+                                            hit = hit,
+                                            query = effectiveQuery,
+                                            onSpeak = { viewModel.speakKorean(it) },
+                                            onOpen = { verbId, gIdx ->
+                                                SearchUsageStore.recordOpen(context, "vcombo:${verbId}_$gIdx")
+                                                onNavigateToVerbCombination(verbId, gIdx)
+                                            }
+                                        )
+                                    }
+                                    is UnifiedSearchResult.RelatedWord -> {
+                                        val hit = res.hit
+                                        SearchRelatedWordCard(
+                                            hit = hit,
+                                            query = effectiveQuery,
+                                            onSpeak = { viewModel.speakKorean(it) },
+                                            onOpen = { entryNumber ->
+                                                SearchUsageStore.recordOpen(context, "related:$entryNumber")
+                                                onNavigateToRelatedWords(entryNumber)
                                             }
                                         )
                                     }
@@ -1982,6 +2014,46 @@ fun SearchScreen(
                                     onOpen = { cid ->
                                         SearchUsageStore.recordOpen(context, "conv:$cid")
                                         onNavigateToConversationDetail(cid)
+                                    }
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.VERB_COMBINATIONS) && results.verbCombinations.isNotEmpty()) {
+                            item(key = "hdr_verb_combinations") {
+                                SearchSectionHeader("Verb Combinations", results.verbCombinations.size)
+                            }
+                            items(
+                                items = results.verbCombinations,
+                                key = { "vc_${it.verbId}_g${it.grammarIndex}" }
+                            ) { hit ->
+                                SearchVerbCombinationCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = { verbId, gIdx ->
+                                        SearchUsageStore.recordOpen(context, "vcombo:${verbId}_$gIdx")
+                                        onNavigateToVerbCombination(verbId, gIdx)
+                                    }
+                                )
+                            }
+                        }
+
+                        if (showSection(DeepFilterTab.RELATED_WORDS) && results.relatedWords.isNotEmpty()) {
+                            item(key = "hdr_related_words") {
+                                SearchSectionHeader("Related Words (관계 있는)", results.relatedWords.size)
+                            }
+                            items(
+                                items = results.relatedWords,
+                                key = { "rel_${it.entry.number}" }
+                            ) { hit ->
+                                SearchRelatedWordCard(
+                                    hit = hit,
+                                    query = effectiveQuery,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onOpen = { entryNumber ->
+                                        SearchUsageStore.recordOpen(context, "related:$entryNumber")
+                                        onNavigateToRelatedWords(entryNumber)
                                     }
                                 )
                             }

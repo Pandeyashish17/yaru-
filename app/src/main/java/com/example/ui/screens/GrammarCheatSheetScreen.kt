@@ -67,7 +67,7 @@ import com.example.ui.theme.MinimalTextSecondary
 
 private enum class CheatSheetTab(val label: String) {
     NOUN("Noun"),
-    GRAMMAR("Grammar")
+    VERB("Verb")
 }
 
 @Composable
@@ -91,19 +91,20 @@ fun GrammarCheatSheetScreen(
     val nounItems = remember(allGrammar) {
         allGrammar.filter { it.category.contains("Noun") }
     }
-    val grammarItems = remember(allGrammar) {
+    val verbItems = remember(allGrammar) {
         allGrammar.filter { !it.category.contains("Noun") }
     }
+    val isSearching = filterQuery.trim().isNotEmpty()
 
-    val activeItems = remember(selectedTab, nounItems, grammarItems, filterQuery) {
-        val base = if (selectedTab == CheatSheetTab.NOUN) nounItems else grammarItems
+    val activeItems = remember(selectedTab, nounItems, verbItems, allGrammar, filterQuery) {
         val q = filterQuery.trim().lowercase()
         if (q.isEmpty()) {
-            base
+            if (selectedTab == CheatSheetTab.NOUN) nounItems else verbItems
         } else {
-            base.filter { item ->
+            allGrammar.filter { item ->
                 item.koreanWord.lowercase().contains(q) ||
                     item.primaryNepaliMeaning.lowercase().contains(q) ||
+                    item.primaryEnglishMeaning.lowercase().contains(q) ||
                     item.meanings.any {
                         it.nepaliMeaning.lowercase().contains(q) ||
                             it.englishMeaning.lowercase().contains(q)
@@ -123,6 +124,9 @@ fun GrammarCheatSheetScreen(
             lastTab = selectedTab
             listState.scrollToItem(0)
         }
+    }
+    LaunchedEffect(filterQuery) {
+        listState.scrollToItem(0)
     }
 
     Column(
@@ -180,16 +184,19 @@ fun GrammarCheatSheetScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Two clean tab buttons: Noun | Grammar
+            // Two clean tab buttons: Noun | Verb
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CheatSheetTab.entries.forEach { tab ->
-                    val isSelected = tab == selectedTab
-                    val count = if (tab == CheatSheetTab.NOUN) nounItems.size else grammarItems.size
+                    val isSelected = !isSearching && tab == selectedTab
+                    val count = if (tab == CheatSheetTab.NOUN) nounItems.size else verbItems.size
                     Surface(
-                        onClick = { selectedTab = tab },
+                        onClick = {
+                            selectedTab = tab
+                            if (isSearching) filterQuery = ""
+                        },
                         shape = RoundedCornerShape(10.dp),
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primary
@@ -222,13 +229,13 @@ fun GrammarCheatSheetScreen(
                 }
             }
 
-            // Compact filter input
+            // Compact filter input (searches both Noun & Verb)
             OutlinedTextField(
                 value = filterQuery,
                 onValueChange = { filterQuery = it },
                 placeholder = {
                     Text(
-                        text = "Filter title or Nepali meaning...",
+                        text = "Search Noun & Verb or Nepali meaning...",
                         fontSize = 13.5.sp,
                         color = MinimalTextMuted
                     )
@@ -267,6 +274,15 @@ fun GrammarCheatSheetScreen(
                     .fillMaxWidth()
                     .testTag("cheatsheet_filter_input")
             )
+
+            if (isSearching && isGrammarLoaded) {
+                Text(
+                    text = "${activeItems.size} results across Noun & Verb",
+                    fontSize = 12.sp,
+                    color = MinimalTextSecondary,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
+            }
 
             // Simple compact 2-column table: Title | Nepali Meaning
             if (!isGrammarLoaded && allGrammar.isEmpty()) {

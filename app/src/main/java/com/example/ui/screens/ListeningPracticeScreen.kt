@@ -27,24 +27,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -96,9 +103,23 @@ fun ListeningPracticeScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    LaunchedEffect(Unit) { viewModel.ensureOfflineBooksStatusLoaded() }
+
     val allChapters = viewModel.bookChapters
     val audioPlayerState by viewModel.audioPlayerState.collectAsStateWithLifecycle()
     val activeSpeechTag by KoreanVoiceRuntime.activeSpeechTag.collectAsStateWithLifecycle()
+    val downloadedAudioTracks by viewModel.downloadedAudioTracks.collectAsStateWithLifecycle()
+    val isDownloadingListeningAudio by viewModel.isDownloadingListeningAudio.collectAsStateWithLifecycle()
+    val isDownloadingAllAudio by viewModel.isDownloadingAllAudio.collectAsStateWithLifecycle()
+    val listeningAudioProgress by viewModel.listeningAudioDownloadProgress.collectAsStateWithLifecycle()
+    val listeningAudioStatus by viewModel.listeningAudioDownloadStatus.collectAsStateWithLifecycle()
+
+    val listeningTracks = remember(viewModel) { viewModel.allListeningAudioTracks }
+    val savedListeningAudioCount = remember(listeningTracks, downloadedAudioTracks) {
+        listeningTracks.count { downloadedAudioTracks.contains(it.trackNumber) }
+    }
+    val allListeningAudioSaved = listeningTracks.isNotEmpty() && savedListeningAudioCount == listeningTracks.size
+    val isAnyBulkAudioDownloading = isDownloadingListeningAudio || isDownloadingAllAudio
 
     val allTtsConversations by produceState<List<ConversationCollectionEntry>>(
         initialValue = emptyList(),
@@ -174,13 +195,93 @@ fun ListeningPracticeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "60 lessons · Conversations 1 & 2 · Real-Life TTS",
+                        text = if (savedListeningAudioCount > 0 || isAnyBulkAudioDownloading) {
+                            "60 lessons · $savedListeningAudioCount/${listeningTracks.size} audio saved"
+                        } else {
+                            "60 lessons · Conversations 1 & 2 · Real-Life TTS"
+                        },
                         fontSize = 12.sp,
                         color = MinimalTextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                IconButton(
+                    onClick = {
+                        when {
+                            isAnyBulkAudioDownloading -> Toast.makeText(
+                                context,
+                                "Audio download already in progress...",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            allListeningAudioSaved -> Toast.makeText(
+                                context,
+                                "All ${listeningTracks.size} listening audio tracks are saved offline.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            else -> {
+                                val remaining = listeningTracks.size - savedListeningAudioCount
+                                Toast.makeText(
+                                    context,
+                                    "Downloading $remaining listening audio tracks...",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                viewModel.downloadAllListeningAudio()
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("listening_download_all_audio_btn")
+                ) {
+                    when {
+                        isAnyBulkAudioDownloading -> CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        allListeningAudioSaved -> Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "All listening audio saved offline",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        else -> Icon(
+                            imageVector = Icons.Default.FileDownload,
+                            contentDescription = "Download all listening audio",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = isDownloadingListeningAudio) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { listeningAudioProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                )
+                Text(
+                    text = "${(listeningAudioProgress * 100).toInt()}% • $listeningAudioStatus",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 

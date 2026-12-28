@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /**
- * Single source of truth connecting the 45 daily-life verbs ([DailyVerbCatalog])
+ * Single source of truth connecting the 100 daily-life verbs ([DailyVerbCatalog])
  * directly to the EXISTING 156 verb grammar patterns loaded from `verb_grammar.json`
  * via [GrammarAssetDataLoader] — zero duplicate grammar database.
  */
@@ -59,8 +59,8 @@ object DailyVerbCombinationsRepository {
     }
 
     /**
-     * Returns ALL high-frequency verb-grammar combinations across all 45 daily verbs
-     * and the ~115–130 most-used patterns from `verb_grammar.json` (~4,500+ unique items!).
+     * Returns ALL high-frequency verb-grammar combinations across all 100 daily verbs
+     * and the ~115–130 most-used patterns from `verb_grammar.json` (10,000+ unique items!).
      */
     fun getExpandedPracticePool(context: Context): List<VerbPracticeQuestion> {
         cachedPracticePool?.let { return it }
@@ -126,7 +126,7 @@ object DailyVerbCombinationsRepository {
     }
 
     /**
-     * Builds a shuffled round (default 15 cards) from the full 4,500+ practice pool.
+     * Builds a shuffled round (default 15 cards) from the full 10,000+ practice pool.
      * Optionally prioritizes a deep-linked verb/grammar from Global Search as Card #1.
      */
     fun buildPracticeRound(

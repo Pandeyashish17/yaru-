@@ -127,7 +127,7 @@ fun SynonymsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "유의어 / 동의어 (Synonyms)",
+                                text = "비슷한말 (Synonyms)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -233,7 +233,7 @@ fun SynonymsScreen(
                     item(key = "synonyms_intro") {
                         SectionIntroCard(
                             spec = SectionIntroSpec(
-                                summaryNepali = "अलग-अलग शब्द भए पनि उस्तै वा मिल्दोजुल्दो अर्थ दिने शब्दहरूलाई Synonyms (유의어 / 동의어 — समानार्थी शब्द) भनिन्छ। EPS-TOPIK परीक्षामा 'यही अर्थ दिने अर्को शब्द कुन हो?' भन्ने प्रश्न हल गर्न र एउटै वाक्यलाई फरक शब्दमा भन्न यो भाग एकदमै उपयोगी हुन्छ।",
+                                summaryNepali = "अलग-अलग शब्द भए पनि उस्तै वा मिल्दोजुल्दो अर्थ दिने शब्दहरूलाई Synonyms (비슷한말 — समानार्थी शब्द) भनिन्छ। EPS-TOPIK परीक्षामा 'यही अर्थ दिने अर्को शब्द कुन हो?' भन्ने प्रश्न हल गर्न र एउटै वाक्यलाई फरक शब्दमा भन्न यो भाग एकदमै उपयोगी हुन्छ।",
                                 examples = listOf(
                                     SectionIntroExample("시작하다 ≈ 출발하다", "सुरु गर्नु / प्रस्थान गर्नु (To start / depart)।"),
                                     SectionIntroExample("조용하다 ≈ 고요하다", "शान्त हुनु (To be quiet / calm)।"),

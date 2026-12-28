@@ -167,7 +167,7 @@ data class VerbGrammarCombination(
 
 /**
  * Practice card used by the single-flow Verb Practice screen,
- * powered by all 45 daily verbs × the most-used patterns from verb_grammar.json.
+ * powered by all 100 daily verbs × the most-used patterns from verb_grammar.json.
  */
 data class VerbPracticeQuestion(
     val id: String,

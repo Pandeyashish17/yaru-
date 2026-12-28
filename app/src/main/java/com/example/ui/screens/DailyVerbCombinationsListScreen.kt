@@ -112,7 +112,7 @@ fun DailyVerbCombinationsListScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Daily Verb Combinations",
+            title = "Verb Combinations",
             onBackClick = onBackClick,
             backTestTag = "daily_verbs_back_btn",
             trailingContent = {

@@ -874,6 +874,14 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     val listeningDownloadStatus = MutableStateFlow("")
     private var listeningDownloadAllJob: kotlinx.coroutines.Job? = null
 
+    val allListeningAudioTracks: List<com.example.model.BookAudioTrack> by lazy {
+        com.example.data.ListeningPracticeRepository.getAllListeningTracks(getApplication())
+    }
+    val isDownloadingListeningAudio = MutableStateFlow(false)
+    val listeningAudioDownloadProgress = MutableStateFlow(0f)
+    val listeningAudioDownloadStatus = MutableStateFlow("")
+    private var listeningAudioDownloadAllJob: kotlinx.coroutines.Job? = null
+
     val isOfflineBooksStatusLoaded = MutableStateFlow(false)
     val isListeningCacheStatusLoaded = MutableStateFlow(false)
 
@@ -1086,6 +1094,37 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             refreshDownloadedAudio()
             isDownloadingAllAudio.value = false
             audioDownloadStatus.value = "Saved ${downloadedAudioTracks.value.size} / ${tracks.size} tracks offline."
+        }
+    }
+
+    fun downloadAllListeningAudio() {
+        if (isDownloadingListeningAudio.value || isDownloadingAllAudio.value) return
+        listeningAudioDownloadAllJob = viewModelScope.launch(Dispatchers.IO) {
+            val tracks = allListeningAudioTracks
+            if (tracks.isEmpty()) return@launch
+            // Refresh disk state first so already-saved tracks are skipped accurately.
+            downloadedAudioTracks.value = com.example.data.BookAudioRepository.getDownloadedTrackNumbers(getApplication())
+            isDownloadingListeningAudio.value = true
+            listeningAudioDownloadProgress.value = 0f
+            listeningAudioDownloadStatus.value = "Preparing ${tracks.size} audio tracks..."
+            var processed = 0
+            for (track in tracks) {
+                if (!downloadedAudioTracks.value.contains(track.trackNumber)) {
+                    listeningAudioDownloadStatus.value = "Downloading Lesson ${track.chapterNumber} • ${track.title}..."
+                    downloadingAudioTracks.value = downloadingAudioTracks.value + track.trackNumber
+                    val ok = com.example.data.BookAudioRepository.downloadTrack(getApplication(), track)
+                    if (ok) {
+                        downloadedAudioTracks.value = downloadedAudioTracks.value + track.trackNumber
+                    }
+                    downloadingAudioTracks.value = downloadingAudioTracks.value - track.trackNumber
+                }
+                processed++
+                listeningAudioDownloadProgress.value = processed.toFloat() / tracks.size.toFloat()
+            }
+            refreshDownloadedAudio()
+            val savedCount = tracks.count { downloadedAudioTracks.value.contains(it.trackNumber) }
+            isDownloadingListeningAudio.value = false
+            listeningAudioDownloadStatus.value = "Saved $savedCount / ${tracks.size} listening tracks offline."
         }
     }
 

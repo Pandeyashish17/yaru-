@@ -614,7 +614,7 @@ fun KoreanGrammarApp(
             )
         }
 
-        // Daily Verb Combinations: 45 verb cards -> verb table -> detailed explanation
+        // Verb Combinations: 100 verb cards -> verb table -> detailed explanation
         composable(Screen.DailyVerbCombinations.route) {
             DailyVerbCombinationsListScreen(
                 onVerbClick = { verbId ->
@@ -894,6 +894,15 @@ fun KoreanGrammarApp(
                 },
                 onNavigateToConversationDetail = { convId ->
                     navController.navigate(Screen.ConversationDetail.createRoute(convId))
+                },
+                onNavigateToVerbCombination = { verbId, grammarIndex ->
+                    navController.navigate(
+                        Screen.DailyVerbCombinationExplain.createRoute(verbId, grammarIndex)
+                    )
+                },
+                onNavigateToRelatedWords = { entryNumber ->
+                    com.example.data.StudyProgressStore.putInt(context, "related_words_target_number", entryNumber)
+                    navController.navigate(Screen.RelatedWords.route)
                 },
                 onBackClick = { navController.popBackStack() }
             )
@@ -1758,7 +1767,15 @@ fun KoreanGrammarApp(
         }
 
         composable(Screen.RelatedWords.route) {
+            val initialNumber = remember {
+                val target = com.example.data.StudyProgressStore.getInt(context, "related_words_target_number", -1)
+                if (target > 0) {
+                    com.example.data.StudyProgressStore.putInt(context, "related_words_target_number", -1)
+                }
+                target
+            }
             RelatedWordsScreen(
+                initialEntryNumber = initialNumber,
                 onBackClick = { navController.popBackStack() }
             )
         }

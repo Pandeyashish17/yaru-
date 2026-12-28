@@ -43,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -327,41 +326,24 @@ fun WordListScreen(
                     }
 
                     // Toggle Meanings Button
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
+                    IconButton(
+                        onClick = {
+                            showAllMeanings = !showAllMeanings
+                            collapsedItemIds = emptySet()
+                            highlightedWordId = null
+                            StudyProgressStore.putBoolean(context, "word_show_all_$categoryId", showAllMeanings)
+                            StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", emptySet())
+                        },
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                showAllMeanings = !showAllMeanings
-                                collapsedItemIds = emptySet()
-                                highlightedWordId = null
-                                StudyProgressStore.putBoolean(context, "word_show_all_$categoryId", showAllMeanings)
-                                StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", emptySet())
-                            }
+                            .size(48.dp)
                             .testTag("word_list_toggle_meanings")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = if (showAllMeanings) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (showAllMeanings) "Hide" else "Show",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        Icon(
+                            imageVector = if (showAllMeanings) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (showAllMeanings) "Hide all meanings" else "Show all meanings",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }

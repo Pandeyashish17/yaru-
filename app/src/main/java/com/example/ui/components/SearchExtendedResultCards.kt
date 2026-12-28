@@ -53,6 +53,8 @@ import com.example.data.StudyWordSearchHit
 import com.example.data.SurvivalGuideSearchHit
 import com.example.data.TenseChapterSearchHit
 import com.example.data.TextingShorthandSearchHit
+import com.example.data.RelatedWordSearchHit
+import com.example.data.VerbCombinationSearchHit
 import com.example.data.VerbTransformerSearchHit
 import com.example.data.VoiceShadowingSearchHit
 import com.example.ui.theme.MinimalTextMuted
@@ -882,5 +884,45 @@ fun SearchVoiceShadowingCard(
         speakText = p.sentences.firstOrNull() ?: p.korean,
         onSpeak = onSpeak,
         onOpen = { onOpen(p.id) }
+    )
+}
+
+@Composable
+fun SearchVerbCombinationCard(
+    hit: VerbCombinationSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (String, Int) -> Unit
+) {
+    ExtendedCardShell(
+        title = "${hit.combinedKo} (${hit.verbDictionary} · ${hit.grammarPattern})",
+        subtitle = "${hit.verbNepali} → ${hit.nepaliMeaning}",
+        extraLine = hit.englishMeaning,
+        matchSnippet = hit.matchSnippet,
+        query = query,
+        speakText = hit.combinedKo,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(hit.verbId, hit.grammarIndex) }
+    )
+}
+
+@Composable
+fun SearchRelatedWordCard(
+    hit: RelatedWordSearchHit,
+    query: String,
+    onSpeak: (String) -> Unit = {},
+    onOpen: (Int) -> Unit
+) {
+    val entry = hit.entry
+    val cluesKo = entry.words.joinToString(", ") { it.korean }
+    ExtendedCardShell(
+        title = "#${entry.number} · ${entry.correctAnswer.korean} (${entry.correctAnswer.nepali})",
+        subtitle = "관계 있는: $cluesKo",
+        extraLine = "${entry.correctAnswer.english} · ${entry.words.joinToString(", ") { it.nepali }}",
+        matchSnippet = hit.matchSnippet,
+        query = query,
+        speakText = entry.correctAnswer.korean,
+        onSpeak = onSpeak,
+        onOpen = { onOpen(entry.number) }
     )
 }

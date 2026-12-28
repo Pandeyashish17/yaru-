@@ -52,7 +52,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -609,32 +608,20 @@ fun PdfViewerScreen(
 
                         // Chapter Audio Button
                         if (chapterAudioTracks.isNotEmpty()) {
-                            FilledTonalButton(
+                            IconButton(
                                 onClick = {
                                     drawerChapterNumber = chapterNumber
                                     showAudioDrawer = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
                                 modifier = Modifier
-                                    .heightIn(min = 48.dp)
+                                    .size(48.dp)
                                     .testTag("pdf_audio_drawer_btn")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Headphones,
                                     contentDescription = "Open Chapter Audio",
-                                    modifier = Modifier.size(17.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "Audio",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }

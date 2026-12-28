@@ -240,6 +240,9 @@ internal object HangulMorphology {
                 val (form, note) = when (j.jung) {
                     JUNG_A -> stem to "'ㅏ + 아' समान स्वर भएकाले एउटै 'ㅏ' रहन्छ।"
                     JUNG_EO -> stem to "'ㅓ + 어' समान स्वर भएकाले एउटै 'ㅓ' रहन्छ।"
+                    JUNG_AE -> stem to "'ㅐ + 어' समान स्वर भएकाले एउटै 'ㅐ' रहन्छ।"
+                    JUNG_E -> stem to "'ㅔ + 어' समान स्वर भएकाले एउटै 'ㅔ' रहन्छ।"
+                    JUNG_YEO -> stem to "'ㅕ + 어' समान स्वर भएकाले एउटै 'ㅕ' रहन्छ।"
                     JUNG_O -> replaceLastVowel(stem, JUNG_WA) to "'ㅗ + 아' मिलेर 'ㅘ' बन्छ।"
                     JUNG_U -> replaceLastVowel(stem, JUNG_WEO) to "'ㅜ + 어' मिलेर 'ㅝ' बन्छ।"
                     JUNG_I -> replaceLastVowel(stem, JUNG_YEO) to "'ㅣ + 어' मिलेर 'ㅕ' बन्छ।"

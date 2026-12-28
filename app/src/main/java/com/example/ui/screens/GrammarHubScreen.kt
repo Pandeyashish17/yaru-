@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.DailyVerbCatalog
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
@@ -220,11 +221,11 @@ fun GrammarHubScreen(
                 testTag = "grammar_card_verb"
             )
 
-            // Daily Verb Combinations Card (new section directly below Verb)
+            // Verb Combinations Card (directly below Verb)
             GrammarCategoryCard(
-                title = "Daily Verb Combinations",
-                subtitle = "४५ दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
-                countText = "45 verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "156"} patterns",
+                title = "Verb Combinations",
+                subtitle = "१०० दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
+                countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "156"} patterns",
                 onClick = onNavigateToDailyVerbCombinations,
                 testTag = "grammar_card_daily_verbs"
             )

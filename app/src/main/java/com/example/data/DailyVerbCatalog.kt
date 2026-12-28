@@ -1,11 +1,12 @@
 package com.example.data
 
 /**
- * The 45 commonly used daily-life Korean verbs and adjectives powering
- * the "Daily Verb Combinations" section and expanded Verb Practice deck.
+ * The 100 commonly used daily-life Korean verbs and adjectives powering
+ * the "Verb Combinations" section and expanded Verb Practice deck.
  *
- * Designed to be expandable: append new [DailyVerbEntry] objects below and
- * the conjugation engine automatically generates all valid combinations
+ * Original 45 verbs are kept untouched below, followed by 55 additional
+ * unique verbs in [dailyVerbsExtraA] and [dailyVerbsExtraB].
+ * The conjugation engine automatically generates all valid combinations
  * against the existing 156 patterns in verb_grammar.json.
  */
 object DailyVerbCatalog {
@@ -719,7 +720,7 @@ object DailyVerbCatalog {
             causativeKo = "웃기다", causativeNe = "हँसाउनु", causativeEn = "to make laugh",
             irregularNoteNe = "'웃다' नियमित ㅅ क्रिया हो — 'ㅅ' कहिल्यै झर्दैन (웃어요, 웃으세요, 웃으면)।"
         )
-    )
+    ) + dailyVerbsExtraA + dailyVerbsExtraB
 
     fun byId(id: String): DailyVerbEntry? = verbs.firstOrNull { it.id == id }
 }

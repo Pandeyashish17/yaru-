@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,8 +28,6 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -137,12 +134,10 @@ fun ChapterAudioBottomSheet(
                     }
                 }
 
-                Button(
+                FilledTonalIconButton(
                     onClick = onDownloadAllChapter,
                     enabled = !allSaved && !isAnyInChapterDownloading && tracks.isNotEmpty(),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = if (allSaved) {
                             MaterialTheme.colorScheme.secondaryContainer
                         } else {
@@ -152,36 +147,38 @@ fun ChapterAudioBottomSheet(
                             MaterialTheme.colorScheme.onSecondaryContainer
                         } else {
                             MaterialTheme.colorScheme.onPrimary
+                        },
+                        disabledContainerColor = if (allSaved) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        disabledContentColor = if (allSaved) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     ),
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
+                        .size(48.dp)
                         .testTag("chapter_audio_download_all_btn")
                 ) {
-                    if (isAnyInChapterDownloading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                    when {
+                        isAnyInChapterDownloading -> CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Saving...", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    } else if (allSaved) {
-                        Icon(
+                        allSaved -> Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = "All chapter tracks saved offline",
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("All Saved", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    } else {
-                        Icon(
+                        else -> Icon(
                             imageVector = Icons.Default.FileDownload,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = "Download all chapter tracks",
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download All", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -308,7 +305,7 @@ fun ChapterAudioBottomSheet(
                                         text = when {
                                             isBufferingThis -> "Buffering online link..."
                                             isSaved -> "Saved offline • Plays without internet"
-                                            else -> "Online stream • ${track.url.removePrefix("https://")}"
+                                            else -> "Online stream"
                                         },
                                         fontSize = 11.sp,
                                         color = if (isSaved) {

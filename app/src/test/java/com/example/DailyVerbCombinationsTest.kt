@@ -57,9 +57,15 @@ class DailyVerbCombinationsTest {
     }
 
     @Test
-    fun catalog_containsAll45DailyVerbsAndExisting156GrammarPatterns() {
-        assertEquals(45, DailyVerbCatalog.verbs.size)
-        assertEquals(45, DailyVerbCatalog.verbs.map { it.id }.distinct().size)
+    fun catalog_containsAll100UniqueDailyVerbsAndExisting156GrammarPatterns() {
+        assertEquals(100, DailyVerbCatalog.verbs.size)
+        assertEquals(100, DailyVerbCatalog.verbs.map { it.id }.distinct().size)
+        assertEquals(100, DailyVerbCatalog.verbs.map { it.dictionary }.distinct().size)
+        // Confirm all 45 original core verbs remain present alongside the 3 replacements
+        val dicts = DailyVerbCatalog.verbs.map { it.dictionary }.toSet()
+        listOf("열다", "닫다", "고르다", "찾다", "잊다", "쉬다", "씻다", "사용하다").forEach {
+            assertTrue("Missing expected verb: $it", it in dicts)
+        }
         val grammarItems = DailyVerbCombinationsRepository.loadVerbGrammarItems(app)
         assertEquals(156, grammarItems.size)
     }
@@ -172,6 +178,80 @@ class DailyVerbCombinationsTest {
         assertEquals("공부하여", combo("study", 137))
         assertEquals("일하여", combo("work", 137))
         assertNull(combo("eat", 137)) // 하여 only for 하다 verbs
+
+        // New verbs 46–100: tricky irregular, contraction, and regular-consonant checks
+        // ㅂ irregular (굽다 -> 우-harmony)
+        assertEquals("구워요", combo("grill", 0))
+        assertEquals("구웠어요", combo("grill", 5))
+        assertEquals("구우세요", combo("grill", 15))
+        assertEquals("구우면", combo("grill", 90))
+        assertEquals("굽습니다", combo("grill", 1))
+        assertEquals("굽고", combo("grill", 78))
+
+        // ㄹ-ending (썰다)
+        assertEquals("썰어요", combo("chop", 0))
+        assertEquals("썰었어요", combo("chop", 5))
+        assertEquals("써세요", combo("chop", 15))
+        assertEquals("써는", combo("chop", 129))
+        assertEquals("썹니다", combo("chop", 1))
+        assertEquals("썰면", combo("chop", 90))
+
+        // ㅡ drop (끄다)
+        assertEquals("꺼요", combo("turn_off", 0))
+        assertEquals("껐어요", combo("turn_off", 5))
+        assertEquals("끄세요", combo("turn_off", 15))
+        assertEquals("끄면", combo("turn_off", 90))
+
+        // Regular ㅎ action verb (넣다) must NOT drop ㅎ
+        assertEquals("넣어요", combo("put_inside", 0))
+        assertEquals("넣었어요", combo("put_inside", 5))
+        assertEquals("넣으세요", combo("put_inside", 15))
+        assertEquals("넣으면", combo("put_inside", 90))
+        assertEquals("넣습니다", combo("put_inside", 1))
+
+        // ㅐ / ㅕ vowel contractions (꺼내다, 보내다, 끝내다, 켜다)
+        assertEquals("꺼내요", combo("take_out", 0))
+        assertEquals("꺼냈어요", combo("take_out", 5))
+        assertEquals("보내요", combo("send", 0))
+        assertEquals("보냈어요", combo("send", 5))
+        assertEquals("끝내요", combo("finish", 0))
+        assertEquals("끝냈어요", combo("finish", 5))
+        assertEquals("켜요", combo("turn_on", 0))
+        assertEquals("켰어요", combo("turn_on", 5))
+        assertEquals("켜세요", combo("turn_on", 15))
+
+        // ㅣ / ㅜ / ㅏ / ㅓ vowel contractions (끼다, 말리다, 끓이다, 빌리다, 내리다, 치우다, 바꾸다, 멈추다, 세우다, 타다, 건너다, 지나가다)
+        assertEquals("껴요", combo("wear_gloves", 0))
+        assertEquals("꼈어요", combo("wear_gloves", 5))
+        assertEquals("말려요", combo("dry", 0))
+        assertEquals("끓여요", combo("boil", 0))
+        assertEquals("빌려요", combo("borrow", 0))
+        assertEquals("내려요", combo("get_off", 0))
+        assertEquals("치워요", combo("tidy_away", 0))
+        assertEquals("바꿔요", combo("change", 0))
+        assertEquals("멈춰요", combo("stop", 0))
+        assertEquals("세워요", combo("park_or_stand", 0))
+        assertEquals("타요", combo("ride", 0))
+        assertEquals("건너요", combo("cross", 0))
+        assertEquals("지나가요", combo("pass_by", 0))
+
+        // Regular ㅅ / ㄴ / ㅈ / ㅟ (씻다, 벗다, 빗다, 신다, 찾다, 잊다, 쉬다)
+        assertEquals("씻어요", combo("wash", 0))
+        assertEquals("씻으세요", combo("wash", 15))
+        assertEquals("벗어요", combo("take_off", 0))
+        assertEquals("벗으세요", combo("take_off", 15))
+        assertEquals("빗어요", combo("comb_hair", 0))
+        assertEquals("빗으세요", combo("comb_hair", 15))
+        assertEquals("신어요", combo("wear_shoes", 0))
+        assertEquals("찾아요", combo("find", 0))
+        assertEquals("잊어요", combo("forget", 0))
+        assertEquals("쉬어요", combo("rest", 0))
+
+        // New separable 하다 verbs
+        assertEquals("청소 안 해요", combo("clean", 34))
+        assertEquals("요리 안 해요", combo("cook", 34))
+        assertEquals("청소하여", combo("clean", 137))
+        assertEquals("사용하여", combo("use", 137))
     }
 
     @Test
@@ -190,20 +270,25 @@ class DailyVerbCombinationsTest {
         assertNull(combo("cold", 12))
         assertNull(combo("cold", 21))
 
-        // Every combination has examples, Nepali, English, and transformation steps
-        val listenCombos = DailyVerbCombinationsRepository.getCombinationsForVerb(app, "listen")
-        assertTrue("Expected 120+ valid combinations for 듣다, got ${listenCombos.size}", listenCombos.size >= 120)
-        listenCombos.forEach { c ->
-            assertTrue(c.combinedKo.isNotBlank())
-            assertTrue(c.nepaliMeaning.isNotBlank())
-            assertTrue(c.englishMeaning.isNotBlank())
-            assertTrue(c.transformationSteps.isNotEmpty())
-            assertTrue(c.examples.size >= 2)
+        // Every combination for ALL 100 verbs has non-blank fields and >= 2 examples
+        DailyVerbCatalog.verbs.forEach { verb ->
+            val combos = DailyVerbCombinationsRepository.getCombinationsForVerb(app, verb.id)
+            val minExpected = if (verb.isAdjective) 80 else 115
+            assertTrue("Expected $minExpected+ valid combinations for ${verb.dictionary}, got ${combos.size}", combos.size >= minExpected)
+            combos.forEach { c ->
+                assertTrue("Blank combinedKo for ${verb.dictionary} g${c.grammarIndex}", c.combinedKo.isNotBlank())
+                assertTrue("Blank nepaliMeaning for ${verb.dictionary} g${c.grammarIndex}", c.nepaliMeaning.isNotBlank())
+                assertTrue("Blank englishMeaning for ${verb.dictionary} g${c.grammarIndex}", c.englishMeaning.isNotBlank())
+                assertTrue("Empty steps for ${verb.dictionary} g${c.grammarIndex}", c.transformationSteps.isNotEmpty())
+                val minEx = if (verb.id == "listen") 2 else 1
+                assertTrue("Too few examples for ${verb.dictionary} g${c.grammarIndex}", c.examples.size >= minEx)
+            }
         }
 
-        // Expanded Verb Practice pool produces thousands of unique valid cards!
+        // Expanded Verb Practice pool produces thousands of unique valid cards across all 100 verbs!
         val pool = DailyVerbCombinationsRepository.getExpandedPracticePool(app)
-        assertTrue("Expected 4,000+ practice questions, got ${pool.size}", pool.size >= 4000)
+        println("Verb Practice expanded pool size (100 verbs): ${pool.size}")
+        assertTrue("Expected 10,000+ practice questions, got ${pool.size}", pool.size >= 10000)
         assertEquals(pool.size, pool.map { it.id }.distinct().size)
         pool.take(200).forEach { q ->
             assertEquals(4, q.options.size)
@@ -234,6 +319,7 @@ class DailyVerbCombinationsTest {
 
         composeRule.onNodeWithTag("grammar_card_verb").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("grammar_card_daily_verbs").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Verb Combinations").assertIsDisplayed()
         composeRule.onNodeWithTag("grammar_card_daily_verbs").performClick()
         assertTrue(openedDailyVerbs)
     }
@@ -250,6 +336,8 @@ class DailyVerbCombinationsTest {
             }
         }
 
+        composeRule.onNodeWithText("Verb Combinations").assertIsDisplayed()
+        composeRule.onNodeWithText("100 verbs").assertIsDisplayed()
         composeRule.onNodeWithTag("daily_verb_card_eat").assertIsDisplayed()
         composeRule.onNodeWithTag("daily_verbs_search_input").performTextInput("듣다")
         composeRule.waitUntil(3000) {

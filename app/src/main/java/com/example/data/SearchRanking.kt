@@ -667,6 +667,26 @@ sealed class UnifiedSearchResult {
     ) : UnifiedSearchResult() {
         override val sectionTag: String get() = "conversation"
     }
+
+    data class VerbCombination(
+        val hit: VerbCombinationSearchHit,
+        override val stableKey: String,
+        override val matchTier: SearchMatchTier,
+        override val score: Int,
+        override val originalOrder: Int
+    ) : UnifiedSearchResult() {
+        override val sectionTag: String get() = "verb_combination"
+    }
+
+    data class RelatedWord(
+        val hit: RelatedWordSearchHit,
+        override val stableKey: String,
+        override val matchTier: SearchMatchTier,
+        override val score: Int,
+        override val originalOrder: Int
+    ) : UnifiedSearchResult() {
+        override val sectionTag: String get() = "related_word"
+    }
 }
 
 /**

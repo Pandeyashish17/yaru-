@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -32,7 +33,6 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,45 +137,29 @@ fun VocabularyScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        // Simple minimal toggle for revealing meanings
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable {
-                                    showAllMeanings = !showAllMeanings
-                                    StudyProgressStore.putBoolean(context, "vocab_screen_show_all_$activeCat", showAllMeanings)
-                                    val updatedExpanded = if (showAllMeanings) {
-                                        words.map { it.id }.toSet()
-                                    } else {
-                                        emptySet()
-                                    }
-                                    expandedItemIds = updatedExpanded
-                                    StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updatedExpanded)
-                                }
-                                .testTag("toggle_meanings_btn")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (showAllMeanings) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (showAllMeanings) "Hide Meanings" else "Show Meanings",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                    IconButton(
+                        onClick = {
+                            showAllMeanings = !showAllMeanings
+                            StudyProgressStore.putBoolean(context, "vocab_screen_show_all_$activeCat", showAllMeanings)
+                            val updatedExpanded = if (showAllMeanings) {
+                                words.map { it.id }.toSet()
+                            } else {
+                                emptySet()
                             }
-                        }
+                            expandedItemIds = updatedExpanded
+                            StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updatedExpanded)
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("toggle_meanings_btn")
+                    ) {
+                        Icon(
+                            imageVector = if (showAllMeanings) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (showAllMeanings) "Hide all meanings" else "Show all meanings",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     }
                 }
 

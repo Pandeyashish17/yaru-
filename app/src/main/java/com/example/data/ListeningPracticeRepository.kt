@@ -134,6 +134,20 @@ object ListeningPracticeRepository {
         return chapterTracks.getOrNull(spec.audioIndexZeroBased)
     }
 
+    fun getAllListeningTracks(context: Context): List<BookAudioTrack> {
+        val seen = HashSet<Int>(128)
+        val result = ArrayList<BookAudioTrack>(120)
+        for (ch in 1..60) {
+            for (spec in pageSpecs) {
+                val track = getTrackForPage(context, ch, spec.pageNumber)
+                if (track != null && seen.add(track.trackNumber)) {
+                    result.add(track)
+                }
+            }
+        }
+        return result
+    }
+
     fun loadThumbnailBitmap(context: Context, chapterNumber: Int, pageNumber: Int): Bitmap? {
         val key = pageKey(chapterNumber, pageNumber)
         thumbCache.get(key)?.takeIf { !it.isRecycled }?.let { return it }

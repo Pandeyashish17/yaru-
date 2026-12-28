@@ -333,6 +333,23 @@ data class ConversationSearchHit(
     val matchSnippet: String? = null
 )
 
+data class VerbCombinationSearchHit(
+    val verbId: String,
+    val verbDictionary: String,
+    val verbNepali: String,
+    val grammarIndex: Int,
+    val grammarPattern: String,
+    val combinedKo: String,
+    val nepaliMeaning: String,
+    val englishMeaning: String,
+    val matchSnippet: String? = null
+)
+
+data class RelatedWordSearchHit(
+    val entry: RelatedWordEntry,
+    val matchSnippet: String? = null
+)
+
 data class DeepSearchResults(
     val query: String = "",
     val vocabularyWords: List<VocabularyWord> = emptyList(),
@@ -390,6 +407,8 @@ data class DeepSearchResults(
     val cultureInfo: List<CultureInfoSearchHit> = emptyList(),
     val sentenceLibrary: List<SentenceLibrarySearchHit> = emptyList(),
     val conversations: List<ConversationSearchHit> = emptyList(),
+    val verbCombinations: List<VerbCombinationSearchHit> = emptyList(),
+    val relatedWords: List<RelatedWordSearchHit> = emptyList(),
     val vocabMatchSnippets: Map<String, String> = emptyMap(),
     val grammarMatchSnippets: Map<String, String> = emptyMap(),
     val extendedVerbMatchSnippets: Map<String, String> = emptyMap(),
@@ -453,7 +472,9 @@ data class DeepSearchResults(
             voiceShadowing.size +
             cultureInfo.size +
             sentenceLibrary.size +
-            conversations.size
+            conversations.size +
+            verbCombinations.size +
+            relatedWords.size
 }
 
 object DeepSearchEngine {
@@ -610,6 +631,36 @@ object DeepSearchEngine {
     private val realLifeLabelSlot = IndexSlot<List<IndexedLabelWrapper>>()
     private val helplineSlot = IndexSlot<List<IndexedHelplineWrapper>>()
     private val verbTransformerSlot = IndexSlot<List<IndexedVerbTransformerWrapper>>()
+    private val verbCombinationsSlot = IndexSlot<List<IndexedVerbComboRecord>>()
+    private val relatedWordsSlot = IndexSlot<List<IndexedRelatedWordRecord>>()
+
+    private class IndexedVerbComboRecord(
+        val verbId: String,
+        val verbDictionary: String,
+        val verbNepali: String,
+        val verbEnglishLower: String,
+        val verbNepaliLower: String,
+        val grammarIndex: Int,
+        val grammarPattern: String,
+        val patternLower: String,
+        val combinedKo: String,
+        val nepaliMeaning: String,
+        val englishMeaning: String,
+        val nepaliLower: String,
+        val englishLower: String,
+        val combinedChoseong: String,
+        val irregularLabelLower: String
+    )
+
+    private class IndexedRelatedWordRecord(
+        val entry: RelatedWordEntry,
+        val answerKoLower: String,
+        val answerEnLower: String,
+        val answerNeLower: String,
+        val clueKoList: List<String>,
+        val searchLower: String,
+        val choseong: String
+    )
 
     private fun chapterPageKey(chapterNumber: Int, pdfPageNumber: Int): Long =
         (chapterNumber.toLong() shl 32) or (pdfPageNumber.toLong() and 0xFFFFFFFFL)
@@ -1398,6 +1449,64 @@ object DeepSearchEngine {
                 choseongSource = "${verb.dictionary} $formsText"
             )
             IndexedVerbTransformerWrapper(idx, verb, overallEntry)
+        }
+    }
+
+    private fun getVerbCombinationsIndex(context: Context): List<IndexedVerbComboRecord> =
+        verbCombinationsSlot.getOrBuild {
+            val out = ArrayList<IndexedVerbComboRecord>(DailyVerbCatalog.verbs.size * 128)
+            for (verb in DailyVerbCatalog.verbs) {
+                val combos = DailyVerbCombinationsRepository.getCombinationsForVerb(context, verb.id)
+                val verbEnLower = verb.englishMeaning.lowercase()
+                val verbNeLower = verb.nepaliMeaning.lowercase()
+                val irregLower = "${verb.irregularType.labelKo} ${verb.irregularType.labelNe} ${verb.irregularType.shortBadge}".lowercase()
+                for (c in combos) {
+                    out.add(
+                        IndexedVerbComboRecord(
+                            verbId = verb.id,
+                            verbDictionary = verb.dictionary,
+                            verbNepali = verb.nepaliMeaning,
+                            verbEnglishLower = verbEnLower,
+                            verbNepaliLower = verbNeLower,
+                            grammarIndex = c.grammarIndex,
+                            grammarPattern = c.grammarPattern,
+                            patternLower = c.grammarPattern.lowercase(),
+                            combinedKo = c.combinedKo,
+                            nepaliMeaning = c.nepaliMeaning,
+                            englishMeaning = c.englishMeaning,
+                            nepaliLower = c.nepaliMeaning.lowercase(),
+                            englishLower = c.englishMeaning.lowercase(),
+                            combinedChoseong = SearchIntelligence.extractChoseong("${c.combinedKo} ${verb.dictionary}"),
+                            irregularLabelLower = irregLower
+                        )
+                    )
+                }
+            }
+            out
+        }
+
+    private suspend fun getRelatedWordsIndex(context: Context): List<IndexedRelatedWordRecord> {
+        relatedWordsSlot.value?.let { return it }
+        val entries = RelatedWordsRepository.loadAll(context)
+        return relatedWordsSlot.getOrBuild {
+            entries.map { entry ->
+                val allKo = buildString {
+                    append(entry.correctAnswer.korean)
+                    for (w in entry.words) {
+                        append(' ').append(w.korean)
+                        w.phrase?.let { append(' ').append(it.korean) }
+                    }
+                }
+                IndexedRelatedWordRecord(
+                    entry = entry,
+                    answerKoLower = entry.correctAnswer.korean.lowercase(),
+                    answerEnLower = entry.correctAnswer.english.lowercase(),
+                    answerNeLower = entry.correctAnswer.nepali.lowercase(),
+                    clueKoList = entry.words.map { it.korean.lowercase() },
+                    searchLower = entry.searchLower,
+                    choseong = SearchIntelligence.extractChoseong(allKo)
+                )
+            }
         }
     }
 
@@ -3544,6 +3653,124 @@ object DeepSearchEngine {
                 MediaSafetyBundle(earOut, signScored, lblOut, hlpOut, vtOut, lstOut, shadowOut, allMediaU)
             }
 
+            // Verb Combinations (100 daily verbs × 156 grammar patterns from verb_grammar.json)
+            val verbCombinationsJob = async(Dispatchers.IO) {
+                if (qLower.length == 1 && !plan.hasHangul && !plan.hasDevanagari) {
+                    return@async emptyList<VerbCombinationSearchHit>() to emptyList<UnifiedSearchResult>()
+                }
+                val records = getVerbCombinationsIndex(appContext)
+                val scored = ArrayList<TieredHit<VerbCombinationSearchHit>>(64)
+                val perVerbExactBypass = HashMap<String, Int>(64)
+                for (i in records.indices) {
+                    if ((i and 1023) == 0) currentCoroutineContext().ensureActive()
+                    val r = records[i]
+                    val exactKoForm = r.combinedKo == qLower || r.combinedKo.lowercase() == qLower
+                    val exactDict = r.verbDictionary == qLower
+                    val verbHitCount = perVerbExactBypass[r.verbId] ?: 0
+                    if (!exactKoForm && verbHitCount >= 3) continue
+
+                    val base = when {
+                        exactKoForm -> 1000
+                        exactDict -> 990 - r.grammarIndex.coerceAtMost(80)
+                        plan.qChoseong.isNotEmpty() -> {
+                            if (r.combinedChoseong.contains(plan.qChoseong)) 700 else 0
+                        }
+                        plan.isLatinOnlyQuery && (r.englishLower == qLower || r.verbEnglishLower == qLower) -> 945
+                        plan.hasDevanagari && (r.nepaliLower == qLower || r.verbNepaliLower == qLower) -> 905
+                        r.combinedKo.contains(qLower) -> 760
+                        r.verbDictionary.contains(qLower) -> 720 - r.grammarIndex.coerceAtMost(60)
+                        r.patternLower.contains(qLower) -> 680
+                        plan.hasDevanagari && (r.nepaliLower.contains(qLower) || r.verbNepaliLower.contains(qLower)) -> 690
+                        plan.isLatinOnlyQuery && (r.englishLower.contains(qLower) || r.verbEnglishLower.contains(qLower)) -> 670
+                        tokens.size > 1 && tokens.all { t ->
+                            r.combinedKo.contains(t) || r.verbDictionary.contains(t) ||
+                                r.nepaliLower.contains(t) || r.englishLower.contains(t) ||
+                                r.patternLower.contains(t) || r.irregularLabelLower.contains(t)
+                        } -> 520
+                        else -> 0
+                    }
+                    if (base > 0) {
+                        if (!exactKoForm) perVerbExactBypass[r.verbId] = verbHitCount + 1
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val ranked = applyRankingBoost(base, "vcombo:${r.verbId}_${r.grammarIndex}", 66, sortMode)
+                        val hit = VerbCombinationSearchHit(
+                            verbId = r.verbId,
+                            verbDictionary = r.verbDictionary,
+                            verbNepali = r.verbNepali,
+                            grammarIndex = r.grammarIndex,
+                            grammarPattern = r.grammarPattern,
+                            combinedKo = r.combinedKo,
+                            nepaliMeaning = r.nepaliMeaning,
+                            englishMeaning = r.englishMeaning
+                        )
+                        scored.add(
+                            TieredHit(
+                                tier, ranked, r.combinedKo.length, hit,
+                                UnifiedSearchResult.VerbCombination(hit, "vc_${r.verbId}_g${r.grammarIndex}", tier, ranked, scored.size)
+                            )
+                        )
+                    }
+                }
+                val (items, unified) = unwrapTiered(scored)
+                val limitedItems = if (items.size > 60) items.take(60) else items
+                val limitedUnified = if (unified.size > 60) unified.take(60) else unified
+                limitedItems to limitedUnified
+            }
+
+            // 관계 있는 / Related Words (694 EPS-TOPIK word association sets)
+            val relatedWordsJob = async(Dispatchers.IO) {
+                val records = getRelatedWordsIndex(appContext)
+                val scored = ArrayList<TieredHit<RelatedWordSearchHit>>(32)
+                for (i in records.indices) {
+                    if ((i and 255) == 0) currentCoroutineContext().ensureActive()
+                    val r = records[i]
+                    val e = r.entry
+                    val numStr = e.number.toString()
+                    val base = when {
+                        r.answerKoLower == qLower || r.clueKoList.any { it == qLower } -> 1000
+                        plan.isLatinOnlyQuery && r.answerEnLower == qLower -> 950
+                        plan.hasDevanagari && r.answerNeLower == qLower -> 900
+                        qLower == numStr || qLower == "#$numStr" -> 860
+                        plan.qChoseong.isNotEmpty() -> {
+                            if (r.choseong.contains(plan.qChoseong)) 700 else 0
+                        }
+                        r.searchLower.contains(qLower) -> 710
+                        tokens.size > 1 && tokens.all { r.searchLower.contains(it) } -> 520
+                        else -> 0
+                    }
+                    if (base > 0) {
+                        val visible = "#${e.number} ${e.correctAnswer.korean} ${e.correctAnswer.nepali} ${e.correctAnswer.english} " +
+                            e.words.joinToString(" ") { "${it.korean} ${it.nepali}" }
+                        val snippet = findHiddenMatchSnippet(
+                            visibleText = visible,
+                            qLower = qLower,
+                            tokens = tokens,
+                            candidates = e.words.flatMap { w ->
+                                buildList {
+                                    if (w.english.isNotBlank()) add("${w.korean} (EN)" to w.english)
+                                    w.phrase?.let { p ->
+                                        add("Phrase" to "${p.korean} — ${p.nepali.ifBlank { p.english }}")
+                                    }
+                                }
+                            }
+                        )
+                        val tier = SearchMatchTier.fromBaseScore(base)
+                        val ranked = applyRankingBoost(base, "related:${e.number}", 74, sortMode)
+                        val hit = RelatedWordSearchHit(e, snippet)
+                        scored.add(
+                            TieredHit(
+                                tier, ranked, e.correctAnswer.korean.length, hit,
+                                UnifiedSearchResult.RelatedWord(hit, "rel_${e.number}", tier, ranked, scored.size)
+                            )
+                        )
+                    }
+                }
+                val (items, unified) = unwrapTiered(scored)
+                val limitedItems = if (items.size > 60) items.take(60) else items
+                val limitedUnified = if (unified.size > 60) unified.take(60) else unified
+                limitedItems to limitedUnified
+            }
+
             val (vocabMatches, vocabSnippets, vocabU) = vocabJob.await()
             val (grammarMatches, grammarSnippets, grammarU) = grammarJob.await()
             val extBundle = extWordsJob.await()
@@ -3553,6 +3780,8 @@ object DeepSearchEngine {
             val (cultureMatches, cultureU) = cultureJob.await()
             val (sentenceLibMatches, sentenceLibU) = sentenceLibJob.await()
             val (convMatches, convU) = conversationsJob.await()
+            val (verbComboMatches, verbComboU) = verbCombinationsJob.await()
+            val (relatedWordMatches, relatedWordU) = relatedWordsJob.await()
             val refBundle = referenceJob.await()
             val mdBundle = markdownGuidesJob.await()
             val practicalBundle = practicalJob.await()
@@ -3562,6 +3791,7 @@ object DeepSearchEngine {
             val mergedUnified = ArrayList<UnifiedSearchResult>(
                 vocabU.size + grammarU.size + extBundle.unified.size + bookWordU.size +
                     pdfU.size + phraseU.size + cultureU.size + sentenceLibU.size + convU.size +
+                    verbComboU.size + relatedWordU.size +
                     refBundle.unified.size + mdBundle.unified.size + practicalBundle.unified.size +
                     othersBundle.unified.size + mediaBundle.unified.size
             ).apply {
@@ -3574,6 +3804,8 @@ object DeepSearchEngine {
                 addAll(cultureU)
                 addAll(sentenceLibU)
                 addAll(convU)
+                addAll(verbComboU)
+                addAll(relatedWordU)
                 addAll(refBundle.unified)
                 addAll(mdBundle.unified)
                 addAll(practicalBundle.unified)
@@ -3596,7 +3828,7 @@ object DeepSearchEngine {
                 }
             }
 
-            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 3
+            val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 3 + 2
 
             DeepSearchResults(
                 query = q,
@@ -3655,6 +3887,8 @@ object DeepSearchEngine {
                 cultureInfo = cultureMatches,
                 sentenceLibrary = sentenceLibMatches,
                 conversations = convMatches,
+                verbCombinations = verbComboMatches,
+                relatedWords = relatedWordMatches,
                 vocabMatchSnippets = vocabSnippets,
                 grammarMatchSnippets = grammarSnippets,
                 extendedVerbMatchSnippets = extBundle.verbSnippets,

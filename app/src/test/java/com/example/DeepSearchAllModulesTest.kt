@@ -278,4 +278,45 @@ class DeepSearchAllModulesTest {
             shadowingResults.voiceShadowing.isNotEmpty()
         )
     }
+
+    @Test
+    fun verbCombinationsAndRelatedWordsAreSearchable() {
+        // Verb Combinations: exact conjugated forms from original & newly added verbs
+        assertTrue("Expected Verb Combo hit for 구워요", runDeepSearch("구워요").verbCombinations.any { it.verbDictionary == "굽다" && it.combinedKo == "구워요" })
+        assertTrue("Expected Verb Combo hit for 꺼냈어요", runDeepSearch("꺼냈어요").verbCombinations.any { it.verbDictionary == "꺼내다" && it.combinedKo == "꺼냈어요" })
+        assertTrue("Expected Verb Combo hit for 청소 안 해요", runDeepSearch("청소 안 해요").verbCombinations.any { it.verbDictionary == "청소하다" && it.combinedKo == "청소 안 해요" })
+        assertTrue("Expected Verb Combo hit for 들으면", runDeepSearch("들으면").verbCombinations.any { it.verbDictionary == "듣다" && it.combinedKo == "들으면" })
+        assertTrue("Expected Verb Combo hit for 씻으세요", runDeepSearch("씻으세요").verbCombinations.any { it.verbDictionary == "씻다" && it.combinedKo == "씻으세요" })
+        assertTrue("Expected Verb Combo hit for Nepali meaning सेक्नु", runDeepSearch("सेक्नु").verbCombinations.any { it.verbDictionary == "굽다" })
+        assertTrue("Expected Verb Combo hit for replacement verb 잊다", runDeepSearch("잊다").verbCombinations.any { it.verbDictionary == "잊다" })
+
+        // Verify unified All tab contains VerbCombination results
+        val comboAll = runDeepSearch("꺼냈어요").allRankedResults
+        assertTrue(
+            "Expected VerbCombination in unified All tab",
+            comboAll.any { it is com.example.data.UnifiedSearchResult.VerbCombination }
+        )
+
+        // Related Words (관계 있는): load a real entry and search by answer KO, clue KO, EN, and number
+        val relatedEntries = runBlocking { com.example.data.RelatedWordsRepository.loadAll(context) }
+        assertTrue("Expected Related Words dataset to load", relatedEntries.isNotEmpty())
+        val first = relatedEntries.first()
+        assertTrue(
+            "Expected RelatedWord hit for answer Korean '${first.correctAnswer.korean}'",
+            runDeepSearch(first.correctAnswer.korean).relatedWords.any { it.entry.number == first.number }
+        )
+        val clueKo = first.words.first().korean
+        assertTrue(
+            "Expected RelatedWord hit for clue Korean '$clueKo'",
+            runDeepSearch(clueKo).relatedWords.any { it.entry.number == first.number }
+        )
+        assertTrue(
+            "Expected RelatedWord hit for set number '#${first.number}'",
+            runDeepSearch("#${first.number}").relatedWords.any { it.entry.number == first.number }
+        )
+        assertTrue(
+            "Expected RelatedWord in unified All tab",
+            runDeepSearch(first.correctAnswer.korean).allRankedResults.any { it is com.example.data.UnifiedSearchResult.RelatedWord }
+        )
+    }
 }
