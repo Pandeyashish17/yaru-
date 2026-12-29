@@ -136,11 +136,6 @@ class LearningFeaturesTest {
         PersonalNotesStore.saveNote(context, "grammar:test_note", "")
         assertEquals("", PersonalNotesStore.getNote(context, "grammar:test_note"))
 
-        HomeWorkspaceStore.togglePin(context, "home_card_homework")
-        assertTrue("home_card_homework" in HomeWorkspaceStore.pinnedIds.value)
-        HomeWorkspaceStore.togglePin(context, "home_card_homework")
-        assertFalse("home_card_homework" in HomeWorkspaceStore.pinnedIds.value)
-
         HomeWorkspaceStore.recordActivity(context, "r1", "Lesson 1", "", "listening_conv:1:4")
         HomeWorkspaceStore.recordActivity(context, "r2", "Sentence Library", "", "sentence_library")
         assertEquals("r2", HomeWorkspaceStore.recentEntries.value.first().id)

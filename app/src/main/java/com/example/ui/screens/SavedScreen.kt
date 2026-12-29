@@ -295,7 +295,14 @@ fun SavedScreen(
             divider = { HorizontalDivider(color = MinimalBorderSubtle) },
             indicator = { tabPositions ->
                 if (selectedTab < tabPositions.size) {
-                    if (ext.isMulticolor) {
+                    if (ext.isMulticolor && ext.disableGradients) {
+                        Box(
+                            Modifier
+                                .tabIndicatorOffset(tabPositions[selectedTab])
+                                .height(3.dp)
+                                .background(ext.accentAt(selectedTab))
+                        )
+                    } else if (ext.isMulticolor) {
                         Box(
                             Modifier
                                 .tabIndicatorOffset(tabPositions[selectedTab])

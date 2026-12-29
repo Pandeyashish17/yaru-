@@ -175,16 +175,10 @@ fun GrammarCheatSheetScreen(
             }
         }
 
-        if (ext.isMulticolor) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
-            )
-        } else {
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        }
+        com.example.ui.theme.ThemeAccentDivider(
+            height = 1.5.dp,
+            fallbackColor = MinimalBorderSubtle
+        )
 
         Column(
             modifier = Modifier

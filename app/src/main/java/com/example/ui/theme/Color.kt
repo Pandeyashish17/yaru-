@@ -83,7 +83,9 @@ data class MonochromeExtendedColors(
     val secondaryAccent: Color = MonoDarkPrimary,
     val accentPalette: List<Color> = emptyList(),
     val cardPalette: List<Color> = emptyList(),
-    val boldSaturated: Boolean = false
+    val boldSaturated: Boolean = false,
+    val solidColorfulButtons: Boolean = false,
+    val disableGradients: Boolean = false
 ) {
     fun accentAt(index: Int, fallback: Color = secondaryAccent): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
@@ -91,16 +93,44 @@ data class MonochromeExtendedColors(
     }
 
     /**
-     * Distinct tinted card surface for numbered cards, category tiles, and list items.
+     * Distinct card surface for numbered cards, category tiles, and list items.
+     * On solid colorful button themes, returns the full solid saturated accent color.
      * On Obsidian (isMulticolor == false), returns baseSurface unchanged.
      */
     fun cardSurfaceFor(index: Int, baseSurface: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseSurface
+        if (solidColorfulButtons) return accentAt(index)
         if (cardPalette.isNotEmpty()) {
             return cardPalette[positiveMod(index, cardPalette.size)]
         }
         val accent = accentAt(index)
         return lerp(baseSurface, accent, if (isDark) 0.16f else 0.15f)
+    }
+
+    /**
+     * Readable primary text color placed on top of cardSurfaceFor(index, ...).
+     */
+    fun cardContentFor(index: Int, fallback: Color): Color {
+        if (!solidColorfulButtons || !isMulticolor || accentPalette.isEmpty()) return fallback
+        return bestReadableOnColor(accentAt(index))
+    }
+
+    /**
+     * Readable secondary text color placed on top of cardSurfaceFor(index, ...).
+     */
+    fun cardSecondaryContentFor(index: Int, fallback: Color): Color {
+        if (!solidColorfulButtons || !isMulticolor || accentPalette.isEmpty()) return fallback
+        return bestReadableOnColor(accentAt(index)).copy(alpha = 0.88f)
+    }
+
+    /**
+     * Readable icon tint placed on top of cardSurfaceFor(index, ...).
+     */
+    fun cardIconFor(index: Int, fallback: Color): Color {
+        if (!solidColorfulButtons || !isMulticolor || accentPalette.isEmpty()) {
+            return iconAccentFor(index, fallback)
+        }
+        return bestReadableOnColor(accentAt(index))
     }
 
     /**
@@ -119,6 +149,9 @@ data class MonochromeExtendedColors(
     fun cardBorderFor(index: Int, baseBorder: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseBorder
         val accent = accentAt(index)
+        if (solidColorfulButtons) {
+            return if (isDark) lerp(accent, Color.White, 0.18f) else lerp(accent, Color.Black, 0.18f)
+        }
         if (boldSaturated) {
             return if (isDark) accent.copy(alpha = 0.85f) else accent
         }
@@ -127,11 +160,13 @@ data class MonochromeExtendedColors(
 
     /**
      * Vibrant circular number badge fill.
+     * On solid colorful button themes, uses crisp high-contrast white/dark pill inside the button.
      * On Obsidian, returns baseSurfaceVariant unchanged.
      */
     fun circleBgFor(index: Int, baseSurfaceVariant: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseSurfaceVariant
         val accent = accentAt(index)
+        if (solidColorfulButtons) return bestReadableOnColor(accent)
         if (boldSaturated) return accent
         return if (isDark) {
             lerp(baseSurfaceVariant, accent, 0.34f)
@@ -146,6 +181,7 @@ data class MonochromeExtendedColors(
     fun circleBorderFor(index: Int, baseBorder: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseBorder
         val accent = accentAt(index)
+        if (solidColorfulButtons) return bestReadableOnColor(accent)
         if (boldSaturated) {
             return if (isDark) accent else lerp(accent, Color.Black, 0.14f).copy(alpha = 0.40f)
         }
@@ -161,9 +197,17 @@ data class MonochromeExtendedColors(
      */
     fun circleTextFor(index: Int, fallback: Color, baseSurfaceVariant: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
-        if (boldSaturated) return bestReadableOnColor(accentAt(index))
+        val accent = accentAt(index)
+        if (solidColorfulButtons) {
+            val badgeBg = bestReadableOnColor(accent)
+            return when {
+                contrastRatioBetween(badgeBg, accent) >= 4.2f -> accent
+                badgeBg == Color.White -> lerp(accent, Color.Black, 0.28f)
+                else -> lerp(accent, Color.White, 0.25f)
+            }
+        }
+        if (boldSaturated) return bestReadableOnColor(accent)
         return if (isDark) {
-            val accent = accentAt(index)
             lerp(accent, Color.White, 0.58f)
         } else {
             bestReadableOnColor(circleBgFor(index, baseSurfaceVariant))
@@ -205,6 +249,26 @@ data class MonochromeExtendedColors(
     }
 
     /**
+     * Pill background placed inside a card (high-contrast translucent pill on solid buttons).
+     */
+    fun cardPillBgFor(index: Int, baseSurfaceVariant: Color): Color {
+        if (solidColorfulButtons && isMulticolor && accentPalette.isNotEmpty()) {
+            return bestReadableOnColor(accentAt(index)).copy(alpha = 0.20f)
+        }
+        return pillBgFor(index, baseSurfaceVariant)
+    }
+
+    /**
+     * Pill text color placed inside cardPillBgFor(index, ...).
+     */
+    fun cardPillTextFor(index: Int, fallback: Color): Color {
+        if (solidColorfulButtons && isMulticolor && accentPalette.isNotEmpty()) {
+            return bestReadableOnColor(accentAt(index))
+        }
+        return textAccentFor(index, fallback)
+    }
+
+    /**
      * Gradient stops for featured banners, pills, progress bars, and FAB.
      */
     fun gradientStops(
@@ -213,6 +277,10 @@ data class MonochromeExtendedColors(
         fallback: Color = secondaryAccent
     ): List<Color> {
         if (!isMulticolor || accentPalette.isEmpty()) return listOf(fallback, fallback)
+        if (disableGradients) {
+            val solid = accentAt(startIndex, fallback)
+            return listOf(solid, solid)
+        }
         return List(count.coerceAtLeast(2)) { offset ->
             accentAt(startIndex + offset, fallback)
         }

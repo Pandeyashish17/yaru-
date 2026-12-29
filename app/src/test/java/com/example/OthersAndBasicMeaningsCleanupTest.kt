@@ -140,7 +140,6 @@ class OthersAndBasicMeaningsCleanupTest {
             }
         }
 
-        composeRule.onNodeWithTag("home_tab_other").performClick()
         composeRule.waitForIdle()
 
         val expectedCards = listOf(

@@ -49,7 +49,9 @@ data class AppThemePreset(
     val bgGradientEnd: Color? = null,
     val accentPalette: List<Color> = emptyList(),
     val cardPalette: List<Color> = emptyList(),
-    val boldSaturated: Boolean = false
+    val boldSaturated: Boolean = false,
+    val solidColorfulButtons: Boolean = false,
+    val disableGradients: Boolean = false
 ) {
     val hasGradient: Boolean
         get() = bgGradientStart != null && bgGradientEnd != null
@@ -198,7 +200,9 @@ data class AppThemePreset(
             secondaryAccent = secondary,
             accentPalette = accentPalette,
             cardPalette = cardPalette,
-            boldSaturated = boldSaturated
+            boldSaturated = boldSaturated,
+            solidColorfulButtons = solidColorfulButtons,
+            disableGradients = disableGradients
         )
     }
 }
@@ -234,14 +238,16 @@ private fun makeMulticolorVariant(
     text: Long,
     textSec: Long,
     border: Long,
-    bgGradStart: Long,
-    bgGradMid: Long,
-    bgGradEnd: Long,
+    bgGradStart: Long?,
+    bgGradMid: Long?,
+    bgGradEnd: Long?,
     accents: List<Long>,
     highlightBg: Long = if (isDark) 0xFFFACC15 else 0xFFFFEB3B,
     highlightText: Long = 0xFF111112,
     error: Long = if (isDark) 0xFFFF8A8A else 0xFFC62828,
-    boldSaturated: Boolean = false
+    boldSaturated: Boolean = false,
+    solidColorfulButtons: Boolean = false,
+    disableGradients: Boolean = false
 ): AppThemePreset {
     val bgC = Color(bg)
     val surfC = Color(surface)
@@ -251,6 +257,7 @@ private fun makeMulticolorVariant(
     val accentColors = accents.map { Color(it) }
     val cardTints = accentColors.map { accent ->
         when {
+            solidColorfulButtons -> accent
             boldSaturated && isDark -> lerp(surfC, accent, 0.14f)
             boldSaturated && !isDark -> lerp(surfC, accent, 0.04f)
             isDark -> lerp(surfC, accent, 0.20f)
@@ -293,12 +300,14 @@ private fun makeMulticolorVariant(
         highlightBg = Color(highlightBg),
         highlightText = Color(highlightText),
         error = Color(error),
-        bgGradientStart = Color(bgGradStart),
-        bgGradientMid = Color(bgGradMid),
-        bgGradientEnd = Color(bgGradEnd),
+        bgGradientStart = bgGradStart?.let { Color(it) },
+        bgGradientMid = bgGradMid?.let { Color(it) },
+        bgGradientEnd = bgGradEnd?.let { Color(it) },
         accentPalette = accentColors,
         cardPalette = cardTints,
-        boldSaturated = boldSaturated
+        boldSaturated = boldSaturated,
+        solidColorfulButtons = solidColorfulButtons,
+        disableGradients = disableGradients
     )
 }
 
@@ -438,7 +447,59 @@ object AppThemes {
             }
         ),
 
-        // 3. Candy Pop — Bubblegum pink, lavender, baby blue, peach, mint, coral
+        // 3. Color Pop — Pure white background with solid colorful buttons and zero gradients
+        family(
+            "color_pop", "Color Pop", "Pure white, solid buttons, no gradients",
+            AppThemeCategory.VIBRANT,
+            light = { cats ->
+                makeMulticolorVariant(
+                    "color_pop_light", "color_pop", "Color Pop", "Color Pop", "Flat bold colors on pure white",
+                    isDark = false, categories = cats,
+                    bg = 0xFFFFFFFF, surface = 0xFFFFFFFF,
+                    primary = 0xFF2563EB, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFE11D48, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF15803D, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF0E0E14, textSec = 0xFF3A3A48, border = 0xFFD4D4DE,
+                    bgGradStart = null, bgGradMid = null, bgGradEnd = null,
+                    accents = listOf(
+                        0xFFE11D48, // crimson rose
+                        0xFF2563EB, // royal blue
+                        0xFF16A34A, // emerald green
+                        0xFFFACC15, // sunny yellow
+                        0xFFEA580C, // vivid orange
+                        0xFF7C3AED  // bold violet
+                    ),
+                    boldSaturated = true,
+                    solidColorfulButtons = true,
+                    disableGradients = true
+                )
+            },
+            dark = { cats ->
+                makeMulticolorVariant(
+                    "color_pop_dark", "color_pop", "Color Pop", "Color Pop", "Flat bold colors on obsidian",
+                    isDark = true, categories = cats,
+                    bg = 0xFF0E0E12, surface = 0xFF16161C,
+                    primary = 0xFF60A5FA, onPrimary = 0xFF0E0E14,
+                    secondary = 0xFFFB7185, onSecondary = 0xFF0E0E14,
+                    tertiary = 0xFF4ADE80, onTertiary = 0xFF0E0E14,
+                    text = 0xFFFFFFFF, textSec = 0xFFD0D0DC, border = 0xFF343442,
+                    bgGradStart = null, bgGradMid = null, bgGradEnd = null,
+                    accents = listOf(
+                        0xFFE11D48, // crimson rose
+                        0xFF2563EB, // royal blue
+                        0xFF16A34A, // emerald green
+                        0xFFFACC15, // sunny yellow
+                        0xFFEA580C, // vivid orange
+                        0xFF7C3AED  // bold violet
+                    ),
+                    boldSaturated = true,
+                    solidColorfulButtons = true,
+                    disableGradients = true
+                )
+            }
+        ),
+
+        // 4. Candy Pop — Bubblegum pink, lavender, baby blue, peach, mint, coral
         family(
             "candy_pop", "Candy Pop", "Pink, lavender, sky, peach & mint",
             AppThemeCategory.PASTEL, AppThemeCategory.VIBRANT,

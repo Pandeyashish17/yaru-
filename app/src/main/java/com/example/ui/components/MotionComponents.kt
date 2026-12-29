@@ -136,6 +136,7 @@ fun Modifier.auroraShimmerOverlay(
     alpha: Float = 0.16f,
     durationMs: Int = 4600
 ): Modifier = composed {
+    if (com.example.ui.theme.LocalExtendedColors.current.disableGradients) return@composed this
     val transition = rememberInfiniteTransition(label = "aurora_shimmer")
     val shift by transition.animateFloat(
         initialValue = -0.6f,
@@ -173,6 +174,7 @@ fun Modifier.auroraGlowHalo(
     scaleMultiplier: Float = 1.38f,
     durationMs: Int = 3400
 ): Modifier = composed {
+    if (com.example.ui.theme.LocalExtendedColors.current.disableGradients) return@composed this
     val transition = rememberInfiniteTransition(label = "aurora_fab_halo")
     val angle by transition.animateFloat(
         initialValue = 0f,
@@ -256,14 +258,20 @@ fun LiquidColorMergeLoader(
         label = "ring_rotation"
     )
 
+    val disableGradients = com.example.ui.theme.LocalExtendedColors.current.disableGradients
+    val extColors = com.example.ui.theme.LocalExtendedColors.current
     val blendMode = if (isDarkSurface) BlendMode.Screen else BlendMode.SrcOver
-    val dropletColors = remember {
-        listOf(
-            AuroraPalette.Indigo,
-            AuroraPalette.Cyan,
-            AuroraPalette.Violet,
-            AuroraPalette.Rose
-        )
+    val dropletColors = remember(disableGradients, extColors.accentPalette) {
+        if (disableGradients && extColors.accentPalette.size >= 4) {
+            extColors.accentPalette.take(4)
+        } else {
+            listOf(
+                AuroraPalette.Indigo,
+                AuroraPalette.Cyan,
+                AuroraPalette.Violet,
+                AuroraPalette.Rose
+            )
+        }
     }
 
     Canvas(modifier = modifier.size(size)) {
@@ -271,6 +279,32 @@ fun LiquidColorMergeLoader(
         val outerR = this.size.minDimension * 0.46f
         val orbitR = this.size.minDimension * 0.19f
         val strokeW = this.size.minDimension * 0.055f
+
+        if (disableGradients) {
+            // Flat solid rotating outer arc (zero gradients)
+            rotate(degrees = arcRotation, pivot = center) {
+                drawArc(
+                    color = dropletColors.first(),
+                    startAngle = 0f,
+                    sweepAngle = 220f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - outerR, center.y - outerR),
+                    size = androidx.compose.ui.geometry.Size(outerR * 2f, outerR * 2f),
+                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                )
+            }
+            dropletColors.forEachIndexed { index, color ->
+                val offsetAngle = phase + (index * (PI / 2.0)).toFloat()
+                val dx = cos(offsetAngle) * orbitR
+                val dy = sin(offsetAngle) * orbitR
+                drawCircle(
+                    color = color,
+                    radius = this.size.minDimension * 0.12f,
+                    center = Offset(center.x + dx, center.y + dy)
+                )
+            }
+            return@Canvas
+        }
 
         // Soft rotating color-merge outer arc
         rotate(degrees = arcRotation, pivot = center) {

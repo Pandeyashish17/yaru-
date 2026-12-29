@@ -2,6 +2,12 @@ package com.example.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +20,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 @Composable
@@ -62,6 +70,9 @@ fun KoreanGrammarTheme(
 fun Modifier.appThemeBackground(): Modifier {
     val ext = LocalExtendedColors.current
     val bg = MaterialTheme.colorScheme.background
+    if (ext.disableGradients) {
+        return this.background(bg)
+    }
     val start = ext.bgGradientStart
     val mid = ext.bgGradientMid ?: bg
     val end = ext.bgGradientEnd
@@ -113,5 +124,51 @@ fun Modifier.appThemeBackground(): Modifier {
         )
     } else {
         this.background(bg)
+    }
+}
+
+/**
+ * Header accent divider: crisp 6-block flat solid color strip when gradients are disabled,
+ * smooth horizontal gradient on other multicolor themes, or plain divider on Obsidian.
+ */
+@Composable
+fun ThemeAccentDivider(
+    height: Dp = 1.5.dp,
+    fallbackColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalExtendedColors.current
+    when {
+        ext.isMulticolor && ext.disableGradients && ext.accentPalette.isNotEmpty() -> {
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(height.coerceAtLeast(2.dp))
+            ) {
+                ext.accentPalette.forEach { blockColor ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(blockColor)
+                    )
+                }
+            }
+        }
+        ext.isMulticolor -> {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
+            )
+        }
+        else -> {
+            HorizontalDivider(
+                modifier = modifier,
+                color = fallbackColor,
+                thickness = 1.dp
+            )
+        }
     }
 }

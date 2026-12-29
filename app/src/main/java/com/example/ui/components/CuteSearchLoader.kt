@@ -10,9 +10,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SearchOff
@@ -84,6 +88,59 @@ fun CuteSearchLoader(
                 color = MinimalTextMuted,
                 modifier = Modifier.alpha(textAlpha)
             )
+        }
+    }
+}
+
+/**
+ * Small, smooth three-dot wave indicator displayed directly below instant dictionary results
+ * while Deep Search finishes scanning remaining app sources.
+ */
+@Composable
+fun ThreeDotWaveLoader(
+    modifier: Modifier = Modifier
+) {
+    val dotColor = MaterialTheme.colorScheme.primary
+    val transition = rememberInfiniteTransition(label = "three_dot_wave")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 900,
+                easing = androidx.compose.animation.core.LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wave_phase"
+    )
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val amplitudePx = with(density) { 4.dp.toPx() }
+
+    Box(
+        modifier = modifier
+            .testTag("deep_search_wave_loader"),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(3) { index ->
+                val offset = index * 0.9f
+                val wave = kotlin.math.sin((phase - offset).toDouble()).toFloat()
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .graphicsLayer {
+                            translationY = -wave * amplitudePx
+                            alpha = 0.45f + 0.55f * ((wave + 1f) * 0.5f)
+                        }
+                        .clip(CircleShape)
+                        .background(dotColor)
+                        .testTag("deep_search_wave_dot_$index")
+                )
+            }
         }
     }
 }

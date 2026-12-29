@@ -3,9 +3,13 @@ package com.example.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteStatement
+import android.os.Process
 import android.util.JsonReader
 import android.util.JsonToken
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -113,11 +117,17 @@ object LiterateDictionaryRepository {
     private const val META_SCHEMA = "schema_version"
     private const val META_VERSION = "dict_version"
     private const val META_COUNT = "entry_count"
-    private const val FALLBACK_EXPECTED_COUNT = 49849
+    const val EXPECTED_ENTRY_COUNT = 49849
+    private const val FALLBACK_EXPECTED_COUNT = EXPECTED_ENTRY_COUNT
 
     sealed class IndexState {
         data object Idle : IndexState()
-        data class Building(val progressCount: Int) : IndexState()
+        data class Building(
+            val progressCount: Int = 0,
+            val totalExpected: Int = EXPECTED_ENTRY_COUNT,
+            val progressPercent: Int = 0,
+            val phase: String = "Indexing dictionary entries"
+        ) : IndexState()
         data class Ready(val entryCount: Int, val version: String) : IndexState()
         data class Error(val message: String) : IndexState()
     }
@@ -140,8 +150,11 @@ object LiterateDictionaryRepository {
     /** Exposed for unit tests to verify caching avoids repeated rebuilds. */
     val rebuildCount = AtomicInteger(0)
 
-    /** Returns true if a valid built cache DB is already open or exists on disk. */
+    /** Returns true if a valid built cache DB is already open in memory. */
     fun isReadyInMemory(): Boolean = openDb?.isOpen == true && cachedEntryCount > 0
+
+    /** Returns true while a build is actively running. */
+    fun isBuilding(): Boolean = _indexState.value is IndexState.Building
 
     /**
      * Checks disk cache without triggering decompression/build. Safe to call on [Dispatchers.IO].
@@ -150,24 +163,72 @@ object LiterateDictionaryRepository {
         if (isReadyInMemory()) return true
         val dbFile = context.applicationContext.getDatabasePath(DB_NAME)
         if (!dbFile.exists() || dbFile.length() < 100_000L) return false
-        return tryOpenValidated(dbFile) != null
+        return tryOpenValidated(dbFile)?.let { (db, _, _) ->
+            runCatching { db.close() }
+            true
+        } ?: false
+    }
+
+    /**
+     * Fast non-building open helper: reuses an already-valid DB on disk immediately without
+     * ever starting decompression/indexing or waiting on an in-flight build mutex.
+     */
+    suspend fun tryOpenCachedIfExists(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (isReadyInMemory()) return@withContext true
+        val dbFile = context.applicationContext.getDatabasePath(DB_NAME)
+        if (!dbFile.exists() || dbFile.length() < 100_000L) return@withContext false
+        val validated = tryOpenValidated(dbFile) ?: return@withContext false
+        var shouldCloseDuplicate = false
+        synchronized(dbLock) {
+            if (isReadyInMemory()) {
+                shouldCloseDuplicate = true
+            } else {
+                openDb = validated.first
+                cachedEntryCount = validated.second
+                cachedVersion = validated.third
+            }
+        }
+        if (shouldCloseDuplicate) {
+            runCatching { validated.first.close() }
+        }
+        _indexState.value = IndexState.Ready(cachedEntryCount, cachedVersion)
+        true
     }
 
     /**
      * Ensures the offline SQLite/FTS4 dictionary index is built (once) and opened.
-     * Safe for concurrent callers; never blocks the main thread when called from coroutines.
+     * Safe for concurrent callers; guarantees single-flight atomic builds and cleans up
+     * partial `.tmp` files on interruption, cancellation, or error.
      */
-    suspend fun ensureReady(context: Context): Boolean = withContext(Dispatchers.IO) {
-        if (isReadyInMemory()) return@withContext true
+    suspend fun ensureReady(
+        context: Context,
+        onProgress: ((count: Int, total: Int, percent: Int, phase: String) -> Unit)? = null
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (isReadyInMemory()) {
+            val count = cachedEntryCount
+            onProgress?.invoke(count, count, 100, "Ready")
+            return@withContext true
+        }
 
         val appContext = context.applicationContext
+        // Fast check without waiting on a build mutex when a valid DB already sits on disk
+        if (tryOpenCachedIfExists(appContext)) {
+            val count = cachedEntryCount
+            onProgress?.invoke(count, count, 100, "Ready")
+            return@withContext true
+        }
+
         initMutex.withLock {
-            if (isReadyInMemory()) return@withLock true
+            if (isReadyInMemory()) {
+                val count = cachedEntryCount
+                onProgress?.invoke(count, count, 100, "Ready")
+                return@withLock true
+            }
 
             val dbFile = appContext.getDatabasePath(DB_NAME)
             dbFile.parentFile?.mkdirs()
 
-            // Fast path: reuse valid existing SQLite database on disk
+            // Re-check disk inside lock in case another caller just finished building
             tryOpenValidated(dbFile)?.let { (db, count, version) ->
                 synchronized(dbLock) {
                     openDb = db
@@ -175,16 +236,23 @@ object LiterateDictionaryRepository {
                     cachedVersion = version
                 }
                 _indexState.value = IndexState.Ready(count, version)
+                onProgress?.invoke(count, count, 100, "Ready")
                 return@withLock true
             }
 
             // Cold path: build atomically into a temp DB file and rename on success
-            _indexState.value = IndexState.Building(0)
             val tmpFile = File(dbFile.parentFile, "$DB_NAME.tmp")
             cleanupDbFiles(tmpFile)
+            emitBuildProgress(0, EXPECTED_ENTRY_COUNT, 0, "Preparing dictionary", onProgress)
 
+            val prevPriority = runCatching { Process.getThreadPriority(Process.myTid()) }.getOrNull()
             try {
-                val (builtCount, builtVersion) = buildDatabaseAtomically(appContext, tmpFile)
+                // Keep background indexing low priority so typing, scrolling, and interactive searches stay responsive
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+
+                val (builtCount, builtVersion) = buildDatabaseAtomically(appContext, tmpFile, onProgress)
+                currentCoroutineContext().ensureActive()
+
                 if (builtCount <= 0) {
                     cleanupDbFiles(tmpFile)
                     _indexState.value = IndexState.Error("Dictionary asset contained no entries.")
@@ -201,6 +269,7 @@ object LiterateDictionaryRepository {
 
                 val validated = tryOpenValidated(dbFile)
                     ?: run {
+                        cleanupDbFiles(dbFile)
                         _indexState.value = IndexState.Error("Failed to validate dictionary index.")
                         return@withLock false
                     }
@@ -212,13 +281,43 @@ object LiterateDictionaryRepository {
                 }
                 rebuildCount.incrementAndGet()
                 _indexState.value = IndexState.Ready(validated.second, validated.third)
+                onProgress?.invoke(validated.second, validated.second, 100, "Ready")
                 true
+            } catch (e: CancellationException) {
+                cleanupDbFiles(tmpFile)
+                if (!isReadyInMemory()) {
+                    _indexState.value = IndexState.Idle
+                }
+                throw e
             } catch (t: Throwable) {
                 cleanupDbFiles(tmpFile)
-                _indexState.value = IndexState.Error(t.message ?: "Failed to prepare dictionary.")
+                if (!isReadyInMemory()) {
+                    _indexState.value = IndexState.Error(t.message ?: "Failed to prepare dictionary.")
+                }
                 false
+            } finally {
+                if (prevPriority != null) {
+                    runCatching { Process.setThreadPriority(prevPriority) }
+                }
             }
         }
+    }
+
+    private fun emitBuildProgress(
+        count: Int,
+        total: Int,
+        percent: Int,
+        phase: String,
+        onProgress: ((count: Int, total: Int, percent: Int, phase: String) -> Unit)?
+    ) {
+        val clamped = percent.coerceIn(0, 99)
+        _indexState.value = IndexState.Building(
+            progressCount = count,
+            totalExpected = total,
+            progressPercent = clamped,
+            phase = phase
+        )
+        onProgress?.invoke(count, total, clamped, phase)
     }
 
     /**
@@ -238,6 +337,67 @@ object LiterateDictionaryRepository {
             id = if (id >= count) 1 else id + 1
         }
         queryById(db, id) ?: queryFirstEntry(db)
+    }
+
+    /**
+     * Fetches a shuffled batch of [limit] distinct random dictionary entries using O(limit) PK lookups.
+     */
+    suspend fun getRandomEntries(
+        context: Context,
+        limit: Int = 15,
+        excludeIds: Set<Int> = emptySet()
+    ): List<LiterateDictEntry> = withContext(Dispatchers.IO) {
+        if (limit <= 0) return@withContext emptyList()
+        if (!ensureReady(context)) return@withContext emptyList()
+        val db = openDb ?: return@withContext emptyList()
+        val total = cachedEntryCount
+        if (total <= 0) return@withContext emptyList()
+
+        val target = limit.coerceAtMost(total)
+        val pickedIds = LinkedHashSet<Int>(target * 2)
+        var attempts = 0
+        val maxAttempts = target * 10
+        while (pickedIds.size < target && attempts < maxAttempts) {
+            attempts++
+            val candidate = Random.nextInt(1, total + 1)
+            if (candidate !in excludeIds) {
+                pickedIds.add(candidate)
+            }
+        }
+        if (pickedIds.size < target) {
+            val offset = Random.nextInt(1, total + 1)
+            for (i in 0 until total) {
+                if (pickedIds.size >= target) break
+                val id = ((offset + i - 1) % total) + 1
+                if (id !in excludeIds) pickedIds.add(id)
+            }
+        }
+        if (pickedIds.isEmpty()) return@withContext emptyList()
+
+        val placeholders = pickedIds.joinToString(",") { "?" }
+        val args = pickedIds.map { it.toString() }.toTypedArray()
+        val byId = HashMap<Int, LiterateDictEntry>(pickedIds.size * 2)
+        val sql = "$SELECT_COLUMNS FROM dict_entries WHERE id IN ($placeholders)"
+        db.rawQuery(sql, args).use { cursor ->
+            while (cursor.moveToNext()) {
+                val entry = readCursor(cursor)
+                byId[entry.id] = entry
+            }
+        }
+        val result = pickedIds.mapNotNull { byId[it] }.toMutableList()
+        if (result.size < target) {
+            val need = target - result.size
+            val fallbackSql = "$SELECT_COLUMNS FROM dict_entries ORDER BY RANDOM() LIMIT $need"
+            db.rawQuery(fallbackSql, null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val entry = readCursor(cursor)
+                    if (entry.id !in excludeIds && result.none { it.id == entry.id }) {
+                        result.add(entry)
+                    }
+                }
+            }
+        }
+        result
     }
 
     suspend fun getEntryById(
@@ -262,8 +422,28 @@ object LiterateDictionaryRepository {
     ): List<LiterateDictEntry> = withContext(Dispatchers.IO) {
         val q = rawQuery.trim()
         if (q.isEmpty() || limit <= 0) return@withContext emptyList()
-        if (!ensureReady(context)) return@withContext emptyList()
+        if (!isReadyInMemory() && !ensureReady(context)) return@withContext emptyList()
         val db = openDb ?: return@withContext emptyList()
+        searchInDb(db, q, limit)
+    }
+
+    /**
+     * Non-blocking dictionary search for interactive surfaces like Deep Search:
+     * returns matches instantly if cached in memory or on disk, without triggering or waiting
+     * for a cold background build.
+     */
+    suspend fun searchIfCachedOrReady(
+        context: Context,
+        rawQuery: String,
+        limit: Int = 25
+    ): List<LiterateDictEntry> = withContext(Dispatchers.IO) {
+        val q = rawQuery.trim()
+        if (q.isEmpty() || limit <= 0) return@withContext emptyList()
+        if (!isReadyInMemory()) {
+            if (!tryOpenCachedIfExists(context)) return@withContext emptyList()
+        }
+        val db = openDb ?: return@withContext emptyList()
+        if (!db.isOpen) return@withContext emptyList()
         searchInDb(db, q, limit)
     }
 
@@ -472,9 +652,10 @@ object LiterateDictionaryRepository {
         krdictId = c.getString(18).orEmpty()
     )
 
-    private fun buildDatabaseAtomically(
+    private suspend fun buildDatabaseAtomically(
         context: Context,
-        tmpFile: File
+        tmpFile: File,
+        onProgress: ((count: Int, total: Int, percent: Int, phase: String) -> Unit)? = null
     ): Pair<Int, String> {
         val db = SQLiteDatabase.openOrCreateDatabase(tmpFile, null)
         var inserted = 0
@@ -555,8 +736,18 @@ object LiterateDictionaryRepository {
                                             }
                                             parseAndInsertWord(reader, keyId, insertStmt)
                                             inserted++
-                                            if ((inserted and 4095) == 0) {
-                                                _indexState.value = IndexState.Building(inserted)
+                                            if ((inserted and 511) == 0) {
+                                                currentCoroutineContext().ensureActive()
+                                                val parsePercent = ((inserted.toLong() * 84L) / EXPECTED_ENTRY_COUNT.toLong())
+                                                    .toInt()
+                                                    .coerceIn(0, 84)
+                                                emitBuildProgress(
+                                                    count = inserted,
+                                                    total = EXPECTED_ENTRY_COUNT,
+                                                    percent = parsePercent,
+                                                    phase = "Indexing dictionary entries",
+                                                    onProgress = onProgress
+                                                )
                                             }
                                         }
                                         reader.endObject()
@@ -569,10 +760,17 @@ object LiterateDictionaryRepository {
                     }
                 }
                 insertStmt.close()
+                currentCoroutineContext().ensureActive()
+
+                val totalEntries = maxOf(inserted, EXPECTED_ENTRY_COUNT)
+                emitBuildProgress(inserted, totalEntries, 86, "Optimizing Korean index", onProgress)
 
                 // Create B-tree indexes for O(log N) Korean prefix & frequency ranking
                 db.execSQL("CREATE INDEX idx_dict_word ON dict_entries(word)")
                 db.execSQL("CREATE INDEX idx_dict_rank ON dict_entries(nrank, level)")
+                currentCoroutineContext().ensureActive()
+
+                emitBuildProgress(inserted, totalEntries, 92, "Building full-text search index", onProgress)
 
                 // Create and populate content-synced FTS4 table for fast English & Korean token/prefix search
                 db.execSQL(
@@ -590,6 +788,9 @@ object LiterateDictionaryRepository {
                     """.trimIndent()
                 )
                 db.execSQL("INSERT INTO dict_fts(dict_fts) VALUES('rebuild')")
+                currentCoroutineContext().ensureActive()
+
+                emitBuildProgress(inserted, inserted, 98, "Finalizing dictionary", onProgress)
 
                 // Store cache metadata
                 val metaStmt = db.compileStatement("INSERT OR REPLACE INTO dict_meta(key, value) VALUES(?, ?)")
@@ -791,7 +992,14 @@ object LiterateDictionaryRepository {
                     }
                 }
             }
-            if (schema == SCHEMA_VERSION && count >= FALLBACK_EXPECTED_COUNT) {
+            val tablesReadable = if (schema == SCHEMA_VERSION && count >= FALLBACK_EXPECTED_COUNT) {
+                val hasEntry = db.rawQuery("SELECT 1 FROM dict_entries LIMIT 1", null).use { it.moveToFirst() }
+                val hasFts = db.rawQuery("SELECT 1 FROM dict_fts LIMIT 1", null).use { it.moveToFirst() }
+                hasEntry && hasFts
+            } else {
+                false
+            }
+            if (tablesReadable) {
                 Triple(db, count, version)
             } else {
                 db.close()

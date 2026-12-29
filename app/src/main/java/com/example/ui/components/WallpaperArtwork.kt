@@ -116,15 +116,22 @@ fun WallpaperBackground(
                         listOf(Color(0xFFBBD9F2), Color(0xFFDCEBF8), Color(0xFFF2F7FC))
                     }
                 }
+                val disableGradients = com.example.ui.theme.LocalExtendedColors.current.disableGradients
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = colors,
-                                start = Offset.Zero,
-                                end = Offset(300f, 1600f)
-                            )
+                        .then(
+                            if (disableGradients) {
+                                Modifier.background(colors.first())
+                            } else {
+                                Modifier.background(
+                                    Brush.linearGradient(
+                                        colors = colors,
+                                        start = Offset.Zero,
+                                        end = Offset(300f, 1600f)
+                                    )
+                                )
+                            }
                         )
                 )
             }

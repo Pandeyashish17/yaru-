@@ -95,8 +95,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.CuteSearchLoader
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.ThreeDotWaveLoader
 import com.example.ui.components.SearchAppSectionCard
 import com.example.ui.components.StudyRemindersDialog
 import com.example.ui.components.ThemePickerSheet
@@ -169,6 +169,7 @@ import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
@@ -395,9 +396,14 @@ fun SearchScreen(
         SearchPreparationCoordinator.startBackgroundWarmUp(context)
     }
 
-    // 2-second debounce before running full persistent deep search
+    val dictIndexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
+    val searchGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
+    val dictGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
+
+    // Short debounce before running full progressive deep search (dictionary stays instant & independent)
     LaunchedEffect(query) {
         val trimmed = query.trim()
+        searchGenerationRef.incrementAndGet()
         if (trimmed.isEmpty()) {
             if (committedQuery.isNotEmpty() || results.query.isNotEmpty()) {
                 viewModel.commitSearchQuery("")
@@ -410,15 +416,17 @@ fun SearchScreen(
             viewModel.setSearchWaitingDebounce(false)
         } else {
             viewModel.setSearchWaitingDebounce(true)
-            delay(2000L)
+            delay(280L)
             viewModel.commitSearchQuery(trimmed)
             viewModel.recordSearchQuery(trimmed)
         }
     }
 
-    // Execute full Deep Research across all study datasets unless valid results for this exact state are already cached
+    // Execute progressive Deep Search across all study datasets unless fresh results for this exact state exist
     LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size) {
-        if (committedQuery.isBlank()) {
+        val myGen = searchGenerationRef.incrementAndGet()
+        val myQuery = committedQuery.trim()
+        if (myQuery.isBlank()) {
             viewModel.setSearchSearching(false)
             if (results.query.isNotEmpty()) {
                 viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
@@ -427,7 +435,8 @@ fun SearchScreen(
         }
         val currentSession = viewModel.searchSession.value
         val alreadyFresh =
-            currentSession.results.query.equals(committedQuery, ignoreCase = true) &&
+            !currentSession.isSearching &&
+                currentSession.results.query.equals(myQuery, ignoreCase = true) &&
                 currentSession.resultsSortMode == sortMode &&
                 currentSession.resultsWordCount == allWords.size &&
                 currentSession.resultsGrammarCount == allGrammar.size
@@ -439,7 +448,7 @@ fun SearchScreen(
         try {
             val searchOutput = DeepSearchEngine.search(
                 context = context,
-                rawQuery = committedQuery,
+                rawQuery = myQuery,
                 allVocabulary = allWords,
                 allGrammar = allGrammar,
                 everydayWordsInput = everydayWords,
@@ -448,11 +457,27 @@ fun SearchScreen(
                 homonymsInput = homonyms,
                 multiMeaningsInput = multiMeanings,
                 extendedVerbsInput = extendedVerbs,
-                sortMode = sortMode
+                sortMode = sortMode,
+                onPartialResult = { partial ->
+                    if (isActive &&
+                        searchGenerationRef.get() == myGen &&
+                        partial.query.equals(myQuery, ignoreCase = true) &&
+                        viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
+                    ) {
+                        viewModel.updatePartialSearchResults(partial, sortMode, allWords.size, allGrammar.size)
+                    }
+                }
             )
-            viewModel.updateSearchResults(searchOutput, sortMode, allWords.size, allGrammar.size)
+            if (isActive &&
+                searchGenerationRef.get() == myGen &&
+                viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
+            ) {
+                viewModel.updateSearchResults(searchOutput, sortMode, allWords.size, allGrammar.size)
+            }
         } catch (e: CancellationException) {
-            viewModel.setSearchSearching(false)
+            if (searchGenerationRef.get() == myGen) {
+                viewModel.setSearchSearching(false)
+            }
             throw e
         }
     }
@@ -481,25 +506,22 @@ fun SearchScreen(
         AppSectionSearchCatalog.search(query)
     }
 
-    // Independent, non-blocking offline dictionary search (does not modify or delay DeepSearchEngine)
+    // Independent, non-blocking offline dictionary search (does not modify, wait on, or delay DeepSearchEngine)
     var dictionaryMatches by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var dictionaryQueryResolved by remember { mutableStateOf("") }
-    LaunchedEffect(query) {
+    LaunchedEffect(query, dictIndexState is LiterateDictionaryRepository.IndexState.Ready) {
+        val myDictGen = dictGenerationRef.incrementAndGet()
         val trimmedDict = query.trim()
         if (trimmedDict.isEmpty()) {
             dictionaryMatches = emptyList()
             dictionaryQueryResolved = ""
             return@LaunchedEffect
         }
-        // Instant in-memory hit if index is already open
-        if (LiterateDictionaryRepository.isReadyInMemory()) {
-            delay(90L)
-            val hits = LiterateDictionaryRepository.search(context, trimmedDict, limit = 25)
-            dictionaryMatches = hits
-            dictionaryQueryResolved = trimmedDict
-        } else {
-            delay(180L)
-            val hits = LiterateDictionaryRepository.search(context, trimmedDict, limit = 25)
+        // Instant in-memory hit if index is already open; otherwise opens cached DB without waiting for cold build
+        val debounceMs = if (LiterateDictionaryRepository.isReadyInMemory()) 60L else 120L
+        delay(debounceMs)
+        val hits = LiterateDictionaryRepository.searchIfCachedOrReady(context, trimmedDict, limit = 25)
+        if (isActive && dictGenerationRef.get() == myDictGen && query.trim().equals(trimmedDict, ignoreCase = true)) {
             dictionaryMatches = hits
             dictionaryQueryResolved = trimmedDict
         }
@@ -532,13 +554,15 @@ fun SearchScreen(
 
     val effectiveQuery = results.query
     val trimmedQuery = query.trim()
-    val isLoading = isWaitingDebounce || isSearching
-    val deepResultsReadyForCurrentQuery =
+    val deepResultsMatchCurrentQuery =
         effectiveQuery.isNotEmpty() &&
-            effectiveQuery.equals(trimmedQuery, ignoreCase = true) &&
+            effectiveQuery.equals(trimmedQuery, ignoreCase = true)
+    val deepResultsReadyForCurrentQuery =
+        deepResultsMatchCurrentQuery &&
             !isWaitingDebounce &&
             !isSearching
-    val displayResults = if (deepResultsReadyForCurrentQuery) results else DeepSearchResults()
+    val isLoading = trimmedQuery.isNotEmpty() && !deepResultsReadyForCurrentQuery
+    val displayResults = if (deepResultsMatchCurrentQuery) results else DeepSearchResults()
 
     val activeDictMatches = remember(dictionaryMatches, dictionaryQueryResolved, trimmedQuery) {
         if (trimmedQuery.isNotEmpty() && dictionaryQueryResolved.equals(trimmedQuery, ignoreCase = true)) {
@@ -637,10 +661,9 @@ fun SearchScreen(
 
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
-        (appSectionMatches.isNotEmpty() || activeDictMatches.isNotEmpty()) && (!deepResultsReadyForCurrentQuery || displayResults.totalCount == 0) -> SearchBodyPhase.RESULTS
-        !deepResultsReadyForCurrentQuery -> SearchBodyPhase.LOADING
-        displayResults.totalCount == 0 && appSectionMatches.isEmpty() && activeDictMatches.isEmpty() -> SearchBodyPhase.EMPTY
-        else -> SearchBodyPhase.RESULTS
+        activeDictMatches.isNotEmpty() || appSectionMatches.isNotEmpty() || displayResults.totalCount > 0 -> SearchBodyPhase.RESULTS
+        isLoading -> SearchBodyPhase.LOADING
+        else -> SearchBodyPhase.EMPTY
     }
 
     Box(
@@ -893,7 +916,16 @@ fun SearchScreen(
                 }
 
                 SearchBodyPhase.LOADING -> {
-                    CuteSearchLoader()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 24.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        ThreeDotWaveLoader(
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                    }
                 }
 
                 SearchBodyPhase.EMPTY -> {
@@ -975,6 +1007,15 @@ fun SearchScreen(
                                                 .testTag("search_dict_see_all")
                                         )
                                     }
+                                }
+                            }
+                            if (selectedTab == DeepFilterTab.ALL && isLoading) {
+                                item(key = "deep_search_wave_loader_item", contentType = "wave_loader") {
+                                    ThreeDotWaveLoader(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 10.dp)
+                                    )
                                 }
                             }
                             if (selectedTab == DeepFilterTab.ALL && appSectionMatches.isNotEmpty()) {

@@ -43,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.DictionaryIndexScheduler
 import com.example.data.HomeWorkspaceStore
 import com.example.data.LiterateDictEntry
 import com.example.data.LiterateDictionaryRepository
@@ -104,7 +106,7 @@ fun DictionaryScreen(
     var searchQuery by remember(initialQuery) { mutableStateOf(initialQuery) }
     var searchResults by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
-    var randomEntry by remember { mutableStateOf<LiterateDictEntry?>(null) }
+    var randomEntries by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var selectedEntry by remember { mutableStateOf<LiterateDictEntry?>(null) }
 
     BackHandler {
@@ -125,15 +127,26 @@ fun DictionaryScreen(
         )
     }
 
-    // Lazily prepare dictionary index on background IO thread (reuses cached DB on subsequent opens)
+    // Reuse cached DB immediately if present; otherwise let single-flight background worker build it.
     LaunchedEffect(Unit) {
-        val ready = LiterateDictionaryRepository.ensureReady(context)
-        if (ready) {
-            if (initialWordId > 0) {
+        if (!LiterateDictionaryRepository.tryOpenCachedIfExists(context)) {
+            DictionaryIndexScheduler.enqueueIfNeeded(context)
+            // Fallback wait so the screen never stalls if WorkManager is deferred by OEM battery limits.
+            delay(300L)
+            if (!LiterateDictionaryRepository.isReadyInMemory()) {
+                LiterateDictionaryRepository.ensureReady(context)
+            }
+        }
+    }
+
+    // Automatically populate random words list / deep link entry as soon as indexing finishes.
+    LaunchedEffect(indexState, initialWordId) {
+        if (indexState is LiterateDictionaryRepository.IndexState.Ready) {
+            if (initialWordId > 0 && selectedEntry == null) {
                 selectedEntry = LiterateDictionaryRepository.getEntryById(context, initialWordId)
             }
-            if (randomEntry == null) {
-                randomEntry = LiterateDictionaryRepository.getRandomEntry(context)
+            if (randomEntries.isEmpty()) {
+                randomEntries = LiterateDictionaryRepository.getRandomEntries(context, limit = 15)
             }
         }
     }
@@ -188,7 +201,7 @@ fun DictionaryScreen(
         is LiterateDictionaryRepository.IndexState.Ready ->
             "사전 · ${"%,d".format(st.entryCount)} words"
         is LiterateDictionaryRepository.IndexState.Building ->
-            "Preparing offline dictionary…"
+            "Indexing · ${st.progressPercent}%"
         is LiterateDictionaryRepository.IndexState.Error ->
             "Offline dictionary unavailable"
         LiterateDictionaryRepository.IndexState.Idle ->
@@ -267,31 +280,49 @@ fun DictionaryScreen(
             when (val st = indexState) {
                 LiterateDictionaryRepository.IndexState.Idle,
                 is LiterateDictionaryRepository.IndexState.Building -> {
-                    val count = (st as? LiterateDictionaryRepository.IndexState.Building)?.progressCount ?: 0
+                    val building = st as? LiterateDictionaryRepository.IndexState.Building
+                    val count = building?.progressCount ?: 0
+                    val total = building?.totalExpected ?: LiterateDictionaryRepository.EXPECTED_ENTRY_COUNT
+                    val percent = (building?.progressPercent ?: 0).coerceIn(0, 100)
+                    val phase = building?.phase ?: "Starting background indexing"
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .widthIn(max = 420.dp)
+                            .padding(24.dp)
+                            .testTag("dictionary_indexing_progress_view"),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Preparing offline dictionary…",
-                            fontSize = 16.sp,
+                            text = "$percent%",
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("dictionary_indexing_percent")
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .testTag("dictionary_indexing_progress_bar")
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = phase,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (count > 0) {
-                                "Indexed ${"%,d".format(count)} words (one-time setup)"
-                            } else {
-                                "One-time offline setup so searches stay instant"
-                            },
+                            text = "${"%,d".format(count)} / ${"%,d".format(total)} entries processed",
                             fontSize = 13.sp,
-                            color = MinimalTextSecondary
+                            color = MinimalTextSecondary,
+                            modifier = Modifier.testTag("dictionary_indexing_count")
                         )
                     }
                 }
@@ -319,9 +350,10 @@ fun DictionaryScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = {
+                                DictionaryIndexScheduler.enqueueIfNeeded(context, forceRetry = true)
                                 scope.launch {
                                     if (LiterateDictionaryRepository.ensureReady(context)) {
-                                        randomEntry = LiterateDictionaryRepository.getRandomEntry(context)
+                                        randomEntries = LiterateDictionaryRepository.getRandomEntries(context, limit = 15)
                                     }
                                 }
                             },
@@ -340,55 +372,60 @@ fun DictionaryScreen(
                                 .fillMaxSize()
                                 .widthIn(max = 760.dp)
                                 .testTag("dictionary_home_list"),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            item(key = "random_word_card") {
-                                val current = randomEntry
-                                if (current != null) {
-                                    RandomWordHeroCard(
-                                        entry = current,
-                                        isSaved = "dict:${current.id}" in savedIds,
-                                        onShuffle = {
+                            item(key = "random_words_header") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Random Words",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MinimalTextSecondary
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            val currentIds = randomEntries.mapTo(HashSet()) { it.id }
                                             scope.launch {
-                                                randomEntry = LiterateDictionaryRepository.getRandomEntry(
-                                                    context,
-                                                    excludeId = current.id
+                                                randomEntries = LiterateDictionaryRepository.getRandomEntries(
+                                                    context = context,
+                                                    limit = 15,
+                                                    excludeIds = currentIds
                                                 )
                                             }
                                         },
-                                        onSpeak = { viewModel.speakKorean(current.speakText) },
-                                        onToggleSave = { toggleBookmark(current) },
-                                        onOpenDetails = { selectedEntry = current }
-                                    )
-                                }
-                            }
-
-                            item(key = "dict_hint") {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = ext.cardSurfaceFor(2, MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, ext.cardBorderFor(2, MinimalBorderSubtle)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("dictionary_random_btn")
                                     ) {
-                                        Text(
-                                            text = "Search Tips",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Type a Korean word (e.g. 학교, 먹다, 사랑) or an English meaning (e.g. school, eat, water). Tap any word to see full details, pronunciation, origin, and related forms.",
-                                            fontSize = 13.sp,
-                                            color = MinimalTextSecondary,
-                                            lineHeight = 19.sp
+                                        Icon(
+                                            imageVector = Icons.Default.Shuffle,
+                                            contentDescription = "Shuffle random words",
+                                            tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurfaceVariant),
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
+                            }
+
+                            itemsIndexed(
+                                items = randomEntries,
+                                key = { _, item -> "rnd_${item.id}" }
+                            ) { idx, entry ->
+                                DictionaryResultRow(
+                                    entry = entry,
+                                    colorIndex = idx,
+                                    isSaved = "dict:${entry.id}" in savedIds,
+                                    onSpeak = { viewModel.speakKorean(entry.speakText) },
+                                    onToggleSave = { toggleBookmark(entry) },
+                                    onClick = { selectedEntry = entry }
+                                )
                             }
                         }
                     } else if (isSearching && searchResults.isEmpty()) {
@@ -480,139 +517,6 @@ fun DictionaryScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RandomWordHeroCard(
-    entry: LiterateDictEntry,
-    isSaved: Boolean,
-    onShuffle: () -> Unit,
-    onSpeak: () -> Unit,
-    onToggleSave: () -> Unit,
-    onOpenDetails: () -> Unit
-) {
-    val ext = LocalExtendedColors.current
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ext.cardSurfaceFor(0, MaterialTheme.colorScheme.surface)
-        ),
-        border = BorderStroke(1.dp, ext.cardBorderFor(0, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onOpenDetails)
-            .testTag("dictionary_random_card")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = ext.accentAt(0).copy(alpha = 0.16f)
-                ) {
-                    Text(
-                        text = "Random Word",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ext.iconAccentFor(0, MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onSpeak,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("dictionary_random_speak_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Listen pronunciation",
-                            tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurface)
-                        )
-                    }
-                    IconButton(
-                        onClick = onToggleSave,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("dictionary_random_save_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = if (isSaved) "Remove bookmark" else "Bookmark word",
-                            tint = if (isSaved) ext.iconAccentFor(0, MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = onShuffle,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("dictionary_random_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Show another random word",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = entry.word,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (entry.hasDistinctPronunciation) {
-                    Text(
-                        text = "[${entry.pronunciation}]",
-                        fontSize = 14.sp,
-                        color = MinimalTextSecondary
-                    )
-                }
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                DictMetaChip(label = entry.posLabel, colorIndex = 1)
-                entry.levelLabel?.let { DictMetaChip(label = it, colorIndex = 2) }
-                if (entry.origin.isNotBlank()) {
-                    DictMetaChip(label = entry.origin, colorIndex = 3)
-                }
-            }
-
-            Text(
-                text = entry.shortDefinition,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 22.sp,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = "Tap for full details",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = ext.iconAccentFor(0, MaterialTheme.colorScheme.primary)
-            )
-        }
-    }
-}
-
 @Composable
 private fun DictionaryResultRow(
     entry: LiterateDictEntry,
@@ -651,7 +555,7 @@ private fun DictionaryResultRow(
                         text = entry.word,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -659,20 +563,28 @@ private fun DictionaryResultRow(
                         Text(
                             text = "[${entry.pronunciation}]",
                             fontSize = 12.sp,
-                            color = MinimalTextMuted,
+                            color = ext.cardSecondaryContentFor(colorIndex, MinimalTextMuted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = ext.accentAt(colorIndex).copy(alpha = 0.14f)
+                        color = if (ext.solidColorfulButtons) {
+                            ext.cardPillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant)
+                        } else {
+                            ext.accentAt(colorIndex).copy(alpha = 0.14f)
+                        }
                     ) {
                         Text(
                             text = entry.posLabel,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
+                            color = if (ext.solidColorfulButtons) {
+                                ext.cardPillTextFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -680,7 +592,7 @@ private fun DictionaryResultRow(
                 Text(
                     text = entry.shortDefinition,
                     fontSize = 13.5.sp,
-                    color = MinimalTextSecondary,
+                    color = ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = 18.sp
@@ -694,7 +606,7 @@ private fun DictionaryResultRow(
                 Icon(
                     imageVector = Icons.Default.VolumeUp,
                     contentDescription = "Listen ${entry.word}",
-                    tint = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
+                    tint = ext.cardIconFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -705,7 +617,13 @@ private fun DictionaryResultRow(
                 Icon(
                     imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                     contentDescription = if (isSaved) "Remove bookmark" else "Bookmark word",
-                    tint = if (isSaved) ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (ext.solidColorfulButtons) {
+                        ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+                    } else if (isSaved) {
+                        ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.primary)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -850,7 +768,8 @@ private fun DictionaryDetailSheetContent(
                             Text(
                                 text = form,
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (ext.solidColorfulButtons) FontWeight.SemiBold else FontWeight.Normal,
+                                color = ext.cardContentFor(i, MaterialTheme.colorScheme.onSurface),
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }

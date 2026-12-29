@@ -42,6 +42,7 @@ import com.example.util.AppUpdateDialogState
 import com.example.util.DailyLessonDetail
 import com.example.util.DailyStudyContentPicker
 import com.example.util.StudyReminderScheduler
+import com.example.data.DictionaryIndexScheduler
 import com.example.data.SearchPreparationCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -196,6 +197,8 @@ class MainActivity : ComponentActivity() {
         }
         // Kick off lightweight single-flight persistent search index warm-up without delaying first frame.
         SearchPreparationCoordinator.startBackgroundWarmUp(applicationContext)
+        // Automatically start offline dictionary indexing in a WorkManager foreground worker (skips if cached).
+        DictionaryIndexScheduler.enqueueIfNeeded(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

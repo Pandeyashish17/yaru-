@@ -158,16 +158,10 @@ fun BookMeaningsScreen(
             }
         }
 
-        if (ext.isMulticolor) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
-            )
-        } else {
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        }
+        com.example.ui.theme.ThemeAccentDivider(
+            height = 1.5.dp,
+            fallbackColor = MinimalBorderSubtle
+        )
 
         Box(
             modifier = Modifier
@@ -251,7 +245,7 @@ private fun ChapterCard(
                         text = "Chapter ${chapter.chapterNumber} · ${chapter.koreanTitle}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = ext.cardContentFor(idx, MaterialTheme.colorScheme.onSurface),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -259,14 +253,14 @@ private fun ChapterCard(
                     Text(
                         text = chapter.nepaliTitle,
                         fontSize = 12.sp,
-                        color = MinimalTextSecondary,
+                        color = ext.cardSecondaryContentFor(idx, MinimalTextSecondary),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = chapter.englishTitle,
                         fontSize = 11.sp,
-                        color = MinimalTextSecondary.copy(alpha = 0.8f),
+                        color = ext.cardSecondaryContentFor(idx, MinimalTextSecondary.copy(alpha = 0.8f)),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -278,7 +272,7 @@ private fun ChapterCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = ext.iconAccentFor(idx, MinimalTextSecondary),
+                tint = ext.cardIconFor(idx, MinimalTextSecondary),
                 modifier = Modifier.size(18.dp)
             )
         }

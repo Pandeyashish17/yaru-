@@ -38,14 +38,18 @@ fun GlobalSearchBarTrigger(
 ) {
     val ext = LocalExtendedColors.current
     val shape = RoundedCornerShape(14.dp)
-    val borderMod = if (ext.isMulticolor) {
-        Modifier.border(
+    val borderMod = when {
+        ext.isMulticolor && ext.disableGradients -> Modifier.border(
+            width = 1.5.dp,
+            color = ext.accentAt(2),
+            shape = shape
+        )
+        ext.isMulticolor -> Modifier.border(
             width = 1.3.dp,
             brush = Brush.horizontalGradient(ext.gradientStops(0, 4)),
             shape = shape
         )
-    } else {
-        Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
+        else -> Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
     }
     Surface(
         shape = shape,

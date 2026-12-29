@@ -747,13 +747,13 @@ private fun LibraryBookGridCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = extColors.pillBgFor(bookIdx, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            color = extColors.cardPillBgFor(bookIdx, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                         ) {
                             Text(
                                 text = if (book.isEpub()) "EPUB" else "PDF",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = extColors.textAccentFor(bookIdx, MaterialTheme.colorScheme.primary),
+                                color = extColors.cardPillTextFor(bookIdx, MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -761,7 +761,7 @@ private fun LibraryBookGridCard(
                         Icon(
                             imageVector = Icons.Default.MenuBook,
                             contentDescription = book.title,
-                            tint = MinimalTextSecondary,
+                            tint = extColors.cardIconFor(bookIdx, MinimalTextSecondary),
                             modifier = Modifier.size(30.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -770,7 +770,7 @@ private fun LibraryBookGridCard(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             lineHeight = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.onSurfaceVariant),
                             textAlign = TextAlign.Center,
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis
@@ -812,7 +812,7 @@ private fun LibraryBookGridCard(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.onSurface),
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -838,7 +838,7 @@ private fun LibraryBookGridCard(
                             text = pctText,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.primary),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -851,8 +851,12 @@ private fun LibraryBookGridCard(
                                 .padding(end = 6.dp, bottom = 6.dp)
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            color = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.primary),
+                            trackColor = if (extColors.solidColorfulButtons) {
+                                extColors.cardContentFor(bookIdx, Color.White).copy(alpha = 0.25f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
                         )
                     } else {
                         LinearProgressIndicator(
@@ -861,8 +865,12 @@ private fun LibraryBookGridCard(
                                 .padding(end = 6.dp, bottom = 6.dp)
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            color = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.primary),
+                            trackColor = if (extColors.solidColorfulButtons) {
+                                extColors.cardContentFor(bookIdx, Color.White).copy(alpha = 0.25f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
                         )
                     }
                 } else {
@@ -880,7 +888,13 @@ private fun LibraryBookGridCard(
                             },
                             fontSize = 11.5.sp,
                             fontWeight = if (isDownloaded) FontWeight.Medium else FontWeight.Normal,
-                            color = if (isDownloaded) extColors.downloadedGreen else MinimalTextSecondary,
+                            color = if (extColors.solidColorfulButtons) {
+                                extColors.cardSecondaryContentFor(bookIdx, MinimalTextSecondary)
+                            } else if (isDownloaded) {
+                                extColors.downloadedGreen
+                            } else {
+                                MinimalTextSecondary
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -902,7 +916,7 @@ private fun LibraryBookGridCard(
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = "Share ${book.title}",
-                                    tint = MinimalTextSecondary,
+                                    tint = extColors.cardIconFor(bookIdx, MinimalTextSecondary),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -946,7 +960,11 @@ private fun LibraryBookGridCard(
                                 Icon(
                                     imageVector = Icons.Default.MenuBook,
                                     contentDescription = "Read ${book.title}",
-                                    tint = extColors.downloadedGreen,
+                                    tint = if (extColors.solidColorfulButtons) {
+                                        extColors.cardContentFor(bookIdx, extColors.downloadedGreen)
+                                    } else {
+                                        extColors.downloadedGreen
+                                    },
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -960,7 +978,7 @@ private fun LibraryBookGridCard(
                                 Icon(
                                     imageVector = Icons.Default.Download,
                                     contentDescription = "Download ${book.title}",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = extColors.cardContentFor(bookIdx, MaterialTheme.colorScheme.primary),
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

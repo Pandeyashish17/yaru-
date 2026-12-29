@@ -16,17 +16,12 @@ data class RecentActivityEntry(
 )
 
 /**
- * Offline-first store powering Home's minimal Pinned and Recent sections.
+ * Offline-first store powering Home's Recent Opens section.
  * Zero daily statistics or streak tracking.
  */
 object HomeWorkspaceStore {
-    private const val KEY_PINNED = "yaru_home_pinned_ids_v1"
     private const val KEY_RECENT = "yaru_home_recent_v1"
-    private const val MAX_PINNED = 6
     private const val MAX_RECENT = 6
-
-    private val _pinnedIds = MutableStateFlow<List<String>>(emptyList())
-    val pinnedIds: StateFlow<List<String>> = _pinnedIds.asStateFlow()
 
     private val _recentEntries = MutableStateFlow<List<RecentActivityEntry>>(emptyList())
     val recentEntries: StateFlow<List<RecentActivityEntry>> = _recentEntries.asStateFlow()
@@ -39,18 +34,6 @@ object HomeWorkspaceStore {
         synchronized(this) {
             if (loaded) return
             val appCtx = context.applicationContext
-            val rawPinned = StudyProgressStore.getString(appCtx, KEY_PINNED, "")
-            val pinned = mutableListOf<String>()
-            if (rawPinned.isNotBlank()) {
-                try {
-                    val arr = JSONArray(rawPinned)
-                    for (i in 0 until arr.length()) {
-                        val id = arr.optString(i).trim()
-                        if (id.isNotEmpty() && !id.contains("smart_review") && id !in pinned) pinned.add(id)
-                    }
-                } catch (_: Exception) {
-                }
-            }
             val rawRecent = StudyProgressStore.getString(appCtx, KEY_RECENT, "")
             val recent = mutableListOf<RecentActivityEntry>()
             if (rawRecent.isNotBlank()) {
@@ -78,31 +61,11 @@ object HomeWorkspaceStore {
                 } catch (_: Exception) {
                 }
             }
-            // Clear any leftover persisted queue from the removed feature
+            // Clear leftover persisted state from removed features
             StudyProgressStore.putString(appCtx, "yaru_smart_review_v1", "")
-            _pinnedIds.value = pinned.take(MAX_PINNED)
+            StudyProgressStore.putString(appCtx, "yaru_home_pinned_ids_v1", "")
             _recentEntries.value = recent.take(MAX_RECENT)
             loaded = true
-        }
-    }
-
-    fun togglePin(context: Context, moduleId: String) {
-        ensureLoaded(context)
-        val current = _pinnedIds.value.toMutableList()
-        if (moduleId in current) {
-            current.remove(moduleId)
-        } else {
-            if (current.size >= MAX_PINNED) {
-                current.removeAt(current.lastIndex)
-            }
-            current.add(0, moduleId)
-        }
-        _pinnedIds.value = current
-        try {
-            val arr = JSONArray()
-            current.forEach { arr.put(it) }
-            StudyProgressStore.putString(context.applicationContext, KEY_PINNED, arr.toString())
-        } catch (_: Exception) {
         }
     }
 

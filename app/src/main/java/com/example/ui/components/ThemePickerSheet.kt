@@ -94,12 +94,12 @@ fun ThemePickerSheet(
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .then(
-                        if (ext.isMulticolor) {
-                            Modifier.background(
+                        when {
+                            ext.isMulticolor && ext.disableGradients -> Modifier.background(ext.accentAt(0))
+                            ext.isMulticolor -> Modifier.background(
                                 Brush.horizontalGradient(ext.gradientStops(0, 4))
                             )
-                        } else {
-                            Modifier.background(MaterialTheme.colorScheme.outline)
+                            else -> Modifier.background(MaterialTheme.colorScheme.outline)
                         }
                     )
             )
@@ -361,7 +361,7 @@ private fun ThemeFamilyPreviewCard(
     onClick: () -> Unit
 ) {
     val cardShape = RoundedCornerShape(18.dp)
-    val bgModifier = if (preset.isMulticolor && preset.bgGradientStart != null && preset.bgGradientEnd != null) {
+    val bgModifier = if (preset.isMulticolor && !preset.disableGradients && preset.bgGradientStart != null && preset.bgGradientEnd != null) {
         Modifier.background(
             brush = Brush.verticalGradient(
                 colors = listOf(
@@ -376,10 +376,22 @@ private fun ThemeFamilyPreviewCard(
         Modifier.background(preset.background, cardShape)
     }
 
-    val previewBorder = when {
-        isSelected && preset.isMulticolor -> Brush.linearGradient(preset.accentPalette)
-        isSelected -> Brush.linearGradient(listOf(preset.primary, preset.primary))
-        else -> Brush.linearGradient(listOf(preset.border, preset.border))
+    val borderModifier = when {
+        isSelected && preset.isMulticolor && !preset.disableGradients -> Modifier.border(
+            width = 2.5.dp,
+            brush = Brush.linearGradient(preset.accentPalette),
+            shape = cardShape
+        )
+        isSelected -> Modifier.border(
+            width = 2.5.dp,
+            color = preset.primary,
+            shape = cardShape
+        )
+        else -> Modifier.border(
+            width = 1.dp,
+            color = preset.border,
+            shape = cardShape
+        )
     }
 
     Box(
@@ -387,11 +399,7 @@ private fun ThemeFamilyPreviewCard(
             .fillMaxWidth()
             .clip(cardShape)
             .then(bgModifier)
-            .border(
-                width = if (isSelected) 2.5.dp else 1.dp,
-                brush = previewBorder,
-                shape = cardShape
-            )
+            .then(borderModifier)
             .clickable(onClick = onClick)
             .testTag("theme_option_${preset.id}")
     ) {
@@ -462,6 +470,7 @@ private fun ThemeFamilyPreviewCard(
             ) {
                 val miniIndices = listOf(0, 2, 4)
                 miniIndices.forEachIndexed { rowIdx, colorIdx ->
+                    val isSolid = preset.solidColorfulButtons
                     val miniBg = if (preset.isMulticolor && preset.cardPalette.isNotEmpty()) {
                         preset.cardPalette[colorIdx % preset.cardPalette.size]
                     } else {
@@ -472,15 +481,17 @@ private fun ThemeFamilyPreviewCard(
                     } else {
                         preset.surfaceVariant
                     }
+                    val miniOnBg = if (isSolid) bestReadableOnColor(miniBg) else preset.textPrimary
+                    val miniBadgeBg = if (isSolid) miniOnBg else miniAccent
                     val miniBorder = if (preset.isMulticolor && preset.accentPalette.isNotEmpty()) {
-                        lerp(preset.border, miniAccent, 0.45f)
+                        if (isSolid) lerp(miniBg, Color.Black, 0.16f) else lerp(preset.border, miniAccent, 0.45f)
                     } else {
                         preset.borderSubtle
                     }
-                    val miniText = if (preset.isMulticolor) {
-                        bestReadableOnColor(miniAccent)
-                    } else {
-                        preset.textSecondary
+                    val miniText = when {
+                        isSolid -> miniBg
+                        preset.isMulticolor -> bestReadableOnColor(miniAccent)
+                        else -> preset.textSecondary
                     }
                     Row(
                         modifier = Modifier
@@ -497,7 +508,7 @@ private fun ThemeFamilyPreviewCard(
                             modifier = Modifier
                                 .size(16.dp)
                                 .clip(CircleShape)
-                                .background(miniAccent)
+                                .background(miniBadgeBg)
                         ) {
                             Text(
                                 text = "${rowIdx + 1}",
@@ -511,17 +522,20 @@ private fun ThemeFamilyPreviewCard(
                                 .weight(1f)
                                 .height(4.5.dp)
                                 .clip(RoundedCornerShape(2.5.dp))
-                                .background(preset.textPrimary.copy(alpha = if (preset.isDark) 0.72f else 0.62f))
+                                .background(
+                                    if (isSolid) miniOnBg.copy(alpha = 0.92f)
+                                    else preset.textPrimary.copy(alpha = if (preset.isDark) 0.72f else 0.62f)
+                                )
                         )
                         Box(
                             modifier = Modifier
                                 .size(width = 10.dp, height = 4.dp)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(
-                                    if (preset.isMulticolor) {
-                                        if (preset.isDark) lerp(miniAccent, Color.White, 0.25f) else lerp(miniAccent, Color.Black, 0.15f)
-                                    } else {
-                                        preset.textSecondary.copy(alpha = 0.55f)
+                                    when {
+                                        isSolid -> miniOnBg.copy(alpha = 0.85f)
+                                        preset.isMulticolor -> if (preset.isDark) lerp(miniAccent, Color.White, 0.25f) else lerp(miniAccent, Color.Black, 0.15f)
+                                        else -> preset.textSecondary.copy(alpha = 0.55f)
                                     }
                                 )
                         )

@@ -316,6 +316,29 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         searchSession.value = next
     }
 
+    /**
+     * Streams intermediate progressive results while Deep Search is still scanning remaining
+     * sources. Drops any snapshot that does not match the currently committed query so older
+     * searches can never bleed into newer ones.
+     */
+    fun updatePartialSearchResults(
+        results: com.example.data.DeepSearchResults,
+        sortMode: com.example.data.SearchSortMode,
+        wordCount: Int,
+        grammarCount: Int
+    ) {
+        val cur = searchSession.value
+        if (!cur.isSearching) return
+        if (!results.query.equals(cur.committedQuery, ignoreCase = true)) return
+        searchSession.value = cur.copy(
+            results = results,
+            resultsSortMode = sortMode,
+            resultsWordCount = wordCount,
+            resultsGrammarCount = grammarCount,
+            isSearching = true
+        )
+    }
+
     fun updateSearchTab(tabName: String) {
         val cur = searchSession.value
         if (cur.selectedTabName == tabName) return

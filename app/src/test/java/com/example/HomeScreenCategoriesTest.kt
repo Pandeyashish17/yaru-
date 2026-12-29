@@ -80,7 +80,9 @@ class HomeScreenCategoriesTest {
         // Top section items exist, Smart Review and Continue are gone
         composeRule.onNodeWithTag("home_card_smart_review").assertDoesNotExist()
         composeRule.onNodeWithTag("home_continue_recent").assertDoesNotExist()
-        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasText("Recent"))
+        composeRule.onNodeWithTag("home_pinned_strip").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasText("Recent Opens"))
+        composeRule.onNodeWithTag("home_recent_pill_test_recent_1").assertIsDisplayed()
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_hangul"))
         composeRule.onNodeWithTag("home_card_hangul").assertIsDisplayed()
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_homework"))
@@ -113,17 +115,18 @@ class HomeScreenCategoriesTest {
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasText("55"))
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_helplines"))
 
-        // New section filters exist and work accurately
-        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_tab_books"))
-        composeRule.onNodeWithTag("home_tab_books").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_books"))
-        composeRule.onNodeWithTag("home_card_antonyms").assertDoesNotExist()
-
-        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_tab_vocab"))
-        composeRule.onNodeWithTag("home_tab_vocab").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_antonyms"))
-        composeRule.onNodeWithTag("home_card_books").assertDoesNotExist()
+        // All Home filter tabs are completely removed from existence
+        listOf(
+            "home_tab_all",
+            "home_tab_core",
+            "home_tab_books",
+            "home_tab_practice",
+            "home_tab_grammar",
+            "home_tab_vocab",
+            "home_tab_basics",
+            "home_tab_other"
+        ).forEach { tabTag ->
+            composeRule.onNodeWithTag(tabTag).assertDoesNotExist()
+        }
     }
 }

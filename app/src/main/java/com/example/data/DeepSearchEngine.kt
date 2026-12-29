@@ -31,6 +31,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -2069,7 +2071,8 @@ object DeepSearchEngine {
         multiMeaningsInput: List<MultiMeaningWord>,
         extendedVerbsInput: List<ExtendedVerb>,
         onProgress: (String) -> Unit = {},
-        sortMode: SearchSortMode = SearchSortMode.RELEVANCE
+        sortMode: SearchSortMode = SearchSortMode.RELEVANCE,
+        onPartialResult: ((DeepSearchResults) -> Unit)? = null
     ): DeepSearchResults = withContext(Dispatchers.Default) {
         val plan = SearchQueryPlan(rawQuery)
         val q = plan.qRaw
@@ -3771,6 +3774,26 @@ object DeepSearchEngine {
                 limitedItems to limitedUnified
             }
 
+            if (onPartialResult != null) {
+                val acc = ProgressiveResultsAccumulator(q, onPartialResult)
+                launch { val r = vocabJob.await(); if (isActive) acc.update { vocab = r } }
+                launch { val r = grammarJob.await(); if (isActive) acc.update { grammar = r } }
+                launch { val r = extWordsJob.await(); if (isActive) acc.update { ext = r } }
+                launch { val r = bookWordsJob.await(); if (isActive) acc.update { bookWords = r } }
+                launch { val r = pdfJob.await(); if (isActive) acc.update { pdf = r } }
+                launch { val r = phrasesJob.await(); if (isActive) acc.update { phrases = r } }
+                launch { val r = cultureJob.await(); if (isActive) acc.update { culture = r } }
+                launch { val r = sentenceLibJob.await(); if (isActive) acc.update { sentenceLib = r } }
+                launch { val r = conversationsJob.await(); if (isActive) acc.update { conversations = r } }
+                launch { val r = verbCombinationsJob.await(); if (isActive) acc.update { verbCombos = r } }
+                launch { val r = relatedWordsJob.await(); if (isActive) acc.update { relatedWords = r } }
+                launch { val r = referenceJob.await(); if (isActive) acc.update { ref = r } }
+                launch { val r = markdownGuidesJob.await(); if (isActive) acc.update { md = r } }
+                launch { val r = practicalJob.await(); if (isActive) acc.update { practical = r } }
+                launch { val r = othersJob.await(); if (isActive) acc.update { others = r } }
+                launch { val r = mediaAndSafetyJob.await(); if (isActive) acc.update { media = r } }
+            }
+
             val (vocabMatches, vocabSnippets, vocabU) = vocabJob.await()
             val (grammarMatches, grammarSnippets, grammarU) = grammarJob.await()
             val extBundle = extWordsJob.await()
@@ -3971,4 +3994,144 @@ object DeepSearchEngine {
         val shadowing: List<VoiceShadowingSearchHit>,
         val unified: List<UnifiedSearchResult>
     )
+
+    private class ProgressiveResultsAccumulator(
+        private val query: String,
+        private val onPartialResult: (DeepSearchResults) -> Unit
+    ) {
+        private val lock = Any()
+        private var lastEmitNs = 0L
+        private var emittedNonEmpty = false
+
+        var vocab: Triple<ArrayList<VocabularyWord>, HashMap<String, String>, List<UnifiedSearchResult>>? = null
+        var grammar: Triple<ArrayList<GrammarItem>, HashMap<String, String>, List<UnifiedSearchResult>>? = null
+        var ext: ExtWordsBundle? = null
+        var bookWords: Pair<List<BookWordSearchHit>, List<UnifiedSearchResult>>? = null
+        var pdf: Triple<List<BookPdfSearchHit>, Int, List<UnifiedSearchResult>>? = null
+        var phrases: Triple<List<PhraseSearchHit>, Int, List<UnifiedSearchResult>>? = null
+        var culture: Pair<List<CultureInfoSearchHit>, List<UnifiedSearchResult>>? = null
+        var sentenceLib: Pair<List<SentenceLibrarySearchHit>, List<UnifiedSearchResult>>? = null
+        var conversations: Pair<List<ConversationSearchHit>, List<UnifiedSearchResult>>? = null
+        var verbCombos: Pair<List<VerbCombinationSearchHit>, List<UnifiedSearchResult>>? = null
+        var relatedWords: Pair<List<RelatedWordSearchHit>, List<UnifiedSearchResult>>? = null
+        var ref: ReferenceBundle? = null
+        var md: MarkdownGuidesBundle? = null
+        var practical: PracticalBundle? = null
+        var others: OthersBundle? = null
+        var media: MediaSafetyBundle? = null
+
+        fun update(applyChange: ProgressiveResultsAccumulator.() -> Unit) {
+            val snapshot = synchronized(lock) {
+                applyChange()
+                val merged = ArrayList<UnifiedSearchResult>(128).apply {
+                    vocab?.let { addAll(it.third) }
+                    grammar?.let { addAll(it.third) }
+                    ext?.let { addAll(it.unified) }
+                    bookWords?.let { addAll(it.second) }
+                    pdf?.let { addAll(it.third) }
+                    phrases?.let { addAll(it.third) }
+                    culture?.let { addAll(it.second) }
+                    sentenceLib?.let { addAll(it.second) }
+                    conversations?.let { addAll(it.second) }
+                    verbCombos?.let { addAll(it.second) }
+                    relatedWords?.let { addAll(it.second) }
+                    ref?.let { addAll(it.unified) }
+                    md?.let { addAll(it.unified) }
+                    practical?.let { addAll(it.unified) }
+                    others?.let { addAll(it.unified) }
+                    media?.let { addAll(it.unified) }
+                }
+                if (merged.isEmpty()) return
+                val nowNs = System.nanoTime()
+                val shouldEmit = !emittedNonEmpty || (nowNs - lastEmitNs) >= 45_000_000L
+                if (!shouldEmit) return
+                emittedNonEmpty = true
+                lastEmitNs = nowNs
+
+                merged.sortWith(UnifiedSearchResult.GLOBAL_COMPARATOR)
+                val seen = HashSet<String>(merged.size)
+                val allRanked = ArrayList<UnifiedSearchResult>(merged.size)
+                val practiceRanked = ArrayList<UnifiedSearchResult>(32)
+                val generatedRanked = ArrayList<UnifiedSearchResult>(16)
+                for (u in merged) {
+                    if (seen.add(u.stableKey)) {
+                        allRanked.add(u)
+                        when (u.contentClass) {
+                            SearchContentClass.PRACTICE -> practiceRanked.add(u)
+                            SearchContentClass.GENERATED -> generatedRanked.add(u)
+                            SearchContentClass.REFERENCE -> Unit
+                        }
+                    }
+                }
+                DeepSearchResults(
+                    query = query,
+                    vocabularyWords = vocab?.first ?: emptyList(),
+                    everydayWords = ext?.everyday ?: emptyList(),
+                    bookWords = bookWords?.first ?: emptyList(),
+                    bookPdfs = pdf?.first ?: emptyList(),
+                    grammarItems = grammar?.first ?: emptyList(),
+                    phrases = phrases?.first ?: emptyList(),
+                    irregularVerbs = ref?.irregular ?: emptyList(),
+                    counters = ref?.counters ?: emptyList(),
+                    batchim = ref?.batchim ?: emptyList(),
+                    antonyms = ext?.antonyms ?: emptyList(),
+                    synonyms = ext?.synonyms ?: emptyList(),
+                    homonyms = ext?.homonyms ?: emptyList(),
+                    multiMeanings = ext?.multiMeanings ?: emptyList(),
+                    extendedVerbs = ext?.extVerbs ?: emptyList(),
+                    basicMeanings = ref?.basic ?: emptyList(),
+                    hangul = ref?.hangul ?: emptyList(),
+                    confusingGrammar = md?.confusing ?: emptyList(),
+                    tenseChapters = md?.tense ?: emptyList(),
+                    questionChapters = md?.questions ?: emptyList(),
+                    particleChapters = md?.particles ?: emptyList(),
+                    negationChapters = md?.negation ?: emptyList(),
+                    honorificChapters = md?.honorifics ?: emptyList(),
+                    spokenFillersChapters = practical?.fillers ?: emptyList(),
+                    mimeticIdiomsChapters = practical?.mimetics ?: emptyList(),
+                    indirectSpeechChapters = md?.indirect ?: emptyList(),
+                    nuanceEndingsChapters = md?.nuance ?: emptyList(),
+                    auxiliaryVerbsChapters = md?.auxiliary ?: emptyList(),
+                    addressTermsChapters = md?.address ?: emptyList(),
+                    passiveCausativeItems = practical?.passive ?: emptyList(),
+                    survivalGuides = practical?.survival ?: emptyList(),
+                    textingShorthand = practical?.texting ?: emptyList(),
+                    proverbs = practical?.proverbs ?: emptyList(),
+                    adverbs = practical?.adverbs ?: emptyList(),
+                    connectors = practical?.connectors ?: emptyList(),
+                    speechLevels = others?.speech ?: emptyList(),
+                    shortenedWords = others?.shortened ?: emptyList(),
+                    hanjaRoots = others?.hanja ?: emptyList(),
+                    spacingRules = others?.spacing ?: emptyList(),
+                    nounModifying = others?.nounMod ?: emptyList(),
+                    demonstratives = others?.demonstratives ?: emptyList(),
+                    loanwords = others?.loanwords ?: emptyList(),
+                    sentenceBuilding = others?.sentenceBuilding ?: emptyList(),
+                    dialoguesPassages = others?.dialogues ?: emptyList(),
+                    grammarQuiz = others?.quiz ?: emptyList(),
+                    earTraining = media?.ear ?: emptyList(),
+                    safetySigns = media?.signs ?: emptyList(),
+                    realLifeLabels = media?.labels ?: emptyList(),
+                    helplines = media?.helplines ?: emptyList(),
+                    verbTransformer = media?.verbTransformer ?: emptyList(),
+                    pronounUsage = md?.pronouns ?: emptyList(),
+                    listeningConversations = media?.listening ?: emptyList(),
+                    voiceShadowing = media?.shadowing ?: emptyList(),
+                    cultureInfo = culture?.first ?: emptyList(),
+                    sentenceLibrary = sentenceLib?.first ?: emptyList(),
+                    conversations = conversations?.first ?: emptyList(),
+                    verbCombinations = verbCombos?.first ?: emptyList(),
+                    relatedWords = relatedWords?.first ?: emptyList(),
+                    vocabMatchSnippets = vocab?.second ?: emptyMap(),
+                    grammarMatchSnippets = grammar?.second ?: emptyMap(),
+                    extendedVerbMatchSnippets = ext?.verbSnippets ?: emptyMap(),
+                    scannedSourcesCount = 0,
+                    allRankedResults = allRanked,
+                    practiceRankedResults = practiceRanked,
+                    generatedRankedResults = generatedRanked
+                )
+            }
+            onPartialResult(snapshot)
+        }
+    }
 }

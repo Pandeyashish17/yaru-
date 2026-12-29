@@ -128,20 +128,20 @@ fun SearchAppSectionCard(
                         text = entry.title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = ext.cardContentFor(idx, MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = ext.pillBgFor(idx, MaterialTheme.colorScheme.surfaceVariant)
+                        color = ext.cardPillBgFor(idx, MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Text(
                             text = entry.badge,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ext.textAccentFor(idx, MinimalTextSecondary),
+                            color = ext.cardPillTextFor(idx, MinimalTextSecondary),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             maxLines = 1
                         )
@@ -153,7 +153,7 @@ fun SearchAppSectionCard(
                     Text(
                         text = entry.subtitle,
                         fontSize = 12.sp,
-                        color = MinimalTextSecondary,
+                        color = ext.cardSecondaryContentFor(idx, MinimalTextSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -179,7 +179,7 @@ fun SearchAppSectionCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = "Open ${entry.title}",
-                tint = ext.iconAccentFor(idx, MinimalTextMuted),
+                tint = ext.cardIconFor(idx, MinimalTextMuted),
                 modifier = Modifier.size(18.dp)
             )
         }

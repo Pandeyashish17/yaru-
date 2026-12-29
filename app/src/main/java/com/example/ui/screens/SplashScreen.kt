@@ -191,6 +191,61 @@ fun SplashScreen(
         onFinishSplash()
     }
 
+    val extSplash = com.example.ui.theme.LocalExtendedColors.current
+    if (extSplash.disableGradients) {
+        val bgColor = androidx.compose.material3.MaterialTheme.colorScheme.background
+        val fgColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+        val flatColors = if (extSplash.accentPalette.isNotEmpty()) {
+            extSplash.accentPalette
+        } else {
+            listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary)
+        }
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(bgColor)
+                .testTag("splash_screen_root"),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .width(204.dp)
+                        .height(8.dp)
+                ) {
+                    val trackH = size.height
+                    val corner = CornerRadius(trackH / 2f, trackH / 2f)
+                    drawRoundRect(
+                        color = fgColor.copy(alpha = 0.12f),
+                        size = Size(size.width, trackH),
+                        cornerRadius = corner
+                    )
+                    val totalFillW = size.width * progressAnim.value.coerceIn(0f, 1f)
+                    val segW = totalFillW / flatColors.size.coerceAtLeast(1)
+                    flatColors.forEachIndexed { idx, segColor ->
+                        drawRect(
+                            color = segColor,
+                            topLeft = Offset(idx * segW, 0f),
+                            size = Size(segW + 0.5f, trackH)
+                        )
+                    }
+                }
+                Text(
+                    text = "Loading...",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.9.sp,
+                    color = fgColor.copy(alpha = 0.72f)
+                )
+            }
+        }
+        return
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()

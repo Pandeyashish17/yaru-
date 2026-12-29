@@ -59,10 +59,11 @@ class ThemesAndNoAudioHighlightTest {
     }
 
     @Test
-    fun appThemes_has11Families22UniquePresetsWithMulticolorAndHighContrast() {
+    fun appThemes_has12Families24UniquePresetsWithMulticolorAndHighContrast() {
         val expectedFamilies = listOf(
             "obsidian",
             "creamy_vibrant",
+            "color_pop",
             "candy_pop",
             "tropical_paradise",
             "aurora",
@@ -73,9 +74,9 @@ class ThemesAndNoAudioHighlightTest {
             "retro_arcade",
             "rainbow_pastel"
         )
-        assertEquals(11, AppThemes.families.size)
+        assertEquals(12, AppThemes.families.size)
         assertEquals(expectedFamilies, AppThemes.families.map { it.id })
-        assertEquals(22, AppThemes.all.size)
+        assertEquals(24, AppThemes.all.size)
         assertEquals(AppThemes.all.size, AppThemes.all.map { it.id }.distinct().size)
 
         // Default remains Obsidian dark paired with Porcelain light (unchanged, non-multicolor)
@@ -121,7 +122,17 @@ class ThemesAndNoAudioHighlightTest {
                     assertTrue("${preset.id} must be multicolor", preset.isMulticolor)
                     assertEquals("${preset.id} must have 6 accents", 6, preset.accentPalette.size)
                     assertEquals("${preset.id} must have 6 distinct accents", 6, preset.accentPalette.distinct().size)
-                    assertTrue("${preset.id} must have a 3-stop gradient", preset.hasGradient && ext.bgGradientMid != null)
+                    if (fam.id == "color_pop") {
+                        assertFalse("${preset.id} must have NO gradient", preset.hasGradient)
+                        assertTrue("${preset.id} must disable gradients", preset.disableGradients && ext.disableGradients)
+                        assertTrue("${preset.id} must use solid colorful buttons", preset.solidColorfulButtons && ext.solidColorfulButtons)
+                        assertEquals(preset.accentPalette[0], ext.cardSurfaceFor(0, preset.surface))
+                        assertEquals(1, ext.gradientStops(0, 6).distinct().size)
+                        val solidFgRatio = contrastRatio(ext.cardContentFor(0, preset.textPrimary), ext.cardSurfaceFor(0, preset.surface))
+                        assertTrue("${preset.id} solid button text contrast too low: $solidFgRatio", solidFgRatio >= 4.5f)
+                    } else {
+                        assertTrue("${preset.id} must have a 3-stop gradient", preset.hasGradient && ext.bgGradientMid != null)
+                    }
                     assertNotEquals(
                         "${preset.id} adjacent card surfaces must differ",
                         ext.cardSurfaceFor(0, preset.surface),
@@ -141,8 +152,8 @@ class ThemesAndNoAudioHighlightTest {
             }
         }
 
-        // All 10 non-obsidian light themes have uniquely tinted backgrounds (not pure white)
-        val coloredLights = AppThemes.families.filter { it.id != "obsidian" }.map { it.light }
+        // All 10 tinted non-obsidian light themes have uniquely tinted backgrounds (not pure white)
+        val coloredLights = AppThemes.families.filter { it.id != "obsidian" && it.id != "color_pop" }.map { it.light }
         assertEquals(10, coloredLights.size)
         assertTrue(coloredLights.all { it.background != Color.White })
         assertEquals(coloredLights.size, coloredLights.map { it.background }.distinct().size)
@@ -151,6 +162,12 @@ class ThemesAndNoAudioHighlightTest {
         assertTrue(creamy.light.boldSaturated)
         assertTrue(creamy.dark.boldSaturated)
         assertNotEquals(Color.White, creamy.light.background)
+
+        val colorPop = AppThemes.findFamily("color_pop")
+        assertEquals(Color.White, colorPop.light.background)
+        assertEquals(Color.White, colorPop.light.surface)
+        assertTrue(colorPop.light.solidColorfulButtons)
+        assertTrue(colorPop.light.disableGradients)
     }
 
     @Test

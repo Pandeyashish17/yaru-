@@ -214,16 +214,10 @@ fun ListeningPracticeScreen(
             }
         }
 
-        if (ext.isMulticolor) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
-            )
-        } else {
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        }
+        com.example.ui.theme.ThemeAccentDivider(
+            height = 1.5.dp,
+            fallbackColor = MinimalBorderSubtle
+        )
 
         // Compact Download All card matching BooksPdfListScreen style
         if (!allListeningAudioSaved || isAnyBulkAudioDownloading) {
@@ -368,6 +362,7 @@ fun ListeningPracticeScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier
+                    .testTag("listening_practice_list")
                     .fillMaxSize()
                     .widthIn(max = 1400.dp)
                     .navigationBarsPadding(),

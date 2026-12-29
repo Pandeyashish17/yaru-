@@ -91,7 +91,6 @@ class RelatedWordsAndListeningTest {
         }
 
         composeRule.onNodeWithTag("home_card_conversation_collections").assertDoesNotExist()
-        composeRule.onNodeWithTag("home_tab_other").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_study_list")
             .performScrollToNode(hasTestTag("home_card_related_words"))
@@ -209,11 +208,12 @@ class RelatedWordsAndListeningTest {
         composeRule.onNodeWithTag("listening_practice_search_input").performTextInput("처음 만나는")
         composeRule.waitUntil(timeoutMillis = 8000L) {
             runCatching {
-                composeRule.onNodeWithTag("listening_tts_conv_card_conv_01").assertExists()
+                composeRule.onNodeWithTag("listening_tts_conversations_section").assertExists()
                 true
             }.getOrDefault(false)
         }
-
+        composeRule.onNodeWithTag("listening_practice_list")
+            .performScrollToNode(hasTestTag("listening_tts_conv_card_conv_01"))
         composeRule.onNodeWithTag("listening_tts_conv_card_conv_01").performClick()
         composeRule.waitUntil(timeoutMillis = 8000L) {
             runCatching {

@@ -162,16 +162,10 @@ fun GrammarHubScreen(
             }
         }
 
-        if (ext.isMulticolor) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
-            )
-        } else {
-            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        }
+        com.example.ui.theme.ThemeAccentDivider(
+            height = 1.5.dp,
+            fallbackColor = MinimalBorderSubtle
+        )
 
         // Main Content Area: Search trigger + Noun, Particles, and Verb cards
         Box(
@@ -289,21 +283,21 @@ private fun GrammarCategoryCard(
                     text = title,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = ext.cardContentFor(accentIndex, MaterialTheme.colorScheme.onSurface)
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 if (ext.isMulticolor) {
                     Surface(
-                        color = ext.pillBgFor(accentIndex, MaterialTheme.colorScheme.surfaceVariant),
+                        color = ext.cardPillBgFor(accentIndex, MaterialTheme.colorScheme.surfaceVariant),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             text = countText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ext.textAccentFor(accentIndex, MinimalTextMuted),
+                            color = ext.cardPillTextFor(accentIndex, MinimalTextMuted),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -320,7 +314,7 @@ private fun GrammarCategoryCard(
                 Text(
                     text = subtitle,
                     fontSize = 13.sp,
-                    color = MinimalTextSecondary,
+                    color = ext.cardSecondaryContentFor(accentIndex, MinimalTextSecondary),
                     lineHeight = 18.sp
                 )
             }
@@ -330,7 +324,7 @@ private fun GrammarCategoryCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = ext.iconAccentFor(accentIndex, MinimalTextMuted),
+                tint = ext.cardIconFor(accentIndex, MinimalTextMuted),
                 modifier = Modifier.size(18.dp)
             )
         }

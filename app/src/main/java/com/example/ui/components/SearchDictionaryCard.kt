@@ -69,7 +69,7 @@ fun SearchDictionaryCard(
                         text = entry.word,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -77,20 +77,28 @@ fun SearchDictionaryCard(
                         Text(
                             text = "[${entry.pronunciation}]",
                             fontSize = 12.sp,
-                            color = MinimalTextMuted,
+                            color = ext.cardSecondaryContentFor(colorIndex, MinimalTextMuted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = ext.accentAt(colorIndex).copy(alpha = 0.14f)
+                        color = if (ext.solidColorfulButtons) {
+                            ext.cardPillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant)
+                        } else {
+                            ext.accentAt(colorIndex).copy(alpha = 0.14f)
+                        }
                     ) {
                         Text(
                             text = entry.posLabel,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
+                            color = if (ext.solidColorfulButtons) {
+                                ext.cardPillTextFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -98,7 +106,7 @@ fun SearchDictionaryCard(
                 Text(
                     text = entry.shortDefinition,
                     fontSize = 13.sp,
-                    color = MinimalTextSecondary,
+                    color = ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = 18.sp
@@ -111,7 +119,7 @@ fun SearchDictionaryCard(
                 Icon(
                     imageVector = Icons.Default.VolumeUp,
                     contentDescription = "Listen ${entry.word}",
-                    tint = ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
+                    tint = ext.cardIconFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.size(20.dp)
                 )
             }

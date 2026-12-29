@@ -338,12 +338,7 @@ internal fun MinimalOthersTopBar(
                 trailingContent()
             }
             if (ext.isMulticolor) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.5.dp)
-                        .background(Brush.horizontalGradient(ext.gradientStops(0, 6)))
-                )
+                com.example.ui.theme.ThemeAccentDivider(height = 1.5.dp)
             }
         }
     }
@@ -436,7 +431,13 @@ internal fun CleanProgressHeader(
                     modifier = Modifier
                         .fillMaxWidth(animatedProgress)
                         .height(4.dp)
-                        .background(Brush.horizontalGradient(ext.gradientStops(0, 4)))
+                        .then(
+                            if (ext.disableGradients) {
+                                Modifier.background(ext.accentAt(0))
+                            } else {
+                                Modifier.background(Brush.horizontalGradient(ext.gradientStops(0, 4)))
+                            }
+                        )
                 )
             }
         } else {
