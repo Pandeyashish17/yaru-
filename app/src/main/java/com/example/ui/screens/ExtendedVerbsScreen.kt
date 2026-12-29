@@ -149,15 +149,15 @@ fun ExtendedVerbsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "동사 · 형용사 (Verbs & Adjectives)",
+                                text = "동사 · 형용사",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "क्रिया र विशेषण संकलन • ${filteredVerbs.size} entries",
+                                text = "क्रिया र विशेषण संकलन • ${filteredVerbs.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

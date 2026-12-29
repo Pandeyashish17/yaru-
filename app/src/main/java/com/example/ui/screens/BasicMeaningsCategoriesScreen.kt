@@ -104,11 +104,11 @@ fun BasicMeaningsCategoriesScreen(
                     }
 
                     Text(
-                        text = "Basic Meaning (기초 표현)",
+                        text = "기초 표현",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -159,12 +159,12 @@ fun BasicMeaningsCategoriesScreen(
 
             // Section 1: Core Basic Meanings
             item(key = "header_core_basic_meanings") {
-                SectionLabel(text = "Basic Expressions (기초 필수 표현)")
+                SectionLabel(text = "기초 필수 표현")
             }
 
             items(BasicMeaningsCatalog.CATEGORIES, key = { "basic_${it.id}" }) { category ->
                 CategoryRowCard(
-                    title = category.title,
+                    title = category.koreanTitle,
                     subtitle = category.subtitle,
                     onClick = { onSelectBasicMeaningCategory(category.id) },
                     testTag = "basic_category_card_${category.id}"
@@ -174,12 +174,12 @@ fun BasicMeaningsCategoriesScreen(
             // Section 2: Topic Vocabulary Categories
             item(key = "header_word_categories") {
                 Spacer(modifier = Modifier.height(8.dp))
-                SectionLabel(text = "Topic Vocabulary (주제별 단어)")
+                SectionLabel(text = "주제별 단어")
             }
 
             items(wordCategories, key = { "word_cat_${it.id}" }) { cat ->
                 CategoryRowCard(
-                    title = "${cat.koreanTitle} (${cat.englishTitle})",
+                    title = cat.koreanTitle,
                     subtitle = cat.nepaliTitle,
                     onClick = { onSelectWordCategory(cat.id) },
                     testTag = "word_category_card_${cat.id}"

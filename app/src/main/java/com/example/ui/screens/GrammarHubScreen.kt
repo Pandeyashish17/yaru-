@@ -128,11 +128,11 @@ fun GrammarHubScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Grammar (문법)",
+                            text = "문법",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -198,7 +198,7 @@ fun GrammarHubScreen(
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }
             GrammarCategoryCard(
-                title = "Noun (नाम)",
+                title = "नाम",
                 subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
                 countText = when {
                     !isGrammarLoaded -> "Loading..."
@@ -212,7 +212,7 @@ fun GrammarHubScreen(
 
             // Particles Card (directly after Noun)
             GrammarCategoryCard(
-                title = "Particles (조사)",
+                title = "조사",
                 subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
                 countText = "41 parts",
                 accentIndex = 1,
@@ -223,7 +223,7 @@ fun GrammarHubScreen(
             // Verb Card
             val verbSaved = verbItems.count { it.isBookmarked }
             GrammarCategoryCard(
-                title = "Verb (क्रिया)",
+                title = "क्रिया",
                 subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
                 countText = when {
                     !isGrammarLoaded -> "Loading..."

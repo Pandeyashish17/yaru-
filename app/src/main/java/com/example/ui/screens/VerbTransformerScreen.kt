@@ -196,7 +196,7 @@ fun VerbTransformerScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Verb Practice (동사 활용)",
+            title = "동사 활용",
             onBackClick = onBackClick,
             backTestTag = "verb_transformer_back_btn",
             trailingContent = {

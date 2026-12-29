@@ -128,10 +128,11 @@ import androidx.compose.material.icons.outlined.Wallpaper
 
 private enum class HomeSectionTab(val label: String) {
     ALL("All"),
-    BASICS("Basics"),
+    CORE("Core"),
     BOOKS("Books"),
+    PRACTICE("Practice"),
     GRAMMAR("Grammar"),
-    OTHER("Other")
+    VOCAB("Vocab")
 }
 
 private data class StudyModuleItem(
@@ -201,6 +202,7 @@ fun HomeScreen(
     onNavigateToVerbTransformer: () -> Unit = {},
     onNavigateToHomework: () -> Unit = {},
     onNavigateToGrammarCheatSheet: () -> Unit = {},
+    onNavigateToDictionary: () -> Unit = {},
     onNavigateToSentenceLibrary: () -> Unit = {},
     onNavigateToSpeechToText: () -> Unit = {},
     onNavigateToCultureInfo: () -> Unit = {},
@@ -272,8 +274,19 @@ fun HomeScreen(
             title = "Grammar Cheat Sheet (문법 요약)",
             subtitle = "",
             testTag = "home_card_grammar_cheat_sheet",
-            section = HomeSectionTab.BASICS,
+            section = HomeSectionTab.CORE,
             onClick = onNavigateToGrammarCheatSheet
+        )
+    }
+
+    val dictionaryItem = remember(onNavigateToDictionary) {
+        StudyModuleItem(
+            number = 0,
+            title = "Dictionary",
+            subtitle = "",
+            testTag = "home_card_dictionary",
+            section = HomeSectionTab.CORE,
+            onClick = onNavigateToDictionary
         )
     }
 
@@ -341,7 +354,7 @@ fun HomeScreen(
                     title = "Batchim Rules (받침 · 발음)",
                     subtitle = "7 batchim · double · liaison · nasal · tense · 12 rules",
                     testTag = "home_card_batchim",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToBatchim
                 ),
                 StudyModuleItem(
@@ -349,7 +362,7 @@ fun HomeScreen(
                     title = "Basic Meaning (기초 표현)",
                     subtitle = "days · numbers · time · topic vocabulary",
                     testTag = "home_card_basic_meanings",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToBasicMeanings
                 ),
                 StudyModuleItem(
@@ -357,7 +370,7 @@ fun HomeScreen(
                     title = "Korean Phrases",
                     subtitle = "situations · topics · flashcards",
                     testTag = "home_card_phrases",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToPhrases
                 ),
                 StudyModuleItem(
@@ -365,7 +378,7 @@ fun HomeScreen(
                     title = "Everyday Words (दैनिक शब्दहरू)",
                     subtitle = "daily-life Korean vocabulary",
                     testTag = "home_card_everyday_words",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToEverydayWords
                 ),
                 StudyModuleItem(
@@ -397,7 +410,7 @@ fun HomeScreen(
                     title = "Counters (단위 명사)",
                     subtitle = "",
                     testTag = "home_card_counters",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToCounters
                 ),
                 StudyModuleItem(
@@ -405,7 +418,7 @@ fun HomeScreen(
                     title = "Demonstratives & Questions (지시사)",
                     subtitle = "",
                     testTag = "home_card_demonstratives",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToDemonstrativesQuestions
                 ),
                 StudyModuleItem(
@@ -437,7 +450,7 @@ fun HomeScreen(
                     title = "Speech Levels (높임말 · 말투)",
                     subtitle = "",
                     testTag = "home_card_speech_levels",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToSpeechLevels
                 ),
                 StudyModuleItem(
@@ -445,7 +458,7 @@ fun HomeScreen(
                     title = "Special Honorifics (특수 높임말)",
                     subtitle = "드시다 · 주무시다 · 계시다 · 40 entries",
                     testTag = "home_card_honorifics",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToHonorifics
                 ),
                 StudyModuleItem(
@@ -453,7 +466,7 @@ fun HomeScreen(
                     title = "Address Terms & Ranks (호칭)",
                     subtitle = "형 · 오빠 · 누나 · 언니 · 님 · 직장 서열",
                     testTag = "home_card_address_terms",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.CORE,
                     onClick = onNavigateToAddressTerms
                 )
             ),
@@ -513,7 +526,7 @@ fun HomeScreen(
                     title = "Sentence Building (문장 만들기)",
                     subtitle = "",
                     testTag = "home_card_sentence_building",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToSentenceBuilding
                 ),
                 StudyModuleItem(
@@ -521,7 +534,7 @@ fun HomeScreen(
                     title = "Dialogues & Passages (대화 · 읽기)",
                     subtitle = "",
                     testTag = "home_card_dialogues_passages",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToDialoguesPassages
                 ),
                 StudyModuleItem(
@@ -529,7 +542,7 @@ fun HomeScreen(
                     title = "Sentence Library",
                     subtitle = "",
                     testTag = "home_card_sentence_library",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToSentenceLibrary
                 ),
                 StudyModuleItem(
@@ -537,7 +550,7 @@ fun HomeScreen(
                     title = "Voice Shadowing Check (쉐도잉 · 말하기)",
                     subtitle = "2,600+ passages · 50 countries · random shadow & record",
                     testTag = "home_card_voice_shadowing",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToVoiceShadowing
                 ),
                 StudyModuleItem(
@@ -545,7 +558,7 @@ fun HomeScreen(
                     title = "Ear Training (받아쓰기)",
                     subtitle = "similar-sounding minimal pairs · dictation",
                     testTag = "home_card_ear_training",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToEarTraining
                 ),
                 StudyModuleItem(
@@ -553,7 +566,7 @@ fun HomeScreen(
                     title = "Korean Speech-to-Text",
                     subtitle = "",
                     testTag = "home_card_speech_to_text",
-                    section = HomeSectionTab.BASICS,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToSpeechToText
                 ),
                 StudyModuleItem(
@@ -561,7 +574,7 @@ fun HomeScreen(
                     title = "Grammar Quiz (문법 퀴즈)",
                     subtitle = "",
                     testTag = "home_card_grammar_quiz",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToGrammarQuiz
                 ),
                 StudyModuleItem(
@@ -569,7 +582,7 @@ fun HomeScreen(
                     title = "Practice Time (시간 연습)",
                     subtitle = "",
                     testTag = "home_card_practice_time",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToPracticeTime
                 ),
                 StudyModuleItem(
@@ -577,7 +590,7 @@ fun HomeScreen(
                     title = "Practice Price (가격 연습)",
                     subtitle = "",
                     testTag = "home_card_practice_price",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.PRACTICE,
                     onClick = onNavigateToPracticePrice
                 )
             ),
@@ -619,7 +632,7 @@ fun HomeScreen(
                     title = "Noun-Modifying Forms (관형형)",
                     subtitle = "",
                     testTag = "home_card_noun_modifying",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.GRAMMAR,
                     onClick = onNavigateToNounModifying
                 ),
                 StudyModuleItem(
@@ -627,7 +640,7 @@ fun HomeScreen(
                     title = "Passive & Causative (피동 · 사동)",
                     subtitle = "열리다 · 보이다 · 먹이다 · 68 entries",
                     testTag = "home_card_passive_causative",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.GRAMMAR,
                     onClick = onNavigateToPassiveCausative
                 ),
                 StudyModuleItem(
@@ -659,7 +672,7 @@ fun HomeScreen(
                     title = "Spacing Rules (띄어쓰기)",
                     subtitle = "",
                     testTag = "home_card_spacing_rules",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.GRAMMAR,
                     onClick = onNavigateToSpacingRules
                 )
             ),
@@ -669,7 +682,7 @@ fun HomeScreen(
                     title = "Antonyms (반대말)",
                     subtitle = "opposite word pairs",
                     testTag = "home_card_antonyms",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToAntonyms
                 ),
                 StudyModuleItem(
@@ -677,7 +690,7 @@ fun HomeScreen(
                     title = "Synonyms (비슷한말)",
                     subtitle = "similar meaning word pairs",
                     testTag = "home_card_synonyms",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToSynonyms
                 ),
                 StudyModuleItem(
@@ -685,7 +698,7 @@ fun HomeScreen(
                     title = "Multiple Meanings (다의어)",
                     subtitle = "one word with multiple meanings",
                     testTag = "home_card_multi_meanings",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToMultiMeanings
                 ),
                 StudyModuleItem(
@@ -693,7 +706,7 @@ fun HomeScreen(
                     title = "Homonyms (동음이의어)",
                     subtitle = "same spelling, different meanings",
                     testTag = "home_card_homonyms",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToHomonyms
                 ),
                 StudyModuleItem(
@@ -701,7 +714,7 @@ fun HomeScreen(
                     title = "관계 있는 (Related Words)",
                     subtitle = "694 word associations · study & quiz",
                     testTag = "home_card_related_words",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToRelatedWords
                 ),
                 StudyModuleItem(
@@ -709,7 +722,7 @@ fun HomeScreen(
                     title = "Fillers & Spoken Words (추임새)",
                     subtitle = "fillers · reactions · softeners · endings",
                     testTag = "home_card_spoken_fillers",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToSpokenFillers
                 ),
                 StudyModuleItem(
@@ -717,7 +730,7 @@ fun HomeScreen(
                     title = "Mimetic & Body Idioms (의성어)",
                     subtitle = "두근두근 · 반짝반짝 · 눈이 높다 · 45 entries",
                     testTag = "home_card_mimetic_idioms",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToMimeticIdioms
                 ),
                 StudyModuleItem(
@@ -725,7 +738,7 @@ fun HomeScreen(
                     title = "Proverbs & Idioms (속담 · 관용어)",
                     subtitle = "100 proverbs · 50 idioms · meaning & examples",
                     testTag = "home_card_proverbs",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToProverbs
                 ),
                 StudyModuleItem(
@@ -733,7 +746,7 @@ fun HomeScreen(
                     title = "Loanwords & Konglish (외래어)",
                     subtitle = "",
                     testTag = "home_card_loanwords",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToLoanwords
                 ),
                 StudyModuleItem(
@@ -741,7 +754,7 @@ fun HomeScreen(
                     title = "Shortened Words (줄임말)",
                     subtitle = "",
                     testTag = "home_card_shortened_words",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToShortenedWords
                 ),
                 StudyModuleItem(
@@ -749,7 +762,7 @@ fun HomeScreen(
                     title = "Texting Shorthand (카톡 줄임말)",
                     subtitle = "",
                     testTag = "home_card_texting_shorthand",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToTextingShorthand
                 ),
                 StudyModuleItem(
@@ -757,7 +770,7 @@ fun HomeScreen(
                     title = "Hanja Word Roots (한자어)",
                     subtitle = "",
                     testTag = "home_card_hanja_roots",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToHanjaRoots
                 ),
                 StudyModuleItem(
@@ -765,7 +778,7 @@ fun HomeScreen(
                     title = "Real-Life Labels & Slips (약 봉투 · 고지서)",
                     subtitle = "medicine · pay stub · bills · bank · parcel",
                     testTag = "home_card_real_life_labels",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToRealLifeLabels
                 ),
                 StudyModuleItem(
@@ -773,7 +786,7 @@ fun HomeScreen(
                     title = "Safety Signs & Symbols (안전 표지판)",
                     subtitle = "268 symbols · KO · EN · NE",
                     testTag = "home_card_safety_signs",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToSafetySigns
                 ),
                 StudyModuleItem(
@@ -781,14 +794,22 @@ fun HomeScreen(
                     title = "Korean Helplines & Scripts (긴급 연락 · 신고)",
                     subtitle = "119 · 112 · 1345 · 1350 · offline scripts",
                     testTag = "home_card_helplines",
-                    section = HomeSectionTab.OTHER,
+                    section = HomeSectionTab.VOCAB,
                     onClick = onNavigateToHelplines
                 )
             )
         )
+        val sectionForTitle = mapOf(
+            "Essential Foundations" to HomeSectionTab.CORE,
+            "Textbooks & Resources" to HomeSectionTab.BOOKS,
+            "Practical Exercises" to HomeSectionTab.PRACTICE,
+            "Intermediate Grammar" to HomeSectionTab.GRAMMAR,
+            "Vocabulary & Expressions" to HomeSectionTab.VOCAB
+        )
         var counter = 1
         rawGroups.map { (title, items) ->
-            title to items.map { item -> item.copy(number = counter++) }
+            val groupSection = sectionForTitle[title] ?: HomeSectionTab.CORE
+            title to items.map { item -> item.copy(number = counter++, section = groupSection) }
         }
     }
 
@@ -983,7 +1004,7 @@ fun HomeScreen(
                             )
                         }
 
-                        val allModulesForPin = listOf(cheatSheetItem) + allCategorizedModules
+                        val allModulesForPin = listOf(cheatSheetItem, dictionaryItem) + allCategorizedModules
                         val pinnedModules = pinnedIds.mapNotNull { pid -> allModulesForPin.firstOrNull { it.testTag == pid } }
                         if (selectedTab == HomeSectionTab.ALL && pinnedModules.isNotEmpty()) {
                             item(key = "home_pinned_strip", contentType = "pinned") {
@@ -1019,26 +1040,15 @@ fun HomeScreen(
                         }
 
                         if (selectedTab == HomeSectionTab.ALL && recentEntries.isNotEmpty()) {
-                            val continueEntry = recentEntries.first()
-                            item(key = "home_continue_recent", contentType = "recent") {
+                            item(key = "home_recent_list", contentType = "recent") {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    SectionHeaderTitle("Continue", accentIndex = 1)
-                                    MinimalActivityRow(
-                                        entry = continueEntry,
-                                        colorIndex = 1,
-                                        onClick = { onOpenRecentRoute(continueEntry.routeKey) }
-                                    )
-                                    val moreRecent = recentEntries.drop(1).take(2)
-                                    if (moreRecent.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        SectionHeaderTitle("Recent", accentIndex = 2)
-                                        moreRecent.forEachIndexed { idx, entry ->
-                                            MinimalActivityRow(
-                                                entry = entry,
-                                                colorIndex = idx + 2,
-                                                onClick = { onOpenRecentRoute(entry.routeKey) }
-                                            )
-                                        }
+                                    SectionHeaderTitle("Recent", accentIndex = 2)
+                                    recentEntries.take(3).forEachIndexed { idx, entry ->
+                                        MinimalActivityRow(
+                                            entry = entry,
+                                            colorIndex = idx + 2,
+                                            onClick = { onOpenRecentRoute(entry.routeKey) }
+                                        )
                                     }
                                 }
                             }
@@ -1063,7 +1073,17 @@ fun HomeScreen(
                             QuickLinkRowButton(
                                 title = cheatSheetItem.title,
                                 onClick = cheatSheetItem.onClick,
-                                testTag = cheatSheetItem.testTag
+                                testTag = cheatSheetItem.testTag,
+                                colorIndex = 4
+                            )
+                        }
+
+                        item(key = "home_dictionary", contentType = "dictionary") {
+                            QuickLinkRowButton(
+                                title = dictionaryItem.title,
+                                onClick = dictionaryItem.onClick,
+                                testTag = dictionaryItem.testTag,
+                                colorIndex = 5
                             )
                         }
 
@@ -1337,20 +1357,18 @@ private fun MonochromeNavigationRail(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 RailDestination(
-                    label = "Learn",
+                    label = "All",
                     icon = Icons.Outlined.School,
                     selected = selectedTab == HomeSectionTab.ALL,
                     accentIndex = 0,
                     onClick = { onSelectTab(HomeSectionTab.ALL) }
                 )
                 RailDestination(
-                    label = "Hangul",
+                    label = "Core",
                     icon = Icons.Default.Translate,
-                    selected = selectedTab == HomeSectionTab.BASICS,
+                    selected = selectedTab == HomeSectionTab.CORE,
                     accentIndex = 1,
-                    onClick = {
-                        onSelectTab(HomeSectionTab.BASICS)
-                    }
+                    onClick = { onSelectTab(HomeSectionTab.CORE) }
                 )
                 RailDestination(
                     label = "Books",
@@ -1360,24 +1378,31 @@ private fun MonochromeNavigationRail(
                     onClick = { onSelectTab(HomeSectionTab.BOOKS) }
                 )
                 RailDestination(
+                    label = "Practice",
+                    icon = Icons.Outlined.AssignmentTurnedIn,
+                    selected = selectedTab == HomeSectionTab.PRACTICE,
+                    accentIndex = 3,
+                    onClick = { onSelectTab(HomeSectionTab.PRACTICE) }
+                )
+                RailDestination(
                     label = "Grammar",
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     selected = selectedTab == HomeSectionTab.GRAMMAR,
-                    accentIndex = 3,
+                    accentIndex = 4,
                     onClick = { onSelectTab(HomeSectionTab.GRAMMAR) }
                 )
                 RailDestination(
-                    label = "Other",
+                    label = "Vocab",
                     icon = Icons.Outlined.GridView,
-                    selected = selectedTab == HomeSectionTab.OTHER,
-                    accentIndex = 4,
-                    onClick = { onSelectTab(HomeSectionTab.OTHER) }
+                    selected = selectedTab == HomeSectionTab.VOCAB,
+                    accentIndex = 5,
+                    onClick = { onSelectTab(HomeSectionTab.VOCAB) }
                 )
                 RailDestination(
                     label = "Saved",
                     icon = Icons.Outlined.BookmarkBorder,
                     selected = false,
-                    accentIndex = 5,
+                    accentIndex = 0,
                     onClick = onOpenSaved
                 )
             }
@@ -1530,10 +1555,11 @@ private fun SegmentedPillBar(
                     ) {
                         Text(
                             text = tab.label,
-                            fontSize = 12.sp,
+                            fontSize = if (tabWidth < 60.dp) 10.5.sp else 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = labelColor,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1598,27 +1624,15 @@ private fun FeaturedBannerCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                contentDescription = null,
-                tint = bannerFg,
-                modifier = Modifier.size(22.dp)
-            )
-
-            Text(
-                text = title,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = bannerFg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = title,
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = bannerFg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -1651,36 +1665,15 @@ private fun DailyHomeworkSectionCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(ext.circleBgFor(idx, MaterialTheme.colorScheme.surfaceVariant), CircleShape)
-                    .border(1.dp, ext.circleBorderFor(idx, MaterialTheme.colorScheme.outline), CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AssignmentTurnedIn,
-                    contentDescription = null,
-                    tint = ext.circleTextFor(idx, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-
-            Text(
-                text = "Daily Homework",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        Text(
+            text = "Daily Homework",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
 
         Spacer(modifier = Modifier.width(10.dp))
 
@@ -1698,11 +1691,12 @@ private fun QuickLinkRowButton(
     title: String,
     onClick: () -> Unit,
     testTag: String,
+    colorIndex: Int = 4,
     modifier: Modifier = Modifier
 ) {
     val shape = remember { RoundedCornerShape(16.dp) }
     val ext = LocalExtendedColors.current
-    val idx = 4
+    val idx = colorIndex
     Row(
         modifier = modifier
             .fillMaxWidth()

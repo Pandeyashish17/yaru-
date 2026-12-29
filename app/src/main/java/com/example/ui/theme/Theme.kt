@@ -65,7 +65,13 @@ fun Modifier.appThemeBackground(): Modifier {
     val start = ext.bgGradientStart
     val mid = ext.bgGradientMid ?: bg
     val end = ext.bgGradientEnd
-    return if (ext.isMulticolor && start != null && end != null) {
+    return if (ext.isMulticolor && ext.boldSaturated && start != null && end != null) {
+        this.background(
+            brush = Brush.verticalGradient(
+                colors = listOf(start, mid, end)
+            )
+        )
+    } else if (ext.isMulticolor && start != null && end != null) {
         val glowA = ext.accentAt(0).copy(alpha = if (ext.isDark) 0.14f else 0.22f)
         val glowB = ext.accentAt(2).copy(alpha = if (ext.isDark) 0.12f else 0.20f)
         val glowC = ext.accentAt(4).copy(alpha = if (ext.isDark) 0.11f else 0.18f)

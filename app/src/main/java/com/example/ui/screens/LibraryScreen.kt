@@ -119,7 +119,7 @@ fun LibraryScreen(
                 ) {
                     Column {
                         Text(
-                            text = "문법 • Grammar",
+                            text = "문법",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

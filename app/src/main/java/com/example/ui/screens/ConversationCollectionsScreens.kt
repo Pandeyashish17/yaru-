@@ -177,7 +177,7 @@ fun ConversationCollectionsScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "실전 한국어 대화 · 17 Real-Life Situations",
+                    text = "실전 한국어 대화 · 17",
                     fontSize = 11.5.sp,
                     color = MinimalTextMuted,
                     maxLines = 1,

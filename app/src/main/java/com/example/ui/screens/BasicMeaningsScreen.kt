@@ -136,11 +136,11 @@ fun BasicMeaningsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "기초 표현 (Basic Meanings)",
+                            text = "기초 표현",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -257,7 +257,7 @@ fun BasicMeaningsScreen(
 private fun DaysOfWeekSection(onSpeak: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeaderCard(
-            title = "요일 (Days of the Week / बारहरू)",
+            title = "요일 · बारहरू",
             description = "कोरियाली भाषामा ७ दिनका नामहरू प्रकृति (सूर्य, चन्द्रमा, आगो, पानी, काठ, धातु, माटो) सँग सम्बन्धित छन्। नियम: [मूल शब्द] + 요일 (बार)"
         )
 

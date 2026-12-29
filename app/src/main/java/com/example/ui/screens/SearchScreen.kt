@@ -81,6 +81,8 @@ import com.example.data.AppSectionSearchCatalog
 import com.example.data.AppSectionSearchEntry
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
+import com.example.data.LiterateDictEntry
+import com.example.data.LiterateDictionaryRepository
 import com.example.data.SearchIntelligence
 import com.example.data.SearchPreparationCoordinator
 import com.example.data.SearchSortMode
@@ -113,6 +115,7 @@ import com.example.ui.components.SearchCounterCard
 import com.example.ui.components.SearchCultureInfoCard
 import com.example.ui.components.SearchDemonstrativeCard
 import com.example.ui.components.SearchDialogueCard
+import com.example.ui.components.SearchDictionaryCard
 import com.example.ui.components.SearchDiscoveryContent
 import com.example.ui.components.SearchEarTrainingCard
 import com.example.ui.components.SearchEmptyResultsView
@@ -169,6 +172,7 @@ import kotlinx.coroutines.delay
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
+    DICTIONARY("Dictionary"),
     SECTIONS("Sections"),
     PRACTICE("Practice"),
     GENERATED("Generated"),
@@ -291,6 +295,7 @@ fun SearchScreen(
     onNavigateToConversationDetail: (String) -> Unit = {},
     onNavigateToVerbCombination: (String, Int) -> Unit = { _, _ -> },
     onNavigateToRelatedWords: (Int) -> Unit = {},
+    onNavigateToDictionaryEntry: (Int) -> Unit = {},
     onOpenAppRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -476,6 +481,30 @@ fun SearchScreen(
         AppSectionSearchCatalog.search(query)
     }
 
+    // Independent, non-blocking offline dictionary search (does not modify or delay DeepSearchEngine)
+    var dictionaryMatches by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
+    var dictionaryQueryResolved by remember { mutableStateOf("") }
+    LaunchedEffect(query) {
+        val trimmedDict = query.trim()
+        if (trimmedDict.isEmpty()) {
+            dictionaryMatches = emptyList()
+            dictionaryQueryResolved = ""
+            return@LaunchedEffect
+        }
+        // Instant in-memory hit if index is already open
+        if (LiterateDictionaryRepository.isReadyInMemory()) {
+            delay(90L)
+            val hits = LiterateDictionaryRepository.search(context, trimmedDict, limit = 25)
+            dictionaryMatches = hits
+            dictionaryQueryResolved = trimmedDict
+        } else {
+            delay(180L)
+            val hits = LiterateDictionaryRepository.search(context, trimmedDict, limit = 25)
+            dictionaryMatches = hits
+            dictionaryQueryResolved = trimmedDict
+        }
+    }
+
     fun handleAppSectionClick(entry: AppSectionSearchEntry) {
         keyboardController?.hide()
         when (val action = entry.action) {
@@ -511,13 +540,25 @@ fun SearchScreen(
             !isSearching
     val displayResults = if (deepResultsReadyForCurrentQuery) results else DeepSearchResults()
 
-    val availableTabs = remember(displayResults, appSectionMatches) {
+    val activeDictMatches = remember(dictionaryMatches, dictionaryQueryResolved, trimmedQuery) {
+        if (trimmedQuery.isNotEmpty() && dictionaryQueryResolved.equals(trimmedQuery, ignoreCase = true)) {
+            dictionaryMatches
+        } else {
+            emptyList()
+        }
+    }
+
+    val availableTabs = remember(displayResults, appSectionMatches, activeDictMatches) {
         buildList {
             if (displayResults.allRankedResults.isNotEmpty() ||
                 appSectionMatches.isNotEmpty() ||
+                activeDictMatches.isNotEmpty() ||
                 (displayResults.practiceRankedResults.isEmpty() && displayResults.generatedRankedResults.isEmpty())
             ) {
-                add(DeepFilterTab.ALL to (displayResults.allRankedResults.size + appSectionMatches.size))
+                add(DeepFilterTab.ALL to (displayResults.allRankedResults.size + appSectionMatches.size + activeDictMatches.size))
+            }
+            if (activeDictMatches.isNotEmpty()) {
+                add(DeepFilterTab.DICTIONARY to activeDictMatches.size)
             }
             if (appSectionMatches.isNotEmpty()) {
                 add(DeepFilterTab.SECTIONS to appSectionMatches.size)
@@ -596,9 +637,9 @@ fun SearchScreen(
 
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
-        appSectionMatches.isNotEmpty() && (!deepResultsReadyForCurrentQuery || displayResults.totalCount == 0) -> SearchBodyPhase.RESULTS
+        (appSectionMatches.isNotEmpty() || activeDictMatches.isNotEmpty()) && (!deepResultsReadyForCurrentQuery || displayResults.totalCount == 0) -> SearchBodyPhase.RESULTS
         !deepResultsReadyForCurrentQuery -> SearchBodyPhase.LOADING
-        displayResults.totalCount == 0 && appSectionMatches.isEmpty() -> SearchBodyPhase.EMPTY
+        displayResults.totalCount == 0 && appSectionMatches.isEmpty() && activeDictMatches.isEmpty() -> SearchBodyPhase.EMPTY
         else -> SearchBodyPhase.RESULTS
     }
 
@@ -900,6 +941,42 @@ fun SearchScreen(
                         contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
                     ) {
                         if (isUnifiedTab) {
+                            if (selectedTab == DeepFilterTab.ALL && activeDictMatches.isNotEmpty()) {
+                                val topDict = activeDictMatches.take(5)
+                                item(key = "hdr_dictionary_top") {
+                                    SearchSectionHeader("Dictionary", activeDictMatches.size)
+                                }
+                                itemsIndexed(
+                                    items = topDict,
+                                    key = { _, entry -> "dict_top_${entry.id}" },
+                                    contentType = { _, _ -> "dictionary_entry" }
+                                ) { idx, entry ->
+                                    SearchDictionaryCard(
+                                        entry = entry,
+                                        colorIndex = idx,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            onNavigateToDictionaryEntry(entry.id)
+                                        }
+                                    )
+                                }
+                                if (activeDictMatches.size > topDict.size) {
+                                    item(key = "dict_see_all_btn") {
+                                        Text(
+                                            text = "See all ${activeDictMatches.size} dictionary results →",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { viewModel.updateSearchTab(DeepFilterTab.DICTIONARY.name) }
+                                                .padding(horizontal = 20.dp, vertical = 10.dp)
+                                                .testTag("search_dict_see_all")
+                                        )
+                                    }
+                                }
+                            }
                             if (selectedTab == DeepFilterTab.ALL && appSectionMatches.isNotEmpty()) {
                                 item(key = "hdr_app_sections") {
                                     SearchSectionHeader("Sections & Buttons", appSectionMatches.size)
@@ -1309,6 +1386,27 @@ fun SearchScreen(
                             }
                         } else {
                         fun showSection(tab: DeepFilterTab): Boolean = selectedTab == tab
+
+                        if (showSection(DeepFilterTab.DICTIONARY) && activeDictMatches.isNotEmpty()) {
+                            item(key = "hdr_dictionary_tab") {
+                                SearchSectionHeader("Dictionary", activeDictMatches.size)
+                            }
+                            itemsIndexed(
+                                items = activeDictMatches,
+                                key = { _, entry -> "dict_tab_${entry.id}" },
+                                contentType = { _, _ -> "dictionary_entry" }
+                            ) { idx, entry ->
+                                SearchDictionaryCard(
+                                    entry = entry,
+                                    colorIndex = idx,
+                                    onSpeak = { viewModel.speakKorean(it) },
+                                    onClick = {
+                                        keyboardController?.hide()
+                                        onNavigateToDictionaryEntry(entry.id)
+                                    }
+                                )
+                            }
+                        }
 
                         if (showSection(DeepFilterTab.SECTIONS) && appSectionMatches.isNotEmpty()) {
                             item(key = "hdr_app_sections_tab") {

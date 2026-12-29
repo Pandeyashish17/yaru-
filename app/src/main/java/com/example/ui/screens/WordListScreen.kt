@@ -251,7 +251,7 @@ fun WordListScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = category?.let { "${it.koreanTitle} (${it.englishTitle})" } ?: "Words",
+                            text = category?.koreanTitle ?: "Words",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

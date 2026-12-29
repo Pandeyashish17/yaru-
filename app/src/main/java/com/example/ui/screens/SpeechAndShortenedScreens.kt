@@ -80,7 +80,7 @@ fun SpeechLevelsScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Speech Levels (높임말 · 말투)",
+            title = "높임말 · 말투",
             onBackClick = onBackClick,
             backTestTag = "speech_levels_back_btn"
         )
@@ -386,7 +386,7 @@ fun ShortenedWordsScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Shortened Words (줄임말)",
+            title = "줄임말",
             onBackClick = onBackClick,
             backTestTag = "shortened_words_back_btn"
         )

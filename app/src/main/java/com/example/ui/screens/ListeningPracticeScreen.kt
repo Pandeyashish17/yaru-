@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -209,82 +211,6 @@ fun ListeningPracticeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                IconButton(
-                    onClick = {
-                        when {
-                            isAnyBulkAudioDownloading -> Toast.makeText(
-                                context,
-                                "Audio download already in progress...",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            allListeningAudioSaved -> Toast.makeText(
-                                context,
-                                "All ${listeningTracks.size} listening audio tracks are saved offline.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            else -> {
-                                val remaining = listeningTracks.size - savedListeningAudioCount
-                                Toast.makeText(
-                                    context,
-                                    "Downloading $remaining listening audio tracks...",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                viewModel.downloadAllListeningAudio()
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("listening_download_all_audio_btn")
-                ) {
-                    when {
-                        isAnyBulkAudioDownloading -> CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        allListeningAudioSaved -> Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "All listening audio saved offline",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        else -> Icon(
-                            imageVector = Icons.Default.FileDownload,
-                            contentDescription = "Download all listening audio",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(visible = isDownloadingListeningAudio) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                LinearProgressIndicator(
-                    progress = { listeningAudioProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                )
-                Text(
-                    text = "${(listeningAudioProgress * 100).toInt()}% • $listeningAudioStatus",
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
 
@@ -298,6 +224,118 @@ fun ListeningPracticeScreen(
         } else {
             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
         }
+
+        // Compact Download All card matching BooksPdfListScreen style
+        if (!allListeningAudioSaved || isAnyBulkAudioDownloading) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Listening Audio",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = when {
+                                    isAnyBulkAudioDownloading -> listeningAudioStatus.ifBlank { "Downloading audio tracks..." }
+                                    savedListeningAudioCount > 0 -> "$savedListeningAudioCount/${listeningTracks.size} tracks saved offline"
+                                    else -> "Save audio for offline listening"
+                                },
+                                fontSize = 12.sp,
+                                color = MinimalTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Button(
+                            onClick = {
+                                if (!isAnyBulkAudioDownloading) {
+                                    val remaining = listeningTracks.size - savedListeningAudioCount
+                                    Toast.makeText(
+                                        context,
+                                        "Downloading $remaining listening audio tracks...",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    viewModel.downloadAllListeningAudio()
+                                }
+                            },
+                            enabled = !isAnyBulkAudioDownloading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("listening_download_all_audio_btn")
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isAnyBulkAudioDownloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.FileDownload,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isAnyBulkAudioDownloading) "Downloading..." else "Download All",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(visible = isDownloadingListeningAudio) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LinearProgressIndicator(
+                                progress = { listeningAudioProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            )
+                            Text(
+                                text = "${(listeningAudioProgress * 100).toInt()}% • $listeningAudioStatus",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        }
+
+
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),

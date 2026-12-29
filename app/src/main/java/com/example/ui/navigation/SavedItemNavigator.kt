@@ -136,6 +136,10 @@ object SavedItemNavigator {
                 if (convId.isNotBlank()) Screen.ConversationDetail.createRoute(convId) else Screen.ConversationCollections.route
             }
             id.startsWith("gwange:") -> Screen.RelatedWords.route
+            id.startsWith("dict:") -> {
+                val wid = id.removePrefix("dict:").toIntOrNull() ?: -1
+                Screen.Dictionary.createRoute(wid)
+            }
             else -> null
         }
     }

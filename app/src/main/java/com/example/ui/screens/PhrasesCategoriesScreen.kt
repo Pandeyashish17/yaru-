@@ -434,39 +434,39 @@ private fun SituationCategoryRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp)
             .testTag("survival_row_${category.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             border = BorderStroke(1.dp, MinimalBorder)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
                 Text(
                     text = category.badge,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = category.title,
-                fontSize = 15.sp,
+                fontSize = 16.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                lineHeight = 20.sp,
+                lineHeight = 22.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -504,15 +504,15 @@ private fun TopicCategoryRow(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 22.dp)
             .testTag("phrase_category_${category.filename}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = category.title,
-            fontSize = 15.sp,
+            fontSize = 16.5.sp,
             fontWeight = FontWeight.SemiBold,
-            lineHeight = 20.sp,
+            lineHeight = 22.sp,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

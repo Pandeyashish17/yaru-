@@ -74,7 +74,7 @@ fun GrammarListScreen(
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
     val isGrammarLoaded by viewModel.isGrammarLoaded.collectAsStateWithLifecycle()
     val isNoun = grammarType.equals("noun", ignoreCase = true)
-    val title = if (isNoun) "Noun (नाम)" else "Verb (क्रिया)"
+    val title = if (isNoun) "नाम" else "क्रिया"
 
     val context = LocalContext.current
     var sortMode by remember { mutableStateOf(SmartSortStore.getGrammarSort(context)) }

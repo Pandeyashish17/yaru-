@@ -56,6 +56,7 @@ class AppSectionSearchCatalogTest {
 
         val ids = hits.map { it.id }.toSet()
         assertTrue(ids.contains("theme_obsidian"))
+        assertTrue(ids.contains("theme_creamy_vibrant"))
         assertTrue(ids.contains("theme_candy_pop"))
     }
 
@@ -87,8 +88,8 @@ class AppSectionSearchCatalogTest {
     }
 
     @Test
-    fun allTenThemeFamiliesAreSearchableByName() {
-        assertEquals(10, AppThemes.families.size)
+    fun allThemeFamiliesAreSearchableByName() {
+        assertEquals(11, AppThemes.families.size)
         AppThemes.families.forEach { family ->
             val hits = AppSectionSearchCatalog.search(family.name, limit = 15)
             val match = hits.firstOrNull {

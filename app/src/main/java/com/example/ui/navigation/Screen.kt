@@ -162,6 +162,9 @@ sealed class Screen(val route: String) {
     object VerbTransformer : Screen("verb_transformer")
     object Homework : Screen("homework")
     object GrammarCheatSheet : Screen("grammar_cheat_sheet")
+    object Dictionary : Screen("dictionary?wordId={wordId}") {
+        fun createRoute(wordId: Int = -1) = if (wordId > 0) "dictionary?wordId=$wordId" else "dictionary"
+    }
     object SentenceLibrary : Screen("sentence_library")
     object SentenceDetail : Screen("sentence_detail/{sentenceId}") {
         fun createRoute(sentenceId: String) = "sentence_detail/$sentenceId"

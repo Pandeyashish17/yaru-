@@ -144,12 +144,12 @@ fun TenseChaptersScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Tense (시제 · काल)",
+                            text = "시제 · काल",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(

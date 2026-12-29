@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.HomeWorkspaceStore
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.NavSessionState
@@ -74,8 +75,12 @@ class HomeScreenCategoriesTest {
             }
         }
 
-        // Top section items exist and Smart Review is gone
+        HomeWorkspaceStore.recordActivity(context, "test_recent_1", "Grammar", "문법", "grammar")
+
+        // Top section items exist, Smart Review and Continue are gone
         composeRule.onNodeWithTag("home_card_smart_review").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_continue_recent").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasText("Recent"))
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_hangul"))
         composeRule.onNodeWithTag("home_card_hangul").assertIsDisplayed()
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_homework"))
@@ -83,6 +88,8 @@ class HomeScreenCategoriesTest {
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_grammar_cheat_sheet"))
         composeRule.onNodeWithTag("home_card_grammar_cheat_sheet").assertIsDisplayed().performClick()
         assertTrue("Expected Grammar Cheat Sheet click to navigate", cheatSheetClicked)
+        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_dictionary"))
+        composeRule.onNodeWithTag("home_card_dictionary").assertIsDisplayed()
 
         // All five categories exist in order
         val categories = listOf(
@@ -106,11 +113,17 @@ class HomeScreenCategoriesTest {
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasText("55"))
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_helplines"))
 
-        // Existing filters work
+        // New section filters exist and work accurately
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_tab_books"))
         composeRule.onNodeWithTag("home_tab_books").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_books"))
         composeRule.onNodeWithTag("home_card_antonyms").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_tab_vocab"))
+        composeRule.onNodeWithTag("home_tab_vocab").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_study_list").performScrollToNode(hasTestTag("home_card_antonyms"))
+        composeRule.onNodeWithTag("home_card_books").assertDoesNotExist()
     }
 }

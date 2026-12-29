@@ -124,15 +124,15 @@ fun EverydayWordsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "दैनिक शब्दहरू (Everyday Words)",
+                                text = "दैनिक शब्दहरू",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "दैनिक प्रयोग हुने शब्दहरू • ${allWords.size} words",
+                                text = "दैनिक प्रयोग हुने शब्दहरू • ${allWords.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

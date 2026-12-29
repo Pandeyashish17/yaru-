@@ -195,7 +195,7 @@ fun ProverbsScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Proverbs & Idioms (속담 · 관용어)",
+            title = "속담 · 관용어",
             onBackClick = onBackClick,
             backTestTag = "proverbs_back_btn"
         ) {

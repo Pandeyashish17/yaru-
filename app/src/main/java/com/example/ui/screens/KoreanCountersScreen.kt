@@ -101,7 +101,7 @@ fun KoreanCountersScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Counters (단위 명사)",
+            title = "단위 명사",
             onBackClick = onBackClick,
             backTestTag = "counters_back_btn"
         ) {

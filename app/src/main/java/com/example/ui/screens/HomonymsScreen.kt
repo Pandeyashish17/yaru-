@@ -126,15 +126,15 @@ fun HomonymsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "동음이의어 (Homonyms)",
+                                text = "동음이의어",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "एउटै शब्द तर फरक अर्थ • ${allHomonyms.size} words",
+                                text = "एउटै शब्द तर फरक अर्थ • ${allHomonyms.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

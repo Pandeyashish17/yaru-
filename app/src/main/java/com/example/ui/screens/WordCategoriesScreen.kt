@@ -111,11 +111,11 @@ fun WordCategoriesScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Words (단어 카테고리)",
+                            text = "단어 카테고리",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -167,7 +167,7 @@ fun WordCategoriesScreen(
             item(key = "category_basic_meanings") {
                 CategoryLargeCard(
                     emoji = "⭐",
-                    title = "기초 표현 (Basic Meanings)",
+                    title = "기초 표현",
                     colorIndex = 0,
                     onClick = onNavigateToBasicMeanings,
                     testTag = "category_card_basic_meanings"
@@ -178,7 +178,7 @@ fun WordCategoriesScreen(
             itemsIndexed(categories, key = { _, cat -> cat.id }) { idx, cat ->
                 CategoryLargeCard(
                     emoji = cat.emoji,
-                    title = "${cat.koreanTitle} (${cat.englishTitle})",
+                    title = cat.koreanTitle,
                     colorIndex = idx + 1,
                     onClick = { onSelectCategory(cat.id) },
                     testTag = "category_card_${cat.id}"

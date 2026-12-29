@@ -90,7 +90,7 @@ fun IrregularVerbsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Irregular Verbs (불규칙 동사)",
+                        text = "불규칙 동사",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,

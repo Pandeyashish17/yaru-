@@ -146,12 +146,12 @@ fun ParticlesChaptersScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Particles (조사)",
+                            text = "조사",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(

@@ -249,6 +249,34 @@ internal fun SectionIntroCard(
     }
 }
 
+private val TRAILING_PAREN_TITLE_REGEX = Regex("^(.+?)\\s+\\(([^()]{2,})\\)$")
+
+internal fun splitBracketedTitle(raw: String): Pair<String, String?> {
+    val trimmed = raw.trim()
+    val match = TRAILING_PAREN_TITLE_REGEX.matchEntire(trimmed) ?: return trimmed to null
+    val primary = match.groupValues[1].trim()
+    val secondary = match.groupValues[2].trim()
+    if (primary.isBlank() || primary.endsWith("-")) return trimmed to null
+    return primary to secondary
+}
+
+internal fun stripEnglishFromDualTitle(raw: String): String {
+    val trimmed = raw.trim()
+    val hasNonAscii = trimmed.any { it.code > 127 }
+    if (!hasNonAscii) return trimmed
+    val match = TRAILING_PAREN_TITLE_REGEX.matchEntire(trimmed) ?: return trimmed
+    val primary = match.groupValues[1].trim()
+    val secondary = match.groupValues[2].trim()
+    if (primary.isBlank() || primary.endsWith("-")) return trimmed
+    val primaryHasNonAscii = primary.any { it.code > 127 }
+    val secondaryHasNonAscii = secondary.any { it.code > 127 }
+    return when {
+        primaryHasNonAscii && !secondaryHasNonAscii -> primary
+        !primaryHasNonAscii && secondaryHasNonAscii -> secondary
+        else -> trimmed
+    }
+}
+
 @Composable
 internal fun MinimalOthersTopBar(
     title: String,
@@ -282,18 +310,31 @@ internal fun MinimalOthersTopBar(
                         tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurface)
                     )
                 }
-                Text(
-                    text = title,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 21.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
-                )
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 21.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = MinimalTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 trailingContent()
             }
             if (ext.isMulticolor) {

@@ -107,7 +107,7 @@ fun ConnectorDetailScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Connectors (접속사)",
+            title = "접속사",
             onBackClick = onBackClick,
             backTestTag = "connector_detail_back_btn"
         ) {

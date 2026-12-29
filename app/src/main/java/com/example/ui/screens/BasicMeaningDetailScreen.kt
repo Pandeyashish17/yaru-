@@ -130,7 +130,7 @@ fun BasicMeaningDetailScreen(
                     }
 
                     Text(
-                        text = currentCategory.title,
+                        text = currentCategory.koreanTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -226,7 +226,7 @@ fun BasicMeaningDetailScreen(
 private fun DaysCategoryContent(onSpeak: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         DetailSectionHeader(
-            title = "요일 (Days of the Week / बारहरू)",
+            title = "요일 · बारहरू",
             description = "कोरियाली भाषामा ७ दिनका नामहरू: [मूल शब्द] + 요일 (बार)"
         )
 

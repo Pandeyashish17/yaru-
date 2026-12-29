@@ -71,6 +71,7 @@ import com.example.ui.screens.ConversationDetailScreen
 import com.example.ui.screens.DemonstrativesQuestionsScreen
 import com.example.ui.screens.DialogueDetailScreen
 import com.example.ui.screens.DialoguesPassagesListScreen
+import com.example.ui.screens.DictionaryScreen
 import com.example.ui.screens.EarTrainingScreen
 import com.example.ui.screens.EverydayWordsScreen
 import com.example.ui.screens.ExtendedVerbsScreen
@@ -390,6 +391,7 @@ fun KoreanGrammarApp(
                 onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) },
                 onNavigateToHomework = { navController.navigate(Screen.Homework.route) },
                 onNavigateToGrammarCheatSheet = { navController.navigate(Screen.GrammarCheatSheet.route) },
+                onNavigateToDictionary = { navController.navigate(Screen.Dictionary.createRoute()) },
                 onNavigateToSentenceLibrary = { navController.navigate(Screen.SentenceLibrary.route) },
                 onNavigateToSpeechToText = { navController.navigate(Screen.SpeechToText.route) },
                 onNavigateToCultureInfo = { navController.navigate(Screen.CultureInfoList.route) },
@@ -407,6 +409,7 @@ fun KoreanGrammarApp(
                         routeKey == "sentence_library" -> navController.navigate(Screen.SentenceLibrary.route)
                         routeKey == "culture_info_list" -> navController.navigate(Screen.CultureInfoList.route)
                         routeKey == "conversation_collections" -> navController.navigate(Screen.ConversationCollections.route)
+                        routeKey == "dictionary" -> navController.navigate(Screen.Dictionary.createRoute())
                         routeKey == "related_words" -> navController.navigate(Screen.RelatedWords.route)
                         routeKey.startsWith("listening_tts_conv:") -> {
                             val cid = routeKey.removePrefix("listening_tts_conv:")
@@ -691,6 +694,24 @@ fun KoreanGrammarApp(
             )
         }
 
+        // Offline Korean Dictionary (random word, Korean/English search, word detail sheet)
+        composable(
+            route = Screen.Dictionary.route,
+            arguments = listOf(
+                navArgument("wordId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { backStackEntry ->
+            val wordId = backStackEntry.arguments?.getInt("wordId") ?: -1
+            DictionaryScreen(
+                viewModel = viewModel,
+                initialWordId = wordId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
         // Saved items screen (clean list with exact original location navigation)
         composable(Screen.Saved.route) {
             val savedCtx = androidx.compose.ui.platform.LocalContext.current
@@ -900,6 +921,9 @@ fun KoreanGrammarApp(
                 onNavigateToRelatedWords = { entryNumber ->
                     com.example.data.StudyProgressStore.putInt(context, "related_words_target_number", entryNumber)
                     navController.navigate(Screen.RelatedWords.route)
+                },
+                onNavigateToDictionaryEntry = { wordId ->
+                    navController.navigate(Screen.Dictionary.createRoute(wordId))
                 },
                 onOpenAppRoute = { route ->
                     navController.navigate(route)

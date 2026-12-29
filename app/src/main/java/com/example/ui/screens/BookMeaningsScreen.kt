@@ -129,18 +129,18 @@ fun BookMeaningsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Book Meanings (교재 단어)",
+                                text = "교재 단어",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "६० वटा पाठका शब्दावली • Tabular Meanings",
+                                text = "६० वटा पाठका शब्दावली",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }

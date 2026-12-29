@@ -127,15 +127,15 @@ fun SynonymsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "비슷한말 (Synonyms)",
+                                text = "비슷한말",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "समानार्थक शब्दहरू • ${allSynonyms.size} groups",
+                                text = "समानार्थक शब्दहरू • ${allSynonyms.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

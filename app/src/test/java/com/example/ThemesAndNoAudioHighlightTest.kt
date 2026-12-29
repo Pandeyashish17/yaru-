@@ -59,9 +59,10 @@ class ThemesAndNoAudioHighlightTest {
     }
 
     @Test
-    fun appThemes_has10Families20UniquePresetsWithMulticolorAndHighContrast() {
+    fun appThemes_has11Families22UniquePresetsWithMulticolorAndHighContrast() {
         val expectedFamilies = listOf(
             "obsidian",
+            "creamy_vibrant",
             "candy_pop",
             "tropical_paradise",
             "aurora",
@@ -72,9 +73,9 @@ class ThemesAndNoAudioHighlightTest {
             "retro_arcade",
             "rainbow_pastel"
         )
-        assertEquals(10, AppThemes.families.size)
+        assertEquals(11, AppThemes.families.size)
         assertEquals(expectedFamilies, AppThemes.families.map { it.id })
-        assertEquals(20, AppThemes.all.size)
+        assertEquals(22, AppThemes.all.size)
         assertEquals(AppThemes.all.size, AppThemes.all.map { it.id }.distinct().size)
 
         // Default remains Obsidian dark paired with Porcelain light (unchanged, non-multicolor)
@@ -140,11 +141,16 @@ class ThemesAndNoAudioHighlightTest {
             }
         }
 
-        // All 9 non-obsidian light themes have uniquely tinted backgrounds (not pure white)
+        // All 10 non-obsidian light themes have uniquely tinted backgrounds (not pure white)
         val coloredLights = AppThemes.families.filter { it.id != "obsidian" }.map { it.light }
-        assertEquals(9, coloredLights.size)
+        assertEquals(10, coloredLights.size)
         assertTrue(coloredLights.all { it.background != Color.White })
         assertEquals(coloredLights.size, coloredLights.map { it.background }.distinct().size)
+
+        val creamy = AppThemes.findFamily("creamy_vibrant")
+        assertTrue(creamy.light.boldSaturated)
+        assertTrue(creamy.dark.boldSaturated)
+        assertNotEquals(Color.White, creamy.light.background)
     }
 
     @Test

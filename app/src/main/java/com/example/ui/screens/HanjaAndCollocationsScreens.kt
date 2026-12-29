@@ -109,7 +109,7 @@ fun HanjaRootsScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Hanja Word Roots (한자어)",
+            title = "한자어",
             onBackClick = onBackClick,
             backTestTag = "hanja_roots_back_btn"
         ) {

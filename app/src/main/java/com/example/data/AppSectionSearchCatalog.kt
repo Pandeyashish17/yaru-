@@ -115,6 +115,15 @@ object AppSectionSearchCatalog {
             colorIndex = 4,
             action = AppSearchAction.NavigateRoute(Screen.GrammarCheatSheet.route)
         ),
+        AppSectionSearchEntry(
+            id = "dictionary",
+            title = "Dictionary",
+            subtitle = "Offline Korean-English dictionary · 49,849 words",
+            badge = "Dictionary",
+            keywords = listOf("dictionary", "dict", "사전", "korean dictionary", "english dictionary", "lookup", "word meaning", "random word", "offline dictionary"),
+            colorIndex = 5,
+            action = AppSearchAction.NavigateRoute(Screen.Dictionary.createRoute())
+        ),
 
         // === Essential Foundations (1–15) ===
         AppSectionSearchEntry(

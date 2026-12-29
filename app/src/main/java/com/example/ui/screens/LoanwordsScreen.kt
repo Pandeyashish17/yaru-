@@ -136,7 +136,7 @@ fun LoanwordsScreen(
             .navigationBarsPadding()
     ) {
         MinimalOthersTopBar(
-            title = "Loanwords & Konglish (외래어)",
+            title = "외래어",
             onBackClick = onBackClick,
             backTestTag = "loanwords_back_btn"
         ) {

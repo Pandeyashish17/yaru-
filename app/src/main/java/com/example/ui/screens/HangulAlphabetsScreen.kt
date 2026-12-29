@@ -148,11 +148,11 @@ fun HangulAlphabetsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Korean Alphabets (한글)",
-                                fontSize = 17.sp,
+                                text = "한글",
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(

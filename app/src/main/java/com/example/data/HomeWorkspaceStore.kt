@@ -16,7 +16,7 @@ data class RecentActivityEntry(
 )
 
 /**
- * Offline-first store powering Home's minimal Continue, Pinned, and Recent sections.
+ * Offline-first store powering Home's minimal Pinned and Recent sections.
  * Zero daily statistics or streak tracking.
  */
 object HomeWorkspaceStore {

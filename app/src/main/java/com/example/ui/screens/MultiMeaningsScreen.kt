@@ -123,15 +123,15 @@ fun MultiMeaningsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "다의어 (Multiple Meanings)",
+                                text = "다의어",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "एउटै शब्दका बहुअर्थहरू • ${allMulti.size} words",
+                                text = "एउटै शब्दका बहुअर्थहरू • ${allMulti.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

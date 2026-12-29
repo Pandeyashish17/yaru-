@@ -158,11 +158,11 @@ fun BooksPdfListScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Books (교재 PDF)",
+                            text = "교재 PDF",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(

@@ -124,15 +124,15 @@ fun AntonymsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "반대말 (Antonyms)",
+                                text = "반대말",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "विपरीतार्थक शब्दहरू • ${allAntonyms.size} pairs",
+                                text = "विपरीतार्थक शब्दहरू • ${allAntonyms.size}",
                                 fontSize = 12.sp,
                                 color = MinimalTextSecondary,
                                 maxLines = 1,

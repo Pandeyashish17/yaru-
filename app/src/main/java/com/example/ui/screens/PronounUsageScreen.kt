@@ -98,8 +98,9 @@ fun PronounUsageScreen(
             title = if (activeChapterIndex != null) {
                 chapters[activeChapterIndex!!.coerceIn(0, chapters.lastIndex)].titleNe
             } else {
-                "सर्वनाम र कर्ता लोप (대명사 · 생략)"
+                "대명사 · 생략"
             },
+            subtitle = if (activeChapterIndex == null) "सर्वनाम र कर्ता लोप" else null,
             onBackClick = {
                 if (activeChapterIndex != null && initialChapterIndex == null) {
                     activeChapterIndex = null

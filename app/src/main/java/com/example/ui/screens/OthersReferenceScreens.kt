@@ -101,7 +101,7 @@ fun SpacingRulesScreen(
     ) {
         val currentRule = selectedIdx?.let { idx -> rules?.getOrNull(idx) }
         MinimalOthersTopBar(
-            title = currentRule?.title ?: "Spacing Rules (띄어쓰기)",
+            title = currentRule?.title?.let { stripEnglishFromDualTitle(it) } ?: "띄어쓰기",
             onBackClick = {
                 if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
             },
@@ -326,7 +326,7 @@ fun NounModifyingScreen(
     ) {
         val current = selectedIdx?.let { patterns?.getOrNull(it) }
         MinimalOthersTopBar(
-            title = current?.title ?: "Noun-Modifying (관형형)",
+            title = current?.title?.let { stripEnglishFromDualTitle(it) } ?: "관형형",
             onBackClick = {
                 if (selectedIdx != null) updateSelectedIdx(null) else onBackClick()
             },

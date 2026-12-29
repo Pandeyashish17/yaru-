@@ -82,7 +82,8 @@ data class MonochromeExtendedColors(
     val bgGradientEnd: Color? = null,
     val secondaryAccent: Color = MonoDarkPrimary,
     val accentPalette: List<Color> = emptyList(),
-    val cardPalette: List<Color> = emptyList()
+    val cardPalette: List<Color> = emptyList(),
+    val boldSaturated: Boolean = false
 ) {
     fun accentAt(index: Int, fallback: Color = secondaryAccent): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
@@ -118,6 +119,9 @@ data class MonochromeExtendedColors(
     fun cardBorderFor(index: Int, baseBorder: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseBorder
         val accent = accentAt(index)
+        if (boldSaturated) {
+            return if (isDark) accent.copy(alpha = 0.85f) else accent
+        }
         return lerp(baseBorder, accent, if (isDark) 0.44f else 0.46f)
     }
 
@@ -128,6 +132,7 @@ data class MonochromeExtendedColors(
     fun circleBgFor(index: Int, baseSurfaceVariant: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseSurfaceVariant
         val accent = accentAt(index)
+        if (boldSaturated) return accent
         return if (isDark) {
             lerp(baseSurfaceVariant, accent, 0.34f)
         } else {
@@ -141,6 +146,9 @@ data class MonochromeExtendedColors(
     fun circleBorderFor(index: Int, baseBorder: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return baseBorder
         val accent = accentAt(index)
+        if (boldSaturated) {
+            return if (isDark) accent else lerp(accent, Color.Black, 0.14f).copy(alpha = 0.40f)
+        }
         return if (isDark) {
             lerp(accent, Color.White, 0.15f).copy(alpha = 0.78f)
         } else {
@@ -153,6 +161,7 @@ data class MonochromeExtendedColors(
      */
     fun circleTextFor(index: Int, fallback: Color, baseSurfaceVariant: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
+        if (boldSaturated) return bestReadableOnColor(accentAt(index))
         return if (isDark) {
             val accent = accentAt(index)
             lerp(accent, Color.White, 0.58f)
@@ -167,6 +176,13 @@ data class MonochromeExtendedColors(
     fun iconAccentFor(index: Int, fallback: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
         val accent = accentAt(index)
+        if (boldSaturated) {
+            return if (!isDark && accent.luminance() > 0.45f) {
+                lerp(accent, Color(0xFF78350F), 0.38f)
+            } else {
+                accent
+            }
+        }
         return if (isDark) lerp(accent, Color.White, 0.22f) else lerp(accent, Color.Black, 0.20f)
     }
 
@@ -176,6 +192,15 @@ data class MonochromeExtendedColors(
     fun textAccentFor(index: Int, fallback: Color): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback
         val accent = accentAt(index)
+        if (boldSaturated) {
+            return if (!isDark && accent.luminance() > 0.42f) {
+                lerp(accent, Color(0xFF78350F), 0.42f)
+            } else if (!isDark) {
+                lerp(accent, Color.Black, 0.12f)
+            } else {
+                accent
+            }
+        }
         return if (isDark) lerp(accent, Color.White, 0.28f) else lerp(accent, Color.Black, 0.34f)
     }
 

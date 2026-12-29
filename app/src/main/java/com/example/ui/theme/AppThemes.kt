@@ -48,7 +48,8 @@ data class AppThemePreset(
     val bgGradientMid: Color? = null,
     val bgGradientEnd: Color? = null,
     val accentPalette: List<Color> = emptyList(),
-    val cardPalette: List<Color> = emptyList()
+    val cardPalette: List<Color> = emptyList(),
+    val boldSaturated: Boolean = false
 ) {
     val hasGradient: Boolean
         get() = bgGradientStart != null && bgGradientEnd != null
@@ -196,7 +197,8 @@ data class AppThemePreset(
             bgGradientEnd = bgGradientEnd,
             secondaryAccent = secondary,
             accentPalette = accentPalette,
-            cardPalette = cardPalette
+            cardPalette = cardPalette,
+            boldSaturated = boldSaturated
         )
     }
 }
@@ -238,7 +240,8 @@ private fun makeMulticolorVariant(
     accents: List<Long>,
     highlightBg: Long = if (isDark) 0xFFFACC15 else 0xFFFFEB3B,
     highlightText: Long = 0xFF111112,
-    error: Long = if (isDark) 0xFFFF8A8A else 0xFFC62828
+    error: Long = if (isDark) 0xFFFF8A8A else 0xFFC62828,
+    boldSaturated: Boolean = false
 ): AppThemePreset {
     val bgC = Color(bg)
     val surfC = Color(surface)
@@ -247,14 +250,20 @@ private fun makeMulticolorVariant(
     val textSecC = Color(textSec)
     val accentColors = accents.map { Color(it) }
     val cardTints = accentColors.map { accent ->
-        if (isDark) {
-            lerp(surfC, accent, 0.20f)
-        } else {
-            lerp(Color.White, accent, 0.24f)
+        when {
+            boldSaturated && isDark -> lerp(surfC, accent, 0.14f)
+            boldSaturated && !isDark -> lerp(surfC, accent, 0.04f)
+            isDark -> lerp(surfC, accent, 0.20f)
+            else -> lerp(Color.White, accent, 0.24f)
         }
     }
     val surfaceHigh = if (isDark) lerp(surfC, textC, 0.09f) else lerp(bgC, surfC, 0.42f)
-    val surfaceVariant = if (isDark) lerp(surfC, accentColors[1], 0.16f) else lerp(Color.White, accentColors[1], 0.20f)
+    val surfaceVariant = when {
+        boldSaturated && isDark -> lerp(surfC, accentColors[2], 0.14f)
+        boldSaturated && !isDark -> lerp(surfC, accentColors[2], 0.06f)
+        isDark -> lerp(surfC, accentColors[1], 0.16f)
+        else -> lerp(Color.White, accentColors[1], 0.20f)
+    }
     val borderSubtle = if (isDark) lerp(surfC, borderC, 0.72f) else lerp(surfC, borderC, 0.65f)
     val muted = lerp(textSecC, surfC, 0.16f)
     return AppThemePreset(
@@ -288,7 +297,8 @@ private fun makeMulticolorVariant(
         bgGradientMid = Color(bgGradMid),
         bgGradientEnd = Color(bgGradEnd),
         accentPalette = accentColors,
-        cardPalette = cardTints
+        cardPalette = cardTints,
+        boldSaturated = boldSaturated
     )
 }
 
@@ -380,7 +390,55 @@ object AppThemes {
             )
         ),
 
-        // 2. Candy Pop — Bubblegum pink, lavender, baby blue, peach, mint, coral
+        // 2. Creamy Vibrant — Clean creamy-white background with bold, fully saturated colors
+        family(
+            "creamy_vibrant", "Creamy Vibrant", "Cream canvas with bold primary colors",
+            AppThemeCategory.VIBRANT, AppThemeCategory.WARM,
+            light = { cats ->
+                makeMulticolorVariant(
+                    "creamy_vibrant_light", "creamy_vibrant", "Creamy Vibrant", "Creamy Vibrant", "Bold colors on warm cream",
+                    isDark = false, categories = cats,
+                    bg = 0xFFF8F1E3, surface = 0xFFFFFCF5,
+                    primary = 0xFF2563EB, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFD92626, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF,
+                    text = 0xFF1A1410, textSec = 0xFF473D34, border = 0xFFD8CBB4,
+                    bgGradStart = 0xFFFAF4E8, bgGradMid = 0xFFF7EFE0, bgGradEnd = 0xFFF3E9D6,
+                    accents = listOf(
+                        0xFFE11D2E, // vibrant red
+                        0xFF16A34A, // vibrant green
+                        0xFF2563EB, // vibrant blue
+                        0xFFEAB308, // vibrant yellow
+                        0xFFEA580C, // vibrant orange
+                        0xFF7C3AED  // vibrant purple
+                    ),
+                    boldSaturated = true
+                )
+            },
+            dark = { cats ->
+                makeMulticolorVariant(
+                    "creamy_vibrant_dark", "creamy_vibrant", "Creamy Vibrant", "Creamy Vibrant", "Bold colors on warm espresso",
+                    isDark = true, categories = cats,
+                    bg = 0xFF17130F, surface = 0xFF231D17,
+                    primary = 0xFF2563EB, onPrimary = 0xFFFFFFFF,
+                    secondary = 0xFFE11D2E, onSecondary = 0xFFFFFFFF,
+                    tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF,
+                    text = 0xFFFFF8EC, textSec = 0xFFD6CBB8, border = 0xFF4D4236,
+                    bgGradStart = 0xFF1B1611, bgGradMid = 0xFF17130F, bgGradEnd = 0xFF14100C,
+                    accents = listOf(
+                        0xFFEF4444, // vibrant red
+                        0xFF22C55E, // vibrant green
+                        0xFF3B82F6, // vibrant blue
+                        0xFFFACC15, // vibrant yellow
+                        0xFFF97316, // vibrant orange
+                        0xFF9333EA  // vibrant purple
+                    ),
+                    boldSaturated = true
+                )
+            }
+        ),
+
+        // 3. Candy Pop — Bubblegum pink, lavender, baby blue, peach, mint, coral
         family(
             "candy_pop", "Candy Pop", "Pink, lavender, sky, peach & mint",
             AppThemeCategory.PASTEL, AppThemeCategory.VIBRANT,
