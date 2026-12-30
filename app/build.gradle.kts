@@ -8,7 +8,8 @@ fun computeSearchAssetsFingerprint(assetsDir: File): String {
     "culture_info_index.json",
     "sentence_library.json",
     "listening_conversations.json",
-    "conversation_collections.json"
+    "conversation_collections.json",
+    "gwange_related_words.json"
   )
   val assetDirs = listOf(
     "culture",

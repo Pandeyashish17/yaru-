@@ -286,14 +286,24 @@ class SearchQualityAndPerfTest {
         assertTrue("Disjoint classes: ref vs generated", refKeys.intersect(genKeys).isEmpty())
         assertTrue("Disjoint classes: practice vs generated", practiceKeys.intersect(genKeys).isEmpty())
 
-        assertTrue("Expected practice hits (shadowing/sentence building/quiz) for '가다'", res.practiceRankedResults.isNotEmpty())
+        assertTrue("Expected removed practice hits to be empty for '가다'", res.practiceRankedResults.isEmpty())
         assertTrue("Expected generated hits (verb transformer) for '가다'", res.generatedRankedResults.isNotEmpty())
         assertTrue(
-            "All tab must contain practice/generated items like VoiceShadowing/VerbTransformer/SentenceBuilding/GrammarQuiz",
-            res.allRankedResults.any { it is UnifiedSearchResult.VoiceShadowing } ||
-                res.allRankedResults.any { it is UnifiedSearchResult.SentenceBuilding } ||
-                res.allRankedResults.any { it is UnifiedSearchResult.GrammarQuiz } ||
-                res.allRankedResults.any { it is UnifiedSearchResult.VerbTransformer }
+            "Removed sections must not appear in All tab",
+            res.allRankedResults.none {
+                it is UnifiedSearchResult.VoiceShadowing ||
+                    it is UnifiedSearchResult.SentenceBuilding ||
+                    it is UnifiedSearchResult.GrammarQuiz ||
+                    it is UnifiedSearchResult.EarTraining ||
+                    it is UnifiedSearchResult.RealLifeLabel ||
+                    it is UnifiedSearchResult.Helpline ||
+                    it is UnifiedSearchResult.Batchim ||
+                    it is UnifiedSearchResult.Hangul
+            }
+        )
+        assertTrue(
+            "All tab must still contain kept generated items like VerbTransformer",
+            res.allRankedResults.any { it is UnifiedSearchResult.VerbTransformer }
         )
 
         for (i in 0 until res.allRankedResults.lastIndex) {

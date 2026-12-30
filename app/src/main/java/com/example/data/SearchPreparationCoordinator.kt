@@ -57,6 +57,7 @@ object SearchPreparationCoordinator {
             warmUpStartCount.incrementAndGet()
             val deferred = scope.async {
                 val sqliteOk = PersistentSearchIndex.ensureBuilt(appCtx)
+                AppIndexManager.refreshSnapshotFromDisk(appCtx, isIndexing = false)
                 SearchUsageStore.ensureLoaded(appCtx)
                 try {
                     DeepSearchEngine.warmUpAllReusableIndexes(appCtx)
@@ -82,7 +83,9 @@ object SearchPreparationCoordinator {
     suspend fun ensurePrepared(context: Context): Boolean {
         val appCtx = context.applicationContext
         startBackgroundWarmUp(appCtx)
-        return PersistentSearchIndex.ensureBuilt(appCtx)
+        return PersistentSearchIndex.ensureBuilt(appCtx).also {
+            AppIndexManager.refreshSnapshotFromDisk(appCtx, isIndexing = false)
+        }
     }
 
     /**
@@ -115,6 +118,7 @@ object SearchPreparationCoordinator {
             warmUpDbPath = null
             inMemoryReady = false
         }
+        AppIndexManager.resetMemoryStateKeepDisk()
         PersistentSearchIndex.resetMemoryStateKeepDisk()
     }
 }

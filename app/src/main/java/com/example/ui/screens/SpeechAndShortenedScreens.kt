@@ -54,6 +54,8 @@ import com.example.data.ShortenedWordCategory
 import com.example.data.SpeechLevelSection
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GrammarMarkdownView
+import com.example.ui.components.looksLikeMarkdown
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorderSubtle
@@ -103,12 +105,12 @@ fun SpeechLevelsScreen(
                     item(key = "speech_levels_intro") {
                         SectionIntroCard(
                             spec = SectionIntroSpec(
-                                summaryNepali = "कोरियामा कोसँग बोल्दैछौँ — हाकिम/अपरिचित, सामान्य परिचित, वा मिल्ने साथी/भाइबहिनी — भन्ने अनुसार क्रिया र वाक्यको अन्त्य (Speech Levels — 높임말 / 반말) बदलिन्छ। गलत स्तर प्रयोग गरे असभ्य वा अनौठो सुनिन्छ। यहाँ औपचारिक (-ㅂ니다), नम्र (-아요/어요) र अनौपचारिक (반말) बीचको फरक तुलना गरेर सिक्न सकिन्छ।",
+                                summaryNepali = "कोरियन भाषामा हामीले कसलाई बोलिरहेका छौँ, सम्बन्ध कस्तो छ र कस्तो अवस्थामा छौँ भन्ने कुराले बोल्ने शैली परिवर्तन हुन्छ। यस पाठमा चारवटा मुख्य समूह — 해요체, 하십시오체, 해체 / 반말 र 높임말 — नियम, तुलना, संवाद र अभ्याससहित छन्।",
                                 examples = listOf(
-                                    SectionIntroExample("먹습니다 (Formal — -ㅂ니다/습니다)", "औपचारिक नम्र: मिटिङ, समाचार, अफिस वा अपरिचितसँग।"),
-                                    SectionIntroExample("먹어요 (Polite — -아요/어요)", "सामान्य नम्र: दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने।"),
-                                    SectionIntroExample("먹어 (Casual — 반말)", "अनौपचारिक: मिल्ने साथी वा आफूभन्दा सानो भाइबहिनीसँग।"),
-                                    SectionIntroExample("드시세요 / 드십니다 (Honorific)", "अति आदरसूचक: बुवाआमा, हजुरबुवा वा वरिष्ठ मान्यजनलाई।")
+                                    SectionIntroExample("해요체 (Haeyo-che)", "सामान्य आदरपूर्ण शैली — दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने।"),
+                                    SectionIntroExample("하십시오체 (Hasipsio-che)", "औपचारिक आदरपूर्ण शैली — भाषण, समाचार, कार्यालय र घोषणामा।"),
+                                    SectionIntroExample("해체 / 반말 (Hae-che / Banmal)", "अनौपचारिक शैली — नजिकको साथी वा आफूभन्दा सानो व्यक्तिसँग।"),
+                                    SectionIntroExample("높임말 (Nopimmal)", "आदर देखाउने भाषा — -시- र विशेष आदरपूर्ण शब्दहरू।")
                                 ),
                                 testTag = "speech_levels_intro_card"
                             ),
@@ -195,7 +197,7 @@ fun SpeechLevelDetailScreen(
                 val item = section.items[safeIndex]
                 val allExamples = remember(item) {
                     buildList {
-                        if (item.exampleKorean.isNotBlank()) {
+                        if (item.exampleKorean.isNotBlank() && !item.nepali.contains(item.exampleKorean)) {
                             add(KoreanNepaliExample(item.exampleKorean, item.exampleNepali))
                         }
                         addAll(item.examples)
@@ -255,12 +257,20 @@ fun SpeechLevelDetailScreen(
                                         )
                                     }
                                 }
-                                Text(
-                                    text = item.nepali,
-                                    fontSize = 14.5.sp,
-                                    lineHeight = 22.sp,
-                                    color = MinimalTextSecondary
-                                )
+                                if (looksLikeMarkdown(item.nepali)) {
+                                    GrammarMarkdownView(
+                                        markdown = item.nepali,
+                                        onSpeakKorean = { viewModel.speakKorean(it) },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    Text(
+                                        text = item.nepali,
+                                        fontSize = 14.5.sp,
+                                        lineHeight = 22.sp,
+                                        color = MinimalTextSecondary
+                                    )
+                                }
                             }
                         }
 

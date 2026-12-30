@@ -278,7 +278,7 @@ class GrammarExtrasLoaderTest {
         }
 
         val verbs = parseGrammarVocabulary("grammar/verb_grammar.json")
-        assertEquals(156, verbs.size)
+        assertEquals(185, verbs.size)
         verbs.forEach { item ->
             val word = item["korean_word"] as String
             val examples = item["examples"] as List<Map<String, Any?>>

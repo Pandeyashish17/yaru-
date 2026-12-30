@@ -393,11 +393,14 @@ fun DictionaryScreen(
                                         onClick = {
                                             val currentIds = randomEntries.mapTo(HashSet()) { it.id }
                                             scope.launch {
-                                                randomEntries = LiterateDictionaryRepository.getRandomEntries(
+                                                val refreshed = LiterateDictionaryRepository.getRandomEntries(
                                                     context = context,
                                                     limit = 15,
                                                     excludeIds = currentIds
                                                 )
+                                                if (refreshed.isNotEmpty()) {
+                                                    randomEntries = refreshed
+                                                }
                                             }
                                         },
                                         modifier = Modifier
@@ -557,7 +560,8 @@ private fun DictionaryResultRow(
                         fontWeight = FontWeight.Bold,
                         color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (entry.hasDistinctPronunciation) {
                         Text(

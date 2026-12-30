@@ -391,20 +391,23 @@ fun SearchScreen(
         }
     }
 
-    // Share the single app-wide search preparation job instead of restarting on every list load
+    // Share the single app-wide coordinated indexing job instead of restarting on every list load
     LaunchedEffect(Unit) {
         SearchPreparationCoordinator.startBackgroundWarmUp(context)
     }
 
+    val indexSnapshot by com.example.data.AppIndexManager.state.collectAsStateWithLifecycle()
     val dictIndexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
+    val deepSearchReady = indexSnapshot.isDeepSearchReady ||
+        SearchPreparationCoordinator.isReady(context)
     val searchGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val dictGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
 
     // Short debounce before running full progressive deep search (dictionary stays instant & independent)
     LaunchedEffect(query) {
         val trimmed = query.trim()
-        searchGenerationRef.incrementAndGet()
         if (trimmed.isEmpty()) {
+            searchGenerationRef.incrementAndGet()
             if (committedQuery.isNotEmpty() || results.query.isNotEmpty()) {
                 viewModel.commitSearchQuery("")
                 viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
@@ -413,8 +416,11 @@ fun SearchScreen(
             viewModel.setSearchWaitingDebounce(false)
             viewModel.setSearchSearching(false)
         } else if (trimmed == committedQuery) {
+            // Do NOT increment searchGenerationRef here — an in-flight search for this exact
+            // committedQuery (e.g. triggered by commitQueryImmediately / IME Search) must complete!
             viewModel.setSearchWaitingDebounce(false)
         } else {
+            searchGenerationRef.incrementAndGet()
             viewModel.setSearchWaitingDebounce(true)
             delay(280L)
             viewModel.commitSearchQuery(trimmed)
@@ -423,7 +429,7 @@ fun SearchScreen(
     }
 
     // Execute progressive Deep Search across all study datasets unless fresh results for this exact state exist
-    LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size) {
+    LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size, deepSearchReady) {
         val myGen = searchGenerationRef.incrementAndGet()
         val myQuery = committedQuery.trim()
         if (myQuery.isBlank()) {
@@ -431,6 +437,11 @@ fun SearchScreen(
             if (results.query.isNotEmpty()) {
                 viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
             }
+            return@LaunchedEffect
+        }
+        // Wait for persistent Deep Search indexes before returning results so incomplete results are never shown.
+        if (!deepSearchReady) {
+            viewModel.setSearchSearching(false)
             return@LaunchedEffect
         }
         val currentSession = viewModel.searchSession.value
@@ -445,6 +456,7 @@ fun SearchScreen(
             return@LaunchedEffect
         }
         viewModel.setSearchSearching(true)
+        var finalized = false
         try {
             val searchOutput = DeepSearchEngine.search(
                 context = context,
@@ -473,12 +485,19 @@ fun SearchScreen(
                 viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
             ) {
                 viewModel.updateSearchResults(searchOutput, sortMode, allWords.size, allGrammar.size)
+                finalized = true
             }
         } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
             if (searchGenerationRef.get() == myGen) {
+                viewModel.updateSearchResults(DeepSearchResults(query = myQuery), sortMode, allWords.size, allGrammar.size)
+                finalized = true
+            }
+        } finally {
+            if (!finalized && searchGenerationRef.get() == myGen) {
                 viewModel.setSearchSearching(false)
             }
-            throw e
         }
     }
 
@@ -561,7 +580,7 @@ fun SearchScreen(
         deepResultsMatchCurrentQuery &&
             !isWaitingDebounce &&
             !isSearching
-    val isLoading = trimmedQuery.isNotEmpty() && !deepResultsReadyForCurrentQuery
+    val isLoading = deepSearchReady && trimmedQuery.isNotEmpty() && !deepResultsReadyForCurrentQuery
     val displayResults = if (deepResultsMatchCurrentQuery) results else DeepSearchResults()
 
     val activeDictMatches = remember(dictionaryMatches, dictionaryQueryResolved, trimmedQuery) {
@@ -600,7 +619,6 @@ fun SearchScreen(
             if (displayResults.phrases.isNotEmpty()) add(DeepFilterTab.PHRASES to displayResults.phrases.size)
             if (displayResults.irregularVerbs.isNotEmpty()) add(DeepFilterTab.IRREGULAR to displayResults.irregularVerbs.size)
             if (displayResults.counters.isNotEmpty()) add(DeepFilterTab.COUNTERS to displayResults.counters.size)
-            if (displayResults.batchim.isNotEmpty()) add(DeepFilterTab.BATCHIM to displayResults.batchim.size)
             if (displayResults.everydayWords.isNotEmpty()) add(DeepFilterTab.EVERYDAY to displayResults.everydayWords.size)
             if (displayResults.antonyms.isNotEmpty()) add(DeepFilterTab.ANTONYMS to displayResults.antonyms.size)
             if (displayResults.synonyms.isNotEmpty()) add(DeepFilterTab.SYNONYMS to displayResults.synonyms.size)
@@ -608,7 +626,6 @@ fun SearchScreen(
             if (displayResults.multiMeanings.isNotEmpty()) add(DeepFilterTab.MULTI_MEANINGS to displayResults.multiMeanings.size)
             if (displayResults.extendedVerbs.isNotEmpty()) add(DeepFilterTab.EXT_VERBS to displayResults.extendedVerbs.size)
             if (displayResults.basicMeanings.isNotEmpty()) add(DeepFilterTab.BASIC to displayResults.basicMeanings.size)
-            if (displayResults.hangul.isNotEmpty()) add(DeepFilterTab.HANGUL to displayResults.hangul.size)
             if (displayResults.confusingGrammar.isNotEmpty()) add(DeepFilterTab.CONFUSING to displayResults.confusingGrammar.size)
             if (displayResults.tenseChapters.isNotEmpty()) add(DeepFilterTab.TENSE to displayResults.tenseChapters.size)
             if (displayResults.questionChapters.isNotEmpty()) add(DeepFilterTab.QUESTIONS to displayResults.questionChapters.size)
@@ -634,17 +651,11 @@ fun SearchScreen(
             if (displayResults.nounModifying.isNotEmpty()) add(DeepFilterTab.NOUN_MOD to displayResults.nounModifying.size)
             if (displayResults.demonstratives.isNotEmpty()) add(DeepFilterTab.DEMONSTRATIVES to displayResults.demonstratives.size)
             if (displayResults.loanwords.isNotEmpty()) add(DeepFilterTab.LOANWORDS to displayResults.loanwords.size)
-            if (displayResults.sentenceBuilding.isNotEmpty()) add(DeepFilterTab.SENTENCE_BUILD to displayResults.sentenceBuilding.size)
             if (displayResults.dialoguesPassages.isNotEmpty()) add(DeepFilterTab.DIALOGUES to displayResults.dialoguesPassages.size)
-            if (displayResults.grammarQuiz.isNotEmpty()) add(DeepFilterTab.QUIZ to displayResults.grammarQuiz.size)
-            if (displayResults.earTraining.isNotEmpty()) add(DeepFilterTab.EAR_TRAINING to displayResults.earTraining.size)
             if (displayResults.safetySigns.isNotEmpty()) add(DeepFilterTab.SAFETY_SIGNS to displayResults.safetySigns.size)
-            if (displayResults.realLifeLabels.isNotEmpty()) add(DeepFilterTab.REAL_LIFE_LABELS to displayResults.realLifeLabels.size)
-            if (displayResults.helplines.isNotEmpty()) add(DeepFilterTab.HELPLINES to displayResults.helplines.size)
             if (displayResults.verbTransformer.isNotEmpty()) add(DeepFilterTab.VERB_TRANSFORMER to displayResults.verbTransformer.size)
             if (displayResults.pronounUsage.isNotEmpty()) add(DeepFilterTab.PRONOUN_USAGE to displayResults.pronounUsage.size)
             if (displayResults.listeningConversations.isNotEmpty()) add(DeepFilterTab.LISTENING to displayResults.listeningConversations.size)
-            if (displayResults.voiceShadowing.isNotEmpty()) add(DeepFilterTab.VOICE_SHADOWING to displayResults.voiceShadowing.size)
             if (displayResults.cultureInfo.isNotEmpty()) add(DeepFilterTab.CULTURE_INFO to displayResults.cultureInfo.size)
             if (displayResults.sentenceLibrary.isNotEmpty()) add(DeepFilterTab.SENTENCE_LIB to displayResults.sentenceLibrary.size)
             if (displayResults.conversations.isNotEmpty()) add(DeepFilterTab.CONVERSATIONS to displayResults.conversations.size)
@@ -662,7 +673,7 @@ fun SearchScreen(
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
         activeDictMatches.isNotEmpty() || appSectionMatches.isNotEmpty() || displayResults.totalCount > 0 -> SearchBodyPhase.RESULTS
-        isLoading -> SearchBodyPhase.LOADING
+        !deepSearchReady || isLoading -> SearchBodyPhase.LOADING
         else -> SearchBodyPhase.EMPTY
     }
 
@@ -889,30 +900,52 @@ fun SearchScreen(
         ) { phase ->
             when (phase) {
                 SearchBodyPhase.DISCOVERY -> {
-                    SearchDiscoveryContent(
-                        recentSearches = recentSearches,
-                        savedGrammar = savedGrammar,
-                        savedWords = savedWords,
-                        dynamicSuggestions = dynamicSuggestions,
-                        totalVocabularyCount = allWords.size,
-                        totalGrammarCount = allGrammar.size,
-                        onQuickSelect = { suggestion ->
-                            commitQueryImmediately(suggestion, hideIme = true)
-                        },
-                        onRemoveRecent = { viewModel.removeRecentSearch(it) },
-                        onClearRecent = { viewModel.clearRecentSearches() },
-                        onShuffleSuggestions = {
-                            suggestionSeed += 1
-                            StudyProgressStore.putInt(context, "search_suggestion_seed", suggestionSeed)
-                        },
-                        onSpeak = { viewModel.speakKorean(it) },
-                        onOpenGrammarDetail = { item ->
-                            viewModel.selectItemForDetail(item)
-                            onNavigateToGrammarDetail(item)
-                        },
-                        onToggleGrammarBookmark = { viewModel.toggleBookmark(it) },
-                        onToggleWordBookmark = { viewModel.toggleWordBookmark(it) }
-                    )
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (!deepSearchReady) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MinimalBorderSubtle),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .testTag("search_preparing_banner")
+                            ) {
+                                Text(
+                                    text = "Preparing search. Please wait a moment...",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MinimalTextSecondary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
+                        SearchDiscoveryContent(
+                            recentSearches = recentSearches,
+                            savedGrammar = emptyList(),
+                            savedWords = emptyList(),
+                            dynamicSuggestions = dynamicSuggestions,
+                            totalVocabularyCount = allWords.size,
+                            totalGrammarCount = allGrammar.size,
+                            onQuickSelect = { suggestion ->
+                                commitQueryImmediately(suggestion, hideIme = true)
+                            },
+                            onRemoveRecent = { viewModel.removeRecentSearch(it) },
+                            onClearRecent = { viewModel.clearRecentSearches() },
+                            onShuffleSuggestions = {
+                                suggestionSeed += 1
+                                StudyProgressStore.putInt(context, "search_suggestion_seed", suggestionSeed)
+                            },
+                            onSpeak = { viewModel.speakKorean(it) },
+                            onOpenGrammarDetail = { item ->
+                                viewModel.selectItemForDetail(item)
+                                onNavigateToGrammarDetail(item)
+                            },
+                            onToggleGrammarBookmark = { viewModel.toggleBookmark(it) },
+                            onToggleWordBookmark = { viewModel.toggleWordBookmark(it) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 SearchBodyPhase.LOADING -> {
@@ -922,9 +955,21 @@ fun SearchScreen(
                             .padding(top = 24.dp),
                         contentAlignment = Alignment.TopCenter
                     ) {
-                        ThreeDotWaveLoader(
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
+                        if (!deepSearchReady) {
+                            Text(
+                                text = "Preparing search. Please wait a moment...",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MinimalTextSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                                    .testTag("search_preparing_loading_text")
+                            )
+                        } else {
+                            ThreeDotWaveLoader(
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            )
+                        }
                     }
                 }
 
@@ -1009,7 +1054,20 @@ fun SearchScreen(
                                     }
                                 }
                             }
-                            if (selectedTab == DeepFilterTab.ALL && isLoading) {
+                            if (selectedTab == DeepFilterTab.ALL && !deepSearchReady && trimmedQuery.isNotEmpty()) {
+                                item(key = "deep_search_preparing_item", contentType = "preparing") {
+                                    Text(
+                                        text = "Preparing search. Please wait a moment...",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MinimalTextSecondary,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                                            .testTag("search_preparing_inline_text")
+                                    )
+                                }
+                            } else if (selectedTab == DeepFilterTab.ALL && isLoading) {
                                 item(key = "deep_search_wave_loader_item", contentType = "wave_loader") {
                                     ThreeDotWaveLoader(
                                         modifier = Modifier
@@ -1113,12 +1171,7 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpenCounters = onNavigateToCounters
                                     )
-                                    is UnifiedSearchResult.Batchim -> SearchBatchimCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpenRule = onNavigateToBatchimDetail
-                                    )
+                                    is UnifiedSearchResult.Batchim -> Unit
                                     is UnifiedSearchResult.Everyday -> SearchEverydayWordCard(
                                         word = res.word,
                                         query = effectiveQuery,
@@ -1156,11 +1209,7 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpenDetail = onNavigateToBasicMeaningDetail
                                     )
-                                    is UnifiedSearchResult.Hangul -> SearchHangulCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) }
-                                    )
+                                    is UnifiedSearchResult.Hangul -> Unit
                                     is UnifiedSearchResult.ConfusingGrammar -> SearchConfusingGrammarCard(
                                         hit = res.hit,
                                         query = effectiveQuery,
@@ -1301,48 +1350,23 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpen = onNavigateToLoanwords
                                     )
-                                    is UnifiedSearchResult.SentenceBuilding -> SearchSentenceBuildingCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToSentenceBuilding
-                                    )
+                                    is UnifiedSearchResult.SentenceBuilding -> Unit
                                     is UnifiedSearchResult.Dialogue -> SearchDialogueCard(
                                         hit = res.hit,
                                         query = effectiveQuery,
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpen = onNavigateToDialogueDetail
                                     )
-                                    is UnifiedSearchResult.GrammarQuiz -> SearchGrammarQuizCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToGrammarQuiz
-                                    )
-                                    is UnifiedSearchResult.EarTraining -> SearchEarTrainingCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToEarTraining
-                                    )
+                                    is UnifiedSearchResult.GrammarQuiz -> Unit
+                                    is UnifiedSearchResult.EarTraining -> Unit
                                     is UnifiedSearchResult.SafetySign -> SearchSafetySignCard(
                                         hit = res.hit,
                                         query = effectiveQuery,
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpen = onNavigateToSafetySign
                                     )
-                                    is UnifiedSearchResult.RealLifeLabel -> SearchRealLifeLabelCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToRealLifeLabel
-                                    )
-                                    is UnifiedSearchResult.Helpline -> SearchHelplineCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToHelpline
-                                    )
+                                    is UnifiedSearchResult.RealLifeLabel -> Unit
+                                    is UnifiedSearchResult.Helpline -> Unit
                                     is UnifiedSearchResult.VerbTransformer -> SearchVerbTransformerCard(
                                         hit = res.hit,
                                         query = effectiveQuery,
@@ -1360,12 +1384,7 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onOpen = onNavigateToListeningConversation
                                     )
-                                    is UnifiedSearchResult.VoiceShadowing -> SearchVoiceShadowingCard(
-                                        hit = res.hit,
-                                        query = effectiveQuery,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onOpen = onNavigateToVoiceShadowing
-                                    )
+                                    is UnifiedSearchResult.VoiceShadowing -> Unit
                                     is UnifiedSearchResult.CultureInfo -> {
                                         val hit = res.hit
                                         SearchCultureInfoCard(
@@ -1582,20 +1601,6 @@ fun SearchScreen(
                             }
                         }
 
-                        if (showSection(DeepFilterTab.BATCHIM) && results.batchim.isNotEmpty()) {
-                            item(key = "hdr_batchim") {
-                                SearchSectionHeader("Batchim", results.batchim.size)
-                            }
-                            items(count = results.batchim.size, key = { "bat_$it" }) { idx ->
-                                SearchBatchimCard(
-                                    hit = results.batchim[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpenRule = onNavigateToBatchimDetail
-                                )
-                            }
-                        }
-
                         if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
                             item(key = "hdr_everyday") {
                                 SearchSectionHeader("Everyday Words", results.everydayWords.size)
@@ -1678,19 +1683,6 @@ fun SearchScreen(
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpenDetail = onNavigateToBasicMeaningDetail
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.HANGUL) && results.hangul.isNotEmpty()) {
-                            item(key = "hdr_hangul") {
-                                SearchSectionHeader("Hangul", results.hangul.size)
-                            }
-                            items(count = results.hangul.size, key = { "hng_$it" }) { idx ->
-                                SearchHangulCard(
-                                    hit = results.hangul[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) }
                                 )
                             }
                         }
@@ -2035,20 +2027,6 @@ fun SearchScreen(
                             }
                         }
 
-                        if (showSection(DeepFilterTab.SENTENCE_BUILD) && results.sentenceBuilding.isNotEmpty()) {
-                            item(key = "hdr_sentence_build") {
-                                SearchSectionHeader("Sentences", results.sentenceBuilding.size)
-                            }
-                            items(count = results.sentenceBuilding.size, key = { "sbd_$it" }) { idx ->
-                                SearchSentenceBuildingCard(
-                                    hit = results.sentenceBuilding[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSentenceBuilding
-                                )
-                            }
-                        }
-
                         if (showSection(DeepFilterTab.DIALOGUES) && results.dialoguesPassages.isNotEmpty()) {
                             item(key = "hdr_dialogues") {
                                 SearchSectionHeader("Dialogues", results.dialoguesPassages.size)
@@ -2063,34 +2041,6 @@ fun SearchScreen(
                             }
                         }
 
-                        if (showSection(DeepFilterTab.QUIZ) && results.grammarQuiz.isNotEmpty()) {
-                            item(key = "hdr_quiz") {
-                                SearchSectionHeader("Quiz", results.grammarQuiz.size)
-                            }
-                            items(count = results.grammarQuiz.size, key = { "qiz_$it" }) { idx ->
-                                SearchGrammarQuizCard(
-                                    hit = results.grammarQuiz[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToGrammarQuiz
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.EAR_TRAINING) && results.earTraining.isNotEmpty()) {
-                            item(key = "hdr_ear_training") {
-                                SearchSectionHeader("Ear Training", results.earTraining.size)
-                            }
-                            items(count = results.earTraining.size, key = { "ear_$it" }) { idx ->
-                                SearchEarTrainingCard(
-                                    hit = results.earTraining[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToEarTraining
-                                )
-                            }
-                        }
-
                         if (showSection(DeepFilterTab.SAFETY_SIGNS) && results.safetySigns.isNotEmpty()) {
                             item(key = "hdr_safety_signs") {
                                 SearchSectionHeader("Safety Signs", results.safetySigns.size)
@@ -2101,34 +2051,6 @@ fun SearchScreen(
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToSafetySign
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.REAL_LIFE_LABELS) && results.realLifeLabels.isNotEmpty()) {
-                            item(key = "hdr_real_life_labels") {
-                                SearchSectionHeader("Labels", results.realLifeLabels.size)
-                            }
-                            items(count = results.realLifeLabels.size, key = { "lbl_${results.realLifeLabels[it].document.id}" }) { idx ->
-                                SearchRealLifeLabelCard(
-                                    hit = results.realLifeLabels[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToRealLifeLabel
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.HELPLINES) && results.helplines.isNotEmpty()) {
-                            item(key = "hdr_helplines") {
-                                SearchSectionHeader("Helplines", results.helplines.size)
-                            }
-                            items(count = results.helplines.size, key = { "hlp_${results.helplines[it].entry.id}" }) { idx ->
-                                SearchHelplineCard(
-                                    hit = results.helplines[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToHelpline
                                 )
                             }
                         }
@@ -2173,23 +2095,6 @@ fun SearchScreen(
                                     query = effectiveQuery,
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onOpen = onNavigateToListeningConversation
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.VOICE_SHADOWING) && results.voiceShadowing.isNotEmpty()) {
-                            item(key = "hdr_voice_shadowing") {
-                                SearchSectionHeader("Shadowing", results.voiceShadowing.size)
-                            }
-                            items(
-                                count = results.voiceShadowing.size,
-                                key = { "vsh_${results.voiceShadowing[it].passage.id}" }
-                            ) { idx ->
-                                SearchVoiceShadowingCard(
-                                    hit = results.voiceShadowing[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToVoiceShadowing
                                 )
                             }
                         }

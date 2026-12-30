@@ -63,14 +63,39 @@ internal interface SearchRebuildSources {
 object PersistentSearchIndex {
 
     private const val DB_NAME = "global_search_index.db"
-    private const val DB_VERSION = 3
-    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_5"
+    private const val DB_VERSION = 5
+    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_7"
 
     const val SRC_PDF = "pdf"
     const val SRC_CULTURE = "culture"
     const val SRC_SENTENCE = "sentence"
     const val SRC_PHRASE = "phrase"
     const val SRC_BOOK_WORD = "book_word"
+    const val SRC_GRAMMAR = "grammar"
+    const val SRC_SURVIVAL = "survival"
+    const val SRC_LISTENING = "listening"
+    const val SRC_CONVERSATION = "conversation"
+    const val SRC_RELATED_WORDS = "related_words"
+    const val SRC_PROVERB = "proverb"
+    const val SRC_EVERYDAY = "everyday"
+    const val SRC_ANTONYM = "antonym"
+    const val SRC_SYNONYM = "synonym"
+    const val SRC_HOMONYM = "homonym"
+    const val SRC_MULTI_MEANING = "multi_meaning"
+    const val SRC_EXT_VERB = "ext_verb"
+    const val SRC_ADVERB = "adverb"
+    const val SRC_CONNECTOR = "connector"
+    const val SRC_TEXTING = "texting"
+    const val SRC_SPEECH_LEVEL = "speech_level"
+    const val SRC_SHORTENED = "shortened"
+    const val SRC_HANJA = "hanja"
+    const val SRC_SPACING = "spacing"
+    const val SRC_NOUN_MOD = "noun_mod"
+    const val SRC_DEMONSTRATIVE = "demonstrative"
+    const val SRC_LOANWORD = "loanword"
+    const val SRC_DIALOGUE = "dialogue"
+    const val SRC_GUIDES = "guides"
+    const val SRC_BUILTIN_CATALOGS = "builtin_catalogs"
 
     private const val META_STAMP_KEY = "stamp"
     private const val META_SCHEMA_KEY = "schema_version"
@@ -78,6 +103,34 @@ object PersistentSearchIndex {
     private const val META_SRC_STAMP_PREFIX = "src_stamp_"
     private const val META_SRC_COUNT_PREFIX = "src_count_"
     private const val MAX_MEMORY_CACHE_ENTRIES = 160
+
+    internal val EXTRA_PERSISTED_SOURCES: List<String> = listOf(
+        SRC_GRAMMAR,
+        SRC_SURVIVAL,
+        SRC_LISTENING,
+        SRC_CONVERSATION,
+        SRC_RELATED_WORDS,
+        SRC_PROVERB,
+        SRC_EVERYDAY,
+        SRC_ANTONYM,
+        SRC_SYNONYM,
+        SRC_HOMONYM,
+        SRC_MULTI_MEANING,
+        SRC_EXT_VERB,
+        SRC_ADVERB,
+        SRC_CONNECTOR,
+        SRC_TEXTING,
+        SRC_SPEECH_LEVEL,
+        SRC_SHORTENED,
+        SRC_HANJA,
+        SRC_SPACING,
+        SRC_NOUN_MOD,
+        SRC_DEMONSTRATIVE,
+        SRC_LOANWORD,
+        SRC_DIALOGUE,
+        SRC_GUIDES,
+        SRC_BUILTIN_CATALOGS
+    )
 
     private val SEARCHABLE_ASSET_DIRS = arrayOf(
         "culture",
@@ -93,7 +146,8 @@ object PersistentSearchIndex {
         "culture_info_index.json",
         "sentence_library.json",
         "listening_conversations.json",
-        "conversation_collections.json"
+        "conversation_collections.json",
+        "gwange_related_words.json"
     )
 
     private val dbLock = Any()
@@ -110,6 +164,11 @@ object PersistentSearchIndex {
     // Diagnostics counters used by tests and performance measurements
     internal val warmUpStartCount = AtomicInteger(0)
     internal val rebuildExecutionCount = AtomicInteger(0)
+    internal val datasetRebuildCounts = ConcurrentHashMap<String, AtomicInteger>()
+
+    private fun recordDatasetRebuild(datasetId: String) {
+        datasetRebuildCounts.computeIfAbsent(datasetId) { AtomicInteger(0) }.incrementAndGet()
+    }
 
     @Volatile
     private var helper: SearchDbHelper? = null
@@ -131,6 +190,7 @@ object PersistentSearchIndex {
 
     // Bounded in-memory cache per source for repeated queries within the same session
     private val memoryCache = ConcurrentHashMap<String, List<PersistedSearchDoc>>()
+    private val candidateCache = ConcurrentHashMap<String, Set<String>>()
 
     // Cached per-source doc counts loaded from `meta` (avoids COUNT(*) table scans)
     private val sourceCountCache = ConcurrentHashMap<String, Int>()
@@ -149,6 +209,20 @@ object PersistentSearchIndex {
             )
             db.execSQL(
                 """
+                CREATE TABLE IF NOT EXISTS dataset_registry (
+                    dataset_id TEXT PRIMARY KEY,
+                    display_name TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    schema_version TEXT NOT NULL,
+                    source_fingerprint TEXT NOT NULL,
+                    doc_count INTEGER NOT NULL DEFAULT 0,
+                    updated_at_ms INTEGER NOT NULL DEFAULT 0,
+                    last_error TEXT
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
                 CREATE TABLE IF NOT EXISTS search_docs (
                     doc_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     source TEXT NOT NULL,
@@ -159,6 +233,7 @@ object PersistentSearchIndex {
                     title_lower TEXT NOT NULL,
                     subtitle_lower TEXT NOT NULL,
                     body_lower TEXT NOT NULL,
+                    norm_text TEXT NOT NULL DEFAULT '',
                     choseong TEXT NOT NULL,
                     importance INTEGER NOT NULL DEFAULT 50,
                     extra_int_a INTEGER NOT NULL DEFAULT 0,
@@ -173,6 +248,17 @@ object PersistentSearchIndex {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_key ON search_docs(source, source_key)")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_title_lower ON search_docs(source, title_lower)")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_subtitle_lower ON search_docs(source, subtitle_lower)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_docs_source_choseong ON search_docs(source, choseong)")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS search_ngrams (
+                    source TEXT NOT NULL,
+                    gram TEXT NOT NULL,
+                    doc_id INTEGER NOT NULL,
+                    PRIMARY KEY (source, gram, doc_id)
+                ) WITHOUT ROWID
+                """.trimIndent()
+            )
             db.execSQL(
                 """
                 CREATE VIRTUAL TABLE IF NOT EXISTS search_fts
@@ -189,7 +275,9 @@ object PersistentSearchIndex {
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             db.execSQL("DROP TABLE IF EXISTS search_fts")
+            db.execSQL("DROP TABLE IF EXISTS search_ngrams")
             db.execSQL("DROP TABLE IF EXISTS search_docs")
+            db.execSQL("DROP TABLE IF EXISTS dataset_registry")
             db.execSQL("DROP TABLE IF EXISTS meta")
             onCreate(db)
         }
@@ -212,6 +300,7 @@ object PersistentSearchIndex {
             indexReady = false
             readyDbPath = null
             memoryCache.clear()
+            candidateCache.clear()
             sourceCountCache.clear()
             helperDbPath = path
             SearchDbHelper(context.applicationContext).also { helper = it }
@@ -364,6 +453,10 @@ object PersistentSearchIndex {
                     }
                 }
                 if (storedStamp == expectedStamp && storedDocCount > 0L) {
+                    // Verify upgraded v4 schema columns & tables exist so corrupted/truncated DBs rebuild safely
+                    db.rawQuery("SELECT norm_text FROM search_docs LIMIT 1", null).use { }
+                    db.rawQuery("SELECT dataset_id FROM dataset_registry LIMIT 1", null).use { }
+                    db.rawQuery("SELECT gram FROM search_ngrams LIMIT 1", null).use { }
                     db.rawQuery(
                         "SELECT k, v FROM meta WHERE k LIKE ?",
                         arrayOf("$META_SRC_COUNT_PREFIX%")
@@ -382,6 +475,79 @@ object PersistentSearchIndex {
             }
             false
         }
+    }
+
+    /**
+     * Reads the persisted lifecycle status of a single dataset from `dataset_registry`.
+     */
+    fun getDatasetStatus(context: Context, datasetId: String): DatasetIndexStatus {
+        return try {
+            val db = getHelper(context).readableDatabase
+            db.rawQuery(
+                "SELECT status, schema_version, source_fingerprint, doc_count FROM dataset_registry WHERE dataset_id = ? LIMIT 1",
+                arrayOf(datasetId)
+            ).use { c ->
+                if (!c.moveToFirst()) return DatasetIndexStatus.NOT_INDEXED
+                val rawStatus = c.getString(0)
+                val schema = c.getString(1)
+                val storedFp = c.getString(2)
+                val count = c.getInt(3)
+                if (schema != INDEX_SCHEMA_VERSION) return DatasetIndexStatus.OUTDATED
+                val parsed = runCatching { DatasetIndexStatus.valueOf(rawStatus) }
+                    .getOrDefault(DatasetIndexStatus.CORRUPTED)
+                if (parsed != DatasetIndexStatus.INDEXED) return parsed
+                val desc = AppIndexManager.descriptorById[datasetId]
+                if (desc != null && storedFp.isNotEmpty()) {
+                    val expected = AppIndexManager.computeDatasetFingerprint(context, desc)
+                    if (expected.isNotEmpty() && expected != storedFp) {
+                        return DatasetIndexStatus.OUTDATED
+                    }
+                }
+                if (count < 0) DatasetIndexStatus.CORRUPTED else DatasetIndexStatus.INDEXED
+            }
+        } catch (_: Exception) {
+            DatasetIndexStatus.NOT_INDEXED
+        }
+    }
+
+    /**
+     * Reads all persisted dataset status rows from `dataset_registry`.
+     */
+    fun readAllDatasetRecords(context: Context): Map<String, DatasetIndexRecord> {
+        val out = LinkedHashMap<String, DatasetIndexRecord>()
+        try {
+            val db = getHelper(context).readableDatabase
+            db.rawQuery(
+                "SELECT dataset_id, status, schema_version, source_fingerprint, doc_count, updated_at_ms, last_error FROM dataset_registry",
+                null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getString(0)
+                    val desc = AppIndexManager.descriptorById[id] ?: continue
+                    val rawStatus = c.getString(1)
+                    val schema = c.getString(2)
+                    val fp = c.getString(3)
+                    val count = c.getInt(4)
+                    val updated = c.getLong(5)
+                    val err = if (c.isNull(6)) null else c.getString(6)
+                    val status = when {
+                        schema != INDEX_SCHEMA_VERSION -> DatasetIndexStatus.OUTDATED
+                        else -> runCatching { DatasetIndexStatus.valueOf(rawStatus) }
+                            .getOrDefault(DatasetIndexStatus.CORRUPTED)
+                    }
+                    out[id] = DatasetIndexRecord(
+                        descriptor = desc,
+                        status = status,
+                        sourceFingerprint = fp,
+                        docCount = count,
+                        updatedAtMs = updated,
+                        lastError = err
+                    )
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out
     }
 
     /**
@@ -529,7 +695,7 @@ object PersistentSearchIndex {
                         return refsByKey.size
                     }
                 }
-                rebuildInternal(appCtx, stamp, sources, forceRebuild = false)
+                rebuildInternal(appCtx, stamp, sources, forceRebuild = false, onProgress = null)
             }
             warmUpDbPath = path
             warmUpDeferred = deferred
@@ -541,9 +707,138 @@ object PersistentSearchIndex {
      * Awaits the shared single-flight persistent SQLite index warm-up job.
      * Multiple concurrent callers coalesce onto ONE check/rebuild without duplicating work.
      */
-    suspend fun ensureBuilt(context: Context): Boolean {
-        if (isIndexBuilt(context)) return true
-        return startWarmUp(context).await()
+    suspend fun ensureBuilt(
+        context: Context,
+        onProgress: ((datasetIndex: Int, datasetTotal: Int, datasetName: String) -> Unit)? = null
+    ): Boolean {
+        val appCtx = context.applicationContext
+        if (isIndexBuilt(appCtx)) {
+            onProgress?.invoke(AppIndexManager.allDescriptors.size - 1, AppIndexManager.allDescriptors.size - 1, "Ready")
+            return true
+        }
+        if (onProgress == null) {
+            return startWarmUp(appCtx).await()
+        }
+        return withContext(Dispatchers.IO) {
+            val stamp = try {
+                getBuildTimeStamp().ifEmpty { computeContentFingerprint(appCtx) }
+            } catch (_: Exception) {
+                return@withContext false
+            }
+            val sources = defaultSources(appCtx)
+            rebuildInternal(appCtx, stamp, sources, forceRebuild = false, onProgress = onProgress)
+        }
+    }
+
+    private fun defaultSources(appCtx: Context): SearchRebuildSources = object : SearchRebuildSources {
+        override fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int =
+            BookPdfTextIndexRepository.forEachParagraph(appCtx, onRecord)
+
+        override fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int =
+            CultureInfoRepository.forEachChapter(appCtx, onChapter)
+
+        override fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int =
+            SentenceLibraryRepository.forEachEntry(appCtx, onEntry)
+
+        override fun streamPhrases(onPhrase: (String, String, PhraseItem) -> Unit): Int {
+            var count = 0
+            for (cat in PhrasesDataLoader.getCategories(appCtx)) {
+                if (cat.isBadWords) continue
+                val items = PhrasesDataLoader.getPhrasesForCategory(appCtx, cat.filename)
+                for (p in items) {
+                    onPhrase(cat.filename, cat.title, p)
+                    count++
+                }
+            }
+            return count
+        }
+
+        override fun streamBookWords(onWord: (BookWord, List<BookChapterRef>) -> Unit): Int {
+            val chaptersByNum = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
+            val refsByKey = LinkedHashMap<String, Pair<BookWord, MutableList<BookChapterRef>>>(8192)
+            for (chNum in 1..60) {
+                val title = chaptersByNum[chNum]?.koreanTitle ?: "Chapter $chNum"
+                val ref = BookChapterRef(chNum, title)
+                val words = BookMeaningsDataLoader.loadChapterWords(appCtx, chNum)
+                for (w in words) {
+                    val kr = w.korean.trim()
+                    val en = w.english.trim()
+                    if (kr.isEmpty()) continue
+                    val key = "$kr|$en"
+                    val existing = refsByKey[key]
+                    if (existing == null) {
+                        refsByKey[key] = w to mutableListOf(ref)
+                    } else if (existing.second.none { it.chapterNumber == chNum }) {
+                        existing.second.add(ref)
+                    }
+                }
+            }
+            for (w in BookMeaningsDataLoader.loadAllUniqueBookWords(appCtx)) {
+                val kr = w.korean.trim()
+                val en = w.english.trim()
+                if (kr.isEmpty()) continue
+                val key = "$kr|$en"
+                if (!refsByKey.containsKey(key)) {
+                    refsByKey[key] = w to mutableListOf()
+                }
+            }
+            for ((word, refs) in refsByKey.values) {
+                onWord(word, refs)
+            }
+            return refsByKey.size
+        }
+    }
+
+    /**
+     * Incrementally rebuilds ONLY a single dataset inside `global_search_index.db`,
+     * leaving every other persisted dataset untouched.
+     */
+    internal suspend fun rebuildSingleDataset(
+        context: Context,
+        datasetId: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        rebuildMutex.withLock {
+            val appCtx = context.applicationContext
+            val desc = AppIndexManager.descriptorById[datasetId] ?: return@withLock false
+            val db = runCatching { getHelper(appCtx).writableDatabase }.getOrNull() ?: return@withLock false
+            val fp = AppIndexManager.computeDatasetFingerprint(appCtx, desc, forceRecompute = true)
+            synchronized(dbLock) {
+                var txStarted = false
+                try {
+                    db.beginTransaction()
+                    txStarted = true
+                    db.execSQL("DELETE FROM search_ngrams WHERE source = ?", arrayOf(datasetId))
+                    db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(datasetId))
+                    val docStmt = db.compileStatement(INSERT_DOC_SQL)
+                    val gramStmt = db.compileStatement(INSERT_NGRAM_SQL)
+                    val count = try {
+                        val writer = createDocWriter(docStmt, gramStmt)
+                        if (datasetId in EXTRA_PERSISTED_SOURCES) {
+                            PersistentSearchDatasetIndexers.streamDataset(appCtx, datasetId, writer)
+                        } else {
+                            streamCoreDataset(appCtx, datasetId, defaultSources(appCtx), writer)
+                        }
+                    } finally {
+                        docStmt.close()
+                        gramStmt.close()
+                    }
+                    upsertRegistryRow(db, desc, DatasetIndexStatus.INDEXED, fp, count, null)
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$datasetId", fp))
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$datasetId", count.toString()))
+                    db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
+                    db.setTransactionSuccessful()
+                    recordDatasetRebuild(datasetId)
+                    sourceCountCache[datasetId] = count
+                    memoryCache.clear()
+                    candidateCache.clear()
+                    true
+                } catch (_: Exception) {
+                    false
+                } finally {
+                    if (txStarted) runCatching { db.endTransaction() }
+                }
+            }
+        }
     }
 
     /**
@@ -554,14 +849,209 @@ object PersistentSearchIndex {
         stamp: String,
         sources: SearchRebuildSources
     ): Boolean = withContext(Dispatchers.IO) {
-        rebuildInternal(context.applicationContext, stamp, sources, forceRebuild = true)
+        rebuildInternal(context.applicationContext, stamp, sources, forceRebuild = true, onProgress = null)
+    }
+
+    private const val INSERT_DOC_SQL = """
+        INSERT OR REPLACE INTO search_docs (
+            source, source_key, title, subtitle, body,
+            title_lower, subtitle_lower, body_lower, norm_text, choseong,
+            importance, extra_int_a, extra_int_b, extra_int_c, extra_text
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+
+    private const val INSERT_NGRAM_SQL = """
+        INSERT OR IGNORE INTO search_ngrams(source, gram, doc_id) VALUES (?, ?, ?)
+    """
+
+    private fun createDocWriter(
+        stmt: SQLiteStatement,
+        gramStmt: SQLiteStatement
+    ): SearchDocWriter = SearchDocWriter { source, sourceKey, title, subtitle, body, choseong, importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams ->
+        val normText = MultilingualTextNormalizer.normalize("$title $subtitle")
+        bindDoc(
+            stmt = stmt,
+            source = source,
+            sourceKey = sourceKey,
+            title = title,
+            subtitle = subtitle,
+            body = body,
+            normText = normText,
+            choseong = choseong,
+            importance = importance,
+            extraIntA = extraIntA,
+            extraIntB = extraIntB,
+            extraIntC = extraIntC,
+            extraText = extraText
+        )
+        val docId = stmt.executeInsert()
+        if (docId > 0L && maxNgrams > 0) {
+            val gramSource = MultilingualTextNormalizer.normalize(title).ifEmpty { normText }
+            val grams = MultilingualTextNormalizer.extractSearchNgrams(gramSource, maxGrams = maxNgrams.coerceAtMost(12))
+            for (g in grams) {
+                gramStmt.clearBindings()
+                gramStmt.bindString(1, source)
+                gramStmt.bindString(2, g)
+                gramStmt.bindLong(3, docId)
+                gramStmt.executeInsert()
+            }
+        }
+    }
+
+    private fun upsertRegistryRow(
+        db: SQLiteDatabase,
+        desc: SearchDatasetDescriptor,
+        status: DatasetIndexStatus,
+        fingerprint: String,
+        docCount: Int,
+        lastError: String?
+    ) {
+        db.execSQL(
+            """
+            INSERT OR REPLACE INTO dataset_registry(
+                dataset_id, display_name, status, schema_version, source_fingerprint, doc_count, updated_at_ms, last_error
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """.trimIndent(),
+            arrayOf(
+                desc.id,
+                desc.displayName,
+                status.name,
+                INDEX_SCHEMA_VERSION,
+                fingerprint,
+                docCount,
+                System.currentTimeMillis(),
+                lastError
+            )
+        )
+    }
+
+    private fun streamCoreDataset(
+        appCtx: Context,
+        datasetId: String,
+        sources: SearchRebuildSources,
+        writer: SearchDocWriter
+    ): Int {
+        val chMap = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
+        return when (datasetId) {
+            SRC_PDF -> sources.streamPdfRecords { rec ->
+                if (rec.chapterNumber <= 0 || rec.pdfPageNumber <= 0 || rec.text.isBlank()) return@streamPdfRecords
+                val ch = chMap[rec.chapterNumber]
+                val title = ch?.koreanTitle ?: "Chapter ${rec.chapterNumber}"
+                val subtitle = ch?.let { "${it.nepaliTitle} • ${it.englishTitle}" } ?: ""
+                writer.writeDoc(
+                    source = SRC_PDF,
+                    sourceKey = "pdf:${rec.chapterNumber}:${rec.pdfPageNumber}:${rec.paragraphIndex}",
+                    title = title,
+                    subtitle = subtitle,
+                    body = rec.text,
+                    choseong = MultilingualTextNormalizer.extractChoseong(rec.text).take(120),
+                    importance = 42,
+                    extraIntA = rec.chapterNumber,
+                    extraIntB = rec.pdfPageNumber,
+                    extraIntC = rec.paragraphIndex,
+                    extraText = "${rec.printedPageNumber}|${rec.bookNumber}",
+                    maxNgrams = 0
+                )
+            }
+            SRC_CULTURE -> sources.streamCultureChapters { ch ->
+                if (ch.chapterNumber <= 0) return@streamCultureChapters
+                val wordTerms = buildString(ch.words.size * 18) {
+                    append(ch.koreanPassage)
+                    if (ch.nepaliTranslation.isNotBlank()) append('\n').append(ch.nepaliTranslation)
+                    if (ch.englishTranslation.isNotBlank()) append('\n').append(ch.englishTranslation)
+                    for (w in ch.words) {
+                        if (w.word.isNotBlank()) append(' ').append(w.word)
+                        if (w.nepali.isNotBlank()) append(' ').append(w.nepali)
+                        if (w.english.isNotBlank()) append(' ').append(w.english)
+                        if (w.grammar.isNotBlank()) append(' ').append(w.grammar)
+                    }
+                }
+                val sub = listOf(ch.titleNepali, ch.titleEnglish).filter { it.isNotBlank() }.joinToString(" • ")
+                writer.writeDoc(
+                    source = SRC_CULTURE,
+                    sourceKey = "culture:${ch.chapterNumber}",
+                    title = ch.title.ifBlank { "Chapter ${ch.chapterNumber}" },
+                    subtitle = sub,
+                    body = wordTerms,
+                    choseong = MultilingualTextNormalizer.extractChoseong("${ch.title} ${ch.koreanPassage}").take(160),
+                    importance = 76,
+                    extraIntA = ch.chapterNumber,
+                    extraIntB = ch.wordCount,
+                    extraIntC = 0,
+                    extraText = ch.koreanPassage.take(220),
+                    maxNgrams = 24
+                )
+            }
+            SRC_SENTENCE -> sources.streamSentences { s ->
+                if (s.id.isBlank() || s.korean.isBlank()) return@streamSentences
+                val extraBody = buildString {
+                    if (s.grammar.isNotBlank()) append(s.grammar).append(' ')
+                    if (s.topic.isNotBlank()) append(s.topic).append(' ')
+                    if (s.english.isNotBlank()) append(s.english).append(' ')
+                    if (s.level.isNotBlank()) append(s.level)
+                }
+                writer.writeDoc(
+                    source = SRC_SENTENCE,
+                    sourceKey = s.id,
+                    title = s.korean,
+                    subtitle = s.nepali,
+                    body = extraBody,
+                    choseong = MultilingualTextNormalizer.extractChoseong(s.korean),
+                    importance = 82,
+                    extraIntA = 0,
+                    extraIntB = 0,
+                    extraIntC = 0,
+                    extraText = "${s.english}|${s.level}|${s.grammar}|${s.topic}",
+                    maxNgrams = 0
+                )
+            }
+            SRC_PHRASE -> sources.streamPhrases { filename, title, p ->
+                if (p.korean.isBlank()) return@streamPhrases
+                writer.writeDoc(
+                    source = SRC_PHRASE,
+                    sourceKey = "phr:$filename:${p.id}",
+                    title = p.korean,
+                    subtitle = p.english,
+                    body = "",
+                    choseong = MultilingualTextNormalizer.extractChoseong(p.korean),
+                    importance = 74,
+                    extraIntA = p.id,
+                    extraIntB = 0,
+                    extraIntC = 0,
+                    extraText = "$filename\t$title\t${p.nepali}",
+                    maxNgrams = 20
+                )
+            }
+            SRC_BOOK_WORD -> sources.streamBookWords { w, refs ->
+                if (w.korean.isBlank()) return@streamBookWords
+                val sub = listOf(w.english, w.nepali).filter { it.isNotBlank() }.joinToString(" • ")
+                val refsEncoded = refs.joinToString(";;") { "${it.chapterNumber ?: 0}::${it.chapterTitle}" }
+                val firstCh = refs.firstOrNull()?.chapterNumber ?: 0
+                writer.writeDoc(
+                    source = SRC_BOOK_WORD,
+                    sourceKey = "bw:${w.korean.trim()}|${w.english.trim()}",
+                    title = w.korean,
+                    subtitle = sub,
+                    body = "",
+                    choseong = MultilingualTextNormalizer.extractChoseong(w.korean),
+                    importance = 84,
+                    extraIntA = firstCh,
+                    extraIntB = w.id,
+                    extraIntC = refs.size,
+                    extraText = "${w.english}\t${w.nepali}\t$refsEncoded",
+                    maxNgrams = 20
+                )
+            }
+            else -> 0
+        }
     }
 
     private suspend fun rebuildInternal(
         appCtx: Context,
         stamp: String,
         sources: SearchRebuildSources,
-        forceRebuild: Boolean
+        forceRebuild: Boolean,
+        onProgress: ((datasetIndex: Int, datasetTotal: Int, datasetName: String) -> Unit)?
     ): Boolean = rebuildMutex.withLock {
         val path = dbPathOf(appCtx)
         if (!forceRebuild && isIndexBuilt(appCtx)) return@withLock true
@@ -572,7 +1062,8 @@ object PersistentSearchIndex {
             return@withLock false
         }
 
-        val chMap = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
+        val deepDescriptors = AppIndexManager.allDescriptors.filter { it.group == IndexGroup.DEEP_SEARCH }
+        val totalDeep = deepDescriptors.size
 
         return@withLock synchronized(dbLock) {
             if (!forceRebuild && indexReady && readyDbPath == path) return@synchronized true
@@ -582,193 +1073,89 @@ object PersistentSearchIndex {
                 db.beginTransaction()
                 txStarted = true
 
-                // Read existing per-source stamps so incremental upgrades only rebuild stale sources.
-                val existingMeta = HashMap<String, String>(16)
+                // Read existing per-dataset registry so incremental builds only rebuild stale datasets.
+                val existingMeta = HashMap<String, String>(64)
+                val existingRegistry = HashMap<String, Pair<String, Int>>(64)
                 if (!forceRebuild) {
-                    db.rawQuery("SELECT k, v FROM meta", null).use { c ->
-                        while (c.moveToNext()) {
-                            existingMeta[c.getString(0)] = c.getString(1)
+                    runCatching {
+                        db.rawQuery("SELECT k, v FROM meta", null).use { c ->
+                            while (c.moveToNext()) existingMeta[c.getString(0)] = c.getString(1)
+                        }
+                    }
+                    runCatching {
+                        db.rawQuery(
+                            "SELECT dataset_id, source_fingerprint, doc_count FROM dataset_registry WHERE status = ? AND schema_version = ?",
+                            arrayOf(DatasetIndexStatus.INDEXED.name, INDEX_SCHEMA_VERSION)
+                        ).use { c ->
+                            while (c.moveToNext()) {
+                                existingRegistry[c.getString(0)] = c.getString(1) to c.getInt(2)
+                            }
                         }
                     }
                 }
-                fun needsSourceRebuild(src: String): Boolean {
-                    if (forceRebuild) return true
-                    val prevStamp = existingMeta["$META_SRC_STAMP_PREFIX$src"]
-                    val prevCount = existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0
-                    return prevStamp != stamp || prevCount <= 0
-                }
-
-                val rebuildPdf = needsSourceRebuild(SRC_PDF)
-                val rebuildCulture = needsSourceRebuild(SRC_CULTURE)
-                val rebuildSentence = needsSourceRebuild(SRC_SENTENCE)
-                val rebuildPhrase = needsSourceRebuild(SRC_PHRASE)
-                val rebuildBookWord = needsSourceRebuild(SRC_BOOK_WORD)
-
-                var pdfCount = existingMeta["$META_SRC_COUNT_PREFIX$SRC_PDF"]?.toIntOrNull() ?: 0
-                var cultureCount = existingMeta["$META_SRC_COUNT_PREFIX$SRC_CULTURE"]?.toIntOrNull() ?: 0
-                var sentenceCount = existingMeta["$META_SRC_COUNT_PREFIX$SRC_SENTENCE"]?.toIntOrNull() ?: 0
-                var phraseCount = existingMeta["$META_SRC_COUNT_PREFIX$SRC_PHRASE"]?.toIntOrNull() ?: 0
-                var bookWordCount = existingMeta["$META_SRC_COUNT_PREFIX$SRC_BOOK_WORD"]?.toIntOrNull() ?: 0
 
                 if (forceRebuild) {
+                    db.execSQL("DELETE FROM search_ngrams")
                     db.execSQL("DELETE FROM search_docs")
+                    db.execSQL("DELETE FROM dataset_registry")
                     db.execSQL("DELETE FROM meta")
                 }
 
-                val insertSql = """
-                    INSERT OR REPLACE INTO search_docs (
-                        source, source_key, title, subtitle, body,
-                        title_lower, subtitle_lower, body_lower, choseong,
-                        importance, extra_int_a, extra_int_b, extra_int_c, extra_text
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """.trimIndent()
-                val stmt: SQLiteStatement = db.compileStatement(insertSql)
+                val stmt: SQLiteStatement = db.compileStatement(INSERT_DOC_SQL)
+                val gramStmt: SQLiteStatement = db.compileStatement(INSERT_NGRAM_SQL)
+                val writer = createDocWriter(stmt, gramStmt)
 
+                val counts = HashMap<String, Int>(deepDescriptors.size)
                 var anyUpdated = forceRebuild
+
                 try {
-                    if (rebuildPdf) {
+                    deepDescriptors.forEachIndexed { idx, desc ->
+                        val src = desc.id
+                        val isCore = src !in EXTRA_PERSISTED_SOURCES
+                        val expectedFp = if (forceRebuild) stamp else AppIndexManager.computeDatasetFingerprint(appCtx, desc)
+                        val regEntry = existingRegistry[src]
+                        val legacyOk = isCore && existingMeta["$META_SRC_STAMP_PREFIX$src"] == stamp &&
+                            (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0) > 0
+                        val needsRebuild = forceRebuild ||
+                            (regEntry == null && !legacyOk) ||
+                            (regEntry != null && regEntry.first != expectedFp)
+
+                        onProgress?.invoke(idx, totalDeep, desc.displayName)
+
+                        if (!needsRebuild) {
+                            counts[src] = regEntry?.second ?: (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0)
+                            return@forEachIndexed
+                        }
+
                         anyUpdated = true
-                        if (!forceRebuild) db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(SRC_PDF))
-                        pdfCount = sources.streamPdfRecords { rec ->
-                            if (rec.chapterNumber <= 0 || rec.pdfPageNumber <= 0 || rec.text.isBlank()) return@streamPdfRecords
-                            val ch = chMap[rec.chapterNumber]
-                            val title = ch?.koreanTitle ?: "Chapter ${rec.chapterNumber}"
-                            val subtitle = ch?.let { "${it.nepaliTitle} • ${it.englishTitle}" } ?: ""
-                            bindDoc(
-                                stmt = stmt,
-                                source = SRC_PDF,
-                                sourceKey = "pdf:${rec.chapterNumber}:${rec.pdfPageNumber}:${rec.paragraphIndex}",
-                                title = title,
-                                subtitle = subtitle,
-                                body = rec.text,
-                                choseong = SearchIntelligence.extractChoseong(rec.text).take(120),
-                                importance = 42,
-                                extraIntA = rec.chapterNumber,
-                                extraIntB = rec.pdfPageNumber,
-                                extraIntC = rec.paragraphIndex,
-                                extraText = "${rec.printedPageNumber}|${rec.bookNumber}"
-                            )
-                            stmt.executeInsert()
+                        if (!forceRebuild) {
+                            db.execSQL("DELETE FROM search_ngrams WHERE source = ?", arrayOf(src))
+                            db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(src))
                         }
-                    }
 
-                    if (rebuildCulture) {
-                        anyUpdated = true
-                        if (!forceRebuild) db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(SRC_CULTURE))
-                        cultureCount = sources.streamCultureChapters { ch ->
-                            if (ch.chapterNumber <= 0) return@streamCultureChapters
-                            val wordTerms = buildString(ch.words.size * 18) {
-                                append(ch.koreanPassage)
-                                if (ch.nepaliTranslation.isNotBlank()) append('\n').append(ch.nepaliTranslation)
-                                if (ch.englishTranslation.isNotBlank()) append('\n').append(ch.englishTranslation)
-                                for (w in ch.words) {
-                                    if (w.word.isNotBlank()) append(' ').append(w.word)
-                                    if (w.nepali.isNotBlank()) append(' ').append(w.nepali)
-                                    if (w.english.isNotBlank()) append(' ').append(w.english)
-                                    if (w.grammar.isNotBlank()) append(' ').append(w.grammar)
-                                }
-                            }
-                            val sub = listOf(ch.titleNepali, ch.titleEnglish).filter { it.isNotBlank() }.joinToString(" • ")
-                            bindDoc(
-                                stmt = stmt,
-                                source = SRC_CULTURE,
-                                sourceKey = "culture:${ch.chapterNumber}",
-                                title = ch.title.ifBlank { "Chapter ${ch.chapterNumber}" },
-                                subtitle = sub,
-                                body = wordTerms,
-                                choseong = SearchIntelligence.extractChoseong("${ch.title} ${ch.koreanPassage}").take(160),
-                                importance = 76,
-                                extraIntA = ch.chapterNumber,
-                                extraIntB = ch.wordCount,
-                                extraIntC = 0,
-                                extraText = ch.koreanPassage.take(220)
-                            )
-                            stmt.executeInsert()
+                        val builtCount = if (isCore) {
+                            streamCoreDataset(appCtx, src, sources, writer)
+                        } else {
+                            // Never let an optional extra dataset error wipe the core textbook/library rebuild
+                            runCatching { PersistentSearchDatasetIndexers.streamDataset(appCtx, src, writer) }.getOrDefault(0)
                         }
-                    }
 
-                    if (rebuildSentence) {
-                        anyUpdated = true
-                        if (!forceRebuild) db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(SRC_SENTENCE))
-                        sentenceCount = sources.streamSentences { s ->
-                            if (s.id.isBlank() || s.korean.isBlank()) return@streamSentences
-                            val extraBody = buildString {
-                                if (s.grammar.isNotBlank()) append(s.grammar).append(' ')
-                                if (s.topic.isNotBlank()) append(s.topic).append(' ')
-                                if (s.english.isNotBlank()) append(s.english).append(' ')
-                                if (s.level.isNotBlank()) append(s.level)
-                            }
-                            bindDoc(
-                                stmt = stmt,
-                                source = SRC_SENTENCE,
-                                sourceKey = s.id,
-                                title = s.korean,
-                                subtitle = s.nepali,
-                                body = extraBody,
-                                choseong = SearchIntelligence.extractChoseong(s.korean),
-                                importance = 82,
-                                extraIntA = 0,
-                                extraIntB = 0,
-                                extraIntC = 0,
-                                extraText = "${s.english}|${s.level}|${s.grammar}|${s.topic}"
-                            )
-                            stmt.executeInsert()
-                        }
-                    }
-
-                    // 4. Stream Phrases (never index parent category title!)
-                    if (rebuildPhrase) {
-                        if (!forceRebuild) db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(SRC_PHRASE))
-                        phraseCount = sources.streamPhrases { filename, title, p ->
-                            if (p.korean.isBlank()) return@streamPhrases
-                            anyUpdated = true
-                            bindDoc(
-                                stmt = stmt,
-                                source = SRC_PHRASE,
-                                sourceKey = "phr:$filename:${p.id}",
-                                title = p.korean,
-                                subtitle = p.english,
-                                body = "",
-                                choseong = SearchIntelligence.extractChoseong(p.korean),
-                                importance = 74,
-                                extraIntA = p.id,
-                                extraIntB = 0,
-                                extraIntC = 0,
-                                extraText = "$filename\t$title\t${p.nepali}"
-                            )
-                            stmt.executeInsert()
-                        }
-                    }
-
-                    // 5. Stream Book Vocabulary words (unique across 60 chapters + master list)
-                    if (rebuildBookWord) {
-                        if (!forceRebuild) db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(SRC_BOOK_WORD))
-                        bookWordCount = sources.streamBookWords { w, refs ->
-                            if (w.korean.isBlank()) return@streamBookWords
-                            anyUpdated = true
-                            val sub = listOf(w.english, w.nepali).filter { it.isNotBlank() }.joinToString(" • ")
-                            val refsEncoded = refs.joinToString(";;") { "${it.chapterNumber ?: 0}::${it.chapterTitle}" }
-                            val firstCh = refs.firstOrNull()?.chapterNumber ?: 0
-                            bindDoc(
-                                stmt = stmt,
-                                source = SRC_BOOK_WORD,
-                                sourceKey = "bw:${w.korean.trim()}|${w.english.trim()}",
-                                title = w.korean,
-                                subtitle = sub,
-                                body = "",
-                                choseong = SearchIntelligence.extractChoseong(w.korean),
-                                importance = 84,
-                                extraIntA = firstCh,
-                                extraIntB = w.id,
-                                extraIntC = refs.size,
-                                extraText = "${w.english}\t${w.nepali}\t$refsEncoded"
-                            )
-                            stmt.executeInsert()
+                        counts[src] = builtCount
+                        recordDatasetRebuild(src)
+                        if (builtCount > 0 || !isCore) {
+                            upsertRegistryRow(db, desc, DatasetIndexStatus.INDEXED, expectedFp, builtCount, null)
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$src", stamp))
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$src", builtCount.toString()))
                         }
                     }
                 } finally {
                     stmt.close()
+                    gramStmt.close()
                 }
+
+                val pdfCount = counts[SRC_PDF] ?: 0
+                val cultureCount = counts[SRC_CULTURE] ?: 0
+                val sentenceCount = counts[SRC_SENTENCE] ?: 0
 
                 // Refuse to commit an incomplete/empty rebuild of core sources so previous valid index is preserved.
                 if (pdfCount <= 0 || cultureCount <= 0 || sentenceCount <= 0) {
@@ -778,34 +1165,18 @@ object PersistentSearchIndex {
                 if (anyUpdated) {
                     db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
                 }
-                val totalDocCount = (pdfCount + cultureCount + sentenceCount + phraseCount + bookWordCount).toLong()
+                val totalDocCount = counts.values.sumOf { it.toLong() }
                 db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_SCHEMA_KEY, INDEX_SCHEMA_VERSION))
                 db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_STAMP_KEY, stamp))
                 db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_DOC_COUNT_KEY, totalDocCount.toString()))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$SRC_PDF", stamp))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$SRC_PDF", pdfCount.toString()))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$SRC_CULTURE", stamp))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$SRC_CULTURE", cultureCount.toString()))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$SRC_SENTENCE", stamp))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$SRC_SENTENCE", sentenceCount.toString()))
-                if (phraseCount > 0) {
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$SRC_PHRASE", stamp))
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$SRC_PHRASE", phraseCount.toString()))
-                }
-                if (bookWordCount > 0) {
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$SRC_BOOK_WORD", stamp))
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$SRC_BOOK_WORD", bookWordCount.toString()))
-                }
                 db.setTransactionSuccessful()
                 memoryCache.clear()
+                candidateCache.clear()
                 sourceCountCache.clear()
-                sourceCountCache[SRC_PDF] = pdfCount
-                sourceCountCache[SRC_CULTURE] = cultureCount
-                sourceCountCache[SRC_SENTENCE] = sentenceCount
-                sourceCountCache[SRC_PHRASE] = phraseCount
-                sourceCountCache[SRC_BOOK_WORD] = bookWordCount
+                for ((k, v) in counts) sourceCountCache[k] = v
                 readyDbPath = path
                 indexReady = true
+                onProgress?.invoke(totalDeep, totalDeep, "Ready")
                 true
             } catch (_: Exception) {
                 false
@@ -827,6 +1198,7 @@ object PersistentSearchIndex {
         title: String,
         subtitle: String,
         body: String,
+        normText: String,
         choseong: String,
         importance: Int,
         extraIntA: Int,
@@ -843,12 +1215,13 @@ object PersistentSearchIndex {
         stmt.bindString(6, title.lowercase())
         stmt.bindString(7, subtitle.lowercase())
         stmt.bindString(8, body.lowercase())
-        stmt.bindString(9, choseong)
-        stmt.bindLong(10, importance.toLong())
-        stmt.bindLong(11, extraIntA.toLong())
-        stmt.bindLong(12, extraIntB.toLong())
-        stmt.bindLong(13, extraIntC.toLong())
-        stmt.bindString(14, extraText)
+        stmt.bindString(9, normText)
+        stmt.bindString(10, choseong)
+        stmt.bindLong(11, importance.toLong())
+        stmt.bindLong(12, extraIntA.toLong())
+        stmt.bindLong(13, extraIntB.toLong())
+        stmt.bindLong(14, extraIntC.toLong())
+        stmt.bindString(15, extraText)
     }
 
     /**
@@ -962,6 +1335,168 @@ object PersistentSearchIndex {
     }
 
     /**
+     * Returns matching `source_key` candidates from the persistent SQLite index using:
+     * 1. Exact/prefix match on normalized/lowercased title & subtitle
+     * 2. Pure Choseong / incomplete Hangul Jamo B-tree prefix range (`idx_docs_source_choseong`)
+     * 3. FTS4 prefix MATCH (`search_fts`)
+     * 4. Compact character n-gram inverted index (`search_ngrams`) for partial & fuzzy retrieval
+     *
+     * Returns `null` when the source is not yet persisted on disk (so callers can fall back cleanly)
+     * or for ultra-short 1-character Latin queries where returning all matches is cheaper.
+     */
+    internal fun searchSourceCandidates(
+        context: Context,
+        source: String,
+        plan: SearchQueryPlan,
+        limit: Int = 240
+    ): Set<String>? {
+        val q = plan.qRaw
+        if (q.isEmpty()) return emptySet()
+        if (!hasPersistedSource(context, source)) return null
+        if (q.length < 2 && !plan.hasHangul && !plan.hasDevanagari && plan.qChoseong.isEmpty()) {
+            return null
+        }
+
+        val db = try {
+            getHelper(context).readableDatabase
+        } catch (_: Exception) {
+            return null
+        }
+
+        val out = LinkedHashSet<String>(64)
+        val qLower = q.lowercase()
+        val qNorm = MultilingualTextNormalizer.normalize(qLower)
+        val cacheKey = "$source|$qNorm|${plan.qChoseong}|${plan.allowEditFuzzy}|$limit"
+        candidateCache[cacheKey]?.let { return it }
+
+        try {
+            // 1. Pure Choseong or incomplete Hangul Jamo via idx_docs_source_choseong
+            val reqCho = when {
+                plan.qChoseong.isNotEmpty() -> plan.qChoseong
+                plan.hasIncompleteJamo && plan.qJamoChoseong.isNotEmpty() -> plan.qJamoChoseong
+                else -> ""
+            }
+            if (reqCho.isNotEmpty()) {
+                val upper = MultilingualTextNormalizer.nextPrefixBound(reqCho)
+                if (upper != null) {
+                    db.rawQuery(
+                        "SELECT source_key FROM search_docs WHERE source = ? AND choseong >= ? AND choseong < ? LIMIT ?",
+                        arrayOf(source, reqCho, upper, limit.toString())
+                    ).use { c ->
+                        while (c.moveToNext()) out.add(c.getString(0))
+                    }
+                }
+                if (out.size < limit) {
+                    db.rawQuery(
+                        "SELECT source_key FROM search_docs WHERE source = ? AND choseong LIKE ? ESCAPE '\\' LIMIT ?",
+                        arrayOf(source, "%${escapeLike(reqCho)}%", (limit - out.size).coerceAtLeast(40).toString())
+                    ).use { c ->
+                        while (c.moveToNext()) out.add(c.getString(0))
+                    }
+                }
+                if (candidateCache.size >= MAX_MEMORY_CACHE_ENTRIES) candidateCache.clear()
+                candidateCache[cacheKey] = out
+                return out
+            }
+
+            // 2. Indexed B-tree prefix lookup on title_lower and subtitle_lower (zero full-table scan)
+            val prefixTarget = qLower
+            val prefixUpper = MultilingualTextNormalizer.nextPrefixBound(prefixTarget)
+            if (prefixUpper != null) {
+                db.rawQuery(
+                    """
+                    SELECT source_key FROM search_docs
+                    WHERE source = ? AND title_lower >= ? AND title_lower < ?
+                    LIMIT ?
+                    """.trimIndent(),
+                    arrayOf(source, prefixTarget, prefixUpper, limit.toString())
+                ).use { c ->
+                    while (c.moveToNext()) out.add(c.getString(0))
+                }
+                if (out.size < limit) {
+                    db.rawQuery(
+                        """
+                        SELECT source_key FROM search_docs
+                        WHERE source = ? AND subtitle_lower >= ? AND subtitle_lower < ?
+                        LIMIT ?
+                        """.trimIndent(),
+                        arrayOf(source, prefixTarget, prefixUpper, (limit - out.size).coerceAtLeast(40).toString())
+                    ).use { c ->
+                        while (c.moveToNext()) out.add(c.getString(0))
+                    }
+                }
+            }
+
+            // 3. FTS4 prefix query across title, subtitle, and body
+            val fts = buildFtsQuery(qLower)
+            if (fts != null && out.size < limit) {
+                db.rawQuery(
+                    """
+                    SELECT d.source_key
+                    FROM search_fts f
+                    JOIN search_docs d ON d.doc_id = f.docid
+                    WHERE search_fts MATCH ? AND d.source = ?
+                    LIMIT ?
+                    """.trimIndent(),
+                    arrayOf(fts, source, (limit - out.size).coerceAtLeast(60).toString())
+                ).use { c ->
+                    while (c.moveToNext()) out.add(c.getString(0))
+                }
+            }
+
+            // 4. Compact n-gram inverted index lookup (catches partial Hangul/Devanagari & typo queries)
+            val grams = MultilingualTextNormalizer.extractQueryNgrams(qNorm.ifEmpty { qLower }, maxGrams = 5)
+            if (grams.isNotEmpty() && out.size < limit) {
+                val placeholders = grams.joinToString(",") { "?" }
+                val minMatch = when {
+                    plan.allowEditFuzzy && grams.size >= 3 -> grams.size - 1
+                    grams.size >= 2 -> grams.size
+                    else -> 1
+                }
+                val args = ArrayList<String>(grams.size + 3)
+                args.add(source)
+                args.addAll(grams)
+                args.add(minMatch.toString())
+                args.add((limit - out.size).coerceAtLeast(60).toString())
+                db.rawQuery(
+                    """
+                    SELECT d.source_key
+                    FROM search_ngrams n
+                    JOIN search_docs d ON d.doc_id = n.doc_id
+                    WHERE n.source = ? AND n.gram IN ($placeholders)
+                    GROUP BY n.doc_id
+                    HAVING COUNT(DISTINCT n.gram) >= ?
+                    LIMIT ?
+                    """.trimIndent(),
+                    args.toTypedArray()
+                ).use { c ->
+                    while (c.moveToNext()) out.add(c.getString(0))
+                }
+            }
+
+            // 5. Return null only if nothing matched on an edit-fuzzy query so caller can apply
+            //    full fuzzy fallback without losing recall on rare body-only typos.
+            if (out.isEmpty() && plan.allowEditFuzzy && qLower.length >= 3) {
+                return null
+            }
+            if (candidateCache.size >= MAX_MEMORY_CACHE_ENTRIES) candidateCache.clear()
+            candidateCache[cacheKey] = out
+            return out
+        } catch (_: Exception) {
+            return null
+        }
+    }
+
+    fun getDatabaseSizeBytes(context: Context): Long {
+        val dbFile = context.applicationContext.getDatabasePath(DB_NAME)
+        val walFile = java.io.File(dbFile.absolutePath + "-wal")
+        val shmFile = java.io.File(dbFile.absolutePath + "-shm")
+        return (if (dbFile.exists()) dbFile.length() else 0L) +
+            (if (walFile.exists()) walFile.length() else 0L) +
+            (if (shmFile.exists()) shmFile.length() else 0L)
+    }
+
+    /**
      * Fast parameterized query against the persistent SQLite index with deduplication
      * by `source_key` and bounded in-memory query cache.
      */
@@ -993,19 +1528,38 @@ object PersistentSearchIndex {
         val seenKeys = HashSet<String>(48)
         try {
             if (isChoseong && qChoseong.isNotEmpty()) {
-                val pattern = "%${escapeLike(qChoseong)}%"
-                db.rawQuery(
-                    """
-                    SELECT source, source_key, title, subtitle, body, choseong, importance,
-                           extra_int_a, extra_int_b, extra_int_c, extra_text,
-                           title_lower, subtitle_lower, body_lower
-                    FROM search_docs
-                    WHERE source = ? AND choseong LIKE ? ESCAPE '\'
-                    LIMIT ?
-                    """.trimIndent(),
-                    arrayOf(source, pattern, candidateLimit.toString())
-                ).use { c ->
-                    readCursorRowsUnique(c, out, seenKeys)
+                // Fast B-tree prefix range lookup via idx_docs_source_choseong
+                val upper = MultilingualTextNormalizer.nextPrefixBound(qChoseong)
+                if (upper != null) {
+                    db.rawQuery(
+                        """
+                        SELECT source, source_key, title, subtitle, body, choseong, importance,
+                               extra_int_a, extra_int_b, extra_int_c, extra_text,
+                               title_lower, subtitle_lower, body_lower
+                        FROM search_docs
+                        WHERE source = ? AND choseong >= ? AND choseong < ?
+                        LIMIT ?
+                        """.trimIndent(),
+                        arrayOf(source, qChoseong, upper, candidateLimit.toString())
+                    ).use { c ->
+                        readCursorRowsUnique(c, out, seenKeys)
+                    }
+                }
+                if (out.size < candidateLimit) {
+                    val pattern = "%${escapeLike(qChoseong)}%"
+                    db.rawQuery(
+                        """
+                        SELECT source, source_key, title, subtitle, body, choseong, importance,
+                               extra_int_a, extra_int_b, extra_int_c, extra_text,
+                               title_lower, subtitle_lower, body_lower
+                        FROM search_docs
+                        WHERE source = ? AND choseong LIKE ? ESCAPE '\'
+                        LIMIT ?
+                        """.trimIndent(),
+                        arrayOf(source, pattern, (candidateLimit - out.size).coerceAtLeast(40).toString())
+                    ).use { c ->
+                        readCursorRowsUnique(c, out, seenKeys)
+                    }
                 }
             } else {
                 // Step 0: Prioritize exact title / subtitle / sentence-English matches so early SQLite LIMIT
@@ -1191,6 +1745,7 @@ object PersistentSearchIndex {
             cachedFingerprint = null
             cachedFingerprintAssetsHash = 0
             memoryCache.clear()
+            candidateCache.clear()
             sourceCountCache.clear()
         }
     }

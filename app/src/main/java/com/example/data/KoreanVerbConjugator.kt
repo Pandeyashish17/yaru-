@@ -26,6 +26,66 @@ object KoreanVerbConjugator {
         138, 139, 140, 141, 144, 147, 148, 149, 150, 151, 152, 153
     )
 
+    /**
+     * Maps each grammar pattern string in `verb_grammar.json` to its stable conjugation
+     * rule ID (matching the original 156-entry template table) so insertions/removals in
+     * `verb_grammar.json` never misalign conjugation rules.
+     */
+    private val legacyRuleIndexByPattern: Map<String, Int> = mapOf(
+        "V/A + 아요/어요/해요" to 0, "V/A + ㅂ니다/습니다" to 1, "V/A + ㅂ니까/습니까?" to 2,
+        "V/A + 아/어 (반말)" to 3, "V/A + (느)ㄴ다/다 (해라체)" to 4, "V/A + 았/었어요" to 5,
+        "V/A + 았/었습니다" to 6, "V/A + 았/었어 / 았/었다" to 7, "V/A + (으)ㄹ 거예요" to 8,
+        "V + (으)ㄹ게요" to 9, "V/A + 겠다" to 10, "V/A + (으)ㄹ 것입니다" to 11,
+        "V + 고 있다" to 12, "V + 는 중이다" to 13, "V + 아/어 있다" to 14,
+        "V/A + (으)세요" to 15, "V/A + (으)시" to 16, "V + 아/어 주세요" to 17,
+        "V + 아/어 주다 / 드리다" to 18, "V/A + (으)ㄹ까요?" to 19, "V + (으)ㅂ시다" to 20,
+        "V + 지 말다" to 21, "V + 는 게 어때요?" to 22, "V/A + (으)ㄴ/는 것이 좋다" to 23,
+        "V + 도록 하다" to 24, "V/A + (으)ㄹ 수 있다" to 25, "V/A + (으)ㄹ 수 없다" to 26,
+        "V/A + (으)ㄹ 수밖에 없다" to 27, "V/A + 아/어도 되다" to 28, "V/A + (으)면 되다" to 29,
+        "V/A + (으)면 안 되다" to 30, "V/A + 아/어야 하다" to 31, "V/A + 지 않다" to 32,
+        "V + 지 못하다" to 33, "안 / 못 + V (짧은 부정)" to 34, "V/A + (으)ㄹ 줄 알다" to 35,
+        "V/A + (으)ㄹ 줄 모르다" to 36, "V/A + 아/어야겠다" to 37, "V + 기(가) 쉽다/어렵다" to 38,
+        "V/A + 아/어야지요 / 아/어야죠" to 39, "V/A + 게 하다" to 40, "V/A + 이/히/리/기/우/추 (사동사)" to 41,
+        "V + 고 싶다" to 42, "V + (으)ㄹ래요" to 43, "V + (으)려고 하다" to 44,
+        "V + 기로 하다" to 45, "V/A + (으)면 좋겠다" to 46, "V + 고 싶어하다" to 47,
+        "V + (으)ㄹ까 하다" to 48, "V/A + (으)ㄹ까 말까" to 49, "V + (으)려던 참이다" to 50,
+        "V/A + 아/어서" to 51, "V/A + (으)니까" to 52, "V/A + 기 때문에" to 53,
+        "V/A + (으)니까요" to 55, "V + 아/어 가지고" to 56, "V + 느라(고)" to 57,
+        "V + 는 바람에" to 58, "V/A + 아/어서 그런지" to 59, "V/A + (으)ㄹ까 봐(서)" to 60,
+        "V/A + (으)ㄹ 테니(까)" to 61, "V + 고 나서" to 62, "V + (으)ㄴ 후에" to 63,
+        "V + 기 전에" to 64, "V/A + (으)ㄹ 때" to 65, "V/A + (으)면서" to 66,
+        "V + 자마자" to 67, "V + 는 동안" to 68, "V + 는 김에" to 69,
+        "V + 기 시작하다" to 70, "V + 기 끝내다" to 71, "V + (으)ㄴ 지" to 72,
+        "V + (으)ㄴ 다음에" to 73, "V + 았/었다가" to 74, "V + 다가" to 75,
+        "V + 는 대로" to 76, "V + 고서" to 77, "V/A + 고" to 78,
+        "V/A + 거나" to 79, "V/A + (으)며" to 80, "V/A + 든지" to 81,
+        "V/A + 지만" to 82, "V/A + (으)ㄴ/는데" to 83, "V/A + 아/어도" to 84,
+        "V/A + 아/어 봤자" to 85, "V/A + (으)면서도" to 86, "V/A + 기는 하지만" to 87,
+        "V/A + (으)ㄴ/는데도" to 88, "V/A + 더라도" to 89, "V/A + (으)면" to 90,
+        "V + (으)려면" to 91, "V/A + 아/어야" to 92, "V/A + (느)ㄴ/다면" to 93,
+        "V/A + (으)ㄹ수록" to 94, "V/A + 거든(요)" to 95, "V + (으)러" to 96,
+        "V + (으)려고" to 97, "V + 기 위해(서)" to 98, "V/A + 도록" to 99,
+        "V + 고자" to 100, "V + 아/어 보다" to 101, "V + (으)ㄴ 적이 있다/없다" to 102,
+        "V + 아/어 놓다/두다" to 103, "V + 아/어 버리다" to 104, "V + 곤 하다" to 105,
+        "V + 아/어 가다 / 아/어 오다" to 106, "V/A + 기도 하다" to 107, "V + (으)ㄹ 뻔했다" to 108,
+        "V + (으)ㄹ 걸 그랬다" to 109, "V + (으)ㄴ 채로" to 110, "V/A + (으)ㄴ/는/(으)ㄹ 것 같다" to 111,
+        "V/A + (으)ㄴ/는 편이다" to 112, "A + 아/어 보이다" to 113, "V/A + (으)ㄴ가/나 보다" to 114,
+        "V/A + (으)ㄴ/는 모양이다" to 115, "V/A + (으)ㄴ/는 듯하다" to 116, "V + (으)ㄹ 만하다" to 117,
+        "V/A + (으)ㄹ걸요" to 118, "V/A + (으)ㄹ 텐데" to 119, "V/A + (으)ㄹ 줄 알았다" to 120,
+        "V/A + (으)ㄴ/는 척하다" to 121, "V/A + 다고 하다" to 122, "V + (으)라고 하다" to 123,
+        "V + 자고 하다" to 124, "V/A + 냐고 하다" to 125, "V/A + 대요/래요/재요/냬요" to 126,
+        "V/A + (으)ㄴ/는지" to 127, "V/A + (으)ㄴ/는지 알다/모르다" to 128, "V/A + (으)ㄴ/는 (관형형)" to 129,
+        "V/A + (으)ㄴ/는 것" to 130, "A + 게" to 132, "A + 아/어지다" to 133,
+        "V + 게 되다" to 134, "V + 이/히/리/기 (피동사)" to 135, "A + 아/어하다" to 136,
+        "V/A + 하여" to 137, "V/A + (으)ㄴ/는데요" to 138, "V/A + 지요 / 죠" to 139,
+        "V/A + 잖아요" to 140, "V/A + (는)구나 / (는)군요" to 141, "V/A + 기는요" to 142,
+        "V/A + 더니" to 143, "V/A + 던" to 144, "V/A + 더군요" to 145,
+        "V/A + 다시피" to 146, "V/A + (으)ㄴ/는 대신에" to 147, "V/A + (으)ㄹ 뿐만 아니라" to 148,
+        "V/A + (으)ㄴ/는 데다가" to 149, "V/A + (으)ㄹ 정도로" to 150, "V/A + (으)ㄹ 뿐이다" to 151,
+        "V + 고 있었다" to 152, "V/A + 았/었었다" to 153, "V + 고 있을 것이다" to 154,
+        "V/A + 았/었을 것이다" to 155
+    )
+
     fun buildAllCombinations(
         verb: DailyVerbEntry,
         verbGrammarItems: List<GrammarItem>
@@ -52,7 +112,8 @@ object KoreanVerbConjugator {
         val neunji = HangulMorphology.attachNeunjiStem(verb)
         val plain = HangulMorphology.attachPlainNda(verb)
         val pattern = grammarItem.koreanWord
-        val isHighFreq = grammarIndex in highFrequencyGrammarIndices
+        val ruleIndex = legacyRuleIndexByPattern[pattern] ?: return null
+        val isHighFreq = ruleIndex in highFrequencyGrammarIndices
 
         // Helper for concise combination construction
         fun make(
@@ -115,7 +176,7 @@ object KoreanVerbConjugator {
         // Strict sentence helper for grammar endings with punctuation
         fun ex(ko: String, ne: String, en: String) = VerbCombinationExample(ko, ne, en)
 
-        return when (grammarIndex) {
+        return when (ruleIndex) {
             // 0. V/A + 아요/어요/해요
             0 -> {
                 val form = "${ao.form}요"

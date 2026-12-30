@@ -199,7 +199,7 @@ class OthersContentAndPracticeTest {
         val speechSections = OthersContentLoader.parseSpeechLevels(
             assetFile("grammar/speech_levels.json").readText(Charsets.UTF_8)
         )
-        assertEquals(8, speechSections.size)
+        assertEquals(10, speechSections.size)
         speechSections.forEach { sec ->
             assertTrue("Missing items in ${sec.id}", sec.items.isNotEmpty())
             sec.items.forEach { item ->

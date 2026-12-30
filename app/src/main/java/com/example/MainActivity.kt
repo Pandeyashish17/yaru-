@@ -197,8 +197,8 @@ class MainActivity : ComponentActivity() {
         }
         // Kick off lightweight single-flight persistent search index warm-up without delaying first frame.
         SearchPreparationCoordinator.startBackgroundWarmUp(applicationContext)
-        // Automatically start offline dictionary indexing in a WorkManager foreground worker (skips if cached).
-        DictionaryIndexScheduler.enqueueIfNeeded(applicationContext)
+        // Automatically start unified app-wide indexing (Deep Search + Dictionary) via WorkManager (skips if cached).
+        com.example.data.AppIndexScheduler.enqueueIfNeeded(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

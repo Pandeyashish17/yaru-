@@ -258,3 +258,177 @@ object DictionaryIndexScheduler {
         }
     }
 }
+
+/**
+ * Unified app-wide foreground WorkManager worker coordinated by [AppIndexManager].
+ * Builds any missing/outdated Deep Search dataset indexes and the offline Korean Dictionary
+ * once in the background, reporting live overall progress via a single notification and
+ * stopping immediately when every dataset is verified ready.
+ */
+class AppIndexWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val snap = AppIndexManager.state.value
+        return createForegroundInfo(
+            percent = snap.overallPercent,
+            label = snap.activeLabel.ifBlank { "Preparing search indexes" }
+        )
+    }
+
+    override suspend fun doWork(): Result {
+        // Fast path: reuse all valid persistent indexes immediately without rebuilding or showing a notification.
+        if (AppIndexManager.isAllReadyFast(applicationContext)) {
+            AppIndexManager.refreshSnapshotFromDisk(applicationContext, isIndexing = false)
+            return Result.success()
+        }
+
+        DictionaryIndexWorker.ensureNotificationChannel(applicationContext)
+        runCatching {
+            setForeground(createForegroundInfo(0, "Preparing search indexes"))
+        }
+
+        var lastNotifyMs = 0L
+        var lastPercent = -1
+        var lastLabel = ""
+
+        return try {
+            val allOk = AppIndexManager.ensureAllIndexed(applicationContext) { percent, label, processed, total ->
+                val now = SystemClock.elapsedRealtime()
+                val shouldEmit = percent != lastPercent ||
+                    label != lastLabel ||
+                    (now - lastNotifyMs) >= NOTIFY_THROTTLE_MS
+                if (shouldEmit) {
+                    lastNotifyMs = now
+                    lastPercent = percent
+                    lastLabel = label
+                    setProgressAsync(
+                        workDataOf(
+                            KEY_PERCENT to percent,
+                            KEY_LABEL to label,
+                            KEY_PROCESSED to processed,
+                            KEY_TOTAL to total
+                        )
+                    )
+                    updateNotification(percent, label)
+                }
+            }
+            if (allOk) {
+                Result.success()
+            } else if (runAttemptCount < MAX_RETRIES) {
+                Result.retry()
+            } else {
+                Result.failure()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+        }
+    }
+
+    private fun updateNotification(percent: Int, label: String) {
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        runCatching {
+            manager.notify(NOTIFICATION_ID, buildNotification(percent, label))
+        }
+    }
+
+    private fun createForegroundInfo(percent: Int, label: String): ForegroundInfo {
+        DictionaryIndexWorker.ensureNotificationChannel(applicationContext)
+        val notification = buildNotification(percent, label)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(percent: Int, label: String): android.app.Notification {
+        val clamped = percent.coerceIn(0, 100)
+        val contentIntent = PendingIntent.getActivity(
+            applicationContext,
+            NOTIFICATION_ID,
+            Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(applicationContext, DictionaryIndexWorker.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_study)
+            .setContentTitle("Preparing search ($clamped%)")
+            .setContentText(label)
+            .setProgress(100, clamped, false)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(contentIntent)
+            .build()
+    }
+
+    companion object {
+        const val UNIQUE_WORK_NAME = "yaru_app_wide_search_index_v1"
+        const val NOTIFICATION_ID = 4108
+        const val KEY_PERCENT = "app_idx_percent"
+        const val KEY_LABEL = "app_idx_label"
+        const val KEY_PROCESSED = "app_idx_processed"
+        const val KEY_TOTAL = "app_idx_total"
+        private const val MAX_RETRIES = 3
+        private const val NOTIFY_THROTTLE_MS = 250L
+    }
+}
+
+/**
+ * Single-flight launcher for the unified [AppIndexWorker].
+ * Never schedules background work or shows a notification when all indexes are already valid on disk.
+ */
+object AppIndexScheduler {
+
+    private val checkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val checkInFlight = AtomicBoolean(false)
+
+    fun enqueueIfNeeded(context: Context, forceRetry: Boolean = false) {
+        val appCtx = context.applicationContext
+        if (!forceRetry && !checkInFlight.compareAndSet(false, true)) return
+
+        checkScope.launch {
+            try {
+                if (AppIndexManager.isAllReadyFast(appCtx)) {
+                    // Open cached dictionary lazily if not yet open and refresh status snapshot.
+                    LiterateDictionaryRepository.tryOpenCachedIfExists(appCtx)
+                    AppIndexManager.refreshSnapshotFromDisk(appCtx, isIndexing = false)
+                    return@launch
+                }
+                DictionaryIndexWorker.ensureNotificationChannel(appCtx)
+                val request = OneTimeWorkRequestBuilder<AppIndexWorker>()
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10L, TimeUnit.SECONDS)
+                    .build()
+                val policy = if (forceRetry) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+                runCatching {
+                    WorkManager.getInstance(appCtx).enqueueUniqueWork(
+                        AppIndexWorker.UNIQUE_WORK_NAME,
+                        policy,
+                        request
+                    )
+                }
+            } finally {
+                if (!forceRetry) {
+                    checkInFlight.set(false)
+                }
+            }
+        }
+    }
+}
+

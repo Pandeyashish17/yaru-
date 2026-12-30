@@ -151,72 +151,7 @@ fun SearchDiscoveryContent(
             }
         }
 
-        // 2. Saved Items (only shown when user has saved items)
-        if (totalSaved > 0) {
-            item(key = "saved_header") {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    SectionTitleRow(
-                        title = "Saved",
-                        count = totalSaved
-                    )
-                    if (savedGrammar.isNotEmpty() && savedWords.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            SavedFilterMode.entries.forEach { mode ->
-                                val count = when (mode) {
-                                    SavedFilterMode.ALL -> totalSaved
-                                    SavedFilterMode.GRAMMAR -> savedGrammar.size
-                                    SavedFilterMode.WORDS -> savedWords.size
-                                }
-                                SearchFilterPill(
-                                    label = "${mode.label} ($count)",
-                                    isSelected = savedFilter == mode,
-                                    onClick = {
-                                        savedFilter = mode
-                                        StudyProgressStore.putString(context, "search_saved_filter", mode.name)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            val showGrammar = savedFilter == SavedFilterMode.ALL || savedFilter == SavedFilterMode.GRAMMAR
-            val showWords = savedFilter == SavedFilterMode.ALL || savedFilter == SavedFilterMode.WORDS
-
-            if (showGrammar && savedGrammar.isNotEmpty()) {
-                items(savedGrammar, key = { "saved_grm_${it.id}" }) { item ->
-                    SavedDiscoveryRow(
-                        koreanText = item.koreanWord,
-                        meaningText = listOf(item.primaryEnglishMeaning, item.primaryNepaliMeaning)
-                            .filter { it.isNotBlank() }
-                            .joinToString(" · "),
-                        onRowClick = { onOpenGrammarDetail(item) },
-                        onSpeak = { onSpeak(item.koreanWord) },
-                        onToggleBookmark = { onToggleGrammarBookmark(item) },
-                        testTag = "saved_grammar_${item.id}"
-                    )
-                }
-            }
-
-            if (showWords && savedWords.isNotEmpty()) {
-                items(savedWords, key = { "saved_voc_${it.id}" }) { word ->
-                    SavedDiscoveryRow(
-                        koreanText = word.koreanRaw,
-                        meaningText = "${word.englishMeaning} · ${word.nepaliMeaning}",
-                        onRowClick = { onQuickSelect(word.primaryKoreanWord) },
-                        onSpeak = { onSpeak(word.koreanRaw) },
-                        onToggleBookmark = { onToggleWordBookmark(word) },
-                        testTag = "saved_word_${word.id}"
-                    )
-                }
-            }
-        }
+        // Saved items intentionally omitted on Search discovery page (accessible from the Saved screen).
 
         // 3. Suggestions Header + Shuffle
         item(key = "suggestions_header") {

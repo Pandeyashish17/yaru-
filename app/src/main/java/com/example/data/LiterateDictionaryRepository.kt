@@ -113,10 +113,11 @@ object LiterateDictionaryRepository {
 
     const val ASSET_FILE = "literate_korean_dictionary.json.gzbin"
     const val DB_NAME = "yaru_literate_dict_v1.db"
-    const val SCHEMA_VERSION = "1"
+    const val SCHEMA_VERSION = "2"
     private const val META_SCHEMA = "schema_version"
     private const val META_VERSION = "dict_version"
     private const val META_COUNT = "entry_count"
+    private const val META_ASSET_FP = "asset_fingerprint"
     const val EXPECTED_ENTRY_COUNT = 49849
     private const val FALLBACK_EXPECTED_COUNT = EXPECTED_ENTRY_COUNT
 
@@ -354,13 +355,14 @@ object LiterateDictionaryRepository {
         if (total <= 0) return@withContext emptyList()
 
         val target = limit.coerceAtMost(total)
+        val effectiveExclude = if (total - excludeIds.size >= target) excludeIds else emptySet()
         val pickedIds = LinkedHashSet<Int>(target * 2)
         var attempts = 0
         val maxAttempts = target * 10
         while (pickedIds.size < target && attempts < maxAttempts) {
             attempts++
             val candidate = Random.nextInt(1, total + 1)
-            if (candidate !in excludeIds) {
+            if (candidate !in effectiveExclude) {
                 pickedIds.add(candidate)
             }
         }
@@ -369,7 +371,7 @@ object LiterateDictionaryRepository {
             for (i in 0 until total) {
                 if (pickedIds.size >= target) break
                 val id = ((offset + i - 1) % total) + 1
-                if (id !in excludeIds) pickedIds.add(id)
+                if (id !in effectiveExclude) pickedIds.add(id)
             }
         }
         if (pickedIds.isEmpty()) return@withContext emptyList()
@@ -386,15 +388,25 @@ object LiterateDictionaryRepository {
         }
         val result = pickedIds.mapNotNull { byId[it] }.toMutableList()
         if (result.size < target) {
-            val need = target - result.size
+            val need = (target - result.size) + effectiveExclude.size
             val fallbackSql = "$SELECT_COLUMNS FROM dict_entries ORDER BY RANDOM() LIMIT $need"
+            val seenIds = result.mapTo(HashSet()) { it.id }
+            val skippedExcluded = mutableListOf<LiterateDictEntry>()
             db.rawQuery(fallbackSql, null).use { cursor ->
-                while (cursor.moveToNext()) {
+                while (cursor.moveToNext() && result.size < target) {
                     val entry = readCursor(cursor)
-                    if (entry.id !in excludeIds && result.none { it.id == entry.id }) {
+                    if (entry.id in seenIds) continue
+                    if (entry.id in effectiveExclude) {
+                        skippedExcluded.add(entry)
+                    } else {
+                        seenIds.add(entry.id)
                         result.add(entry)
                     }
                 }
+            }
+            for (entry in skippedExcluded) {
+                if (result.size >= target) break
+                if (seenIds.add(entry.id)) result.add(entry)
             }
         }
         result
@@ -465,9 +477,22 @@ object LiterateDictionaryRepository {
     ): List<LiterateDictEntry> {
         val results = LinkedHashMap<Int, LiterateDictEntry>(limit * 2)
         val hasHangul = query.any { isHangulChar(it) }
+        val isPureChoseong = MultilingualTextNormalizer.isPureChoseong(query)
         val qLower = query.lowercase()
 
-        if (hasHangul) {
+        if (isPureChoseong) {
+            val qCho = query.replace(" ", "")
+            val upper = MultilingualTextNormalizer.nextPrefixBound(qCho)
+            if (upper != null) {
+                queryRows(
+                    db = db,
+                    sql = "$SELECT_COLUMNS FROM dict_entries WHERE choseong >= ? AND choseong < ? ORDER BY nrank IS NULL, nrank ASC, level IS NULL, level ASC, length(word) ASC, id ASC LIMIT ?",
+                    args = arrayOf(qCho, upper, limit.toString()),
+                    into = results,
+                    maxTotal = limit
+                )
+            }
+        } else if (hasHangul) {
             // 1. Exact headword match via idx_dict_word B-tree index
             queryRows(
                 db = db,
@@ -693,7 +718,8 @@ object LiterateDictionaryRepository {
                     gloss_source TEXT NOT NULL,
                     custom INTEGER NOT NULL,
                     see TEXT NOT NULL,
-                    krdict_id TEXT NOT NULL
+                    krdict_id TEXT NOT NULL,
+                    choseong TEXT NOT NULL DEFAULT ''
                 )
                 """.trimIndent()
             )
@@ -703,8 +729,8 @@ object LiterateDictionaryRepository {
                 INSERT INTO dict_entries(
                     id, word, pron, definition, krdict_def, pos, level, nikl, nrank,
                     hom, forms, origin, origin_kind, grammar, grammar_point,
-                    gloss_source, custom, see, krdict_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    gloss_source, custom, see, krdict_id, choseong
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """.trimIndent()
             )
 
@@ -765,8 +791,9 @@ object LiterateDictionaryRepository {
                 val totalEntries = maxOf(inserted, EXPECTED_ENTRY_COUNT)
                 emitBuildProgress(inserted, totalEntries, 86, "Optimizing Korean index", onProgress)
 
-                // Create B-tree indexes for O(log N) Korean prefix & frequency ranking
+                // Create B-tree indexes for O(log N) Korean prefix, Choseong, & frequency ranking
                 db.execSQL("CREATE INDEX idx_dict_word ON dict_entries(word)")
+                db.execSQL("CREATE INDEX idx_dict_choseong ON dict_entries(choseong)")
                 db.execSQL("CREATE INDEX idx_dict_rank ON dict_entries(nrank, level)")
                 currentCoroutineContext().ensureActive()
 
@@ -806,6 +833,14 @@ object LiterateDictionaryRepository {
                 metaStmt.clearBindings()
                 metaStmt.bindString(1, META_COUNT)
                 metaStmt.bindString(2, inserted.toString())
+                metaStmt.executeInsert()
+
+                val assetSize = runCatching {
+                    context.assets.openFd(ASSET_FILE).use { it.length.toString() }
+                }.getOrDefault(dictVersion)
+                metaStmt.clearBindings()
+                metaStmt.bindString(1, META_ASSET_FP)
+                metaStmt.bindString(2, "${SCHEMA_VERSION}_$assetSize")
                 metaStmt.executeInsert()
                 metaStmt.close()
 
@@ -903,6 +938,7 @@ object LiterateDictionaryRepository {
         stmt.bindLong(17, custom)
         stmt.bindString(18, see)
         stmt.bindString(19, krdictId)
+        stmt.bindString(20, MultilingualTextNormalizer.extractChoseong(word))
         stmt.executeInsert()
     }
 
@@ -993,7 +1029,7 @@ object LiterateDictionaryRepository {
                 }
             }
             val tablesReadable = if (schema == SCHEMA_VERSION && count >= FALLBACK_EXPECTED_COUNT) {
-                val hasEntry = db.rawQuery("SELECT 1 FROM dict_entries LIMIT 1", null).use { it.moveToFirst() }
+                val hasEntry = db.rawQuery("SELECT choseong FROM dict_entries LIMIT 1", null).use { it.moveToFirst() }
                 val hasFts = db.rawQuery("SELECT 1 FROM dict_fts LIMIT 1", null).use { it.moveToFirst() }
                 hasEntry && hasFts
             } else {
