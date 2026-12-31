@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean badge ring -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,54 m-31,0 a31,31 0 1,0 62,0 a31,31 0 1,0 -62,0" />
+    <!-- Bold Hangul 가 (Ga) -->
+    <!-- ㄱ -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,37 L54,37 L54,43 C54,56 48,66 36,72 L32.5,66.8 C42,62 47,54 47.5,43 L34,43 Z" />
+    <!-- ㅏ vertical -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60.5,33.5 L67,33.5 L67,74 L60.5,74 Z" />
+    <!-- ㅏ tick -->
+    <path
+        android:fillColor="#BFDBFE"
+        android:pathData="M67,50 L76.5,50 L76.5,56.5 L67,56.5 Z" />
+</vector>

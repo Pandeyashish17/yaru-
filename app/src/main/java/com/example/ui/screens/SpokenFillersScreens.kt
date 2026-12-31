@@ -448,10 +448,6 @@ fun SpokenFillerDetailScreen(
         if (items == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (currentItem != null) {
-            CleanProgressHeader(
-                currentIndex = safeIndex,
-                total = list.size
-            )
 
             val scrollState = rememberPersistentScrollState(
                 key = "spoken_filler_detail_${currentItem.id}",
@@ -607,18 +603,9 @@ fun SpokenFillerDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = safeIndex,
-                total = list.size,
-                onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                onNext = { if (safeIndex < list.lastIndex) currentIndex = safeIndex + 1 },
-                prevTag = "spoken_filler_prev_btn",
-                nextTag = "spoken_filler_next_btn"
-            )
         }
     }
 }

@@ -394,7 +394,7 @@ fun ProverbsScreen(
 }
 
 @Composable
-private fun ProverbAccordionItem(
+internal fun ProverbAccordionItem(
     item: ProverbEntry,
     isExpanded: Boolean,
     onToggle: () -> Unit,

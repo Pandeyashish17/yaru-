@@ -465,10 +465,6 @@ fun PassiveCausativeDetailScreen(
         if (items == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (currentItem != null) {
-            CleanProgressHeader(
-                currentIndex = safeIndex,
-                total = list.size
-            )
 
             val scrollState = rememberPersistentScrollState(
                 key = "passive_causative_detail_${currentItem.id}",
@@ -557,18 +553,9 @@ fun PassiveCausativeDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = safeIndex,
-                total = list.size,
-                onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                onNext = { if (safeIndex < list.lastIndex) currentIndex = safeIndex + 1 },
-                prevTag = "passive_causative_prev_btn",
-                nextTag = "passive_causative_next_btn"
-            )
         }
     }
 }

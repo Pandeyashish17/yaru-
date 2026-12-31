@@ -690,7 +690,7 @@ private fun PdfChapterCard(
                         text = "Chapter ${chapter.chapterNumber} ${chapter.koreanTitle}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = extColors.cardContentFor(colorIdx, MaterialTheme.colorScheme.onSurface),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -698,7 +698,7 @@ private fun PdfChapterCard(
                     Text(
                         text = chapter.nepaliTitle,
                         fontSize = 12.sp,
-                        color = MinimalTextSecondary,
+                        color = extColors.cardSecondaryContentFor(colorIdx, MinimalTextSecondary),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )

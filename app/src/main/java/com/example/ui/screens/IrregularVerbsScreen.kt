@@ -299,6 +299,98 @@ internal fun IrregularTypesCompactTable(
     onSelectCategory: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = LocalExtendedColors.current
+    if (ext.solidColorfulButtons && ext.isMulticolor) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            categories.forEachIndexed { index, category ->
+                val symbol = category.koreanTitle.substringBefore(" ")
+                val cardBg = ext.cardSurfaceFor(index, MaterialTheme.colorScheme.surface)
+                val contentFg = ext.cardContentFor(index, MaterialTheme.colorScheme.onSurface)
+                val subFg = ext.cardSecondaryContentFor(index, MinimalTextSecondary)
+                Surface(
+                    onClick = { onSelectCategory(category.id) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = cardBg,
+                    border = BorderStroke(1.dp, ext.cardBorderFor(index, MinimalBorderSubtle)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("irregular_card_${category.id}")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = ext.circleBgFor(index, MaterialTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = symbol,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ext.circleTextFor(index, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = category.koreanTitle,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = contentFg
+                                )
+                                Text(
+                                    text = "· ${category.verbs.size}",
+                                    fontSize = 12.sp,
+                                    color = subFg
+                                )
+                            }
+                            Text(
+                                text = category.summaryRule,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                                color = subFg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = category.shortExample,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = contentFg.copy(alpha = 0.92f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Open ${category.koreanTitle}",
+                            tint = ext.cardIconFor(index, MinimalTextMuted),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -311,6 +403,7 @@ internal fun IrregularTypesCompactTable(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(ext.listRowTintFor(index, MaterialTheme.colorScheme.surface))
                         .defaultMinSize(minHeight = 60.dp)
                         .clickable { onSelectCategory(category.id) }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -319,7 +412,7 @@ internal fun IrregularTypesCompactTable(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (ext.isMulticolor) ext.circleBgFor(index, MaterialTheme.colorScheme.surfaceVariant) else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -327,7 +420,7 @@ internal fun IrregularTypesCompactTable(
                                 text = symbol,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = if (ext.isMulticolor) ext.circleTextFor(index, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surfaceVariant) else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -377,14 +470,14 @@ internal fun IrregularTypesCompactTable(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "Open ${category.koreanTitle}",
-                        tint = MinimalTextMuted,
+                        tint = ext.iconAccentFor(index, MinimalTextMuted),
                         modifier = Modifier.size(20.dp)
                     )
                 }
 
                 if (index < categories.lastIndex) {
                     HorizontalDivider(
-                        color = MinimalBorderSubtle,
+                        color = ext.cardBorderFor(index, MinimalBorderSubtle),
                         thickness = 1.dp,
                         modifier = Modifier.padding(start = 64.dp, end = 14.dp)
                     )

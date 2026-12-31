@@ -264,6 +264,9 @@ private fun DailyVerbCard(
             .clickable(onClick = onClick)
             .testTag("daily_verb_card_${verb.id}")
     ) {
+        val primaryFg = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+        val secondaryFg = ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary)
+        val metaFg = if (ext.solidColorfulButtons && ext.isMulticolor) primaryFg.copy(alpha = 0.88f) else ext.textAccentFor(colorIndex, MinimalTextMuted)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -274,7 +277,7 @@ private fun DailyVerbCard(
                 text = verb.dictionary,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = primaryFg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -283,7 +286,7 @@ private fun DailyVerbCard(
                 text = verb.nepaliMeaning,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                color = primaryFg.copy(alpha = 0.92f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -291,7 +294,7 @@ private fun DailyVerbCard(
             Text(
                 text = verb.englishMeaning,
                 fontSize = 12.sp,
-                color = MinimalTextSecondary,
+                color = secondaryFg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -305,14 +308,14 @@ private fun DailyVerbCard(
             ) {
                 if (showBadge) {
                     Surface(
-                        color = ext.pillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant),
+                        color = ext.cardPillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant),
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
                             text = verb.irregularType.shortBadge,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ext.textAccentFor(colorIndex, MinimalTextSecondary),
+                            color = ext.cardPillTextFor(colorIndex, MinimalTextSecondary),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             maxLines = 1
                         )
@@ -321,7 +324,7 @@ private fun DailyVerbCard(
                     Text(
                         text = if (verb.isAdjective) "Adj." else "Regular",
                         fontSize = 10.5.sp,
-                        color = ext.textAccentFor(colorIndex, MinimalTextMuted)
+                        color = metaFg
                     )
                 }
 
@@ -330,7 +333,7 @@ private fun DailyVerbCard(
                         text = "$combinationCount forms",
                         fontSize = 11.sp,
                         fontWeight = if (ext.isMulticolor) FontWeight.Medium else FontWeight.Normal,
-                        color = ext.textAccentFor(colorIndex, MinimalTextMuted),
+                        color = metaFg,
                         maxLines = 1
                     )
                 }

@@ -177,11 +177,12 @@ fun HanjaRootsScreen(
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                     }
 
-                    items(filtered, key = { it.id }) { root ->
+                    itemsIndexed(filtered, key = { _, it -> it.id }) { index, root ->
                         MinimalListNavigationRow(
                             title = "${root.syllable} (${root.hanja}) — ${root.meaningEnglish}",
                             secondary = "${root.words.size} words · ${root.meaningNepali}",
                             testTag = "hanja_row_${root.id}",
+                            colorIndex = index,
                             onClick = { onOpenRoot(root.id) }
                         )
                     }
@@ -234,11 +235,6 @@ fun HanjaRootDetailScreen(
                 key = "hanja_detail_${root.id}",
                 isReady = true,
                 itemCount = 1 + root.words.size
-            )
-            CleanProgressHeader(
-                currentIndex = resolvedIndex,
-                total = roots!!.size,
-                label = root.meaningEnglish
             )
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -325,27 +321,6 @@ fun HanjaRootDetailScreen(
                     }
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = resolvedIndex,
-                total = roots!!.size,
-                onPrevious = {
-                    if (resolvedIndex > 0) {
-                        val next = resolvedIndex - 1
-                        activeIndex = next
-                        StudyProgressStore.putInt(context, "hanja_active_idx_$rootId", next)
-                    }
-                },
-                onNext = {
-                    if (resolvedIndex < roots!!.lastIndex) {
-                        val next = resolvedIndex + 1
-                        activeIndex = next
-                        StudyProgressStore.putInt(context, "hanja_active_idx_$rootId", next)
-                    }
-                },
-                prevTag = "hanja_prev_btn",
-                nextTag = "hanja_next_btn"
-            )
         }
     }
 }

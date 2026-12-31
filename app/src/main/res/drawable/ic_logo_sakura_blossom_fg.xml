@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 5 Cherry Blossom Petals -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="0">
+        <path
+            android:fillColor="#F472B6"
+            android:pathData="M54,52 C43,43 44,28 54,26 C64,28 65,43 54,52 Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="72">
+        <path
+            android:fillColor="#EC4899"
+            android:pathData="M54,52 C43,43 44,28 54,26 C64,28 65,43 54,52 Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="144">
+        <path
+            android:fillColor="#F472B6"
+            android:pathData="M54,52 C43,43 44,28 54,26 C64,28 65,43 54,52 Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="216">
+        <path
+            android:fillColor="#EC4899"
+            android:pathData="M54,52 C43,43 44,28 54,26 C64,28 65,43 54,52 Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="288">
+        <path
+            android:fillColor="#F472B6"
+            android:pathData="M54,52 C43,43 44,28 54,26 C64,28 65,43 54,52 Z" />
+    </group>
+    <!-- Center flower core -->
+    <path
+        android:fillColor="#FEF3C7"
+        android:pathData="M54,54 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#BE185D"
+        android:pathData="M54,54 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+</vector>

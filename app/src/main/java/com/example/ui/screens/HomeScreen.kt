@@ -58,10 +58,13 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Palette
@@ -85,6 +88,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,8 +97,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,6 +125,8 @@ import com.example.ui.theme.ThemeAccentDivider
 import com.example.ui.theme.appThemeBackground
 import com.example.ui.theme.bestReadableOnColor
 import com.example.util.StudyReminderScheduler
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.GridView
@@ -186,6 +194,7 @@ fun HomeScreen(
     onNavigateToRealLifeLabels: () -> Unit = {},
     onNavigateToHelplines: () -> Unit = {},
     onNavigateToWallpapers: () -> Unit = {},
+    onNavigateToLogoAndSplash: () -> Unit = {},
     onNavigateToPronounUsage: () -> Unit = {},
     onNavigateToVerbTransformer: () -> Unit = {},
     onNavigateToHomework: () -> Unit = {},
@@ -209,6 +218,10 @@ fun HomeScreen(
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
     val selectedThemeId by viewModel.selectedThemeId.collectAsStateWithLifecycle()
     val recentEntries by HomeWorkspaceStore.recentEntries.collectAsStateWithLifecycle()
+    val pinnedCardTags by HomeWorkspaceStore.pinnedCardTags.collectAsStateWithLifecycle()
+    val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    var recentlyPinnedTag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         HomeWorkspaceStore.ensureLoaded(context)
     }
@@ -662,15 +675,8 @@ fun HomeScreen(
                 ),
                 StudyModuleItem(
                     number = 0,
-                    title = "Mimetic & Body Idioms (의성어)",
-                    subtitle = "두근두근 · 반짝반짝 · 눈이 높다 · 45 entries",
-                    testTag = "home_card_mimetic_idioms",
-                    onClick = onNavigateToMimeticIdioms
-                ),
-                StudyModuleItem(
-                    number = 0,
-                    title = "Proverbs & Idioms (속담 · 관용어)",
-                    subtitle = "100 proverbs · 50 idioms · meaning & examples",
+                    title = "Idioms, Mimetic & Proverbs (속담 · 의성어)",
+                    subtitle = "mimetic · body idioms · 100 proverbs · 50 idioms",
                     testTag = "home_card_proverbs",
                     onClick = onNavigateToProverbs
                 ),
@@ -733,6 +739,32 @@ fun HomeScreen(
 
     val allCategorizedModules = remember(homeCategories) {
         homeCategories.flatMap { it.second }
+    }
+
+    val pinnedTagSet = remember(pinnedCardTags) { pinnedCardTags.toSet() }
+    val moduleByTag = remember(allCategorizedModules) {
+        allCategorizedModules.associateBy { it.testTag }
+    }
+    val pinnedModules = remember(pinnedCardTags, moduleByTag) {
+        pinnedCardTags.mapNotNull { moduleByTag[it] }
+    }
+
+    val onTogglePin: (StudyModuleItem) -> Unit = { item ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val nowPinned = HomeWorkspaceStore.togglePinCard(context, item.testTag)
+        if (nowPinned) {
+            recentlyPinnedTag = item.testTag
+            coroutineScope.launch {
+                // Smoothly scroll to the top so the newly pinned card is immediately visible below Recent Opens
+                listState.animateScrollToItem(0)
+                delay(1100L)
+                if (recentlyPinnedTag == item.testTag) {
+                    recentlyPinnedTag = null
+                }
+            }
+        } else if (recentlyPinnedTag == item.testTag) {
+            recentlyPinnedTag = null
+        }
     }
 
     BoxWithConstraints(
@@ -923,12 +955,15 @@ fun HomeScreen(
                                                 modifier = Modifier.testTag("home_recent_pill_${entry.id}")
                                             ) {
                                                 Text(
-                                                    text = entry.title.substringBefore(" ("),
+                                                    text = formatShortRecentTitle(entry.title),
                                                     fontSize = 13.sp,
                                                     fontWeight = if (recExt.solidColorfulButtons) FontWeight.SemiBold else FontWeight.Medium,
                                                     color = recExt.cardContentFor(idx, MaterialTheme.colorScheme.onSurface),
                                                     maxLines = 1,
-                                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier
+                                                        .widthIn(max = 156.dp)
+                                                        .padding(horizontal = 14.dp, vertical = 12.dp)
                                                 )
                                             }
                                         }
@@ -937,18 +972,53 @@ fun HomeScreen(
                             }
                         }
 
+                        if (pinnedModules.isNotEmpty()) {
+                            items(
+                                items = pinnedModules,
+                                key = { "pinned_${it.testTag}" },
+                                contentType = { "module_card" }
+                            ) { item ->
+                                NumberedStudyCard(
+                                    item = item,
+                                    isPinned = true,
+                                    isJustPinned = recentlyPinnedTag == item.testTag,
+                                    onTogglePin = { onTogglePin(item) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = tween(durationMillis = 260),
+                                        fadeOutSpec = tween(durationMillis = 180),
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
+                                )
+                            }
+                        }
+
                         item(key = "home_hero_hangul", contentType = "hero") {
                             FeaturedBannerCard(
                                 title = "First Day? Hangul & Sounds",
                                 subtitle = "19 consonants · 10 basic · 11 combined vowels",
                                 onClick = onNavigateToHangul,
-                                testTag = "home_card_hangul"
+                                testTag = "home_card_hangul",
+                                modifier = Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
                             )
                         }
 
                         item(key = "home_daily_homework", contentType = "homework") {
                             DailyHomeworkSectionCard(
-                                onClick = onNavigateToHomework
+                                onClick = onNavigateToHomework,
+                                modifier = Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
                             )
                         }
 
@@ -957,7 +1027,13 @@ fun HomeScreen(
                                 title = cheatSheetItem.title,
                                 onClick = cheatSheetItem.onClick,
                                 testTag = cheatSheetItem.testTag,
-                                colorIndex = 4
+                                colorIndex = 4,
+                                modifier = Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
                             )
                         }
 
@@ -966,21 +1042,49 @@ fun HomeScreen(
                                 title = dictionaryItem.title,
                                 onClick = dictionaryItem.onClick,
                                 testTag = dictionaryItem.testTag,
-                                colorIndex = 5
+                                colorIndex = 5,
+                                modifier = Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
                             )
                         }
 
                         homeCategories.forEachIndexed { catIdx, (categoryTitle, categoryItems) ->
                             if (categoryItems.isNotEmpty()) {
                                 item(key = "hdr_$categoryTitle", contentType = "header") {
-                                    SectionHeaderTitle(categoryTitle, accentIndex = catIdx)
+                                    SectionHeaderTitle(
+                                        categoryTitle,
+                                        accentIndex = catIdx,
+                                        modifier = Modifier.animateItem(
+                                            placementSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
+                                    )
                                 }
                                 items(
                                     items = categoryItems,
                                     key = { it.testTag },
                                     contentType = { "module_card" }
                                 ) { item ->
-                                    NumberedStudyCard(item = item)
+                                    NumberedStudyCard(
+                                        item = item,
+                                        isPinned = item.testTag in pinnedTagSet,
+                                        isJustPinned = false,
+                                        onTogglePin = { onTogglePin(item) },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = tween(durationMillis = 240),
+                                            fadeOutSpec = tween(durationMillis = 180),
+                                            placementSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -1089,6 +1193,16 @@ fun HomeScreen(
                         onClick = {
                             fabMenuExpanded = false
                             onNavigateToWallpapers()
+                        }
+                    )
+                    FabMenuPill(
+                        label = "Logo & Splash",
+                        icon = Icons.Outlined.AutoAwesome,
+                        accentIndex = 2,
+                        testTag = "home_fab_option_logo_splash",
+                        onClick = {
+                            fabMenuExpanded = false
+                            onNavigateToLogoAndSplash()
                         }
                     )
                 }
@@ -1506,19 +1620,105 @@ private fun SectionHeaderTitle(
 @Composable
 private fun NumberedStudyCard(
     item: StudyModuleItem,
+    isPinned: Boolean,
+    isJustPinned: Boolean,
+    onTogglePin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cardShape = remember { RoundedCornerShape(16.dp) }
     val ext = LocalExtendedColors.current
     val colorIndex = (item.number - 1).coerceAtLeast(0)
+
+    val arrivalScale = remember { Animatable(1f) }
+    val arrivalOffsetY = remember { Animatable(0f) }
+    LaunchedEffect(isJustPinned) {
+        if (isJustPinned) {
+            arrivalScale.snapTo(0.94f)
+            arrivalOffsetY.snapTo(26f)
+            launch {
+                arrivalOffsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
+            }
+            arrivalScale.animateTo(
+                targetValue = 1.025f,
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+            )
+            arrivalScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        } else {
+            arrivalScale.snapTo(1f)
+            arrivalOffsetY.snapTo(0f)
+        }
+    }
+
+    val pinRotation by animateFloatAsState(
+        targetValue = if (isPinned) 0f else 42f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "pin_rotation"
+    )
+    val pinIconScale by animateFloatAsState(
+        targetValue = if (isJustPinned) 1.24f else if (isPinned) 1.06f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "pin_scale"
+    )
+    val baseIconTint = ext.cardIconFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant)
+    val activePinTint = when {
+        ext.solidColorfulButtons -> ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+        ext.isMulticolor -> ext.accentAt(colorIndex)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val pinTint by animateColorAsState(
+        targetValue = if (isPinned) activePinTint else baseIconTint.copy(alpha = 0.72f),
+        animationSpec = tween(durationMillis = 200),
+        label = "pin_tint"
+    )
+
+    val defaultBorderColor = ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))
+    val highlightBorderColor = when {
+        ext.solidColorfulButtons -> ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+        ext.isMulticolor -> ext.accentAt(colorIndex)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isJustPinned -> highlightBorderColor
+            isPinned -> highlightBorderColor.copy(alpha = if (ext.solidColorfulButtons) 0.9f else 0.75f)
+            else -> defaultBorderColor
+        },
+        animationSpec = tween(durationMillis = 260),
+        label = "card_pin_border_color"
+    )
+    val borderWidth = if (isJustPinned) 2.dp else if (isPinned) 1.5.dp else 1.dp
+
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = arrivalScale.value
+                scaleY = arrivalScale.value
+                translationY = arrivalOffsetY.value
+            }
             .clip(cardShape)
             .background(ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface), cardShape)
-            .border(1.dp, ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), cardShape)
+            .border(borderWidth, borderColor, cardShape)
             .clickable(onClick = item.onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
             .testTag(item.testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1554,14 +1754,27 @@ private fun NumberedStudyCard(
             )
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(4.dp))
 
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = null,
-            tint = ext.cardIconFor(colorIndex, MaterialTheme.colorScheme.onSurfaceVariant),
-            modifier = Modifier.size(18.dp)
-        )
+        IconButton(
+            onClick = onTogglePin,
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("${item.testTag}_pin_btn")
+        ) {
+            Icon(
+                imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                contentDescription = if (isPinned) "Unpin ${item.title}" else "Pin ${item.title} to top",
+                tint = pinTint,
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        rotationZ = pinRotation
+                        scaleX = pinIconScale
+                        scaleY = pinIconScale
+                    }
+            )
+        }
     }
 }
 
@@ -1605,5 +1818,21 @@ private fun FabMenuPill(
             )
         }
     }
+}
+
+private fun formatShortRecentTitle(raw: String): String {
+    val cleaned = raw
+        .substringBefore(" (")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .trimEnd('.', '!', '?', ',', ';', ':', '—', '-')
+    if (cleaned.isEmpty()) return raw.trim().take(12)
+    val words = cleaned.split(' ').filter { it.isNotBlank() }
+    val shortened = if (words.size > 2) {
+        words.take(2).joinToString(" ") + "…"
+    } else {
+        cleaned
+    }
+    return if (shortened.length > 18) shortened.take(17).trimEnd() + "…" else shortened
 }
 

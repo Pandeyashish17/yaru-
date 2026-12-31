@@ -21,10 +21,14 @@ data class RecentActivityEntry(
  */
 object HomeWorkspaceStore {
     private const val KEY_RECENT = "yaru_home_recent_v1"
+    private const val KEY_PINNED_CARDS = "yaru_home_pinned_cards_v2"
     private const val MAX_RECENT = 6
 
     private val _recentEntries = MutableStateFlow<List<RecentActivityEntry>>(emptyList())
     val recentEntries: StateFlow<List<RecentActivityEntry>> = _recentEntries.asStateFlow()
+
+    private val _pinnedCardTags = MutableStateFlow<List<String>>(emptyList())
+    val pinnedCardTags: StateFlow<List<String>> = _pinnedCardTags.asStateFlow()
 
     @Volatile
     private var loaded = false
@@ -61,12 +65,55 @@ object HomeWorkspaceStore {
                 } catch (_: Exception) {
                 }
             }
+
+            val rawPinned = StudyProgressStore.getString(appCtx, KEY_PINNED_CARDS, "")
+            val pinned = mutableListOf<String>()
+            if (rawPinned.isNotBlank()) {
+                try {
+                    val arr = JSONArray(rawPinned)
+                    for (i in 0 until arr.length()) {
+                        val tag = arr.optString(i).trim()
+                        if (tag.isNotEmpty() && tag !in pinned) {
+                            pinned.add(tag)
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+
             // Clear leftover persisted state from removed features
             StudyProgressStore.putString(appCtx, "yaru_smart_review_v1", "")
             StudyProgressStore.putString(appCtx, "yaru_home_pinned_ids_v1", "")
             _recentEntries.value = recent.take(MAX_RECENT)
+            _pinnedCardTags.value = pinned
             loaded = true
         }
+    }
+
+    /**
+     * Toggles a Home module card pin.
+     * Newly pinned cards are prepended so they appear at the very top (below Recent Opens).
+     * Unpinning removes the card so it returns to its original category position.
+     * Returns true if the card is now pinned, false if unpinned.
+     */
+    fun togglePinCard(context: Context, cardTag: String): Boolean {
+        if (cardTag.isBlank()) return false
+        ensureLoaded(context)
+        val current = _pinnedCardTags.value
+        val nowPinned = cardTag !in current
+        val updated = if (nowPinned) {
+            listOf(cardTag) + current
+        } else {
+            current.filterNot { it == cardTag }
+        }
+        _pinnedCardTags.value = updated
+        try {
+            val arr = JSONArray()
+            updated.forEach { arr.put(it) }
+            StudyProgressStore.putString(context.applicationContext, KEY_PINNED_CARDS, arr.toString())
+        } catch (_: Exception) {
+        }
+        return nowPinned
     }
 
     fun recordActivity(

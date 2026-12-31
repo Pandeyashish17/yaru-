@@ -182,6 +182,7 @@ fun DialoguesPassagesListScreen(
                             title = "${index + 1}. ${item.title}",
                             secondary = item.titleNepali,
                             testTag = "dp_item_${item.id}",
+                            colorIndex = index,
                             onClick = { onOpenItem(item.id) }
                         )
                     }

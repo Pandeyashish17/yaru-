@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hanging string -->
+    <path
+        android:pathData="M54,24 L54,32"
+        android:strokeColor="#FED7AA"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <!-- Top cap -->
+    <path
+        android:fillColor="#451A03"
+        android:pathData="M43,31 L65,31 L63,36 L45,36 Z" />
+    <!-- Lantern body upper red -->
+    <path
+        android:fillColor="#DC2626"
+        android:pathData="M38,38 L70,38 L73,53 L35,53 Z" />
+    <!-- Lantern body lower blue (Cheongsachorong) -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M35,53 L73,53 L70,68 L38,68 Z" />
+    <!-- Glowing center band -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M36,50.5 L72,50.5 L72,55.5 L36,55.5 Z" />
+    <!-- Bottom cap -->
+    <path
+        android:fillColor="#451A03"
+        android:pathData="M43,68 L65,68 L63,73 L45,73 Z" />
+    <!-- Tassel -->
+    <path
+        android:pathData="M54,73 L54,83"
+        android:strokeColor="#FDE68A"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+</vector>

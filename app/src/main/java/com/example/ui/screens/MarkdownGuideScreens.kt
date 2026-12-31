@@ -139,22 +139,8 @@ fun HonorificsChaptersScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    MarkdownGuideChaptersScreen(
-        title = "Special Honorifics",
-        subtitleFallback = "5 Parts · ४० विशेष आदरसूचक शब्द",
-        progressKey = "honorifics_last_chapter",
-        testTagPrefix = "honorifics",
-        intro = SectionIntroSpec(
-            summaryNepali = "कोरियामा बुवाआमा, हजुरबुवा-हजुरआमा, सर-म्याडम, हाकिम वा आफूभन्दा ठूला मान्यजनसँग बोल्दा सामान्य शब्दको सट्टा पूरै फरक आदरसूचक शब्द (Special Honorifics — 높임말) प्रयोग गरिन्छ। सामान्य शब्द बोलेमा असभ्य सुनिन सक्छ, त्यसैले यी ४० विशेष शब्द जान्नु एकदमै जरुरी छ।",
-            examples = listOf(
-                SectionIntroExample("밥 → 진지 / 식사", "खाना (सामान्य '밥' को सट्टा सम्मानजनक रूप)।"),
-                SectionIntroExample("자다 → 주무시다", "सुत्नु (할아버지가 주무세요 = हजुरबुवा सुतिबक्सिन्छ)।"),
-                SectionIntroExample("먹다 / 마시다 → 드시다", "खानु / पिउनु (आदरसूचक रूप)।"),
-                SectionIntroExample("이름 → 성함 · 집 → 댁", "नाम (शुभनाम) · घर (निवास) — आदरसूचक शब्द।")
-            )
-        ),
-        loadGuide = { ctx -> HonorificsGuideLoader.loadGuide(ctx) },
-        onSelectChapter = onSelectChapter,
+    SpecialHonorificsListScreen(
+        viewModel = viewModel,
         onNavigateToSearch = onNavigateToSearch,
         onBackClick = onBackClick,
         modifier = modifier

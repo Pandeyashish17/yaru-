@@ -412,7 +412,7 @@ object AppThemes {
                     secondary = 0xFFD92626, onSecondary = 0xFFFFFFFF,
                     tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF,
                     text = 0xFF1A1410, textSec = 0xFF473D34, border = 0xFFD8CBB4,
-                    bgGradStart = 0xFFFAF4E8, bgGradMid = 0xFFF7EFE0, bgGradEnd = 0xFFF3E9D6,
+                    bgGradStart = null, bgGradMid = null, bgGradEnd = null,
                     accents = listOf(
                         0xFFE11D2E, // vibrant red
                         0xFF16A34A, // vibrant green
@@ -421,7 +421,8 @@ object AppThemes {
                         0xFFEA580C, // vibrant orange
                         0xFF7C3AED  // vibrant purple
                     ),
-                    boldSaturated = true
+                    boldSaturated = true,
+                    disableGradients = true
                 )
             },
             dark = { cats ->
@@ -433,7 +434,7 @@ object AppThemes {
                     secondary = 0xFFE11D2E, onSecondary = 0xFFFFFFFF,
                     tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF,
                     text = 0xFFFFF8EC, textSec = 0xFFD6CBB8, border = 0xFF4D4236,
-                    bgGradStart = 0xFF1B1611, bgGradMid = 0xFF17130F, bgGradEnd = 0xFF14100C,
+                    bgGradStart = null, bgGradMid = null, bgGradEnd = null,
                     accents = listOf(
                         0xFFEF4444, // vibrant red
                         0xFF22C55E, // vibrant green
@@ -442,7 +443,8 @@ object AppThemes {
                         0xFFF97316, // vibrant orange
                         0xFF9333EA  // vibrant purple
                     ),
-                    boldSaturated = true
+                    boldSaturated = true,
+                    disableGradients = true
                 )
             }
         ),
@@ -476,13 +478,13 @@ object AppThemes {
             },
             dark = { cats ->
                 makeMulticolorVariant(
-                    "color_pop_dark", "color_pop", "Color Pop", "Color Pop", "Flat bold colors on obsidian",
+                    "color_pop_dark", "color_pop", "Color Pop", "Color Pop", "Flat bold colors on charcoal",
                     isDark = true, categories = cats,
-                    bg = 0xFF0E0E12, surface = 0xFF16161C,
+                    bg = 0xFF14141B, surface = 0xFF1E1E28,
                     primary = 0xFF60A5FA, onPrimary = 0xFF0E0E14,
                     secondary = 0xFFFB7185, onSecondary = 0xFF0E0E14,
                     tertiary = 0xFF4ADE80, onTertiary = 0xFF0E0E14,
-                    text = 0xFFFFFFFF, textSec = 0xFFD0D0DC, border = 0xFF343442,
+                    text = 0xFFFFFFFF, textSec = 0xFFD6D6E4, border = 0xFF3A3A4A,
                     bgGradStart = null, bgGradMid = null, bgGradEnd = null,
                     accents = listOf(
                         0xFFE11D48, // crimson rose

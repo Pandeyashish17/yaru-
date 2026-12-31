@@ -223,7 +223,7 @@ private fun CategoryLargeCard(
                 text = title,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -234,7 +234,7 @@ private fun CategoryLargeCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = ext.iconAccentFor(colorIndex, MinimalTextSecondary),
+                tint = ext.cardIconFor(colorIndex, MinimalTextSecondary),
                 modifier = Modifier.size(18.dp)
             )
         }

@@ -2,13 +2,32 @@ package com.example.data
 
 import android.content.Context
 
+data class HonorificExamplePair(
+    val label: String,
+    val korean: String,
+    val nepali: String
+)
+
+data class HonorificPairItem(
+    val number: Int,
+    val normal: String,
+    val honorific: String,
+    val english: String,
+    val nepali: String,
+    val examples: List<HonorificExamplePair>
+)
+
 object HonorificsGuideLoader {
 
     @Volatile
     private var cachedGuide: TenseGuide? = null
 
+    @Volatile
+    private var cachedFlatEntries: List<HonorificPairItem>? = null
+
     private val H2_HEADER_REGEX = Regex("^##\\s+(.+)$")
     private val H3_HEADER_REGEX = Regex("^###\\s+(.+)$")
+    private val ENTRY_TITLE_REGEX = Regex("^(\\d+)\\.\\s*(.+?)\\s*→\\s*(.+)$")
     private val BOLD_REGEX = Regex("\\*\\*(.+?)\\*\\*")
 
     private val LABEL_HEADERS = setOf(
@@ -33,6 +52,101 @@ object HonorificsGuideLoader {
             cachedGuide = parsed
             return parsed
         }
+    }
+
+    fun loadFlatEntries(context: Context): List<HonorificPairItem> {
+        cachedFlatEntries?.let { return it }
+        synchronized(this) {
+            cachedFlatEntries?.let { return it }
+            val text = context.assets.open("grammar/honorifics_guide.txt")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            val parsed = parseFlatEntries(text)
+            cachedFlatEntries = parsed
+            return parsed
+        }
+    }
+
+    internal fun parseFlatEntries(rawText: String): List<HonorificPairItem> {
+        val lines = rawText.lines().map { it.trimEnd() }
+        val entries = mutableListOf<HonorificPairItem>()
+        var i = 0
+        while (i < lines.size) {
+            val trimmed = lines[i].trim()
+            val h3Match = H3_HEADER_REGEX.matchEntire(trimmed)
+            if (h3Match == null) {
+                i++
+                continue
+            }
+            val titleMatch = ENTRY_TITLE_REGEX.matchEntire(cleanInline(h3Match.groupValues[1]))
+            if (titleMatch == null) {
+                i++
+                continue
+            }
+            val num = titleMatch.groupValues[1].toIntOrNull() ?: (entries.size + 1)
+            val normal = titleMatch.groupValues[2].trim()
+            val honorific = titleMatch.groupValues[3].trim()
+
+            var english = ""
+            var nepali = ""
+            val examples = mutableListOf<HonorificExamplePair>()
+            var j = i + 1
+            while (j < lines.size) {
+                val t = lines[j].trim()
+                if (t.startsWith("### ") || t.startsWith("## ") || t == "---") break
+                when {
+                    t.startsWith("**English:**") -> {
+                        english = cleanInline(t.removePrefix("**English:**"))
+                        j++
+                    }
+                    t.startsWith("**नेपाली:**") -> {
+                        nepali = cleanInline(t.removePrefix("**नेपाली:**"))
+                        j++
+                    }
+                    t in LABEL_HEADERS -> {
+                        val rawLabel = t.removeSuffix(":")
+                        val shortLabel = when {
+                            rawLabel.equals("Normal", ignoreCase = true) -> "Normal"
+                            rawLabel.equals("Humble", ignoreCase = true) -> "Humble"
+                            rawLabel.contains("Formal", ignoreCase = true) -> "Formal"
+                            rawLabel.contains("Respectful", ignoreCase = true) -> "Respectful"
+                            else -> "Honorific"
+                        }
+                        val pairLines = mutableListOf<String>()
+                        var k = j + 1
+                        while (k < lines.size) {
+                            val lt = lines[k].trim()
+                            if (!lt.startsWith("- ")) break
+                            pairLines.add(cleanInline(lt.removePrefix("- ")))
+                            k++
+                        }
+                        if (pairLines.isNotEmpty()) {
+                            examples.add(
+                                HonorificExamplePair(
+                                    label = shortLabel,
+                                    korean = pairLines[0],
+                                    nepali = pairLines.getOrNull(1).orEmpty()
+                                )
+                            )
+                        }
+                        j = k
+                    }
+                    else -> j++
+                }
+            }
+            entries.add(
+                HonorificPairItem(
+                    number = num,
+                    normal = normal,
+                    honorific = honorific,
+                    english = english,
+                    nepali = nepali,
+                    examples = examples
+                )
+            )
+            i = j
+        }
+        return entries
     }
 
     private fun cleanInline(text: String): String = text.replace(BOLD_REGEX, "$1").trim()

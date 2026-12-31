@@ -130,6 +130,7 @@ fun PronounUsageScreen(
                         title = chapter.titleNe,
                         secondary = chapter.subtitleNe,
                         testTag = "pronoun_chapter_row_${chapter.number}",
+                        colorIndex = index,
                         onClick = { activeChapterIndex = index }
                     )
                 }
@@ -171,11 +172,6 @@ private fun PronounChapterReaderContent(
     Column(
         modifier = modifier.widthIn(max = 760.dp)
     ) {
-        CleanProgressHeader(
-            currentIndex = currentIndex,
-            total = chapters.size,
-            label = "अध्याय ${chapter.number} / ${chapters.size}"
-        )
 
         Column(
             modifier = Modifier
@@ -363,56 +359,7 @@ private fun PronounChapterReaderContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = { if (currentIndex > 0) onChangeIndex(currentIndex - 1) },
-                enabled = currentIndex > 0,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag("pronoun_chapter_prev_btn")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("अघिल्लो", fontWeight = FontWeight.SemiBold)
-            }
-
-            Button(
-                onClick = { if (currentIndex < chapters.lastIndex) onChangeIndex(currentIndex + 1) },
-                enabled = currentIndex < chapters.lastIndex,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag("pronoun_chapter_next_btn")
-            ) {
-                Text("अर्को पाठ", fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

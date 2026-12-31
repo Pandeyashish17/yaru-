@@ -205,10 +205,10 @@ fun GrammarCheatSheetScreen(
                             if (isSearching) filterQuery = ""
                         },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) {
-                            selectedBg
-                        } else {
-                            ext.cardSurfaceFor(tabAccentIdx, MaterialTheme.colorScheme.surface)
+                        color = when {
+                            isSelected -> selectedBg
+                            ext.solidColorfulButtons && ext.isMulticolor -> ext.listRowTintFor(tabAccentIdx, MaterialTheme.colorScheme.surface)
+                            else -> ext.cardSurfaceFor(tabAccentIdx, MaterialTheme.colorScheme.surface)
                         },
                         border = BorderStroke(
                             1.dp,

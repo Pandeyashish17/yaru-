@@ -290,7 +290,7 @@ fun MimeticIdiomsListScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MimeticIdiomRow(
+internal fun MimeticIdiomRow(
     item: MimeticIdiomItem,
     onSpeak: () -> Unit,
     onClick: () -> Unit
@@ -443,10 +443,6 @@ fun MimeticIdiomDetailScreen(
         if (items == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (currentItem != null) {
-            CleanProgressHeader(
-                currentIndex = safeIndex,
-                total = list.size
-            )
 
             val scrollState = rememberPersistentScrollState(
                 key = "mimetic_idiom_detail_${currentItem.id}",
@@ -599,18 +595,9 @@ fun MimeticIdiomDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = safeIndex,
-                total = list.size,
-                onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-                onNext = { if (safeIndex < list.lastIndex) currentIndex = safeIndex + 1 },
-                prevTag = "mimetic_idiom_prev_btn",
-                nextTag = "mimetic_idiom_next_btn"
-            )
         }
     }
 }

@@ -119,11 +119,12 @@ fun SpeechLevelsScreen(
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                     }
 
-                    itemsIndexed(sections!!, key = { _, sec -> sec.id }) { _, sec ->
+                    itemsIndexed(sections!!, key = { _, sec -> sec.id }) { index, sec ->
                         MinimalListNavigationRow(
                             title = sec.title,
                             secondary = sec.nepaliTitle,
                             testTag = "speech_level_row_${sec.id}",
+                            colorIndex = index,
                             onClick = { onOpenSection(sec.id) }
                         )
                     }
@@ -147,20 +148,8 @@ fun SpeechLevelDetailScreen(
     }
     val section = remember(sections, sectionId) { sections?.firstOrNull { it.id == sectionId } }
 
-    var cardMode by remember(sectionId) {
-        mutableStateOf(StudyProgressStore.getBoolean(context, "speech_mode_$sectionId", true))
-    }
-    var currentIndex by remember(sectionId) {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "speech_idx_$sectionId", 0))
-    }
-
-    val updateCardMode: (Boolean) -> Unit = { next ->
-        cardMode = next
-        StudyProgressStore.putBoolean(context, "speech_mode_$sectionId", next)
-    }
-    val updateIndex: (Int) -> Unit = { next ->
-        currentIndex = next
-        StudyProgressStore.putInt(context, "speech_idx_$sectionId", next)
+    val sectionIndex = remember(sections, sectionId) {
+        (sections?.indexOfFirst { it.id == sectionId } ?: 0).coerceAtLeast(0)
     }
 
     Column(
@@ -173,202 +162,167 @@ fun SpeechLevelDetailScreen(
             title = section?.title ?: "Speech Levels",
             onBackClick = onBackClick,
             backTestTag = "speech_level_detail_back_btn"
-        ) {
-            if (section != null && section.items.isNotEmpty()) {
-                IconButton(
-                    onClick = { updateCardMode(!cardMode) },
-                    modifier = Modifier.size(48.dp).testTag("speech_mode_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (cardMode) Icons.AutoMirrored.Filled.FormatListBulleted else Icons.Default.Style,
-                        contentDescription = if (cardMode) "List view" else "Card view",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
+        )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (sections == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (section != null && section.items.isNotEmpty()) {
-            val safeIndex = currentIndex.coerceIn(0, section.items.lastIndex)
-            if (cardMode) {
-                val item = section.items[safeIndex]
-                val allExamples = remember(item) {
-                    buildList {
-                        if (item.exampleKorean.isNotBlank() && !item.nepali.contains(item.exampleKorean)) {
-                            add(KoreanNepaliExample(item.exampleKorean, item.exampleNepali))
-                        }
-                        addAll(item.examples)
-                    }
-                }
-
-                CleanProgressHeader(
-                    currentIndex = safeIndex,
-                    total = section.items.size,
-                    label = item.situation
-                )
-
-                val cardScrollState = rememberPersistentScrollState(
-                    key = "speech_card_${sectionId}_$safeIndex",
-                    isReady = true
-                )
-
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.TopCenter
+            val listState = rememberPersistentLazyListState(
+                key = "speech_full_$sectionId",
+                isReady = true,
+                itemCount = section.items.size + 1
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 700.dp)
-                            .verticalScroll(cardScrollState)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                    if (section.nepaliTitle.isNotBlank() || section.ruleNepali.isNotBlank()) {
+                        item(key = "speech_section_intro") {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = item.label,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                if (item.form.isNotBlank()) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                    ) {
-                                        Text(
-                                            text = item.form,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                        )
-                                    }
-                                }
-                                if (looksLikeMarkdown(item.nepali)) {
-                                    GrammarMarkdownView(
-                                        markdown = item.nepali,
-                                        onSpeakKorean = { viewModel.speakKorean(it) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                } else {
+                                if (section.nepaliTitle.isNotBlank()) {
                                     Text(
-                                        text = item.nepali,
+                                        text = section.nepaliTitle,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (section.ruleNepali.isNotBlank()) {
+                                    Text(
+                                        text = section.ruleNepali,
                                         fontSize = 14.5.sp,
                                         lineHeight = 22.sp,
                                         color = MinimalTextSecondary
                                     )
                                 }
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
                             }
                         }
+                    }
 
-                        if (allExamples.isNotEmpty()) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MinimalBorderSubtle),
-                                modifier = Modifier.fillMaxWidth()
+                    itemsIndexed(section.items, key = { idx, it -> "${idx}_${it.label}" }) { idx, item ->
+                        val allExamples = remember(item) {
+                            buildList {
+                                if (item.exampleKorean.isNotBlank() && !item.nepali.contains(item.exampleKorean)) {
+                                    add(KoreanNepaliExample(item.exampleKorean, item.exampleNepali))
+                                }
+                                addAll(item.examples)
+                            }
+                        }
+                        val subNumber = "${sectionIndex + 1}.${idx + 1}"
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
-                                    allExamples.forEachIndexed { idx, ex ->
-                                        CleanExampleRow(
-                                            korean = ex.korean,
-                                            nepali = ex.nepali,
-                                            onSpeak = { viewModel.speakKorean(ex.korean) }
-                                        )
-                                        if (idx < allExamples.lastIndex) {
-                                            HorizontalDivider(
-                                                color = MinimalBorderSubtle,
-                                                thickness = 1.dp,
-                                                modifier = Modifier.padding(horizontal = 12.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                ) {
+                                    Text(
+                                        text = subNumber,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Text(
+                                    text = item.label,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            if (item.situation.isNotBlank()) {
+                                Text(
+                                    text = item.situation,
+                                    fontSize = 13.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+
+                            if (item.form.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                ) {
+                                    Text(
+                                        text = item.form,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+
+                            if (looksLikeMarkdown(item.nepali)) {
+                                GrammarMarkdownView(
+                                    markdown = item.nepali,
+                                    onSpeakKorean = { viewModel.speakKorean(it) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
+                                Text(
+                                    text = item.nepali,
+                                    fontSize = 14.5.sp,
+                                    lineHeight = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            if (allExamples.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MinimalBorderSubtle),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(vertical = 4.dp, horizontal = 6.dp)) {
+                                        allExamples.forEachIndexed { exIdx, ex ->
+                                            CleanExampleRow(
+                                                korean = ex.korean,
+                                                nepali = ex.nepali,
+                                                onSpeak = { viewModel.speakKorean(ex.korean) }
                                             )
+                                            if (exIdx < allExamples.lastIndex) {
+                                                HorizontalDivider(
+                                                    color = MinimalBorderSubtle,
+                                                    thickness = 1.dp,
+                                                    modifier = Modifier.padding(horizontal = 10.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
-                }
 
-                FocusedPagerFooter(
-                    currentIndex = safeIndex,
-                    total = section.items.size,
-                    onPrevious = { if (safeIndex > 0) updateIndex(safeIndex - 1) },
-                    onNext = { if (safeIndex < section.items.lastIndex) updateIndex(safeIndex + 1) },
-                    prevTag = "speech_prev_btn",
-                    nextTag = "speech_next_btn"
-                )
-            } else {
-                val listState = rememberPersistentLazyListState(
-                    key = "speech_list_$sectionId",
-                    isReady = true,
-                    itemCount = section.items.size
-                )
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        itemsIndexed(section.items, key = { idx, it -> "${idx}_${it.label}" }) { idx, item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable {
-                                        updateIndex(idx)
-                                        updateCardMode(true)
-                                    }
-                                    .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = item.label,
-                                        fontSize = 15.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (item.form.isNotBlank()) {
-                                        Text(
-                                            text = item.form,
-                                            fontSize = 13.5.sp,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                if (item.exampleKorean.isNotBlank()) {
-                                    IconButton(
-                                        onClick = { viewModel.speakKorean(item.exampleKorean) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Speak",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
+                            if (idx < section.items.lastIndex) {
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
                             }
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         }
                     }
                 }
@@ -433,11 +387,12 @@ fun ShortenedWordsScreen(
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                     }
 
-                    itemsIndexed(categories!!, key = { _, cat -> cat.id }) { _, cat ->
+                    itemsIndexed(categories!!, key = { _, cat -> cat.id }) { index, cat ->
                         MinimalListNavigationRow(
                             title = cat.title,
                             secondary = "${cat.items.size} contractions · ${cat.nepaliTitle}",
                             testTag = "shortened_cat_${cat.id}",
+                            colorIndex = index,
                             onClick = { onOpenCategory(cat.id) }
                         )
                     }
@@ -461,22 +416,6 @@ fun ShortenedWordsDetailScreen(
     }
     val category = remember(categories, categoryId) { categories?.firstOrNull { it.id == categoryId } }
 
-    var cardMode by remember(categoryId) {
-        mutableStateOf(StudyProgressStore.getBoolean(context, "shortened_mode_$categoryId", true))
-    }
-    var currentIndex by remember(categoryId) {
-        mutableIntStateOf(StudyProgressStore.getInt(context, "shortened_idx_$categoryId", 0))
-    }
-
-    val updateCardMode: (Boolean) -> Unit = { next ->
-        cardMode = next
-        StudyProgressStore.putBoolean(context, "shortened_mode_$categoryId", next)
-    }
-    val updateIndex: (Int) -> Unit = { next ->
-        currentIndex = next
-        StudyProgressStore.putInt(context, "shortened_idx_$categoryId", next)
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -487,194 +426,101 @@ fun ShortenedWordsDetailScreen(
             title = category?.title ?: "Shortened Words",
             onBackClick = onBackClick,
             backTestTag = "shortened_detail_back_btn"
-        ) {
-            if (category != null && category.items.isNotEmpty()) {
-                IconButton(
-                    onClick = { updateCardMode(!cardMode) },
-                    modifier = Modifier.size(48.dp).testTag("shortened_mode_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (cardMode) Icons.AutoMirrored.Filled.FormatListBulleted else Icons.Default.Style,
-                        contentDescription = if (cardMode) "List view" else "Card view",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
+        )
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         if (categories == null) {
             CenteredLoader(Modifier.weight(1f))
         } else if (category != null && category.items.isNotEmpty()) {
-            val safeIndex = currentIndex.coerceIn(0, category.items.lastIndex)
-            if (cardMode) {
-                val item = category.items[safeIndex]
-                val allExamples = remember(item) {
-                    buildList {
-                        if (item.exampleKorean.isNotBlank()) {
-                            add(KoreanNepaliExample(item.exampleKorean, item.exampleNepali))
-                        }
-                        addAll(item.examples)
-                    }
-                }
-
-                CleanProgressHeader(
-                    currentIndex = safeIndex,
-                    total = category.items.size
-                )
-
-                val cardScrollState = rememberPersistentScrollState(
-                    key = "shortened_card_${categoryId}_$safeIndex",
-                    isReady = true
-                )
-
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.TopCenter
+            val listState = rememberPersistentLazyListState(
+                key = "shortened_full_$categoryId",
+                isReady = true,
+                itemCount = category.items.size
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 700.dp)
-                            .verticalScroll(cardScrollState)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                    itemsIndexed(category.items, key = { idx, it -> "${idx}_${it.shortForm}" }) { idx, item ->
+                        val allExamples = remember(item) {
+                            buildList {
+                                if (item.exampleKorean.isNotBlank()) {
+                                    add(KoreanNepaliExample(item.exampleKorean, item.exampleNepali))
+                                }
+                                addAll(item.examples)
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = item.fullForm,
-                                    fontSize = 16.sp,
-                                    color = MinimalTextSecondary
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "→ ${item.shortForm}",
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    IconButton(
-                                        onClick = { viewModel.speakKorean(item.exampleKorean) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Listen",
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = item.nepali,
-                                    fontSize = 15.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        if (allExamples.isNotEmpty()) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MinimalBorderSubtle),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
-                                    allExamples.forEachIndexed { idx, ex ->
-                                        CleanExampleRow(
-                                            korean = ex.korean,
-                                            nepali = ex.nepali,
-                                            onSpeak = { viewModel.speakKorean(ex.korean) }
-                                        )
-                                        if (idx < allExamples.lastIndex) {
-                                            HorizontalDivider(
-                                                color = MinimalBorderSubtle,
-                                                thickness = 1.dp,
-                                                modifier = Modifier.padding(horizontal = 12.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                FocusedPagerFooter(
-                    currentIndex = safeIndex,
-                    total = category.items.size,
-                    onPrevious = { if (safeIndex > 0) updateIndex(safeIndex - 1) },
-                    onNext = { if (safeIndex < category.items.lastIndex) updateIndex(safeIndex + 1) },
-                    prevTag = "shortened_prev_btn",
-                    nextTag = "shortened_next_btn"
-                )
-            } else {
-                val listState = rememberPersistentLazyListState(
-                    key = "shortened_list_$categoryId",
-                    isReady = true,
-                    itemCount = category.items.size
-                )
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        itemsIndexed(category.items, key = { idx, it -> "${idx}_${it.shortForm}" }) { idx, item ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable {
-                                        updateIndex(idx)
-                                        updateCardMode(true)
-                                    }
-                                    .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "${item.fullForm}  →  ${item.shortForm}",
-                                        fontSize = 16.5.sp,
+                                        text = "${idx + 1}.  ${item.fullForm}  →  ${item.shortForm}",
+                                        fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
                                         text = item.nepali,
-                                        fontSize = 13.5.sp,
-                                        color = MinimalTextSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontSize = 14.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                                 IconButton(
-                                    onClick = { viewModel.speakKorean(item.exampleKorean) },
+                                    onClick = { viewModel.speakKorean(item.exampleKorean.ifBlank { item.shortForm }) },
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "Speak",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        contentDescription = "Listen",
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+
+                            if (allExamples.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MinimalBorderSubtle),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(vertical = 4.dp, horizontal = 6.dp)) {
+                                        allExamples.forEachIndexed { exIdx, ex ->
+                                            CleanExampleRow(
+                                                korean = ex.korean,
+                                                nepali = ex.nepali,
+                                                onSpeak = { viewModel.speakKorean(ex.korean) }
+                                            )
+                                            if (exIdx < allExamples.lastIndex) {
+                                                HorizontalDivider(
+                                                    color = MinimalBorderSubtle,
+                                                    thickness = 1.dp,
+                                                    modifier = Modifier.padding(horizontal = 10.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (idx < category.items.lastIndex) {
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
                         }
                     }
                 }

@@ -4,7 +4,7 @@ import com.example.model.GrammarItem
 
 /**
  * Generates ALL grammatically valid combinations for any [DailyVerbEntry]
- * against the existing 156 patterns loaded from `verb_grammar.json`.
+ * against all 185 patterns loaded from `verb_grammar.json`.
  *
  * Uses [HangulMorphology] for true Hangul syllable rules (regular + ㄷ, ㅂ, 르, ㅅ,
  * ㅎ, ㄹ-drop, ㅡ-drop, vowel contraction, and 하다 verbs).
@@ -23,7 +23,9 @@ object KoreanVerbConjugator {
         82, 83, 84, 86, 87, 88, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 101, 102,
         103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 117, 118,
         119, 120, 121, 122, 123, 124, 125, 127, 128, 129, 130, 132, 133, 134, 136,
-        138, 139, 140, 141, 144, 147, 148, 149, 150, 151, 152, 153
+        138, 139, 140, 141, 144, 147, 148, 149, 150, 151, 152, 153,
+        156, 157, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 171, 173, 175,
+        176, 177, 178, 180, 181, 184, 185, 186
     )
 
     /**
@@ -83,7 +85,24 @@ object KoreanVerbConjugator {
         "V/A + 다시피" to 146, "V/A + (으)ㄴ/는 대신에" to 147, "V/A + (으)ㄹ 뿐만 아니라" to 148,
         "V/A + (으)ㄴ/는 데다가" to 149, "V/A + (으)ㄹ 정도로" to 150, "V/A + (으)ㄹ 뿐이다" to 151,
         "V + 고 있었다" to 152, "V/A + 았/었었다" to 153, "V + 고 있을 것이다" to 154,
-        "V/A + 았/었을 것이다" to 155
+        "V/A + 았/었을 것이다" to 155,
+        // Extended nuance & conversational patterns (all 185 verb_grammar.json entries)
+        "V/A + 나요? / (으)ㄴ가요?" to 156, "V/A + (으)ㄹ 리가 없다" to 157,
+        "V + (으)ㄹ까 봐요" to 158, "V/A + (으)ㄹ까 싶다" to 159,
+        "V/A + 길래" to 160, "V/A + (으)ㄴ/는 덕분에" to 161,
+        "V/A + (으)ㄴ/는 탓에" to 162, "V/A + (으)ㄹ 때마다" to 163,
+        "V + 다 보면" to 164, "V + 다 보니" to 165,
+        "V/A + 고요" to 166, "V/A + 았/었어야 했는데" to 167,
+        "V/A + (으)ㄴ/는 거 아니에요?" to 168, "V + 아/어 달라고 하다" to 169,
+        "V + 아/어 주라고 하다" to 170, "V/A + 다면서(요)?" to 171,
+        "V/A + 다지(요)?" to 172, "V/A + (으)ㄴ/는걸요" to 173,
+        "V/A + 고말고(요)" to 174, "V/A + 다니까(요)" to 175,
+        "V/A + 단 말이에요" to 176, "V/A + 네요" to 177,
+        "V/A + 겠네요" to 178, "V/A + 다니" to 179,
+        "V + 아/어라" to 180, "V/A + 아/어 죽겠다" to 181,
+        "V/A + 지 뭐예요" to 182, "V + (으)ㄹ라" to 183,
+        "V/A + 더라고(요)" to 184, "V/A + 던데(요)" to 185,
+        "V/A + 기 마련이다" to 186
     )
 
     fun buildAllCombinations(
@@ -2758,6 +2777,611 @@ object KoreanVerbConjugator {
                     listOf(
                         ex("이미 $objKo$form.", "पहिले नै $objNe${verb.neModPast} होला।", "It must have already ${verb.enPastPart}."),
                         ex("내일 저녁이면 $form.", "भोलि साँझसम्म ${verb.neModPast} हुनेछ।", "By tomorrow evening, it'll have ${verb.enPastPart}.")
+                    )
+                )
+            }
+
+            // 156. V/A + 나요? / (으)ㄴ가요?
+            156 -> {
+                val isItdaEopda = stem.endsWith("있") || stem.endsWith("없")
+                val stemNoRieul = if (HangulMorphology.isRieulEnding(stem)) {
+                    HangulMorphology.replaceLastJong(stem, 0)
+                } else stem
+                val useNayo = isVerb || isItdaEopda
+                val form = if (useNayo) "${stemNoRieul}나요?" else "${modN.form}가요?"
+                val steps = if (useNayo) {
+                    if (stemNoRieul != stem) {
+                        listOf("${verb.dictionary} → $stem", "ㄹ लोप ('ㄴ' अगाडि): $stem → $stemNoRieul", "$stemNoRieul + 나요? = $form")
+                    } else {
+                        listOf("${verb.dictionary} → $stem", "$stem + 나요? = $form")
+                    }
+                } else {
+                    modN.steps + "$form ('-(으)ㄴ가요?' जोडियो)"
+                }
+                val irreg = if (useNayo) stemNoRieul != stem else modN.isIrregularChange
+                make(
+                    form, "${verb.nePresPolite} र? / कि?", "is/does it $shortBaseEn? (gentle)",
+                    steps,
+                    if (useNayo) "क्रिया वा 있다/없다 मा नरम प्रश्न सोध्न '-나요?' जोडिन्छ।" else modN.whyRuleNe + " विशेषणमा नरम प्रश्न सोध्न '-(으)ㄴ가요?' लाग्छ।",
+                    "सिधा '-아/어요?' भन्दा अलि नरम र विनम्र भएर प्रश्न सोध्न '$form' प्रयोग गरिन्छ।",
+                    irreg,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form", "${verb.objNe} ${verb.nePresPolite} र?", "Is ${verb.objEn} ${shortBaseEn.removePrefix("be ")}?"),
+                        ex("오늘 많이 $form", "आज धेरै ${verb.nePresPolite} कि?", "Is it very ${shortBaseEn.removePrefix("be ")} today?")
+                    ) else listOf(
+                        ex("지금 $objKo$form", "अहिले $objNe${verb.nePresPolite} र?", "Do you $shortBaseEn$objTailEn now?"),
+                        ex("보통 여기서 $form", "सामान्यतया यहाँ ${verb.nePresPolite} कि?", "Do you usually $shortBaseEn here?")
+                    )
+                )
+            }
+
+            // 157. V/A + (으)ㄹ 리가 없다
+            157 -> {
+                val form = "${futL.form} 리가 없어요"
+                make(
+                    form, "${verb.neFutureStem} कुरै हुँदैन / हुनै सक्दैन", "there's no way that $shortBaseEn",
+                    futL.steps + "$form ('리가 없다' = सम्भव नै छैन)",
+                    futL.whyRuleNe + " 'हुनै सक्दैन' भन्ने बलियो अस्वीकृति देखाउन '-(으)ㄹ 리가 없다' लाग्छ।",
+                    "कुनै कुरा हुनै सक्दैन वा असम्भव छ भनी जोड दिएर भन्दा '$form' प्रयोग गरिन्छ।",
+                    futL.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form.", "${verb.objNe} ${verb.neFutureStem} कुरै हुँदैन।", "There's no way ${verb.objEn} ${verb.enThird}."),
+                        ex("설마 그렇게 $form.", "कतै त्यस्तो ${verb.neFutureStem} कुरै हुँदैन।", "No way it's that $shortBaseEn.")
+                    ) else listOf(
+                        ex("그 사람이 $objKo$form.", "उहाँले $objNe${verb.neFutureStem} कुरै हुँदैन।", "There's no way they'll $shortBaseEn$objTailEn."),
+                        ex("절대 $form.", "बिल्कुलै ${verb.neFutureStem} सम्भावना छैन।", "There's no way I'll $shortBaseEn.")
+                    )
+                )
+            }
+
+            // 158. V + (으)ㄹ까 봐요
+            158 -> {
+                if (isAdj) return null
+                val form = "${futL.form}까 봐요"
+                make(
+                    form, "${verb.neFutureStem} कि भन्ने डर छ / लाग्यो", "I'm afraid / thinking I might $shortBaseEn",
+                    futL.steps + "$form ('-(으)ㄹ까 봐요' = होला कि भनेर चिन्ता/योजना)",
+                    futL.whyRuleNe,
+                    "कुनै कुरा होला कि भन्ने हल्का चिन्ता वा योजना सुनाउँदा '$form' प्रयोग गरिन्छ।",
+                    futL.isIrregularChange,
+                    listOf(
+                        ex("곧 $objKo$form.", "अब छिट्टै $objNe${verb.neFutureStem} कि जस्तो छ।", "I think I might $shortBaseEn$objTailEn soon."),
+                        ex("혹시나 해서 $form.", "कतै होला कि भनेर ${verb.neFutureStem} लाग्यो।", "I'm worried it might $shortBaseEn.")
+                    )
+                )
+            }
+
+            // 159. V/A + (으)ㄹ까 싶다
+            159 -> {
+                val form = "${futL.form}까 싶어요"
+                make(
+                    form, "${verb.neFutureStem} कि भन्ने लाग्छ", "I wonder if / I'm thinking of ${verb.enIng}",
+                    futL.steps + "$form ('-(으)ㄹ까 싶어요' = मनको सोच/अनुमान)",
+                    futL.whyRuleNe,
+                    "नरम तरिकाले आफ्नो सोच, अनुमान वा मनको विचार पोख्दा '$form' प्रयोग गरिन्छ।",
+                    futL.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("오늘 ${verb.objKo} $form.", "आज ${verb.objNe} ${verb.neFutureStem} कि जस्तो लाग्छ।", "I wonder if ${verb.objEn} will $shortBaseEn today."),
+                        ex("좀 $form.", "अलिकति ${verb.neFutureStem} कि भन्ने लाग्छ।", "I feel like it might $shortBaseEn.")
+                    ) else listOf(
+                        ex("내일 $objKo$form.", "भोलि $objNe${verb.neFutureStem} कि भन्ने सोचेको छु।", "I'm thinking of ${verb.enIng}$objTailEn tomorrow."),
+                        ex("한번 $form.", "एकचोटि ${verb.neFutureStem} कि जस्तो लाग्यो।", "I'm thinking I might $shortBaseEn once.")
+                    )
+                )
+            }
+
+            // 160. V/A + 길래
+            160 -> {
+                val form = "${stem}길래"
+                make(
+                    form, "${verb.nePresPlain} देखेर / भएकाले", "since I noticed $shortBaseEn, (so...)",
+                    listOf("${verb.dictionary} → $stem", "$stem + 길래 = $form (अनियमित हुँदैन!)"),
+                    "'-길래' व्यञ्जन 'ㄱ' बाट सुरु हुने भएकाले धातु बदलिँदैन (ㄹ पनि झर्दैन)।",
+                    "आफूले प्रत्यक्ष देखेको वा थाहा पाएको कारणले आफूले अर्को काम गरेको बताउँदा '$form' प्रयोग हुन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form 준비했어요.", "${verb.objNe} ${verb.nePresPlain} देखेर तयारी गरेँ।", "Since ${verb.objEn} ${verb.enPast}, I prepared."),
+                        ex("많이 $form 그냥 갔어요.", "धेरै ${verb.nePresPlain} देखेर त्यसै गएँ।", "It seemed $shortBaseEn, so I just went.")
+                    ) else listOf(
+                        ex("친구가 $objKo$form 저도 따라 했어요.", "साथीले $objNe${verb.neGerund} देखेर मैले पनि गरेँ।", "Since my friend was ${verb.enIng}$objTailEn, I did too."),
+                        ex("계속 $form 물어봤어요.", "लगातार ${verb.neGerund} देखेर सोधेँ।", "Since you kept ${verb.enIng}, I asked.")
+                    )
+                )
+            }
+
+            // 161. V/A + (으)ㄴ/는 덕분에
+            161 -> {
+                val form = "${modPres.form} 덕분에"
+                make(
+                    form, "${verb.neBase} को कारणले (राम्रो नतिजा)", "thanks to ${verb.enIng}",
+                    modPres.steps + "$form ('덕분에' = सकारात्मक कारण)",
+                    modPres.whyRuleNe + " राम्रो नतिजाको कारण बताउँदा '덕분에' प्रयोग हुन्छ।",
+                    "कुनै काम वा गुणको कारण राम्रो नतिजा आयो भन्न '$form' प्रयोग गरिन्छ।",
+                    modPres.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form 잘 끝났어요.", "${verb.objNe} ${verb.neBase} कारणले राम्ररी सकियो।", "Thanks to ${verb.objEn} being so, it ended well."),
+                        ex("다행히 $form 편했어요.", "धन्न ${verb.neBase} कारणले सजिलो भयो।", "Thankfully it was comfortable.")
+                    ) else listOf(
+                        ex("매일 $objKo$form 늘었어요.", "हरेक दिन $objNe${verb.neBase} कारणले सुधार भयो।", "Thanks to ${verb.enIng}$objTailEn every day, I improved."),
+                        ex("미리 $form 문제없었어요.", "पहिले नै ${verb.neBase} कारणले समस्या भएन।", "Thanks to ${verb.enIng} in advance, no problem.")
+                    )
+                )
+            }
+
+            // 162. V/A + (으)ㄴ/는 탓에
+            162 -> {
+                val form = "${modPres.form} 탓에"
+                make(
+                    form, "${verb.neBase} को कारणले (नराम्रो नतिजा)", "because of ${verb.enIng} (blame/bad result)",
+                    modPres.steps + "$form ('탓에' = नकारात्मक कारण)",
+                    modPres.whyRuleNe + " नराम्रो नतिजाको कारण बताउँदा '탓에' प्रयोग हुन्छ।",
+                    "कुनै नकारात्मक परिणाम आउनुको कारण दोष देखाउँदै बताउँदा '$form' प्रयोग हुन्छ।",
+                    modPres.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form 늦었어요.", "${verb.objNe} ${verb.neBase} कारणले ढिलो भयो।", "Because ${verb.objEn} was so, I was late."),
+                        ex("너무 $form 힘들었어요.", "धेरै ${verb.neBase} कारणले गाह्रो भयो।", "It was hard because it was so $shortBaseEn.")
+                    ) else listOf(
+                        ex("자주 $objKo$form 실수했어요.", "धेरै $objNe${verb.neBase} कारणले गल्ती भयो।", "Because of ${verb.enIng}$objTailEn too often, I messed up."),
+                        ex("갑자기 $form 계획이 바뀌었어요.", "अचानक ${verb.neBase} कारणले योजना बदलियो।", "Plans changed because of ${verb.enIng}.")
+                    )
+                )
+            }
+
+            // 163. V/A + (으)ㄹ 때마다
+            163 -> {
+                val form = "${futL.form} 때마다"
+                make(
+                    form, "हरेक पटक ${verb.neBase} बेला / हुँदा", "every time $shortBaseEn / whenever",
+                    futL.steps + "$form ('때마다' = हरेक पटक)",
+                    futL.whyRuleNe + " '때마다' ले दोहोरिने समय जनाउँछ।",
+                    "जहिले-जहिले यो काम हुन्छ वा अवस्था दोहोरिन्छ भन्न '$form' प्रयोग गरिन्छ।",
+                    futL.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} $form 생각이 나요.", "${verb.objNe} ${verb.neBase} हरेक पटक याद आउँछ।", "Whenever ${verb.objEn} ${verb.enThird}, I remember."),
+                        ex("조금 $form 쉬어요.", "अलिकति ${verb.neBase} बेला आराम गर्छु।", "Every time it's $shortBaseEn, I rest.")
+                    ) else listOf(
+                        ex("$objKo$form 기분이 좋아요.", "$objNe${verb.neBase} हरेक पटक मन खुसी हुन्छ।", "Every time I $shortBaseEn$objTailEn, I feel good."),
+                        ex("여기에 와서 $form 반가워요.", "यहाँ आएर ${verb.neBase} बेला खुसी लाग्छ।", "Whenever I $shortBaseEn here, I'm glad.")
+                    )
+                )
+            }
+
+            // 164. V + 다 보면
+            164 -> {
+                if (isAdj) return null
+                val form = "${stem}다 보면"
+                make(
+                    form, "${verb.neGerund} गयो भने (बिस्तारै)", "if you keep ${verb.enIng}",
+                    listOf("${verb.dictionary} → $stem", "$stem + 다 보면 = $form (अनियमित हुँदैन)"),
+                    "'-다' व्यञ्जन 'ㄷ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "एउटै काम लगातार गर्दै जाँदा अन्ततः यस्तो नतिजा आउँछ भन्न '$form' प्रयोग हुन्छ।",
+                    false,
+                    listOf(
+                        ex("계속 $objKo$form 익숙해져요.", "लगातार $objNe${verb.neGerund} गयो भने बानी पर्छ।", "If you keep ${verb.enIng}$objTailEn, you'll get used to it."),
+                        ex("매일 $form 잘하게 돼요.", "हरेक दिन ${verb.neGerund} गयो भने सिपालु भइन्छ।", "If you keep ${verb.enIng} daily, you'll get good at it.")
+                    )
+                )
+            }
+
+            // 165. V + 다 보니
+            165 -> {
+                if (isAdj) return null
+                val form = "${stem}다 보니"
+                make(
+                    form, "${verb.neGerund} जाँदा (... भइछ)", "after ${verb.enIng} for a while, (I found)",
+                    listOf("${verb.dictionary} → $stem", "$stem + 다 보니 = $form (अनियमित हुँदैन)"),
+                    "'-다' व्यञ्जन 'ㄷ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "काम गर्दै जाँदा पछि थाहा भएको अनुभव वा नतिजा सुनाउँदा '$form' प्रयोग गरिन्छ।",
+                    false,
+                    listOf(
+                        ex("열심히 $objKo$form 시간이 다 갔어요.", "मेहनतले $objNe${verb.neGerund} जाँदा समय बितेछ।", "While ${verb.enIng}$objTailEn hard, time flew by."),
+                        ex("계속 $form 재미있어졌어요.", "लगातार ${verb.neGerund} जाँदा रमाइलो लाग्दै गयो।", "After ${verb.enIng} for a while, it became fun.")
+                    )
+                )
+            }
+
+            // 166. V/A + 고요
+            166 -> {
+                val form = "${stem}고요"
+                make(
+                    form, "अनि ${verb.nePresPolite} पनि / र ... नि", "and also $shortBaseEn",
+                    listOf("${verb.dictionary} → $stem", "$stem + 고요 = $form (अनियमित हुँदैन)"),
+                    "'-고' व्यञ्जनबाट सुरु हुने भएकाले धातु बदलिँदैन (ㄹ पनि झर्दैन)।",
+                    "आफ्नो कुरा थप्दा वा अघिल्लो वाक्यमा 'अनि यो पनि...' भनी विनम्रतापूर्वक जोड्दा '$form' बोलिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("분위기도 좋고 ${verb.objKo} $form.", "वातावरण राम्रो छ अनि ${verb.objNe} पनि ${verb.nePresPolite}।", "The mood is nice and ${verb.objEn} ${verb.enThird} too."),
+                        ex("게다가 정말 $form.", "त्यसमाथि साँच्चै ${verb.nePresPolite} नि।", "And it really ${verb.enThird} as well.")
+                    ) else listOf(
+                        ex("저는 $objKo$form.", "अनि म $objNe${verb.nePresPolite} पनि।", "And I $shortBaseEn$objTailEn as well."),
+                        ex("내일도 $form.", "भोलि पनि ${verb.nePresPolite} नि।", "And I'll $shortBaseEn tomorrow too.")
+                    )
+                )
+            }
+
+            // 167. V/A + 았/었어야 했는데
+            167 -> {
+                val form = "${ao.form}야 했는데"
+                make(
+                    form, "${verb.neBase} पथ्र्यो नि (पछुतो)", "should have ${verb.enPastPart}",
+                    ao.steps + "$form ('았/었어야 했는데' = विगतको पछुतो)",
+                    ao.whyRuleNe + " नगरेको वा नभएको कामप्रति पछुतो देखाउँदा '았/었어야 했는데' जोडिन्छ।",
+                    "पहिले नै यस्तो गर्नुपर्थ्यो तर भएन भन्ने पछुतो व्यक्त गर्दा '$form' भनिन्छ।",
+                    ao.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("조금 더 $form.", "अलिकति अझ ${verb.neBase} पथ्र्यो नि।", "It should have been a bit more $shortBaseEn."),
+                        ex("그때 ${verb.objKo} $form.", "त्यतिबेला ${verb.objNe} ${verb.neBase} पथ्र्यो नि।", "${verb.objEn.replaceFirstChar { it.uppercase() }} should have been so then.")
+                    ) else listOf(
+                        ex("미리 $objKo$form.", "पहिले नै $objNe${verb.neBase} पथ्र्यो नि।", "I should have ${verb.enPastPart}$objTailEn in advance."),
+                        ex("어제 $form.", "हिजो ${verb.neBase} पथ्र्यो नि।", "I should have ${verb.enPastPart} yesterday.")
+                    )
+                )
+            }
+
+            // 168. V/A + (으)ㄴ/는 거 아니에요?
+            168 -> {
+                val form = "${modPres.form} 거 아니에요?"
+                make(
+                    form, "${verb.nePresPolite} होइन र?", "isn't it that $shortBaseEn?",
+                    modPres.steps + "$form ('거 아니에요?' = नरम शङ्का/अनुमान)",
+                    modPres.whyRuleNe,
+                    "होला कि वा होइन र भनी नरम शङ्का/पक्का गर्ने प्रश्न सोध्दा '$form' प्रयोग गरिन्छ।",
+                    modPres.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} 너무 $form", "${verb.objNe} धेरै ${verb.nePresPolite} होइन र?", "Isn't ${verb.objEn} too ${shortBaseEn.removePrefix("be ")}?"),
+                        ex("좀 $form", "अलिकति ${verb.nePresPolite} होइन र?", "Isn't it a bit ${shortBaseEn.removePrefix("be ")}?")
+                    ) else listOf(
+                        ex("지금 $objKo$form", "अहिले $objNe${verb.neGerund} होइन र?", "Aren't you ${verb.enIng}$objTailEn right now?"),
+                        ex("너무 자주 $form", "धेरै पटक ${verb.nePresPolite} होइन र?", "Aren't you ${verb.enIng} too often?")
+                    )
+                )
+            }
+
+            // 169. V + 아/어 달라고 하다
+            169 -> {
+                if (isAdj || !verb.allowsBenefactive) return null
+                val form = "${ao.form} 달라고 해요"
+                make(
+                    form, "मेरो लागि ${verb.neImpBare}इदेऊ भन्नु", "ask someone to $shortBaseEn for me",
+                    ao.steps + "$form ('달라고 하다' = आफ्नै लागि अनुरोध उद्धरण)",
+                    ao.whyRuleNe + " अनुरोध गर्ने व्यक्ति आफैँ (कर्ता) हुँदा '달라고 하다' प्रयोग हुन्छ।",
+                    "अरू कसैलाई 'मेरो लागि यो गरिदेऊ' भनी अनुरोध गरेको कुरा सुनाउँदा '$form' भनिन्छ।",
+                    ao.isIrregularChange,
+                    listOf(
+                        ex("친구가 저에게 $objKo$form.", "साथीले मलाई $objNe${verb.neImpBare}इदेऊ भन्यो।", "My friend asked me to $shortBaseEn$objTailEn for them."),
+                        ex("제발 $form.", "कृपया ${verb.neImpBare}इदेऊ भन्यो।", "They asked to please $shortBaseEn for them.")
+                    )
+                )
+            }
+
+            // 170. V + 아/어 주라고 하다
+            170 -> {
+                if (isAdj || !verb.allowsBenefactive) return null
+                val form = "${ao.form} 주라고 해요"
+                make(
+                    form, "अरूको लागि ${verb.neImpBare}इदेऊ भन्नु", "tell someone to $shortBaseEn for someone else",
+                    ao.steps + "$form ('주라고 하다' = तेस्रो व्यक्तिका लागि अनुरोध उद्धरण)",
+                    ao.whyRuleNe + " काम अरू तेस्रो व्यक्तिका लागि गर्न भन्दा '주라고 하다' लाग्छ।",
+                    "अरू कोही (तेस्रो व्यक्ति) का लागि यो काम गरिदेऊ भनेर अह्राएको कुरा बताउँदा '$form' प्रयोग हुन्छ।",
+                    ao.isIrregularChange,
+                    listOf(
+                        ex("어머니가 동생에게 $objKo$form.", "आमाले भाइलाई $objNe${verb.neImpBare}इदेऊ भन्नुभयो।", "Mom told my brother to $shortBaseEn$objTailEn for someone."),
+                        ex("조금만 $form.", "अलिकति ${verb.neImpBare}इदेऊ भन्नुभयो।", "They told us to $shortBaseEn a little for them.")
+                    )
+                )
+            }
+
+            // 171. V/A + 다면서(요)?
+            171 -> {
+                val plainBase = plain.form.dropLast(1)
+                val form = "${plainBase}다면서요?"
+                make(
+                    form, "${verb.nePresPlain} भन्ने सुनेँ, हो?", "I heard $shortBaseEn, is that true?",
+                    plain.steps + "$form ('다면서요?' = सुनेको कुरा पक्का गर्न)",
+                    plain.whyRuleNe + " सुनेको कुरा साँचो हो कि भनी सोध्दा '-다면서요?' जोडिन्छ।",
+                    "अरूबाट सुनेको वा थाहा पाएको कुरा पक्का गर्न सोध्दा '$form' बोलिन्छ।",
+                    plain.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("요즘 ${verb.objKo} $form", "आजभोलि ${verb.objNe} ${verb.nePresPlain} भन्ने सुनेँ, हो?", "I heard ${verb.objEn} ${verb.enThird} these days, right?"),
+                        ex("정말 $form", "साँच्चै ${verb.nePresPlain} रे, हो?", "I heard it really ${verb.enThird}, true?")
+                    ) else listOf(
+                        ex("내일 $objKo$form", "भोलि $objNe${verb.nePresPlain} भन्ने सुनेँ, हो?", "I heard you $shortBaseEn$objTailEn tomorrow, right?"),
+                        ex("자주 $form", "प्रायः ${verb.nePresPlain} रे, हो?", "I heard you $shortBaseEn often, right?")
+                    )
+                )
+            }
+
+            // 172. V/A + 다지(요)?
+            172 -> {
+                val plainBase = plain.form.dropLast(1)
+                val form = "${plainBase}다지요?"
+                make(
+                    form, "${verb.nePresPlain} भन्छन् नि, होइन?", "they say $shortBaseEn, don't they?",
+                    plain.steps + "$form ('다지요?' = सुनेको हल्ला/कुरा पक्का गर्न)",
+                    plain.whyRuleNe + " अरूले भनेको कुरा सम्झिएर पुष्टि गर्दा '-다지요?' लाग्छ।",
+                    "'... रे नि, होइन?' भनी सुनेको कुरा दोस्रो व्यक्तिसँग पक्का गर्दा '$form' भनिन्छ।",
+                    plain.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("거기 ${verb.objKo} $form", "त्यहाँ ${verb.objNe} ${verb.nePresPlain} भन्छन् नि, होइन?", "They say ${verb.objEn} ${verb.enThird} there, right?"),
+                        ex("꽤 $form", "राम्रै ${verb.nePresPlain} भन्छन् नि?", "They say it's quite $shortBaseEn, right?")
+                    ) else listOf(
+                        ex("매일 $objKo$form", "हरेक दिन $objNe${verb.nePresPlain} भन्छन् नि, होइन?", "They say you $shortBaseEn$objTailEn daily, right?"),
+                        ex("이제 $form", "अब ${verb.nePresPlain} रे नि?", "They say you $shortBaseEn now, right?")
+                    )
+                )
+            }
+
+            // 173. V/A + (으)ㄴ/는걸요
+            173 -> {
+                val form = "${modPres.form}걸요"
+                make(
+                    form, "तर ${verb.nePresPolite} पो त / रहेछ", "actually it $shortBaseEn (soft contrast)",
+                    modPres.steps + "$form ('-(으)ㄴ/는걸요' = नरम असहमति/आश्चर्य)",
+                    modPres.whyRuleNe,
+                    "सुन्ने व्यक्तिको विचारभन्दा फरक वास्तविकता नरम रूपमा बताउँदा वा हल्का अचम्म मान्दा '$form' प्रयोग हुन्छ।",
+                    modPres.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("아니에요, ${verb.objKo} $form.", "होइन नि, ${verb.objNe} ${verb.nePresPolite} पो त।", "Actually, ${verb.objEn} ${verb.enThird}."),
+                        ex("생각보다 $form.", "सोचेभन्दा ${verb.nePresPolite} पो रहेछ।", "Actually it's more $shortBaseEn than expected.")
+                    ) else listOf(
+                        ex("저도 $objKo$form.", "म पनि $objNe${verb.nePresPolite} नि।", "Actually I $shortBaseEn$objTailEn too."),
+                        ex("이미 잘 $form.", "पहिले नै राम्ररी ${verb.nePresPolite} नि।", "Actually I already $shortBaseEn well.")
+                    )
+                )
+            }
+
+            // 174. V/A + 고말고(요)
+            174 -> {
+                val form = "${stem}고말고요"
+                make(
+                    form, "अवश्य ${verb.nePresPolite}! / किन नहुनु!", "of course $shortBaseEn!",
+                    listOf("${verb.dictionary} → $stem", "$stem + 고말고요 = $form (अनियमित हुँदैन)"),
+                    "'-고' व्यञ्जनबाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "एकदमै निश्चित भएर 'पक्का / अवश्य!' भनी बलियो सहमति जनाउँदा '$form' भनिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("그럼요, ${verb.objKo} $form!", "किन नहुनु, ${verb.objNe} अवश्य ${verb.nePresPolite}!", "Of course ${verb.objEn} ${verb.enThird}!"),
+                        ex("당연히 $form!", "पक्का नि, ${verb.nePresPolite}!", "Naturally it $shortBaseEn!")
+                    ) else listOf(
+                        ex("그럼요, $objKo$form!", "अवश्य, $objNe${verb.nePresPolite} नि!", "Of course I'll $shortBaseEn$objTailEn!"),
+                        ex("꼭 $form!", "पक्का ${verb.nePresPolite} नि!", "Of course I will $shortBaseEn!")
+                    )
+                )
+            }
+
+            // 175. V/A + 다니까(요)
+            175 -> {
+                val plainBase = plain.form.dropLast(1)
+                val form = "${plainBase}다니까요"
+                make(
+                    form, "भनेको त, ${verb.nePresPolite} क्या", "I'm telling you, $shortBaseEn!",
+                    plain.steps + "$form ('다니까요' = जोड दिएर दोहोर्‍याउनु)",
+                    plain.whyRuleNe + " आफ्नो कुरा दोहोर्‍याएर पक्का गर्न '-다니까요' प्रयोग हुन्छ।",
+                    "अर्को व्यक्तिले नसुने वा नपत्याएको जस्तो लाग्दा 'भनेको त, ... क्या!' भनी जोड दिँदा '$form' बोलिन्छ।",
+                    plain.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("진짜 ${verb.objKo} $form.", "साँच्चै भनेको, ${verb.objNe} ${verb.nePresPolite} क्या।", "I'm telling you, ${verb.objEn} really ${verb.enThird}!"),
+                        ex("괜찮지 않고 $form.", "ठिक छैन, ${verb.nePresPolite} क्या।", "I told you, it really ${verb.enThird}!")
+                    ) else listOf(
+                        ex("내일 $objKo$form.", "भोलि $objNe${verb.nePresPolite} भनेको त!", "I'm telling you, I'll $shortBaseEn$objTailEn tomorrow!"),
+                        ex("제가 $form.", "मैले ${verb.nePresPolite} भनेको नि!", "I told you I'll $shortBaseEn!")
+                    )
+                )
+            }
+
+            // 176. V/A + 단 말이에요
+            176 -> {
+                val plainBase = plain.form.dropLast(1)
+                val form = "${plainBase}단 말이에요"
+                make(
+                    form, "कुरा के भने ${verb.nePresPolite} क्या", "I mean it, $shortBaseEn!",
+                    plain.steps + "$form ('단 말이에요' = भावपूर्ण जोड)",
+                    plain.whyRuleNe + " भावनासहित आफ्नो कुरा बुझाउन '-단 말이에요' प्रयोग हुन्छ।",
+                    "अलि झिँझो मानेर वा भावनासहित 'मेरो मतलब यो हो क्या!' भन्न '$form' प्रयोग गरिन्छ।",
+                    plain.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("오늘 ${verb.objKo} 정말 $form.", "आज ${verb.objNe} साँच्चै ${verb.nePresPolite} क्या।", "I mean it, ${verb.objEn} really ${verb.enThird} today!"),
+                        ex("너무 $form.", "साह्रै ${verb.nePresPolite} क्या!", "I'm saying it's really $shortBaseEn!")
+                    ) else listOf(
+                        ex("저도 $objKo$form.", "म पनि $objNe${verb.nePresPolite} क्या।", "I mean, I $shortBaseEn$objTailEn too!"),
+                        ex("지금 당장 $form.", "अहिले तुरुन्तै ${verb.nePresPolite} क्या!", "I mean right now I need to $shortBaseEn!")
+                    )
+                )
+            }
+
+            // 177. V/A + 네요
+            177 -> {
+                val stemNoRieul = if (HangulMorphology.isRieulEnding(stem)) {
+                    HangulMorphology.replaceLastJong(stem, 0)
+                } else stem
+                val form = "${stemNoRieul}네요"
+                val irreg = stemNoRieul != stem
+                val steps = if (irreg) {
+                    listOf("${verb.dictionary} → $stem", "ㄹ लोप ('ㄴ' अगाडि): $stem → $stemNoRieul", "$stemNoRieul + 네요 = $form")
+                } else {
+                    listOf("${verb.dictionary} → $stem", "$stem + 네요 = $form")
+                }
+                make(
+                    form, "ओहो, ${verb.nePresPlain} रहेछ!", "oh, it $shortBaseEn! (reaction)",
+                    steps,
+                    if (irreg) "ㄹ-अन्त शब्दमा 'ㄴ' बाट सुरु हुने '-네요' अगाडि 'ㄹ' हट्छ।" else "'-네요' मा ㅂ/ㄷ/ㅅ अनियमित हुँदैन; सिधै धातुमा जोडिन्छ।",
+                    "आँखाले देखेर वा सुनेर तुरुन्तै लागेको अचम्म वा प्रतिक्रिया जनाउन '$form' प्रयोग गरिन्छ।",
+                    irreg,
+                    if (isAdj) listOf(
+                        ex("와, ${verb.objKo} 정말 $form!", "ओहो, ${verb.objNe} साँच्चै ${verb.nePresPlain} रहेछ!", "Wow, ${verb.objEn} really ${verb.enThird}!"),
+                        ex("오늘 꽤 $form.", "आज राम्रै ${verb.nePresPlain} रहेछ।", "It's quite $shortBaseEn today.")
+                    ) else listOf(
+                        ex("벌써 $objKo$form!", "अहिले नै $objNe${verb.neGerund} रहेछ!", "Oh, you're already ${verb.enIng}$objTailEn!"),
+                        ex("정말 열심히 $form.", "साँच्चै मेहनतले ${verb.neGerund} रहेछ।", "Oh, you really $shortBaseEn hard.")
+                    )
+                )
+            }
+
+            // 178. V/A + 겠네요
+            178 -> {
+                val form = "${stem}겠네요"
+                make(
+                    form, "${verb.neFutureStem} होला नि / रहेछ", "that must $shortBaseEn!",
+                    listOf("${verb.dictionary} → $stem", "$stem + 겠네요 = $form (अनियमित हुँदैन)"),
+                    "'-겠-' व्यञ्जन 'ㄱ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "अरूको कुरा सुनेर सहानुभूति वा अनुमान व्यक्त गर्दा '$form' भनिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("정말 ${verb.objKo} $form.", "साँच्चै ${verb.objNe} ${verb.neFutureStem} होला नि।", "${verb.objEn.replaceFirstChar { it.uppercase() }} must $shortBaseEn!"),
+                        ex("많이 $form.", "धेरै ${verb.neFutureStem} होला है।", "That must be very $shortBaseEn.")
+                    ) else listOf(
+                        ex("내일 $objKo$form.", "भोलि $objNe${verb.neFutureStem} रहेछ है।", "Looks like you'll $shortBaseEn$objTailEn tomorrow!"),
+                        ex("금방 $form.", "छिट्टै ${verb.neFutureStem} होला नि।", "It looks like it'll $shortBaseEn soon.")
+                    )
+                )
+            }
+
+            // 179. V/A + 다니
+            179 -> {
+                val base = if (isAdj) stem else plain.form.dropLast(1)
+                val form = "${base}다니"
+                make(
+                    form, "${verb.nePresPlain} भन्ने पनि हुन्छ!", "I can't believe $shortBaseEn!",
+                    if (isAdj) listOf("${verb.dictionary} → $stem", "$stem + 다니 = $form")
+                    else plain.steps + "$form ('-(느)ㄴ다니' = अचम्म/पत्यार नलाग्नु)",
+                    "देखेको वा सुनेको कुरा पत्याउनै गाह्रो लाग्दा अचम्म, खुसी वा दुःख व्यक्त गर्न '$form' प्रयोग हुन्छ।",
+                    "विशेषणमा धातु + '다니' र क्रियामा '-(느)ㄴ다니' जोडिन्छ।",
+                    if (isAdj) false else plain.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("${verb.objKo} 이렇게 $form!", "${verb.objNe} यति ${verb.nePresPlain} होला भन्ने पत्यारै लागेन!", "I can't believe ${verb.objEn} is this $shortBaseEn!"),
+                        ex("정말 $form 놀라워요.", "साँच्चै ${verb.nePresPlain} रे, अचम्म लाग्यो।", "It's surprising that it's so $shortBaseEn.")
+                    ) else listOf(
+                        ex("벌써 $objKo$form!", "अहिले नै $objNe${verb.nePresPlain} रे, अचम्म!", "I can't believe you $shortBaseEn$objTailEn already!"),
+                        ex("혼자 $form 대단해요.", "एक्लै ${verb.nePresPlain} रे, गजब छ।", "It's amazing that you $shortBaseEn alone.")
+                    )
+                )
+            }
+
+            // 180. V + 아/어라
+            180 -> {
+                if (isAdj || !verb.allowsImperative) return null
+                val form = "${ao.form}라"
+                make(
+                    form, "${verb.neImpBare} (अनौपचारिक आदेश)", "$shortBaseEn! (casual command)",
+                    ao.steps + "$form ('-아/어라' = 반말 आदेश)",
+                    ao.whyRuleNe + " साना भाइबहिनी वा मिल्ने साथीलाई आदेश दिँदा '-아/어라' लाग्छ।",
+                    "अनौपचारिक भाषामा 'गर / जाऊ' भनी आदेश दिँदा '$form' प्रयोग हुन्छ। ठूला व्यक्तिसँग प्रयोग नगर्नुहोस्।",
+                    ao.isIrregularChange,
+                    listOf(
+                        ex("빨리 $objKo$form!", "छिटो $objNe${verb.neImpBare}!", "Hurry and $shortBaseEn$objTailEn!"),
+                        ex("조심해서 $form.", "होसियार भएर ${verb.neImpBare}।", "Be careful and $shortBaseEn.")
+                    )
+                )
+            }
+
+            // 181. V/A + 아/어 죽겠다
+            181 -> {
+                val form = "${ao.form} 죽겠어요"
+                make(
+                    form, "साह्रै ${verb.nePresPolite} / ... ले मर्नै लागेँ", "so $shortBaseEn I could die",
+                    ao.steps + "$form ('아/어 죽겠다' = अति नै तीव्र भावना)",
+                    ao.whyRuleNe + " भावना वा अवस्था एकदमै धेरै भएको देखाउन '-아/어 죽겠다' बोलिन्छ।",
+                    "बोलचालमा 'एकदमै धेरै!' भन्ने जोरदार भाव देखाउन '$form' प्रयोग गरिन्छ।",
+                    ao.isIrregularChange,
+                    if (isAdj) listOf(
+                        ex("오늘 ${verb.objKo} $form!", "आज ${verb.objNe} साह्रै ${verb.nePresPolite}!", "Today ${verb.objEn} is so $shortBaseEn I could die!"),
+                        ex("정말 $form.", "साँच्चै सहनै गाह्रो हुने गरी ${verb.nePresPolite}।", "It's unbearably $shortBaseEn.")
+                    ) else listOf(
+                        ex("$objKo$form!", "$objNe${verb.neBase} मन लागेर मर्नै लागेँ!", "I'm dying to $shortBaseEn$objTailEn!"),
+                        ex("요즘 너무 $form.", "आजभोलि साह्रै ${verb.nePresPolite}।", "Lately it's so $shortBaseEn I could die.")
+                    )
+                )
+            }
+
+            // 182. V/A + 지 뭐예요
+            182 -> {
+                val form = "${stem}지 뭐예요"
+                make(
+                    form, "के भन्नु, ${verb.nePresPolite} पो त", "can you believe it, $shortBaseEn!",
+                    listOf("${verb.dictionary} → $stem", "$stem + 지 뭐예요 = $form (अनियमित हुँदैन)"),
+                    "'-지' व्यञ्जन 'ㅈ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "के भन्नु, अनौठो वा अलमल पार्ने कुरा भयो भनेर सुनाउँदा '$form' बोलिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("글쎄 ${verb.objKo} $form.", "के भन्नु, ${verb.objNe} पो भयो त।", "Well, you won't believe it, ${verb.objEn} ${verb.enThird}!"),
+                        ex("갑자기 $form.", "अचानक त्यस्तो पो भयो त।", "Suddenly it just ${verb.enThird}!")
+                    ) else listOf(
+                        ex("실수로 $objKo$form.", "गल्तीले $objNe${verb.nePresPolite} पो त।", "Can you believe I accidentally $shortBaseEn$objTailEn!"),
+                        ex("결국 $form.", "अन्त्यमा त ${verb.nePresPolite} पो त।", "In the end, it just happened!")
+                    )
+                )
+            }
+
+            // 183. V + (으)ㄹ라
+            183 -> {
+                if (isAdj) return null
+                val form = "${futL.form}라"
+                make(
+                    form, "होस गर, ${verb.neFutureStem} नि", "careful, or you might $shortBaseEn",
+                    futL.steps + "$form ('-(으)ㄹ라' = चेतावनी/चिन्ता)",
+                    futL.whyRuleNe + " नराम्रो कुरा होला भन्ने चिन्ता देखाउँदै सचेत गराउन '-(으)ㄹ라' प्रयोग हुन्छ।",
+                    "नजिकको मान्छे वा बच्चालाई 'होस गर, ... होला नि!' भनेर चेतावनी दिँदा '$form' बोलिन्छ।",
+                    futL.isIrregularChange,
+                    listOf(
+                        ex("조심해, $objKo$form!", "होस गर, $objNe${verb.neFutureStem} नि!", "Careful, or you might $shortBaseEn$objTailEn!"),
+                        ex("그렇게 하면 $form.", "त्यसो गर्‍यौ भने ${verb.neFutureStem} नि।", "Watch out, you might $shortBaseEn.")
+                    )
+                )
+            }
+
+            // 184. V/A + 더라고(요)
+            184 -> {
+                val form = "${stem}더라고요"
+                make(
+                    form, "मैले त ${verb.nePresPlain} देखेँ / पाएँ", "I found/saw that it $shortBaseEn",
+                    listOf("${verb.dictionary} → $stem", "$stem + 더라고요 = $form (अनियमित हुँदैन)"),
+                    "'-더-' व्यञ्जन 'ㄷ' बाट सुरु हुने भएकाले धातु बदलिँदैन (ㄹ पनि झर्दैन)।",
+                    "आफैँले प्रत्यक्ष देखेर वा अनुभव गरेर थाहा पाएको कुरा अरूलाई सुनाउँदा '$form' प्रयोग गरिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("직접 보니 ${verb.objKo} $form.", "आफैँले हेर्दा ${verb.objNe} ${verb.nePresPlain} पाएँ।", "I saw firsthand that ${verb.objEn} ${verb.enThird}."),
+                        ex("생각보다 $form.", "सोचेभन्दा ${verb.nePresPlain} रहेछ।", "I found it to be more $shortBaseEn than expected.")
+                    ) else listOf(
+                        ex("친구가 $objKo$form.", "साथीले $objNe${verb.neGerund} मैले देखेँ।", "I saw my friend ${verb.enIng}$objTailEn."),
+                        ex("사람들이 많이 $form.", "मानिसहरूले धेरै ${verb.neGerund} पाएँ।", "I noticed lots of people $shortBaseEn.")
+                    )
+                )
+            }
+
+            // 185. V/A + 던데(요)
+            185 -> {
+                val form = "${stem}던데요"
+                make(
+                    form, "मैले देखेँ ${verb.nePresPlain} थियो त", "I noticed it $shortBaseEn (what do you think?)",
+                    listOf("${verb.dictionary} → $stem", "$stem + 던데요 = $form (अनियमित हुँदैन)"),
+                    "'-던-' व्यञ्जन 'ㄷ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "आफैँले पहिले देखेको/अनुभव गरेको कुरा बताएर सुन्नेको प्रतिक्रिया खोज्दा '$form' बोलिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("어제 ${verb.objKo} $form.", "हिजो ${verb.objNe} ${verb.nePastPlain} थियो त।", "Yesterday I noticed ${verb.objEn} ${verb.enPast}."),
+                        ex("여기가 꽤 $form.", "यहाँ राम्रै ${verb.nePastPlain} थियो त।", "I noticed it was quite $shortBaseEn here.")
+                    ) else listOf(
+                        ex("아까 $objKo$form.", "केही बेर अघि $objNe${verb.neGerund} थियो त।", "Earlier I saw someone ${verb.enIng}$objTailEn."),
+                        ex("자주 $form.", "प्रायः ${verb.neGerund} देखियो त।", "I noticed it happening often.")
+                    )
+                )
+            }
+
+            // 186. V/A + 기 마련이다
+            186 -> {
+                val form = "${stem}기 마련이에요"
+                make(
+                    form, "${verb.neBase} स्वाभाविकै हो", "it is natural to $shortBaseEn",
+                    listOf("${verb.dictionary} → $stem", "$stem + 기 마련이에요 = $form (अनियमित हुँदैन)"),
+                    "'-기' व्यञ्जन 'ㄱ' बाट सुरु हुने भएकाले धातु बदलिँदैन।",
+                    "जीवनमा स्वाभाविक रूपमा हुने वा सबैलाई लागू हुने सामान्य नियम बताउँदा '$form' प्रयोग गरिन्छ।",
+                    false,
+                    if (isAdj) listOf(
+                        ex("처음엔 ${verb.objKo} $form.", "सुरुमा ${verb.objNe} ${verb.neBase} स्वाभाविकै हो।", "At first, it's natural for ${verb.objEn} to $shortBaseEn."),
+                        ex("누구나 $form.", "जोकोहीलाई ${verb.neBase} स्वाभाविक हो।", "It's natural for it to $shortBaseEn.")
+                    ) else listOf(
+                        ex("시간이 지나면 $objKo$form.", "समय बित्दै जाँदा $objNe${verb.neBase} स्वाभाविक हो।", "Over time, it's natural to $shortBaseEn$objTailEn."),
+                        ex("사람은 누구나 $form.", "मान्छेले जोकोहीले ${verb.neBase} स्वाभाविक हो।", "It's only natural for people to $shortBaseEn.")
                     )
                 )
             }

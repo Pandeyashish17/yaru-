@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Side outer petals -->
+    <path
+        android:fillColor="#C084FC"
+        android:pathData="M54,68 C35,68 25,56 26,42 C39,43 49,53 54,68 Z" />
+    <path
+        android:fillColor="#C084FC"
+        android:pathData="M54,68 C73,68 83,56 82,42 C69,43 59,53 54,68 Z" />
+    <!-- Mid petals -->
+    <path
+        android:fillColor="#F0ABFC"
+        android:pathData="M54,67 C40,58 37,43 42,31 C52,37 56,51 54,67 Z" />
+    <path
+        android:fillColor="#F0ABFC"
+        android:pathData="M54,67 C68,58 71,43 66,31 C56,37 52,51 54,67 Z" />
+    <!-- Center petal -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,68 C44,56 44,39 54,26 C64,39 64,56 54,68 Z" />
+    <!-- Base leaf line -->
+    <path
+        android:pathData="M34,74 L74,74"
+        android:strokeColor="#FDE68A"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+</vector>

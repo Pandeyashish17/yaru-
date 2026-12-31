@@ -74,7 +74,7 @@ fun GrammarListScreen(
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
     val isGrammarLoaded by viewModel.isGrammarLoaded.collectAsStateWithLifecycle()
     val isNoun = grammarType.equals("noun", ignoreCase = true)
-    val title = if (isNoun) "नाम" else "क्रिया"
+    val title = if (isNoun) "Noun" else "Verb"
 
     val context = LocalContext.current
     var sortMode by remember { mutableStateOf(SmartSortStore.getGrammarSort(context)) }
@@ -279,10 +279,12 @@ fun GrammarListScreen(
                         onToggleBookmark = { viewModel.toggleBookmark(item) },
                         colorIndex = index
                     )
-                    HorizontalDivider(
-                        color = ext.cardBorderFor(index, MinimalBorderSubtle),
-                        thickness = 1.dp
-                    )
+                    if (!(ext.solidColorfulButtons && ext.isMulticolor)) {
+                        HorizontalDivider(
+                            color = ext.cardBorderFor(index, MinimalBorderSubtle),
+                            thickness = 1.dp
+                        )
+                    }
                 }
             }
         }

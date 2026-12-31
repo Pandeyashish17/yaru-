@@ -8,7 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -248,10 +250,25 @@ fun MinimalGrammarItem(
     colorIndex: Int = 0
 ) {
     val ext = com.example.ui.theme.LocalExtendedColors.current
+    val isSolid = ext.solidColorfulButtons && ext.isMulticolor
+    val titleColor = if (isSolid) ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.onSurface
+    val subtitleColor = if (isSolid) ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary) else MinimalTextSecondary
+    val iconColor = if (isSolid) ext.cardIconFor(colorIndex, MinimalTextMuted) else ext.iconAccentFor(colorIndex, MinimalTextMuted)
+    val rowBg = if (isSolid) ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface) else ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
+            .then(
+                if (isSolid) {
+                    Modifier
+                        .padding(horizontal = 16.dp, vertical = 5.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(rowBg, RoundedCornerShape(14.dp))
+                        .border(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle), RoundedCornerShape(14.dp))
+                } else {
+                    Modifier.background(rowBg)
+                }
+            )
             .clickable(onClick = onNavigateToDetail)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             .testTag("grammar_item_${item.id}")
@@ -266,13 +283,13 @@ fun MinimalGrammarItem(
                     text = item.koreanWord,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = titleColor
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.primaryNepaliMeaning,
                     fontSize = 13.5.sp,
-                    color = MinimalTextSecondary,
+                    color = subtitleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -287,9 +304,9 @@ fun MinimalGrammarItem(
                         imageVector = if (item.isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = "Bookmark",
                         tint = if (item.isBookmarked) {
-                            ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.secondary)
+                            if (isSolid) titleColor else ext.iconAccentFor(colorIndex, MaterialTheme.colorScheme.secondary)
                         } else {
-                            MinimalTextMuted
+                            if (isSolid) iconColor.copy(alpha = 0.78f) else MinimalTextMuted
                         },
                         modifier = Modifier.size(18.dp)
                     )
@@ -298,7 +315,7 @@ fun MinimalGrammarItem(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = ext.iconAccentFor(colorIndex, MinimalTextMuted),
+                    tint = iconColor,
                     modifier = Modifier.size(18.dp)
                 )
             }

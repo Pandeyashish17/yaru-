@@ -150,10 +150,6 @@ fun ConnectorDetailScreen(
                 )
             }
         } else {
-            CleanProgressHeader(
-                currentIndex = safeIndex,
-                total = groupList.size
-            )
             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
             Box(
@@ -200,22 +196,9 @@ fun ConnectorDetailScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = safeIndex,
-                total = groupList.size,
-                onPrevious = {
-                    if (safeIndex > 0) currentIndex = safeIndex - 1
-                },
-                onNext = {
-                    if (safeIndex < groupList.lastIndex) currentIndex = safeIndex + 1
-                },
-                prevTag = "connector_detail_prev_btn",
-                nextTag = "connector_detail_next_btn"
-            )
         }
     }
 }

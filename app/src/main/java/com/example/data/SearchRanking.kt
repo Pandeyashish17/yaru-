@@ -98,10 +98,61 @@ sealed class UnifiedSearchResult {
             else -> GlobalRankBucket.FUZZY
         }
 
+    /**
+     * Content-type tie-breaker within each [globalRankBucket]:
+     * 3 = Single-word / word→meaning lexical datasets (Vocabulary, Basic Meanings, Adverbs, Connectors, etc.)
+     * 2 = Grammar patterns, rules, and structured verb references
+     * 1 = Longer sentences, dialogues, passages, proverbs, phrases, culture, PDFs, guides, and signs
+     */
+    val lexicalPriority: Int
+        get() = when (this) {
+            is Vocab,
+            is Everyday,
+            is BookWord,
+            is BasicMeaning,
+            is Adverb,
+            is Connector,
+            is Counter,
+            is ExtVerb,
+            is Antonym,
+            is Synonym,
+            is Homonym,
+            is MultiMeaning,
+            is Hanja,
+            is Loanword,
+            is Shortened,
+            is Texting,
+            is RelatedWord,
+            is PronounUsage -> 3
+
+            is Grammar,
+            is ConfusingGrammar,
+            is Tense,
+            is Question,
+            is Particle,
+            is Negation,
+            is Honorific,
+            is IndirectSpeech,
+            is Nuance,
+            is Auxiliary,
+            is AddressTerms,
+            is PassiveCausative,
+            is SpeechLevel,
+            is SpacingRule,
+            is NounMod,
+            is Demonstrative,
+            is Irregular,
+            is VerbCombination -> 2
+
+            else -> 1
+        }
+
     companion object {
         val GLOBAL_COMPARATOR: Comparator<UnifiedSearchResult> = Comparator { a, b ->
             val bucketCmp = b.globalRankBucket.priority.compareTo(a.globalRankBucket.priority)
             if (bucketCmp != 0) return@Comparator bucketCmp
+            val lexCmp = b.lexicalPriority.compareTo(a.lexicalPriority)
+            if (lexCmp != 0) return@Comparator lexCmp
             val tierCmp = b.matchTier.priority.compareTo(a.matchTier.priority)
             if (tierCmp != 0) return@Comparator tierCmp
             val scoreCmp = b.score.compareTo(a.score)

@@ -192,7 +192,7 @@ fun GrammarHubScreen(
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }
             GrammarCategoryCard(
-                title = "नाम",
+                title = "Noun",
                 subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
                 countText = when {
                     !isGrammarLoaded -> "Loading..."
@@ -206,7 +206,7 @@ fun GrammarHubScreen(
 
             // Particles Card (directly after Noun)
             GrammarCategoryCard(
-                title = "조사",
+                title = "Particles",
                 subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
                 countText = "41 parts",
                 accentIndex = 1,
@@ -217,7 +217,7 @@ fun GrammarHubScreen(
             // Verb Card
             val verbSaved = verbItems.count { it.isBookmarked }
             GrammarCategoryCard(
-                title = "क्रिया",
+                title = "Verb",
                 subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
                 countText = when {
                     !isGrammarLoaded -> "Loading..."
@@ -233,7 +233,7 @@ fun GrammarHubScreen(
             GrammarCategoryCard(
                 title = "Verb Combinations",
                 subtitle = "१०० दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
-                countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "156"} patterns",
+                countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "185"} patterns",
                 accentIndex = 3,
                 onClick = onNavigateToDailyVerbCombinations,
                 testTag = "grammar_card_daily_verbs"

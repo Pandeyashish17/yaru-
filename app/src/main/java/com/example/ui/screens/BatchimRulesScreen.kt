@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -44,6 +44,7 @@ import com.example.data.BatchimData
 import com.example.data.StudyProgressStore
 import com.example.model.BatchimRule
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -175,12 +176,15 @@ fun BatchimRulesScreen(
                     }
                 }
 
-                items(rules, key = { it.id }) { rule ->
+                itemsIndexed(rules, key = { _, it -> it.id }) { index, rule ->
                     BatchimRuleRow(
                         rule = rule,
+                        colorIndex = index,
                         onClick = { onSelectRule(rule.id) }
                     )
-                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    if (!(LocalExtendedColors.current.solidColorfulButtons && LocalExtendedColors.current.isMulticolor)) {
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
                 }
             }
         }
@@ -190,12 +194,105 @@ fun BatchimRulesScreen(
 @Composable
 private fun BatchimRuleRow(
     rule: BatchimRule,
+    colorIndex: Int = 0,
     onClick: () -> Unit
 ) {
+    val ext = LocalExtendedColors.current
+    val isSolid = ext.solidColorfulButtons && ext.isMulticolor
+    val rowBg = if (isSolid) {
+        ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface)
+    } else {
+        ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface)
+    }
+    val badgeBg = if (isSolid) {
+        ext.circleBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant)
+    } else if (ext.isMulticolor) {
+        ext.pillBgFor(colorIndex, MaterialTheme.colorScheme.surfaceVariant)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val badgeText = if (isSolid) {
+        ext.circleTextFor(colorIndex, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surfaceVariant)
+    } else if (ext.isMulticolor) {
+        ext.textAccentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val titleColor = if (isSolid) ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.onSurface
+    val summaryColor = if (isSolid) ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary) else MinimalTextSecondary
+    val iconColor = if (isSolid) ext.cardIconFor(colorIndex, MinimalTextMuted) else ext.iconAccentFor(colorIndex, MinimalTextMuted)
+
+    if (isSolid) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(14.dp),
+            color = rowBg,
+            border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+                .testTag("batchim_row_${rule.id}")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = badgeBg,
+                    border = BorderStroke(1.dp, ext.circleBorderFor(colorIndex, MinimalBorder))
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = rule.koreanBadge.ifBlank { "${rule.ruleNumber}" },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeText
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = rule.title,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = rule.summary,
+                        fontSize = 13.sp,
+                        color = summaryColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        return
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(rowBg)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("batchim_row_${rule.id}"),
@@ -203,8 +300,8 @@ private fun BatchimRuleRow(
     ) {
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MinimalBorder)
+            color = badgeBg,
+            border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorder))
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -214,7 +311,7 @@ private fun BatchimRuleRow(
                     text = rule.koreanBadge.ifBlank { "${rule.ruleNumber}" },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = badgeText
                 )
             }
         }
@@ -229,14 +326,14 @@ private fun BatchimRuleRow(
                 text = rule.title,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = rule.summary,
                 fontSize = 13.sp,
-                color = MinimalTextSecondary,
+                color = summaryColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -247,7 +344,7 @@ private fun BatchimRuleRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MinimalTextMuted,
+            tint = iconColor,
             modifier = Modifier.size(20.dp)
         )
     }

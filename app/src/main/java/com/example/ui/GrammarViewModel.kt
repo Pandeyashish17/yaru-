@@ -227,37 +227,34 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun loadPersistedSearchSession(application: Application): SearchSessionState {
-        val q = searchPrefs.getString("active_search_query", "").orEmpty()
-        val cq = searchPrefs.getString("active_search_committed_query", "").orEmpty()
-        val tab = searchPrefs.getString("active_search_tab", "ALL").orEmpty().ifBlank { "ALL" }
         val sortName = searchPrefs.getString("active_search_sort", null)
         val sortMode = com.example.data.SearchSortMode.entries.firstOrNull { it.name == sortName }
             ?: com.example.data.SearchUsageStore.getSortMode(application)
-        if (searchPrefs.contains("active_search_scroll_index") ||
-            searchPrefs.contains("active_search_scroll_offset")
-        ) {
-            searchPrefs.edit()
-                .remove("active_search_scroll_index")
-                .remove("active_search_scroll_offset")
-                .apply()
-        }
+        searchPrefs.edit()
+            .remove("active_search_query")
+            .remove("active_search_committed_query")
+            .remove("active_search_tab")
+            .remove("active_search_scroll_index")
+            .remove("active_search_scroll_offset")
+            .apply()
         return SearchSessionState(
-            query = q,
-            committedQuery = cq,
-            selectedTabName = tab,
+            query = "",
+            committedQuery = "",
+            selectedTabName = "ALL",
             sortMode = sortMode,
-            scrollQuery = cq,
-            scrollTabName = tab,
+            scrollQuery = "",
+            scrollTabName = "ALL",
             scrollIndex = 0,
             scrollOffset = 0
         )
     }
 
     private fun persistActiveSearchSessionMeta(state: SearchSessionState) {
+        // Persist only sort preference; never restore previous search query/tab when reopening Search Home.
         searchPrefs.edit()
-            .putString("active_search_query", state.query)
-            .putString("active_search_committed_query", state.committedQuery)
-            .putString("active_search_tab", state.selectedTabName)
+            .remove("active_search_query")
+            .remove("active_search_committed_query")
+            .remove("active_search_tab")
             .putString("active_search_sort", state.sortMode.name)
             .apply()
     }

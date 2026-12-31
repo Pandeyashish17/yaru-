@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bold speech bubble -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,31 L76,31 C80.4,31 84,34.6 84,39 L84,61 C84,65.4 80.4,69 76,69 L50,69 L37,79 L39,69 L32,69 C27.6,69 24,65.4 24,61 L24,39 C24,34.6 27.6,31 32,31 Z" />
+    <!-- Audio wave bars inside -->
+    <path
+        android:pathData="M40,46 L40,54 M48,40 L48,60 M56,43 L56,57 M64,39 L64,61 M72,46 L72,54"
+        android:strokeColor="#6D28D9"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+</vector>

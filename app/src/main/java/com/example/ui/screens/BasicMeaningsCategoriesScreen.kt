@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,8 +46,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
+import com.example.ui.theme.ThemeAccentDivider
+import com.example.ui.theme.appThemeBackground
 
 @Composable
 fun BasicMeaningsCategoriesScreen(
@@ -67,10 +70,11 @@ fun BasicMeaningsCategoriesScreen(
         itemCount = 4 + BasicMeaningsCatalog.CATEGORIES.size + wordCategories.size
     )
 
+    val ext = LocalExtendedColors.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .appThemeBackground()
             .navigationBarsPadding()
     ) {
         // Top Bar
@@ -99,7 +103,7 @@ fun BasicMeaningsCategoriesScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurface)
                         )
                     }
 
@@ -118,17 +122,20 @@ fun BasicMeaningsCategoriesScreen(
                     onClick = onNavigateToSearch,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = ext.iconAccentFor(2, MaterialTheme.colorScheme.onSurface),
+                            modifier = Modifier.size(20.dp)
+                        )
                 }
             }
         }
 
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+        ThemeAccentDivider(
+            height = 1.5.dp,
+            fallbackColor = MinimalBorderSubtle
+        )
 
         Box(
             modifier = Modifier
@@ -159,13 +166,14 @@ fun BasicMeaningsCategoriesScreen(
 
             // Section 1: Core Basic Meanings
             item(key = "header_core_basic_meanings") {
-                SectionLabel(text = "기초 필수 표현")
+                SectionLabel(text = "기초 필수 표현", accentIndex = 0)
             }
 
-            items(BasicMeaningsCatalog.CATEGORIES, key = { "basic_${it.id}" }) { category ->
+            itemsIndexed(BasicMeaningsCatalog.CATEGORIES, key = { _, it -> "basic_${it.id}" }) { idx, category ->
                 CategoryRowCard(
                     title = category.koreanTitle,
                     subtitle = category.subtitle,
+                    colorIndex = idx,
                     onClick = { onSelectBasicMeaningCategory(category.id) },
                     testTag = "basic_category_card_${category.id}"
                 )
@@ -174,13 +182,14 @@ fun BasicMeaningsCategoriesScreen(
             // Section 2: Topic Vocabulary Categories
             item(key = "header_word_categories") {
                 Spacer(modifier = Modifier.height(8.dp))
-                SectionLabel(text = "주제별 단어")
+                SectionLabel(text = "주제별 단어", accentIndex = 3)
             }
 
-            items(wordCategories, key = { "word_cat_${it.id}" }) { cat ->
+            itemsIndexed(wordCategories, key = { _, it -> "word_cat_${it.id}" }) { idx, cat ->
                 CategoryRowCard(
                     title = cat.koreanTitle,
                     subtitle = cat.nepaliTitle,
+                    colorIndex = BasicMeaningsCatalog.CATEGORIES.size + idx,
                     onClick = { onSelectWordCategory(cat.id) },
                     testTag = "word_category_card_${cat.id}"
                 )
@@ -195,23 +204,43 @@ fun BasicMeaningsCategoriesScreen(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MinimalTextSecondary,
+private fun SectionLabel(
+    text: String,
+    accentIndex: Int = 0
+) {
+    val ext = LocalExtendedColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-    )
+    ) {
+        if (ext.isMulticolor) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(ext.accentAt(accentIndex))
+            )
+        }
+        Text(
+            text = text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = ext.textAccentFor(accentIndex, MinimalTextSecondary)
+        )
+    }
 }
 
 @Composable
 private fun CategoryRowCard(
     title: String,
     subtitle: String = "",
+    colorIndex: Int = 0,
     onClick: () -> Unit,
     testTag: String
 ) {
+    val ext = LocalExtendedColors.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -220,9 +249,12 @@ private fun CategoryRowCard(
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)),
+        border = BorderStroke(
+            if (ext.isMulticolor) 1.2.dp else 1.dp,
+            ext.cardBorderFor(colorIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -237,7 +269,7 @@ private fun CategoryRowCard(
                     text = title,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -246,7 +278,7 @@ private fun CategoryRowCard(
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = MinimalTextSecondary,
+                        color = ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -258,7 +290,7 @@ private fun CategoryRowCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MinimalTextSecondary,
+                tint = ext.cardIconFor(colorIndex, MinimalTextSecondary),
                 modifier = Modifier.size(18.dp)
             )
         }

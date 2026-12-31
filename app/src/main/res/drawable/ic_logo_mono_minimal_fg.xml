@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal architectural square Hangul monogram (한 inspired) -->
+    <path
+        android:pathData="M31,31 L77,31 L77,77 L31,77 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2" />
+    <!-- Interior geometric strokes: ㅇ + ㅏ -->
+    <path
+        android:pathData="M45,49 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M62,38 L62,70 M62,54 L70,54"
+        android:strokeColor="#A1A1AA"
+        android:strokeLineCap="square"
+        android:strokeWidth="4.2" />
+</vector>

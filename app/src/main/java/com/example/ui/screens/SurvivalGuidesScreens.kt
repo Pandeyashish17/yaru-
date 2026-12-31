@@ -368,12 +368,6 @@ fun SurvivalGuideDetailScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        CleanProgressHeader(
-            currentIndex = safeIndex,
-            total = categories.size,
-            label = category.badge
-        )
-
         if (showFilterBox) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -531,27 +525,6 @@ fun SurvivalGuideDetailScreen(
                 }
             }
         }
-
-        FocusedPagerFooter(
-            currentIndex = safeIndex,
-            total = categories.size,
-            onPrevious = {
-                if (safeIndex > 0) {
-                    currentIndex = safeIndex - 1
-                    selectedScenarioId = "ALL"
-                    filterQuery = ""
-                }
-            },
-            onNext = {
-                if (safeIndex < categories.lastIndex) {
-                    currentIndex = safeIndex + 1
-                    selectedScenarioId = "ALL"
-                    filterQuery = ""
-                }
-            },
-            prevTag = "survival_prev_btn",
-            nextTag = "survival_next_btn"
-        )
     }
 }
 

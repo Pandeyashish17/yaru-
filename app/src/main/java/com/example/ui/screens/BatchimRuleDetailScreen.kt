@@ -132,12 +132,6 @@ fun BatchimRuleDetailScreen(
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
-        CleanProgressHeader(
-            currentIndex = safeIndex,
-            total = rules.size,
-            label = currentRule.koreanBadge.ifBlank { "Rule ${currentRule.ruleNumber}" }
-        )
-
         val scrollState = rememberPersistentScrollState(
             key = "batchim_detail_${currentRule.id}",
             isReady = true
@@ -299,18 +293,9 @@ fun BatchimRuleDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
-
-        FocusedPagerFooter(
-            currentIndex = safeIndex,
-            total = rules.size,
-            onPrevious = { if (safeIndex > 0) currentIndex = safeIndex - 1 },
-            onNext = { if (safeIndex < rules.lastIndex) currentIndex = safeIndex + 1 },
-            prevTag = "batchim_prev_btn",
-            nextTag = "batchim_next_btn"
-        )
     }
 }
 

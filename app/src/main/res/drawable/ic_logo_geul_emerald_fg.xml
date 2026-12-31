@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal Hangul 글 (Geul - Writing) -->
+    <!-- ㄱ top -->
+    <path
+        android:fillColor="#ECFDF5"
+        android:pathData="M35,31 L71,31 L71,49 L65,49 L65,36.5 L35,36.5 Z" />
+    <!-- ㅡ horizontal -->
+    <path
+        android:fillColor="#6EE7B7"
+        android:pathData="M30,50 L78,50 L78,55.5 L30,55.5 Z" />
+    <!-- ㄹ bottom -->
+    <path
+        android:fillColor="#ECFDF5"
+        android:pathData="M36,60 L72,60 L72,69 L41.5,69 L41.5,73.5 L72,73.5 L72,78.5 L36,78.5 L36,65 L66.5,65 L66.5,64.2 L36,64.2 Z" />
+</vector>

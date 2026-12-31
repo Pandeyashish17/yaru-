@@ -80,13 +80,9 @@ fun SpacingRulesScreen(
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadSpacingRules(context) }
     }
     var selectedIdx by rememberNavState<Int?>("spacing_selected_idx") { null }
-    var activeTab by rememberNavState("spacing_active_tab") { 0 }
 
     val updateSelectedIdx: (Int?) -> Unit = { next ->
         selectedIdx = next
-    }
-    val updateActiveTab: (Int) -> Unit = { next ->
-        activeTab = next
     }
 
     BackHandler {
@@ -146,8 +142,8 @@ fun SpacingRulesScreen(
                             title = rule.title,
                             secondary = preview,
                             testTag = "spacing_rule_row_${rule.id}",
+                            colorIndex = idx,
                             onClick = {
-                                updateActiveTab(0)
                                 updateSelectedIdx(idx)
                             }
                         )
@@ -157,10 +153,9 @@ fun SpacingRulesScreen(
         } else {
             val idx = selectedIdx!!
             val detailScrollState = rememberPersistentScrollState(
-                key = "spacing_detail_${idx}_tab_$activeTab",
+                key = "spacing_detail_$idx",
                 isReady = true
             )
-            CleanProgressHeader(currentIndex = idx, total = rules!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
@@ -168,39 +163,30 @@ fun SpacingRulesScreen(
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
                         .verticalScroll(detailScrollState)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = currentRule.ruleNepali,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-
-                    CleanSegmentSwitch(
-                        leftLabel = "Wrong vs Right (${currentRule.pairs.size})",
-                        rightLabel = "Examples (${currentRule.examples.size})",
-                        selectedTab = activeTab,
-                        onSelectTab = updateActiveTab
+                    Text(
+                        text = currentRule.ruleNepali,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
-                            if (activeTab == 0) {
+                    if (currentRule.pairs.isNotEmpty()) {
+                        Text(
+                            text = "Wrong vs Right (${currentRule.pairs.size})",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 val onQuickSave = rememberQuickSaveHandler()
                                 currentRule.pairs.forEachIndexed { pIdx, pair ->
                                     Row(
@@ -265,7 +251,24 @@ fun SpacingRulesScreen(
                                         HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                     }
                                 }
-                            } else {
+                            }
+                        }
+                    }
+
+                    if (currentRule.examples.isNotEmpty()) {
+                        Text(
+                            text = "Examples (${currentRule.examples.size})",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 currentRule.examples.forEachIndexed { eIdx, ex ->
                                     CleanExampleRow(
                                         korean = ex.korean,
@@ -279,17 +282,9 @@ fun SpacingRulesScreen(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = idx,
-                total = rules!!.size,
-                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
-                onNext = { if (idx < rules!!.lastIndex) updateSelectedIdx(idx + 1) },
-                prevTag = "spacing_prev_btn",
-                nextTag = "spacing_next_btn"
-            )
         }
     }
 }
@@ -305,13 +300,9 @@ fun NounModifyingScreen(
         value = withContext(Dispatchers.IO) { OthersContentLoader.loadNounModifying(context) }
     }
     var selectedIdx by rememberNavState<Int?>("nounmod_selected_idx") { null }
-    var activeTab by rememberNavState("nounmod_active_tab") { 0 }
 
     val updateSelectedIdx: (Int?) -> Unit = { next ->
         selectedIdx = next
-    }
-    val updateActiveTab: (Int) -> Unit = { next ->
-        activeTab = next
     }
 
     BackHandler {
@@ -370,8 +361,8 @@ fun NounModifyingScreen(
                             title = pattern.title,
                             secondary = pattern.subtitle,
                             testTag = "nm_row_${pattern.id}",
+                            colorIndex = idx,
                             onClick = {
-                                updateActiveTab(0)
                                 updateSelectedIdx(idx)
                             }
                         )
@@ -381,10 +372,9 @@ fun NounModifyingScreen(
         } else {
             val idx = selectedIdx!!
             val detailScrollState = rememberPersistentScrollState(
-                key = "nounmod_detail_${idx}_tab_$activeTab",
+                key = "nounmod_detail_$idx",
                 isReady = true
             )
-            CleanProgressHeader(currentIndex = idx, total = patterns!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
@@ -392,46 +382,36 @@ fun NounModifyingScreen(
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
                         .verticalScroll(detailScrollState)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = current.title,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = current.ruleNepali,
-                                fontSize = 14.5.sp,
-                                lineHeight = 21.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    CleanSegmentSwitch(
-                        leftLabel = "Transforms (${current.transforms.size})",
-                        rightLabel = "Sentences (${current.examples.size})",
-                        selectedTab = activeTab,
-                        onSelectTab = updateActiveTab
+                    Text(
+                        text = current.title,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = current.ruleNepali,
+                        fontSize = 14.5.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
-                            if (activeTab == 0) {
+                    if (current.transforms.isNotEmpty()) {
+                        Text(
+                            text = "Transforms (${current.transforms.size})",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 current.transforms.forEachIndexed { tIdx, tr ->
                                     CleanExampleRow(
                                         korean = "${tr.base}  →  ${tr.modified}",
@@ -442,7 +422,24 @@ fun NounModifyingScreen(
                                         HorizontalDivider(color = MinimalBorderSubtle, modifier = Modifier.padding(horizontal = 12.dp))
                                     }
                                 }
-                            } else {
+                            }
+                        }
+                    }
+
+                    if (current.examples.isNotEmpty()) {
+                        Text(
+                            text = "Sentences (${current.examples.size})",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 current.examples.forEachIndexed { eIdx, ex ->
                                     CleanExampleRow(
                                         korean = ex.korean,
@@ -456,17 +453,9 @@ fun NounModifyingScreen(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
-
-            FocusedPagerFooter(
-                currentIndex = idx,
-                total = patterns!!.size,
-                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
-                onNext = { if (idx < patterns!!.lastIndex) updateSelectedIdx(idx + 1) },
-                prevTag = "nm_prev_btn",
-                nextTag = "nm_next_btn"
-            )
         }
     }
 }
@@ -548,6 +537,7 @@ fun DemonstrativesQuestionsScreen(
                             title = group.title,
                             secondary = preview,
                             testTag = "dq_row_${group.id}",
+                            colorIndex = idx,
                             onClick = { updateSelectedIdx(idx) }
                         )
                     }
@@ -559,7 +549,6 @@ fun DemonstrativesQuestionsScreen(
                 key = "dem_detail_$idx",
                 isReady = true
             )
-            CleanProgressHeader(currentIndex = idx, total = groups!!.size)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
@@ -567,26 +556,18 @@ fun DemonstrativesQuestionsScreen(
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
                         .verticalScroll(detailScrollState)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = current.ruleNepali,
-                            fontSize = 14.5.sp,
-                            lineHeight = 21.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
+                    Text(
+                        text = current.ruleNepali,
+                        fontSize = 14.5.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
                         modifier = Modifier.fillMaxWidth()
@@ -643,54 +624,7 @@ fun DemonstrativesQuestionsScreen(
                             }
                         }
                     }
-                }
-            }
-
-            FocusedPagerFooter(
-                currentIndex = idx,
-                total = groups!!.size,
-                onPrevious = { if (idx > 0) updateSelectedIdx(idx - 1) },
-                onNext = { if (idx < groups!!.lastIndex) updateSelectedIdx(idx + 1) },
-                prevTag = "dq_prev_btn",
-                nextTag = "dq_next_btn"
-            )
-        }
-    }
-}
-
-@Composable
-private fun CleanSegmentSwitch(
-    leftLabel: String,
-    rightLabel: String,
-    selectedTab: Int,
-    onSelectTab: (Int) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        listOf(leftLabel, rightLabel).forEachIndexed { idx, label ->
-            val selected = selectedTab == idx
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelectTab(idx) }
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-                    Text(
-                        text = label,
-                        fontSize = 13.5.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
         }

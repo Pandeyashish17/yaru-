@@ -1,11 +1,6 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -76,9 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.data.AppSearchAction
-import com.example.data.AppSectionSearchCatalog
-import com.example.data.AppSectionSearchEntry
 import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.LiterateDictEntry
@@ -89,7 +81,6 @@ import com.example.data.SearchSortMode
 import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
 import com.example.data.UnifiedSearchResult
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -97,11 +88,6 @@ import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.ThreeDotWaveLoader
-import com.example.ui.components.SearchAppSectionCard
-import com.example.ui.components.StudyRemindersDialog
-import com.example.ui.components.ThemePickerSheet
-import com.example.ui.theme.AppThemes
-import com.example.util.StudyReminderScheduler
 import com.example.ui.components.SearchAddressTermsChapterCard
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
@@ -174,7 +160,6 @@ import kotlinx.coroutines.isActive
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
     DICTIONARY("Dictionary"),
-    SECTIONS("Sections"),
     PRACTICE("Practice"),
     GENERATED("Generated"),
     VOCAB("Words"),
@@ -308,24 +293,6 @@ fun SearchScreen(
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isDark = LocalExtendedColors.current.isDark
-    val selectedThemeId by viewModel.selectedThemeId.collectAsStateWithLifecycle()
-    val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
-    var showThemeSheet by remember { mutableStateOf(false) }
-    var showRemindersDialog by remember { mutableStateOf(false) }
-    var remindersEnabled by remember { mutableStateOf(StudyReminderScheduler.isEnabled(context)) }
-    var dailyLessonsEnabled by remember { mutableStateOf(StudyReminderScheduler.isDailyLessonsEnabled(context)) }
-    var remindersPerDay by remember { mutableStateOf(StudyReminderScheduler.getRemindersPerDay(context)) }
-    var hasNotificationPermission by remember {
-        mutableStateOf(StudyReminderScheduler.hasNotificationPermission(context))
-    }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasNotificationPermission = granted || StudyReminderScheduler.hasNotificationPermission(context)
-        if (granted) {
-            StudyReminderScheduler.scheduleAll(context)
-        }
-    }
 
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
@@ -521,10 +488,6 @@ fun SearchScreen(
     val latestWordMap = remember(allWords) { allWords.associateBy { it.id } }
     val latestGrammarMap = remember(allGrammar) { allGrammar.associateBy { it.id } }
 
-    val appSectionMatches = remember(query) {
-        AppSectionSearchCatalog.search(query)
-    }
-
     // Independent, non-blocking offline dictionary search (does not modify, wait on, or delay DeepSearchEngine)
     var dictionaryMatches by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var dictionaryQueryResolved by remember { mutableStateOf("") }
@@ -543,31 +506,6 @@ fun SearchScreen(
         if (isActive && dictGenerationRef.get() == myDictGen && query.trim().equals(trimmedDict, ignoreCase = true)) {
             dictionaryMatches = hits
             dictionaryQueryResolved = trimmedDict
-        }
-    }
-
-    fun handleAppSectionClick(entry: AppSectionSearchEntry) {
-        keyboardController?.hide()
-        when (val action = entry.action) {
-            is AppSearchAction.NavigateRoute -> onOpenAppRoute(action.route)
-            is AppSearchAction.OpenThemePicker -> showThemeSheet = true
-            is AppSearchAction.SelectThemeFamily -> {
-                val target = AppThemes.findFamily(action.familyId).variant(isDarkTheme)
-                viewModel.selectTheme(target.id)
-                Toast.makeText(context, "Theme: ${target.name}", Toast.LENGTH_SHORT).show()
-            }
-            is AppSearchAction.SetThemeMode -> {
-                viewModel.setThemeMode(action.isDark)
-                Toast.makeText(
-                    context,
-                    if (action.isDark) "Dark mode enabled" else "Light mode enabled",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            is AppSearchAction.OpenReminders -> {
-                hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
-                showRemindersDialog = true
-            }
         }
     }
 
@@ -591,20 +529,16 @@ fun SearchScreen(
         }
     }
 
-    val availableTabs = remember(displayResults, appSectionMatches, activeDictMatches) {
+    val availableTabs = remember(displayResults, activeDictMatches) {
         buildList {
             if (displayResults.allRankedResults.isNotEmpty() ||
-                appSectionMatches.isNotEmpty() ||
                 activeDictMatches.isNotEmpty() ||
                 (displayResults.practiceRankedResults.isEmpty() && displayResults.generatedRankedResults.isEmpty())
             ) {
-                add(DeepFilterTab.ALL to (displayResults.allRankedResults.size + appSectionMatches.size + activeDictMatches.size))
+                add(DeepFilterTab.ALL to (displayResults.allRankedResults.size + activeDictMatches.size))
             }
             if (activeDictMatches.isNotEmpty()) {
                 add(DeepFilterTab.DICTIONARY to activeDictMatches.size)
-            }
-            if (appSectionMatches.isNotEmpty()) {
-                add(DeepFilterTab.SECTIONS to appSectionMatches.size)
             }
             if (displayResults.practiceRankedResults.isNotEmpty()) {
                 add(DeepFilterTab.PRACTICE to displayResults.practiceRankedResults.size)
@@ -672,7 +606,7 @@ fun SearchScreen(
 
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
-        activeDictMatches.isNotEmpty() || appSectionMatches.isNotEmpty() || displayResults.totalCount > 0 -> SearchBodyPhase.RESULTS
+        activeDictMatches.isNotEmpty() || displayResults.totalCount > 0 -> SearchBodyPhase.RESULTS
         !deepSearchReady || isLoading -> SearchBodyPhase.LOADING
         else -> SearchBodyPhase.EMPTY
     }
@@ -999,11 +933,50 @@ fun SearchScreen(
                             firstVisibleItemScrollOffset = if (matchesSession) session.scrollOffset else 0
                         )
                     }
-                    LaunchedEffect(resultsListState, listQueryKey, selectedTab.name) {
+                    // Progressive scroll-triggered paging for the unified feed (starts light and loads more as you scroll)
+                    val initialPageSize = 20
+                    val pageStep = 20
+                    var visibleUnifiedLimit by remember(listQueryKey, selectedTab.name, sortMode) {
+                        val restoredMin = if (
+                            session.scrollQuery.equals(listQueryKey, ignoreCase = true) &&
+                            session.scrollTabName == selectedTab.name
+                        ) {
+                            maxOf(initialPageSize, session.scrollIndex + pageStep)
+                        } else {
+                            initialPageSize
+                        }
+                        mutableIntStateOf(restoredMin)
+                    }
+                    val pagedUnifiedResults = remember(activeUnifiedResults, visibleUnifiedLimit, selectedTab) {
+                        if (selectedTab == DeepFilterTab.ALL && activeUnifiedResults.size > visibleUnifiedLimit) {
+                            activeUnifiedResults.take(visibleUnifiedLimit)
+                        } else {
+                            activeUnifiedResults
+                        }
+                    }
+                    val hasMoreUnifiedPages = selectedTab == DeepFilterTab.ALL &&
+                        pagedUnifiedResults.size < activeUnifiedResults.size
+
+                    LaunchedEffect(resultsListState, activeUnifiedResults.size, selectedTab, listQueryKey) {
                         snapshotFlow {
-                            resultsListState.firstVisibleItemIndex to resultsListState.firstVisibleItemScrollOffset
-                        }.collect { (idx, off) ->
+                            val layoutInfo = resultsListState.layoutInfo
+                            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                            val totalItems = layoutInfo.totalItemsCount
+                            Triple(
+                                resultsListState.firstVisibleItemIndex,
+                                resultsListState.firstVisibleItemScrollOffset,
+                                lastVisible to totalItems
+                            )
+                        }.collect { (idx, off, bounds) ->
                             viewModel.updateSearchScroll(listQueryKey, selectedTab.name, idx, off)
+                            val (lastVisible, totalItems) = bounds
+                            if (selectedTab == DeepFilterTab.ALL &&
+                                totalItems > 0 &&
+                                lastVisible >= totalItems - 5 &&
+                                visibleUnifiedLimit < activeUnifiedResults.size
+                            ) {
+                                visibleUnifiedLimit = minOf(visibleUnifiedLimit + pageStep, activeUnifiedResults.size)
+                            }
                         }
                     }
                     Box(
@@ -1015,14 +988,12 @@ fun SearchScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 760.dp),
-                        contentPadding = PaddingValues(top = 2.dp, bottom = 80.dp)
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp)
                     ) {
                         if (isUnifiedTab) {
+                            // Unified ALL feed: Dictionary directly at top, then word-first ranked results seamlessly with NO section headers or dividers
                             if (selectedTab == DeepFilterTab.ALL && activeDictMatches.isNotEmpty()) {
                                 val topDict = activeDictMatches.take(5)
-                                item(key = "hdr_dictionary_top") {
-                                    SearchSectionHeader("Dictionary", activeDictMatches.size)
-                                }
                                 itemsIndexed(
                                     items = topDict,
                                     key = { _, entry -> "dict_top_${entry.id}" },
@@ -1038,21 +1009,6 @@ fun SearchScreen(
                                         }
                                     )
                                 }
-                                if (activeDictMatches.size > topDict.size) {
-                                    item(key = "dict_see_all_btn") {
-                                        Text(
-                                            text = "See all ${activeDictMatches.size} dictionary results →",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { viewModel.updateSearchTab(DeepFilterTab.DICTIONARY.name) }
-                                                .padding(horizontal = 20.dp, vertical = 10.dp)
-                                                .testTag("search_dict_see_all")
-                                        )
-                                    }
-                                }
                             }
                             if (selectedTab == DeepFilterTab.ALL && !deepSearchReady && trimmedQuery.isNotEmpty()) {
                                 item(key = "deep_search_preparing_item", contentType = "preparing") {
@@ -1067,50 +1023,9 @@ fun SearchScreen(
                                             .testTag("search_preparing_inline_text")
                                     )
                                 }
-                            } else if (selectedTab == DeepFilterTab.ALL && isLoading) {
-                                item(key = "deep_search_wave_loader_item", contentType = "wave_loader") {
-                                    ThreeDotWaveLoader(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 10.dp)
-                                    )
-                                }
-                            }
-                            if (selectedTab == DeepFilterTab.ALL && appSectionMatches.isNotEmpty()) {
-                                item(key = "hdr_app_sections") {
-                                    SearchSectionHeader("Sections & Buttons", appSectionMatches.size)
-                                }
-                                items(
-                                    items = appSectionMatches,
-                                    key = { "app_sec_${it.id}" },
-                                    contentType = { "app_section" }
-                                ) { entry ->
-                                    SearchAppSectionCard(
-                                        entry = entry,
-                                        onClick = { handleAppSectionClick(entry) }
-                                    )
-                                }
-                            }
-                            if (activeUnifiedResults.isNotEmpty()) {
-                                item(
-                                    key = when (selectedTab) {
-                                        DeepFilterTab.PRACTICE -> "hdr_practice_results"
-                                        DeepFilterTab.GENERATED -> "hdr_generated_results"
-                                        else -> "hdr_all_results"
-                                    }
-                                ) {
-                                    SearchSectionHeader(
-                                        when (selectedTab) {
-                                            DeepFilterTab.PRACTICE -> "Practice Activities"
-                                            DeepFilterTab.GENERATED -> "Generated Results"
-                                            else -> "All Results"
-                                        },
-                                        activeUnifiedResults.size
-                                    )
-                                }
                             }
                             items(
-                                items = activeUnifiedResults,
+                                items = pagedUnifiedResults,
                                 key = { it.stableKey },
                                 contentType = { it.sectionTag }
                             ) { res ->
@@ -1444,6 +1359,19 @@ fun SearchScreen(
                                     }
                                 }
                             }
+                            if (selectedTab == DeepFilterTab.ALL && (isLoading || hasMoreUnifiedPages)) {
+                                item(key = "deep_search_footer_loader", contentType = "wave_loader") {
+                                    if (isLoading) {
+                                        ThreeDotWaveLoader(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 12.dp)
+                                        )
+                                    } else {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+                                }
+                            }
                         } else {
                         fun showSection(tab: DeepFilterTab): Boolean = selectedTab == tab
 
@@ -1464,22 +1392,6 @@ fun SearchScreen(
                                         keyboardController?.hide()
                                         onNavigateToDictionaryEntry(entry.id)
                                     }
-                                )
-                            }
-                        }
-
-                        if (showSection(DeepFilterTab.SECTIONS) && appSectionMatches.isNotEmpty()) {
-                            item(key = "hdr_app_sections_tab") {
-                                SearchSectionHeader("Sections & Buttons", appSectionMatches.size)
-                            }
-                            items(
-                                items = appSectionMatches,
-                                key = { "app_sec_tab_${it.id}" },
-                                contentType = { "app_section" }
-                            ) { entry ->
-                                SearchAppSectionCard(
-                                    entry = entry,
-                                    onClick = { handleAppSectionClick(entry) }
                                 )
                             }
                         }
@@ -2202,39 +2114,6 @@ fun SearchScreen(
         }
     }
 
-    if (showRemindersDialog) {
-        StudyRemindersDialog(
-            enabled = remindersEnabled,
-            perDay = remindersPerDay,
-            hasPermission = hasNotificationPermission,
-            dailyLessonsEnabled = dailyLessonsEnabled,
-            onToggleEnabled = { next ->
-                remindersEnabled = next
-                StudyReminderScheduler.setEnabled(context, next)
-            },
-            onToggleDailyLessons = { next ->
-                dailyLessonsEnabled = next
-                StudyReminderScheduler.setDailyLessonsEnabled(context, next)
-            },
-            onRequestPermission = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    StudyReminderScheduler.markPermissionPrompted(context)
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
-                }
-            },
-            onDismiss = { showRemindersDialog = false }
-        )
-    }
-
-    if (showThemeSheet) {
-        ThemePickerSheet(
-            selectedThemeId = selectedThemeId,
-            onSelectTheme = { themeId -> viewModel.selectTheme(themeId) },
-            onDismiss = { showThemeSheet = false }
-        )
-    }
     }
 }
 }

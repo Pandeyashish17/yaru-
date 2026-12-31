@@ -130,18 +130,29 @@ internal fun SectionIntroCard(
     }
 
     val ext = LocalExtendedColors.current
+    val introBg = if (ext.isMulticolor) {
+        ext.listRowTintFor(2, MaterialTheme.colorScheme.surface)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    }
+    val introBorder = if (ext.isMulticolor) {
+        ext.accentAt(2).copy(alpha = if (ext.isDark) 0.7f else 0.65f)
+    } else {
+        MinimalBorderSubtle
+    }
+    val introExampleBg = if (ext.isMulticolor) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     AnimatedVisibility(
         visible = !isDismissed,
         exit = fadeOut(tween(160)) + shrinkVertically(tween(200))
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = if (ext.isMulticolor) {
-                ext.cardSurfaceFor(2, MaterialTheme.colorScheme.surface)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-            },
-            border = BorderStroke(1.dp, ext.cardBorderFor(2, MinimalBorderSubtle)),
+            color = introBg,
+            border = BorderStroke(if (ext.isMulticolor) 1.2.dp else 1.dp, introBorder),
             modifier = modifier
                 .fillMaxWidth()
                 .let { base ->
@@ -201,7 +212,7 @@ internal fun SectionIntroCard(
                         text = spec.summaryNepali,
                         fontSize = 13.5.sp,
                         lineHeight = 20.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (spec.examples.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -209,14 +220,17 @@ internal fun SectionIntroCard(
                                 text = "उदाहरणहरू (Examples):",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MinimalTextMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 2.dp)
                             )
                             spec.examples.forEach { ex ->
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(0.8.dp, MinimalBorderSubtle),
+                                    color = introExampleBg,
+                                    border = BorderStroke(
+                                        0.9.dp,
+                                        if (ext.isMulticolor) ext.accentAt(2).copy(alpha = 0.35f) else MinimalBorderSubtle
+                                    ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
@@ -236,7 +250,7 @@ internal fun SectionIntroCard(
                                             text = ex.meaning,
                                             fontSize = 12.2.sp,
                                             lineHeight = 17.5.sp,
-                                            color = MinimalTextSecondary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -353,6 +367,56 @@ internal fun MinimalListNavigationRow(
     onClick: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    if (ext.solidColorfulButtons && ext.isMulticolor) {
+        val shape = RoundedCornerShape(14.dp)
+        Surface(
+            onClick = onClick,
+            shape = shape,
+            color = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+                .testTag(testTag)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 21.sp,
+                        color = ext.cardContentFor(colorIndex, MaterialTheme.colorScheme.onSurface)
+                    )
+                    if (secondary.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = secondary,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ext.cardIconFor(colorIndex, MinimalTextMuted),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

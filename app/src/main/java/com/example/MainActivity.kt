@@ -81,6 +81,8 @@ import com.example.ui.screens.GrammarDetailScreen
 import com.example.ui.screens.DailyVerbCombinationExplainScreen
 import com.example.ui.screens.DailyVerbCombinationsDetailScreen
 import com.example.ui.screens.DailyVerbCombinationsListScreen
+import com.example.ui.screens.ExpressionHubTab
+import com.example.ui.screens.ExpressionsHubScreen
 import com.example.ui.screens.GrammarHubScreen
 import com.example.ui.screens.GrammarListScreen
 import com.example.ui.screens.GrammarQuizScreen
@@ -106,8 +108,8 @@ import com.example.ui.screens.ListeningPracticeScreen
 import com.example.ui.screens.ListeningTtsConversationScreen
 import com.example.ui.screens.WallpapersScreen
 import com.example.ui.screens.LoanwordsScreen
+import com.example.ui.screens.LogoAndSplashScreen
 import com.example.ui.screens.MimeticIdiomDetailScreen
-import com.example.ui.screens.MimeticIdiomsListScreen
 import com.example.ui.screens.MultiMeaningsScreen
 import com.example.ui.screens.NegationChaptersScreen
 import com.example.ui.screens.NegationDetailScreen
@@ -124,7 +126,6 @@ import com.example.ui.screens.PhrasesDetailScreen
 import com.example.ui.screens.PhrasesFlashcardScreen
 import com.example.ui.screens.PracticePriceScreen
 import com.example.ui.screens.PracticeTimeScreen
-import com.example.ui.screens.ProverbsScreen
 import com.example.ui.screens.QuestionsChaptersScreen
 import com.example.ui.screens.QuestionsDetailScreen
 import com.example.ui.screens.RealLifeLabelsScreen
@@ -352,7 +353,7 @@ fun KoreanGrammarApp(
                 onNavigateToIrregularVerbs = { navController.navigate(Screen.IrregularVerbs.route) },
                 onNavigateToIrregularVerbsAndPhrases = { navController.navigate(Screen.IrregularVerbsAndPhrases.route) },
                 onNavigateToSaved = { navController.navigate(Screen.Saved.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onNavigateToVerbs = { navController.navigate(Screen.ExtendedVerbs.route) },
                 onNavigateToTense = { navController.navigate(Screen.Tense.route) },
                 onNavigateToQuestions = { navController.navigate(Screen.QuestionsGuide.route) },
@@ -390,6 +391,7 @@ fun KoreanGrammarApp(
                 onNavigateToRealLifeLabels = { navController.navigate(Screen.RealLifeLabels.route) },
                 onNavigateToHelplines = { navController.navigate(Screen.Helplines.route) },
                 onNavigateToWallpapers = { navController.navigate(Screen.Wallpapers.route) },
+                onNavigateToLogoAndSplash = { navController.navigate(Screen.LogoAndSplash.route) },
                 onNavigateToPronounUsage = { navController.navigate(Screen.PronounUsage.route) },
                 onNavigateToVerbTransformer = { navController.navigate(Screen.VerbTransformer.route) },
                 onNavigateToHomework = { navController.navigate(Screen.Homework.route) },
@@ -451,7 +453,7 @@ fun KoreanGrammarApp(
         composable(Screen.KoreanAlphabets.route) {
             HangulAlphabetsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -466,7 +468,7 @@ fun KoreanGrammarApp(
                 onNavigateToBasicMeanings = {
                     navController.navigate(Screen.BasicMeanings.route)
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -481,7 +483,7 @@ fun KoreanGrammarApp(
                 onSelectWordCategory = { categoryId ->
                     navController.navigate(Screen.WordList.createRoute(categoryId))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -495,7 +497,7 @@ fun KoreanGrammarApp(
             BasicMeaningDetailScreen(
                 initialCategoryId = categoryId,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -504,7 +506,7 @@ fun KoreanGrammarApp(
         composable(Screen.EverydayWords.route) {
             EverydayWordsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -513,7 +515,7 @@ fun KoreanGrammarApp(
         composable(Screen.Antonyms.route) {
             AntonymsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -522,7 +524,7 @@ fun KoreanGrammarApp(
         composable(Screen.Synonyms.route) {
             SynonymsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -531,7 +533,7 @@ fun KoreanGrammarApp(
         composable(Screen.ExtendedVerbs.route) {
             ExtendedVerbsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -540,7 +542,7 @@ fun KoreanGrammarApp(
         composable(Screen.Homonyms.route) {
             HomonymsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -549,7 +551,7 @@ fun KoreanGrammarApp(
         composable(Screen.MultiMeanings.route) {
             MultiMeaningsScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -558,7 +560,7 @@ fun KoreanGrammarApp(
         composable(Screen.KoreanCounters.route) {
             KoreanCountersScreen(
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -575,7 +577,7 @@ fun KoreanGrammarApp(
                 onNavigateToFlashcards = { catId ->
                     navController.navigate(Screen.CategoryFlashcard.createRoute(catId))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -612,7 +614,7 @@ fun KoreanGrammarApp(
                 onNavigateToDetail = {
                     navController.navigate(Screen.GrammarDetail.route)
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -673,7 +675,7 @@ fun KoreanGrammarApp(
                 onNavigateToDetail = {
                     navController.navigate(Screen.GrammarDetail.route)
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -942,7 +944,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterNumber ->
                     navController.navigate(Screen.ChapterMeanings.createRoute(chapterNumber))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -956,7 +958,7 @@ fun KoreanGrammarApp(
             ChapterMeaningsScreen(
                 chapterNumber = chapterNumber,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -968,7 +970,7 @@ fun KoreanGrammarApp(
                 onOpenPdf = { chapterNumber ->
                     navController.navigate(Screen.PdfViewer.createRoute(chapterNumber))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1067,7 +1069,7 @@ fun KoreanGrammarApp(
                 onStartSurvivalFlashcards = {
                     navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_all"))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1084,7 +1086,7 @@ fun KoreanGrammarApp(
                 onNavigateToFlashcard = { catFilename ->
                     navController.navigate(Screen.PhrasesFlashcard.createRoute(catFilename))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1115,7 +1117,7 @@ fun KoreanGrammarApp(
                 onStartAllPhrasesFlashcards = {
                     navController.navigate(Screen.PhrasesFlashcard.createRoute("all"))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1126,7 +1128,7 @@ fun KoreanGrammarApp(
                 onSelectCategory = { typeId ->
                     navController.navigate(Screen.IrregularVerbDetail.createRoute(typeId))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1139,7 +1141,7 @@ fun KoreanGrammarApp(
             val typeId = backStackEntry.arguments?.getString("typeId") ?: "eu"
             IrregularVerbDetailScreen(
                 typeId = typeId,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1150,7 +1152,7 @@ fun KoreanGrammarApp(
                 onSelectRule = { ruleId ->
                     navController.navigate(Screen.BatchimRuleDetail.createRoute(ruleId))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1164,7 +1166,7 @@ fun KoreanGrammarApp(
             BatchimRuleDetailScreen(
                 ruleId = ruleId,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1176,7 +1178,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.TenseDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1189,7 +1191,7 @@ fun KoreanGrammarApp(
             TenseDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1201,7 +1203,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.QuestionsGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1214,7 +1216,7 @@ fun KoreanGrammarApp(
             QuestionsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1226,7 +1228,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.ParticlesGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1239,7 +1241,7 @@ fun KoreanGrammarApp(
             ParticlesDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1262,7 +1264,7 @@ fun KoreanGrammarApp(
             ConfusingGrammarDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1274,7 +1276,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.NegationGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1287,7 +1289,7 @@ fun KoreanGrammarApp(
             NegationDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1299,7 +1301,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.HonorificsGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1312,7 +1314,7 @@ fun KoreanGrammarApp(
             HonorificsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1324,7 +1326,7 @@ fun KoreanGrammarApp(
                 onSelectItem = { itemIndex ->
                     navController.navigate(Screen.SpokenFillersGuideDetail.createRoute(itemIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1337,19 +1339,19 @@ fun KoreanGrammarApp(
             SpokenFillerDetailScreen(
                 initialItemIndex = itemIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        // Korean Mimetic Words & Body Idioms — browsable list + detail page (45 entries)
+        // Combined Expressions Hub — Mimetic, Body Idioms, Proverbs & 4-Char Idioms
         composable(Screen.MimeticIdiomsGuide.route) {
-            MimeticIdiomsListScreen(
+            ExpressionsHubScreen(
                 viewModel = viewModel,
-                onSelectItem = { itemIndex ->
+                initialTab = ExpressionHubTab.MIMETIC,
+                onSelectMimeticItem = { itemIndex ->
                     navController.navigate(Screen.MimeticIdiomsGuideDetail.createRoute(itemIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1362,7 +1364,7 @@ fun KoreanGrammarApp(
             MimeticIdiomDetailScreen(
                 initialItemIndex = itemIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1374,7 +1376,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.IndirectSpeechGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1387,7 +1389,7 @@ fun KoreanGrammarApp(
             IndirectSpeechDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1399,7 +1401,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.NuanceEndingsGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1412,7 +1414,7 @@ fun KoreanGrammarApp(
             NuanceEndingsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1424,7 +1426,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.AuxiliaryVerbsGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1437,7 +1439,7 @@ fun KoreanGrammarApp(
             AuxiliaryVerbsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1449,7 +1451,7 @@ fun KoreanGrammarApp(
                 onSelectChapter = { chapterIndex ->
                     navController.navigate(Screen.AddressTermsGuideDetail.createRoute(chapterIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1462,7 +1464,7 @@ fun KoreanGrammarApp(
             AddressTermsDetailScreen(
                 initialChapterIndex = chapterIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1474,7 +1476,7 @@ fun KoreanGrammarApp(
                 onSelectItem = { itemIndex ->
                     navController.navigate(Screen.PassiveCausativeDetail.createRoute(itemIndex))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1487,7 +1489,7 @@ fun KoreanGrammarApp(
             PassiveCausativeDetailScreen(
                 initialItemIndex = itemIndex,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1508,7 +1510,7 @@ fun KoreanGrammarApp(
                 onStartSurvivalFlashcards = {
                     navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_all"))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1524,7 +1526,7 @@ fun KoreanGrammarApp(
                 onOpenFlashcard = { catIdx ->
                     navController.navigate(Screen.PhrasesFlashcard.createRoute("survival_$catIdx"))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1555,7 +1557,7 @@ fun KoreanGrammarApp(
             ConnectorDetailScreen(
                 groupId = groupId,
                 viewModel = viewModel,
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { viewModel.clearSearchSession(); navController.navigate(Screen.Search.route) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1568,10 +1570,14 @@ fun KoreanGrammarApp(
             )
         }
 
-        // Korean Proverbs (inline accordion list)
+        // Combined Expressions Hub — Mimetic, Body Idioms, Proverbs & 4-Char Idioms
         composable(Screen.Proverbs.route) {
-            ProverbsScreen(
+            ExpressionsHubScreen(
                 viewModel = viewModel,
+                initialTab = ExpressionHubTab.ALL,
+                onSelectMimeticItem = { itemIndex ->
+                    navController.navigate(Screen.MimeticIdiomsGuideDetail.createRoute(itemIndex))
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -1867,6 +1873,13 @@ fun KoreanGrammarApp(
         // Offline aesthetic Korean word wallpapers studio
         composable(Screen.Wallpapers.route) {
             WallpapersScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // Single-page App Logo (18 launcher icons) & Splash Screen customizer
+        composable(Screen.LogoAndSplash.route) {
+            LogoAndSplashScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

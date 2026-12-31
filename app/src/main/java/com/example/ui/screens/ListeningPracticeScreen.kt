@@ -430,10 +430,10 @@ fun ListeningPracticeScreen(
                                 Surface(
                                     onClick = { selectedRange = filter },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (selected) {
-                                        chipBg
-                                    } else {
-                                        ext.cardSurfaceFor(chipIdx, MaterialTheme.colorScheme.surface)
+                                    color = when {
+                                        selected -> chipBg
+                                        ext.solidColorfulButtons && ext.isMulticolor -> ext.listRowTintFor(chipIdx, MaterialTheme.colorScheme.surface)
+                                        else -> ext.cardSurfaceFor(chipIdx, MaterialTheme.colorScheme.surface)
                                     },
                                     border = BorderStroke(
                                         1.dp,
