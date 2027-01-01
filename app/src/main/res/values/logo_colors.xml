@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="logo_bg_yaru_ink">#FF000000</color>
-    <color name="logo_bg_cat_mascot">#FFFFF3D6</color>
-    <color name="logo_bg_bubble_mascot">#FFFDF6E8</color>
-    <color name="logo_bg_indigo_book">#FF2A2696</color>
+    <color name="logo_bg_seoul_tower">#FF0F172A</color>
+    <color name="logo_bg_wave_sound">#FF312E81</color>
+    <color name="logo_bg_peak_star">#FF064E3B</color>
     <color name="logo_bg_han_crimson">#FF991B1B</color>
     <color name="logo_bg_ga_cobalt">#FF1D4ED8</color>
     <color name="logo_bg_geul_emerald">#FF065F46</color>

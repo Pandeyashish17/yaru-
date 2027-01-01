@@ -40,7 +40,9 @@ data class SplashSceneOption(
     val fgColor: Color,
     val accentColor: Color,
     @DrawableRes val bgImageRes: Int? = null,
-    val useAuroraOrbs: Boolean = false
+    val useAuroraOrbs: Boolean = false,
+    val wallpaperTheme: WallpaperTheme? = null,
+    val category: WallpaperCategory? = null
 )
 
 object AppBrandingStore {
@@ -64,31 +66,28 @@ object AppBrandingStore {
             isRasterFullBleed = true
         ),
         AppLogoOption(
-            id = "cat_mascot",
-            title = "Yaru Cat",
-            subtitle = "Mascot",
-            aliasClassName = "com.example.LauncherCatMascot",
-            bgColor = Color(0xFFFFF3D6),
-            previewRes = R.drawable.img_mascot_icon,
-            isRasterFullBleed = true
+            id = "seoul_tower",
+            title = "Namsan",
+            subtitle = "Seoul",
+            aliasClassName = "com.example.LauncherSeoulTower",
+            bgColor = Color(0xFF0F172A),
+            previewRes = R.drawable.ic_logo_seoul_tower_fg
         ),
         AppLogoOption(
-            id = "bubble_mascot",
-            title = "Hello Yaru",
-            subtitle = "Mascot",
-            aliasClassName = "com.example.LauncherBubbleMascot",
-            bgColor = Color(0xFFFDF6E8),
-            previewRes = R.drawable.ic_yaru_mascot_1791192541835,
-            isRasterFullBleed = true
+            id = "wave_sound",
+            title = "Sound Wave",
+            subtitle = "Speak",
+            aliasClassName = "com.example.LauncherWaveSound",
+            bgColor = Color(0xFF312E81),
+            previewRes = R.drawable.ic_logo_wave_sound_fg
         ),
         AppLogoOption(
-            id = "indigo_book",
-            title = "Study Book",
-            subtitle = "Classic",
-            aliasClassName = "com.example.LauncherIndigoBook",
-            bgColor = Color(0xFF2A2696),
-            previewRes = R.drawable.img_app_icon_1785466722998,
-            isRasterFullBleed = true
+            id = "peak_star",
+            title = "Peak Star",
+            subtitle = "Summit",
+            aliasClassName = "com.example.LauncherPeakStar",
+            bgColor = Color(0xFF064E3B),
+            previewRes = R.drawable.ic_logo_peak_star_fg
         ),
         AppLogoOption(
             id = "han_crimson",
@@ -219,108 +218,78 @@ object AppBrandingStore {
         }
     }
 
-    val splashSceneOptions: List<SplashSceneOption> = listOf(
-        SplashSceneOption(
-            id = "aurora_mountains",
-            title = "Aurora Night",
-            bgColor = Color(0xFF050508),
-            fgColor = Color(0xFFF3F4F8),
-            accentColor = Color(0xFF7C8CFF),
-            bgImageRes = R.drawable.splash_mountains,
-            useAuroraOrbs = true
-        ),
-        SplashSceneOption(
-            id = "minimal_theme",
-            title = "Theme Minimal",
-            bgColor = Color(0xFF121216),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFF6366F1),
-            bgImageRes = null,
-            useAuroraOrbs = false
-        ),
-        SplashSceneOption(
-            id = "obsidian_dark",
-            title = "Obsidian",
-            bgColor = Color(0xFF0B0B0F),
-            fgColor = Color(0xFFF8FAFC),
-            accentColor = Color(0xFF38BDF8),
-            bgImageRes = null,
-            useAuroraOrbs = false
-        ),
-        SplashSceneOption(
-            id = "cream_paper",
-            title = "Warm Cream",
-            bgColor = Color(0xFFFAF6EE),
-            fgColor = Color(0xFF1E1B16),
-            accentColor = Color(0xFFD97706),
-            bgImageRes = null,
-            useAuroraOrbs = false
-        ),
-        SplashSceneOption(
-            id = "starry_night",
-            title = "Starry Night",
-            bgColor = Color(0xFF070B19),
-            fgColor = Color(0xFFF8FAFC),
-            accentColor = Color(0xFF818CF8),
-            bgImageRes = R.drawable.img_wp_starry_night
-        ),
-        SplashSceneOption(
-            id = "cherry_blossoms",
-            title = "Blossoms",
-            bgColor = Color(0xFF2B1220),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFFF472B6),
-            bgImageRes = R.drawable.img_wp_cherry_blossoms
-        ),
-        SplashSceneOption(
-            id = "alpine_lake",
-            title = "Alpine Lake",
-            bgColor = Color(0xFF0A1D26),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFF2DD4BF),
-            bgImageRes = R.drawable.img_wp_alpine_lake
-        ),
-        SplashSceneOption(
-            id = "bamboo_mist",
-            title = "Bamboo Mist",
-            bgColor = Color(0xFF0E1F18),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFF34D399),
-            bgImageRes = R.drawable.img_wp_bamboo_mist
-        ),
-        SplashSceneOption(
-            id = "sunset_sea",
-            title = "Sunset Sea",
-            bgColor = Color(0xFF261210),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFFFB923C),
-            bgImageRes = R.drawable.img_wp_sunset_sea
-        ),
-        SplashSceneOption(
-            id = "autumn_forest",
-            title = "Autumn",
-            bgColor = Color(0xFF24140B),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFFF59E0B),
-            bgImageRes = R.drawable.img_wp_autumn_forest
-        ),
-        SplashSceneOption(
-            id = "moonlit_ocean",
-            title = "Moonlit Sea",
-            bgColor = Color(0xFF07111F),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFF60A5FA),
-            bgImageRes = R.drawable.img_wp_moonlit_ocean
-        ),
-        SplashSceneOption(
-            id = "meadow_sky",
-            title = "Meadow Sky",
-            bgColor = Color(0xFF10212D),
-            fgColor = Color(0xFFFFFFFF),
-            accentColor = Color(0xFF4ADE80),
-            bgImageRes = R.drawable.img_wp_meadow_sky
+    val splashSceneOptions: List<SplashSceneOption> = buildList {
+        add(
+            SplashSceneOption(
+                id = "aurora_mountains",
+                title = "Aurora Night",
+                bgColor = Color(0xFF050508),
+                fgColor = Color(0xFFF3F4F8),
+                accentColor = Color(0xFF7C8CFF),
+                bgImageRes = R.drawable.splash_mountains,
+                useAuroraOrbs = true,
+                category = WallpaperCategory.PHOTOS
+            )
         )
-    )
+        add(
+            SplashSceneOption(
+                id = "minimal_theme",
+                title = "Theme Minimal",
+                bgColor = Color(0xFF121216),
+                fgColor = Color(0xFFFFFFFF),
+                accentColor = Color(0xFF6366F1),
+                bgImageRes = null,
+                useAuroraOrbs = false,
+                category = null
+            )
+        )
+        add(
+            SplashSceneOption(
+                id = "obsidian_dark",
+                title = "Obsidian",
+                bgColor = Color(0xFF0B0B0F),
+                fgColor = Color(0xFFF8FAFC),
+                accentColor = Color(0xFF38BDF8),
+                bgImageRes = null,
+                useAuroraOrbs = false,
+                category = WallpaperCategory.DARK
+            )
+        )
+        add(
+            SplashSceneOption(
+                id = "cream_paper",
+                title = "Warm Cream",
+                bgColor = Color(0xFFFAF6EE),
+                fgColor = Color(0xFF1E1B16),
+                accentColor = Color(0xFFD97706),
+                bgImageRes = null,
+                useAuroraOrbs = false,
+                category = WallpaperCategory.PASTEL
+            )
+        )
+        WallpaperThemes.all.forEach { wp ->
+            val bgColor = when {
+                wp.gradientColors.isNotEmpty() -> Color(wp.gradientColors.first())
+                wp.isDarkText -> Color(0xFF162231)
+                else -> Color(0xFF0B111C)
+            }
+            val fgColor = wp.composeTextColor
+            val accentColor = if (wp.isDarkText) Color(0xFF2563EB) else Color(0xFF7DD3FC)
+            add(
+                SplashSceneOption(
+                    id = wp.id,
+                    title = wp.name,
+                    bgColor = bgColor,
+                    fgColor = fgColor,
+                    accentColor = accentColor,
+                    bgImageRes = wp.imageRes,
+                    useAuroraOrbs = false,
+                    wallpaperTheme = wp,
+                    category = wp.category
+                )
+            )
+        }
+    }
 
     private val _selectedLogoId = MutableStateFlow(DEFAULT_LOGO_ID)
     val selectedLogoId: StateFlow<String> = _selectedLogoId.asStateFlow()
@@ -341,7 +310,11 @@ object AppBrandingStore {
         val savedScene = prefs.getString(KEY_SPLASH_SCENE_ID, DEFAULT_SPLASH_SCENE_ID) ?: DEFAULT_SPLASH_SCENE_ID
         val savedIcon = prefs.getString(KEY_SPLASH_ICON_ID, DEFAULT_SPLASH_ICON_ID) ?: DEFAULT_SPLASH_ICON_ID
         _selectedLogoId.value = if (logoOptions.any { it.id == savedLogo }) savedLogo else DEFAULT_LOGO_ID
-        _selectedSplashSceneId.value = if (splashSceneOptions.any { it.id == savedScene }) savedScene else DEFAULT_SPLASH_SCENE_ID
+        _selectedSplashSceneId.value = when {
+            savedScene == WallpaperThemes.CUSTOM_THEME_ID && WallpaperRepository.hasCustomBackground(context) -> savedScene
+            splashSceneOptions.any { it.id == savedScene } -> savedScene
+            else -> DEFAULT_SPLASH_SCENE_ID
+        }
         _selectedSplashIconId.value = if (splashIconOptions.any { it.id == savedIcon }) savedIcon else DEFAULT_SPLASH_ICON_ID
         initialized = true
     }
@@ -378,7 +351,8 @@ object AppBrandingStore {
     }
 
     fun selectSplashScene(context: Context, sceneId: String) {
-        if (splashSceneOptions.none { it.id == sceneId }) return
+        val valid = sceneId == WallpaperThemes.CUSTOM_THEME_ID || splashSceneOptions.any { it.id == sceneId }
+        if (!valid) return
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_SPLASH_SCENE_ID, sceneId)
@@ -400,6 +374,22 @@ object AppBrandingStore {
 
     fun sceneById(id: String): SplashSceneOption =
         splashSceneOptions.firstOrNull { it.id == id } ?: splashSceneOptions.first()
+
+    fun resolveScene(context: Context, id: String): SplashSceneOption {
+        if (id == WallpaperThemes.CUSTOM_THEME_ID && WallpaperRepository.hasCustomBackground(context)) {
+            val customWp = WallpaperRepository.buildCustomTheme(context)
+            return SplashSceneOption(
+                id = customWp.id,
+                title = customWp.name,
+                bgColor = Color(0xFF101824),
+                fgColor = customWp.composeTextColor,
+                accentColor = if (customWp.isDarkText) Color(0xFF2563EB) else Color(0xFF7DD3FC),
+                wallpaperTheme = customWp,
+                category = WallpaperCategory.PHOTOS
+            )
+        }
+        return sceneById(id)
+    }
 
     fun resolveSplashLogo(logoId: String, splashIconId: String): AppLogoOption? {
         val iconOpt = splashIconOptions.firstOrNull { it.id == splashIconId } ?: return logoById(logoId)

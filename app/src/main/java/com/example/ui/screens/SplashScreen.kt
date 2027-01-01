@@ -55,7 +55,9 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AppBrandingStore
 import com.example.data.AppLogoOption
+import com.example.data.WallpaperRepository
 import com.example.ui.components.AuroraPalette
+import com.example.ui.components.WallpaperBackground
 import com.example.ui.theme.LocalExtendedColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,7 +124,9 @@ fun SplashScreen(
     val savedIconId by AppBrandingStore.selectedSplashIconId.collectAsStateWithLifecycle()
 
     val activeLogoId = previewLogoId ?: savedLogoId
-    val activeScene = AppBrandingStore.sceneById(previewSceneId ?: savedSceneId)
+    val activeScene = AppBrandingStore.resolveScene(context, previewSceneId ?: savedSceneId)
+    val customBgVersion = WallpaperRepository.getCustomBackgroundVersion(context)
+    val wpTheme = activeScene.wallpaperTheme
     val activeSplashLogo = AppBrandingStore.resolveSplashLogo(
         logoId = activeLogoId,
         splashIconId = previewIconId ?: savedIconId
@@ -132,6 +136,7 @@ fun SplashScreen(
     val isMinimalThemeScene = activeScene.id == "minimal_theme"
     val isLightSplash = when {
         isMinimalThemeScene -> !extSplash.isDark
+        wpTheme != null -> wpTheme.isDarkText
         activeScene.id == "cream_paper" -> true
         else -> false
     }
@@ -140,10 +145,10 @@ fun SplashScreen(
     } else {
         activeScene.bgColor
     }
-    val effectiveFgColor = if (isMinimalThemeScene) {
-        MaterialTheme.colorScheme.onBackground
-    } else {
-        activeScene.fgColor
+    val effectiveFgColor = when {
+        isMinimalThemeScene -> MaterialTheme.colorScheme.onBackground
+        wpTheme != null -> wpTheme.composeTextColor
+        else -> activeScene.fgColor
     }
     val useFlatProgress = extSplash.disableGradients || activeScene.id != "aurora_mountains"
 
@@ -260,59 +265,71 @@ fun SplashScreen(
             .background(effectiveBgColor)
             .testTag("splash_screen_root")
     ) {
-        if (activeScene.useAuroraOrbs && !extSplash.disableGradients) {
-            Canvas(
+        if (wpTheme != null) {
+            WallpaperBackground(
+                theme = wpTheme,
+                customBgVersion = customBgVersion,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val scale = 1f + auraBloom.value * 0.24f
-                        scaleX = scale
-                        scaleY = scale
+                        val s = 1f + auraBloom.value * 0.05f
+                        scaleX = s
+                        scaleY = s
                     }
-            ) {
-                val w = size.width
-                val h = size.height
-                val bloomBoost = auraBloom.value * 0.25f
-                drawRect(brush = skyBrush)
+            )
+        } else {
+            if (activeScene.useAuroraOrbs && !extSplash.disableGradients) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val scale = 1f + auraBloom.value * 0.24f
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val bloomBoost = auraBloom.value * 0.25f
+                    drawRect(brush = skyBrush)
 
-                withTransform({
-                    translate(w * (0.28f + 0.16f * cos(driftPhase)), h * (0.42f + 0.11f * sin(driftPhase)))
-                    val r = w * (0.64f + bloomBoost * 0.4f)
-                    scale(r, r, Offset.Zero)
-                }) {
-                    drawCircle(brush = orbBrushes[0], radius = 1f, center = Offset.Zero, alpha = (0.44f + bloomBoost).coerceAtMost(0.7f))
-                }
-                withTransform({
-                    translate(w * (0.72f + 0.16f * sin(driftPhase + 1.1f)), h * (0.46f + 0.10f * cos(driftPhase + 0.8f)))
-                    val r = w * (0.62f + bloomBoost * 0.4f)
-                    scale(r, r, Offset.Zero)
-                }) {
-                    drawCircle(brush = orbBrushes[1], radius = 1f, center = Offset.Zero, alpha = (0.38f + bloomBoost).coerceAtMost(0.65f))
-                }
-                withTransform({
-                    translate(w * (0.50f + 0.18f * cos(driftPhase + 2.4f)), h * (0.56f + 0.08f * sin(driftPhase * 2f + 0.5f)))
-                    val r = w * (0.58f + bloomBoost * 0.35f)
-                    scale(r, r, Offset.Zero)
-                }) {
-                    drawCircle(brush = orbBrushes[2], radius = 1f, center = Offset.Zero, alpha = (0.40f + bloomBoost).coerceAtMost(0.66f))
-                }
+                    withTransform({
+                        translate(w * (0.28f + 0.16f * cos(driftPhase)), h * (0.42f + 0.11f * sin(driftPhase)))
+                        val r = w * (0.64f + bloomBoost * 0.4f)
+                        scale(r, r, Offset.Zero)
+                    }) {
+                        drawCircle(brush = orbBrushes[0], radius = 1f, center = Offset.Zero, alpha = (0.44f + bloomBoost).coerceAtMost(0.7f))
+                    }
+                    withTransform({
+                        translate(w * (0.72f + 0.16f * sin(driftPhase + 1.1f)), h * (0.46f + 0.10f * cos(driftPhase + 0.8f)))
+                        val r = w * (0.62f + bloomBoost * 0.4f)
+                        scale(r, r, Offset.Zero)
+                    }) {
+                        drawCircle(brush = orbBrushes[1], radius = 1f, center = Offset.Zero, alpha = (0.38f + bloomBoost).coerceAtMost(0.65f))
+                    }
+                    withTransform({
+                        translate(w * (0.50f + 0.18f * cos(driftPhase + 2.4f)), h * (0.56f + 0.08f * sin(driftPhase * 2f + 0.5f)))
+                        val r = w * (0.58f + bloomBoost * 0.35f)
+                        scale(r, r, Offset.Zero)
+                    }) {
+                        drawCircle(brush = orbBrushes[2], radius = 1f, center = Offset.Zero, alpha = (0.40f + bloomBoost).coerceAtMost(0.66f))
+                    }
 
-                motes.forEach { mote ->
-                    val yTravel = ((driftPhase / (2f * PI.toFloat())) * mote.speed + mote.phaseOffset) % 1f
-                    val mx = w * (mote.xFraction + 0.018f * sin(driftPhase + mote.phaseOffset * 2f))
-                    val my = h * (mote.baseYFraction - yTravel * 0.24f)
-                    val twinkle = 0.28f + 0.62f * ((sin(driftPhase * 2f + mote.phaseOffset * 3f) + 1f) * 0.5f)
-                    drawCircle(
-                        color = mote.color.copy(alpha = twinkle * contentReveal.value),
-                        radius = mote.radiusDp.dp.toPx(),
-                        center = Offset(mx, my)
-                    )
+                    motes.forEach { mote ->
+                        val yTravel = ((driftPhase / (2f * PI.toFloat())) * mote.speed + mote.phaseOffset) % 1f
+                        val mx = w * (mote.xFraction + 0.018f * sin(driftPhase + mote.phaseOffset * 2f))
+                        val my = h * (mote.baseYFraction - yTravel * 0.24f)
+                        val twinkle = 0.28f + 0.62f * ((sin(driftPhase * 2f + mote.phaseOffset * 3f) + 1f) * 0.5f)
+                        drawCircle(
+                            color = mote.color.copy(alpha = twinkle * contentReveal.value),
+                            radius = mote.radiusDp.dp.toPx(),
+                            center = Offset(mx, my)
+                        )
+                    }
                 }
             }
-        }
 
-        activeScene.bgImageRes?.let { resId ->
-            if (!(extSplash.disableGradients && activeScene.useAuroraOrbs)) {
+            activeScene.bgImageRes?.let { resId ->
                 Image(
                     painter = painterResource(id = resId),
                     contentDescription = null,
@@ -321,7 +338,7 @@ fun SplashScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            alpha = if (activeScene.useAuroraOrbs) 0.66f else 0.88f
+                            alpha = if (activeScene.useAuroraOrbs) 0.72f else 0.88f
                             val s = 1f + auraBloom.value * 0.05f
                             scaleX = s
                             scaleY = s
@@ -332,11 +349,11 @@ fun SplashScreen(
                         drawRect(brush = vignetteBrush)
                     }
                 } else {
-                    // Flat scrim for crisp legibility on photo scenes
+                    // Flat scrim for crisp legibility on photo/mountain scenes
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.38f))
+                            .background(Color.Black.copy(alpha = if (activeScene.useAuroraOrbs) 0.24f else 0.38f))
                     )
                 }
             }

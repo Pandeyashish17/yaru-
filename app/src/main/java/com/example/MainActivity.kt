@@ -713,6 +713,20 @@ fun KoreanGrammarApp(
             DictionaryScreen(
                 viewModel = viewModel,
                 initialWordId = wordId,
+                onNavigateToSearch = {
+                    viewModel.clearSearchSession()
+                    navController.navigate(Screen.Search.route)
+                },
+                onNavigateToSearchWithQuery = { term ->
+                    val clean = term.trim()
+                    viewModel.clearSearchSession()
+                    if (clean.isNotEmpty()) {
+                        viewModel.updateSearchQuery(clean)
+                        viewModel.commitSearchQuery(clean)
+                        viewModel.recordSearchQuery(clean)
+                    }
+                    navController.navigate(Screen.Search.route)
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }

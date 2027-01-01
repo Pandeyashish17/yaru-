@@ -1,8 +1,13 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,9 +73,11 @@ import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.navigation.SavedItemNavigator
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -389,6 +396,14 @@ fun SavedScreen(
                         SavedListItemRow(
                             row = row,
                             colorIndex = index,
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(200),
+                                fadeOutSpec = tween(160),
+                                placementSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            ),
                             onOpen = {
                                 when (row) {
                                     is UnifiedSavedRow.WordRow -> {
@@ -443,16 +458,24 @@ fun SavedScreen(
 private fun SavedListItemRow(
     row: UnifiedSavedRow,
     colorIndex: Int = 0,
+    modifier: Modifier = Modifier,
     onOpen: () -> Unit,
     onSpeak: () -> Unit,
     onRemove: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val rowInteraction = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = row.key, translationDp = 10f)
+            .pressScale(rowInteraction, pressedScale = 0.985f)
             .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
-            .clickable(onClick = onOpen)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onOpen
+            )
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
             .testTag("saved_row_${row.key}"),
         verticalAlignment = Alignment.CenterVertically

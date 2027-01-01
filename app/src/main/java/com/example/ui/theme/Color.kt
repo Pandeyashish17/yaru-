@@ -85,7 +85,7 @@ data class MonochromeExtendedColors(
     val cardPalette: List<Color> = emptyList(),
     val boldSaturated: Boolean = false,
     val solidColorfulButtons: Boolean = false,
-    val disableGradients: Boolean = false
+    val disableGradients: Boolean = true
 ) {
     fun accentAt(index: Int, fallback: Color = secondaryAccent): Color {
         if (!isMulticolor || accentPalette.isEmpty()) return fallback

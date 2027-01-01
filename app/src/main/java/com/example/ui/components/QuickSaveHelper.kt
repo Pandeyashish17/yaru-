@@ -3,13 +3,13 @@ package com.example.ui.components
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -76,10 +78,17 @@ fun rememberQuickSaveHandler(): (UniversalSavedItem) -> Unit {
 fun Modifier.quickSaveClickable(
     onClick: () -> Unit,
     onLongClick: () -> Unit
-): Modifier = this.combinedClickable(
-    onClick = onClick,
-    onLongClick = onLongClick
-)
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    this
+        .pressScale(interactionSource, pressedScale = 0.985f)
+        .combinedClickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
+}
 
 @Composable
 fun SavedBookmarkIconButton(
@@ -94,6 +103,21 @@ fun SavedBookmarkIconButton(
     }
     val savedList by UniversalSavedStore.savedItems.collectAsStateWithLifecycle()
     val isSaved = remember(savedList, item.id) { savedList.any { it.id == item.id } }
+    val popScale = remember { Animatable(1f) }
+    var wasSaved by remember(item.id) { mutableStateOf(isSaved) }
+    LaunchedEffect(isSaved) {
+        if (isSaved != wasSaved) {
+            wasSaved = isSaved
+            popScale.snapTo(if (isSaved) 0.72f else 0.86f)
+            popScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        }
+    }
 
     IconButton(
         onClick = {
@@ -108,7 +132,13 @@ fun SavedBookmarkIconButton(
             imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
             contentDescription = if (isSaved) "Remove ${item.primaryKo} from saved" else "Save ${item.primaryKo} to Study Deck",
             tint = if (isSaved) MaterialTheme.colorScheme.onSurface else MinimalTextMuted,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier
+                .size(19.dp)
+                .graphicsLayer {
+                    val s = popScale.value
+                    scaleX = s
+                    scaleY = s
+                }
         )
     }
 }
@@ -122,8 +152,8 @@ fun LongPressSaveTip(
 
     AnimatedVisibility(
         visible = !hiddenForVisit,
-        enter = fadeIn(tween(180)) + expandVertically(tween(180)),
-        exit = fadeOut(tween(140)) + shrinkVertically(tween(140)),
+        enter = AppMotionSpecs.expandFadeIn,
+        exit = AppMotionSpecs.shrinkFadeOut,
         modifier = modifier
     ) {
         Row(

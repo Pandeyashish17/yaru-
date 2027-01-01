@@ -42,13 +42,13 @@
             </intent-filter>
         </activity-alias>
 
-        <activity-alias android:name=".LauncherCatMascot" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_cat_mascot" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_cat_mascot" android:targetActivity=".MainActivity">
+        <activity-alias android:name=".LauncherSeoulTower" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_seoul_tower" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_seoul_tower" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".LauncherBubbleMascot" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_bubble_mascot" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_bubble_mascot" android:targetActivity=".MainActivity">
+        <activity-alias android:name=".LauncherWaveSound" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_wave_sound" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_wave_sound" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".LauncherIndigoBook" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_indigo_book" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_indigo_book" android:targetActivity=".MainActivity">
+        <activity-alias android:name=".LauncherPeakStar" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_peak_star" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_peak_star" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".LauncherHanCrimson" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_han_crimson" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_han_crimson" android:targetActivity=".MainActivity">

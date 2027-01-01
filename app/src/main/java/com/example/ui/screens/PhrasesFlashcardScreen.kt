@@ -1,12 +1,13 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,8 @@ import com.example.data.StudyProgressStore
 import com.example.data.SurvivalGuidesRepository
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.pressScale
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -373,199 +376,226 @@ fun PhrasesFlashcardScreen(
                     }
 
                     // Interactive Flashcard Card
-                    Card(
+                    val flashcardInteraction = remember { MutableInteractionSource() }
+                    AnimatedContent(
+                        targetState = Pair(safeIndex, direction),
+                        transitionSpec = { AppMotionSpecs.cardSwapForwardTransform },
+                        label = "phrase_flashcard_swap",
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .clip(RoundedCornerShape(24.dp))
-                            .clickable {
-                                val nextRev = !isMeaningRevealed
-                                isMeaningRevealed = nextRev
-                                StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
-                            }
-                            .testTag("phrase_flashcard_main_card"),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(
+                    ) { (cardIdx, cardDir) ->
+                        val activePhrase = shuffledDeck.getOrNull(cardIdx) ?: currentPhrase
+                        Card(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .pressScale(flashcardInteraction, pressedScale = 0.985f)
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable(
+                                    interactionSource = flashcardInteraction,
+                                    indication = LocalIndication.current
+                                ) {
+                                    val nextRev = !isMeaningRevealed
+                                    isMeaningRevealed = nextRev
+                                    StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
+                                }
+                                .testTag("phrase_flashcard_main_card"),
+                            shape = RoundedCornerShape(24.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            // Top row inside card: Category & Audio
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "Card #${safeIndex + 1}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MinimalTextMuted
-                                )
+                                // Top row inside card: Category & Audio
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Card #${cardIdx + 1}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MinimalTextMuted
+                                    )
 
-                                currentPhrase?.let { p ->
-                                    IconButton(
-                                        onClick = { viewModel.speakKorean(p.korean) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.VolumeUp,
-                                            contentDescription = "Speak Korean",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp)
-                                        )
+                                    activePhrase?.let { p ->
+                                        IconButton(
+                                            onClick = { viewModel.speakKorean(p.korean) },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.VolumeUp,
+                                                contentDescription = "Speak Korean",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                        // Middle: Prompt (Front)
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
-                                    currentPhrase?.korean ?: ""
-                                } else {
-                                    currentPhrase?.english ?: ""
-                                },
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                color = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 34.sp
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) "Korean Phrase" else "English Meaning",
-                                fontSize = 12.sp,
-                                color = MinimalTextSecondary
-                            )
-                        }
-
-                        // Revealed Answer Section (Back)
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            AnimatedVisibility(
-                                visible = isMeaningRevealed,
-                                enter = fadeIn(),
-                                exit = fadeOut()
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                // Middle: Prompt (Front)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                ) {
                                     Text(
-                                        text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
-                                            currentPhrase?.english ?: ""
+                                        text = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                            activePhrase?.korean ?: ""
                                         } else {
-                                            currentPhrase?.korean ?: ""
+                                            activePhrase?.english ?: ""
                                         },
-                                        fontSize = 20.sp,
+                                        fontSize = 24.sp,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
-                                        color = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                                        lineHeight = 28.sp
+                                        color = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        lineHeight = 34.sp
                                     )
-                                    val nepaliMeaning = currentPhrase?.nepali.orEmpty()
-                                    if (nepaliMeaning.isNotBlank()) {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = nepaliMeaning,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            textAlign = TextAlign.Center,
-                                            color = MinimalTextSecondary,
-                                            lineHeight = 21.sp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = if (direction == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
-                                            if (nepaliMeaning.isNotBlank()) "English & Nepali Meaning" else "English Meaning"
-                                        } else "Korean Sentence",
-                                        fontSize = 11.sp,
+                                        text = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) "Korean Phrase" else "English Meaning",
+                                        fontSize = 12.sp,
                                         color = MinimalTextSecondary
                                     )
                                 }
-                            }
 
-                            if (!isMeaningRevealed) {
-                                Text(
-                                    text = "👆 कार्ड थिचेर अर्थ हेर्नुहोस् (Tap to flip)",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                // Revealed Answer Section (Back)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                    Spacer(modifier = Modifier.height(14.dp))
+
+                                    AnimatedVisibility(
+                                        visible = isMeaningRevealed,
+                                        enter = AppMotionSpecs.expandFadeIn,
+                                        exit = AppMotionSpecs.shrinkFadeOut
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                                    activePhrase?.english ?: ""
+                                                } else {
+                                                    activePhrase?.korean ?: ""
+                                                },
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                color = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                                                lineHeight = 28.sp
+                                            )
+                                            val nepaliMeaning = activePhrase?.nepali.orEmpty()
+                                            if (nepaliMeaning.isNotBlank()) {
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = nepaliMeaning,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    textAlign = TextAlign.Center,
+                                                    color = MinimalTextSecondary,
+                                                    lineHeight = 21.sp
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = if (cardDir == PhraseFlashcardDirection.KOREAN_TO_ENGLISH) {
+                                                    if (nepaliMeaning.isNotBlank()) "English & Nepali Meaning" else "English Meaning"
+                                                } else "Korean Sentence",
+                                                fontSize = 11.sp,
+                                                color = MinimalTextSecondary
+                                            )
+                                        }
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = !isMeaningRevealed,
+                                        enter = AppMotionSpecs.expandFadeIn,
+                                        exit = AppMotionSpecs.shrinkFadeOut
+                                    ) {
+                                        Text(
+                                            text = "👆 कार्ड थिचेर अर्थ हेर्नुहोस् (Tap to flip)",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Bottom Controls: Prev, Flip, Next
+                    val prevInteraction = remember { MutableInteractionSource() }
+                    val flipInteraction = remember { MutableInteractionSource() }
+                    val nextInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = { previousCard() },
+                            interactionSource = prevInteraction,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .pressScale(prevInteraction, pressedScale = 0.96f)
+                        ) {
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Prev", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+
+                        Button(
+                            onClick = {
+                                val nextRev = !isMeaningRevealed
+                                isMeaningRevealed = nextRev
+                                StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
+                            },
+                            interactionSource = flipInteraction,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .pressScale(flipInteraction, pressedScale = 0.96f)
+                        ) {
+                            Text(if (isMeaningRevealed) "Hide" else "Reveal", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+
+                        Button(
+                            onClick = { nextCard() },
+                            interactionSource = nextInteraction,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .pressScale(nextInteraction, pressedScale = 0.96f)
+                        ) {
+                            Text("Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Bottom Controls: Prev, Flip, Next
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { previousCard() },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Prev", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-
-                    Button(
-                        onClick = {
-                            val nextRev = !isMeaningRevealed
-                            isMeaningRevealed = nextRev
-                            StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(if (isMeaningRevealed) "Hide" else "Reveal", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-
-                    Button(
-                        onClick = { nextCard() },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text("Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
             }
         }
     }

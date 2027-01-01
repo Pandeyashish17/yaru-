@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle halo circle behind Namsan Tower -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M54,50 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" />
+    <!-- Top antenna -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M52.8,24 L55.2,24 L55.2,40 L52.8,40 Z" />
+    <!-- Glowing coral beacon tip -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M54,24 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <!-- Observation deck upper tier -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M43,40 L65,40 L63,47 L45,47 Z" />
+    <!-- Accent window strip -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M45,42.5 L63,42.5 L63,44.8 L45,44.8 Z" />
+    <!-- Tower shaft -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M50,47 L58,47 L59.5,67 L48.5,67 Z" />
+    <!-- Curved mountain base -->
+    <path
+        android:fillColor="#334155"
+        android:pathData="M24,78 Q54,58 84,78 L84,84 L24,84 Z" />
+    <!-- Crisp horizon accent -->
+    <path
+        android:pathData="M30,78 Q54,64 78,78"
+        android:strokeColor="#FB7185"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+</vector>

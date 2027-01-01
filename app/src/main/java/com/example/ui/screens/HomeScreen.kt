@@ -22,13 +22,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -116,10 +116,12 @@ import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.StudyRemindersDialog
 import com.example.ui.components.ThemePickerSheet
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.ThemeAccentDivider
 import com.example.ui.theme.appThemeBackground
@@ -931,13 +933,23 @@ fun HomeScreen(
                             GlobalSearchBarTrigger(
                                 onClick = onNavigateToSearch,
                                 placeholder = "Search every word, grammar & PDF...",
-                                testTag = "home_search_bar_btn"
+                                testTag = "home_search_bar_btn",
+                                modifier = Modifier.depthScrollEffect(
+                                    listState = listState,
+                                    itemKey = "home_search_bar"
+                                )
                             )
                         }
 
                         if (recentEntries.isNotEmpty()) {
                             item(key = "home_recent_strip", contentType = "recent") {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_recent_strip"
+                                    )
+                                ) {
                                     SectionHeaderTitle("Recent Opens", accentIndex = 2)
                                     Row(
                                         modifier = Modifier
@@ -947,12 +959,16 @@ fun HomeScreen(
                                     ) {
                                         recentEntries.forEachIndexed { idx, entry ->
                                             val recExt = LocalExtendedColors.current
+                                            val pillInteraction = remember { MutableInteractionSource() }
                                             Surface(
                                                 onClick = { onOpenRecentRoute(entry.routeKey) },
+                                                interactionSource = pillInteraction,
                                                 shape = RoundedCornerShape(12.dp),
                                                 color = recExt.cardSurfaceFor(idx, MaterialTheme.colorScheme.surfaceVariant),
                                                 border = BorderStroke(1.dp, recExt.cardBorderFor(idx, MaterialTheme.colorScheme.outlineVariant)),
-                                                modifier = Modifier.testTag("home_recent_pill_${entry.id}")
+                                                modifier = Modifier
+                                                    .pressScale(pillInteraction, pressedScale = 0.95f)
+                                                    .testTag("home_recent_pill_${entry.id}")
                                             ) {
                                                 Text(
                                                     text = formatShortRecentTitle(entry.title),
@@ -983,14 +999,19 @@ fun HomeScreen(
                                     isPinned = true,
                                     isJustPinned = recentlyPinnedTag == item.testTag,
                                     onTogglePin = { onTogglePin(item) },
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = tween(durationMillis = 260),
-                                        fadeOutSpec = tween(durationMillis = 180),
-                                        placementSpec = spring(
-                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
+                                    modifier = Modifier
+                                        .depthScrollEffect(
+                                            listState = listState,
+                                            itemKey = "pinned_${item.testTag}"
                                         )
-                                    )
+                                        .animateItem(
+                                            fadeInSpec = tween(durationMillis = 260),
+                                            fadeOutSpec = tween(durationMillis = 180),
+                                            placementSpec = spring(
+                                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
                                 )
                             }
                         }
@@ -1001,24 +1022,36 @@ fun HomeScreen(
                                 subtitle = "19 consonants · 10 basic · 11 combined vowels",
                                 onClick = onNavigateToHangul,
                                 testTag = "home_card_hangul",
-                                modifier = Modifier.animateItem(
-                                    placementSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                modifier = Modifier
+                                    .depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_hero_hangul"
                                     )
-                                )
+                                    .subtleScrollSpring(key = "home_hero_hangul", translationDp = 10f)
+                                    .animateItem(
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
                             )
                         }
 
                         item(key = "home_daily_homework", contentType = "homework") {
                             DailyHomeworkSectionCard(
                                 onClick = onNavigateToHomework,
-                                modifier = Modifier.animateItem(
-                                    placementSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                modifier = Modifier
+                                    .depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_daily_homework"
                                     )
-                                )
+                                    .subtleScrollSpring(key = "home_daily_homework", translationDp = 10f)
+                                    .animateItem(
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
                             )
                         }
 
@@ -1028,12 +1061,18 @@ fun HomeScreen(
                                 onClick = cheatSheetItem.onClick,
                                 testTag = cheatSheetItem.testTag,
                                 colorIndex = 4,
-                                modifier = Modifier.animateItem(
-                                    placementSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                modifier = Modifier
+                                    .depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_grammar_cheat_sheet"
                                     )
-                                )
+                                    .subtleScrollSpring(key = "home_grammar_cheat_sheet", translationDp = 10f)
+                                    .animateItem(
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
                             )
                         }
 
@@ -1043,12 +1082,18 @@ fun HomeScreen(
                                 onClick = dictionaryItem.onClick,
                                 testTag = dictionaryItem.testTag,
                                 colorIndex = 5,
-                                modifier = Modifier.animateItem(
-                                    placementSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                modifier = Modifier
+                                    .depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_dictionary"
                                     )
-                                )
+                                    .subtleScrollSpring(key = "home_dictionary", translationDp = 10f)
+                                    .animateItem(
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
                             )
                         }
 
@@ -1058,12 +1103,22 @@ fun HomeScreen(
                                     SectionHeaderTitle(
                                         categoryTitle,
                                         accentIndex = catIdx,
-                                        modifier = Modifier.animateItem(
-                                            placementSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow
+                                        modifier = Modifier
+                                            .depthScrollEffect(
+                                                listState = listState,
+                                                itemKey = "hdr_$categoryTitle",
+                                                minScale = 0.97f,
+                                                maxScale = 1.0f,
+                                                minAlpha = 0.80f,
+                                                maxBlurDp = 0f
                                             )
-                                        )
+                                            .subtleScrollSpring(key = "hdr_$categoryTitle", translationDp = 8f)
+                                            .animateItem(
+                                                placementSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow
+                                                )
+                                            )
                                     )
                                 }
                                 items(
@@ -1076,14 +1131,20 @@ fun HomeScreen(
                                         isPinned = item.testTag in pinnedTagSet,
                                         isJustPinned = false,
                                         onTogglePin = { onTogglePin(item) },
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = tween(durationMillis = 240),
-                                            fadeOutSpec = tween(durationMillis = 180),
-                                            placementSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow
+                                        modifier = Modifier
+                                            .depthScrollEffect(
+                                                listState = listState,
+                                                itemKey = item.testTag
                                             )
-                                        )
+                                            .subtleScrollSpring(key = item.testTag, translationDp = 12f)
+                                            .animateItem(
+                                                fadeInSpec = tween(durationMillis = 240),
+                                                fadeOutSpec = tween(durationMillis = 180),
+                                                placementSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow
+                                                )
+                                            )
                                     )
                                 }
                             }
@@ -1107,16 +1168,75 @@ fun HomeScreen(
             fabMenuExpanded = false
         }
 
+        val fabExt = LocalExtendedColors.current
+        val dockOptions = listOf(
+            QuickDockOption(
+                label = "Logo & Splash",
+                icon = Icons.Outlined.AutoAwesome,
+                accentIndex = 2,
+                testTag = "home_fab_option_logo_splash",
+                onClick = {
+                    fabMenuExpanded = false
+                    onNavigateToLogoAndSplash()
+                }
+            ),
+            QuickDockOption(
+                label = "Themes",
+                icon = Icons.Outlined.Palette,
+                accentIndex = 1,
+                testTag = "home_fab_option_themes",
+                onClick = {
+                    fabMenuExpanded = false
+                    showThemeSheet = true
+                }
+            ),
+            QuickDockOption(
+                label = "Wallpapers",
+                icon = Icons.Outlined.Wallpaper,
+                accentIndex = 4,
+                testTag = "home_fab_option_wallpapers",
+                onClick = {
+                    fabMenuExpanded = false
+                    onNavigateToWallpapers()
+                }
+            ),
+            QuickDockOption(
+                label = if (totalSaved > 0) "Saved (${if (totalSaved > 99) "99+" else totalSaved})" else "Saved",
+                icon = if (totalSaved > 0) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                accentIndex = 0,
+                testTag = "home_fab_option_saved",
+                onClick = {
+                    fabMenuExpanded = false
+                    onNavigateToSaved()
+                }
+            ),
+            QuickDockOption(
+                label = if (remindersEnabled && hasNotificationPermission) "Alerts · On" else "Notifications",
+                icon = if (remindersEnabled && hasNotificationPermission) {
+                    Icons.Outlined.NotificationsActive
+                } else {
+                    Icons.Outlined.NotificationsNone
+                },
+                accentIndex = 3,
+                testTag = "home_fab_option_notifications",
+                onClick = {
+                    fabMenuExpanded = false
+                    hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
+                    showRemindersDialog = true
+                }
+            )
+        )
+
+        // Bottom-anchored quick command dock overlay (replaces flower menu)
         AnimatedVisibility(
             visible = fabMenuExpanded,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(140)),
-            modifier = Modifier.fillMaxSize()
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(150))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.28f))
+                    .background(Color.Black.copy(alpha = 0.44f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -1125,176 +1245,87 @@ fun HomeScreen(
             )
         }
 
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        AnimatedVisibility(
+            visible = fabMenuExpanded,
+            enter = slideInVertically(
+                initialOffsetY = { it / 2 },
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 340f)
+            ) + scaleIn(
+                initialScale = 0.94f,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
+            ) + fadeIn(tween(180)),
+            exit = slideOutVertically(
+                targetOffsetY = { it / 3 },
+                animationSpec = tween(150)
+            ) + fadeOut(tween(140)),
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            AnimatedVisibility(
-                visible = fabMenuExpanded,
-                enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 3 },
-                exit = fadeOut(tween(110)) + slideOutVertically(tween(120)) { it / 3 }
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    FabMenuPill(
-                        label = if (remindersEnabled && hasNotificationPermission) {
-                            "Notifications · On"
-                        } else {
-                            "Notifications"
-                        },
-                        icon = if (remindersEnabled && hasNotificationPermission) {
-                            Icons.Outlined.NotificationsActive
-                        } else {
-                            Icons.Outlined.NotificationsNone
-                        },
-                        accentIndex = 3,
-                        testTag = "home_fab_option_notifications",
-                        onClick = {
-                            fabMenuExpanded = false
-                            hasNotificationPermission = StudyReminderScheduler.hasNotificationPermission(context)
-                            showRemindersDialog = true
-                        }
-                    )
-                    FabMenuPill(
-                        label = if (totalSaved > 0) {
-                            "Saved (${if (totalSaved > 99) "99+" else totalSaved})"
-                        } else {
-                            "Saved"
-                        },
-                        icon = if (totalSaved > 0) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        accentIndex = 0,
-                        testTag = "home_fab_option_saved",
-                        onClick = {
-                            fabMenuExpanded = false
-                            onNavigateToSaved()
-                        }
-                    )
-                    FabMenuPill(
-                        label = "Themes",
-                        icon = Icons.Outlined.Palette,
-                        accentIndex = 1,
-                        testTag = "home_fab_option_themes",
-                        onClick = {
-                            fabMenuExpanded = false
-                            showThemeSheet = true
-                        }
-                    )
-                    FabMenuPill(
-                        label = "Wallpapers",
-                        icon = Icons.Outlined.Wallpaper,
-                        accentIndex = 4,
-                        testTag = "home_fab_option_wallpapers",
-                        onClick = {
-                            fabMenuExpanded = false
-                            onNavigateToWallpapers()
-                        }
-                    )
-                    FabMenuPill(
-                        label = "Logo & Splash",
-                        icon = Icons.Outlined.AutoAwesome,
-                        accentIndex = 2,
-                        testTag = "home_fab_option_logo_splash",
-                        onClick = {
-                            fabMenuExpanded = false
-                            onNavigateToLogoAndSplash()
-                        }
-                    )
-                }
-            }
+            QuickDockMenu(
+                options = dockOptions,
+                onDismiss = { fabMenuExpanded = false }
+            )
+        }
 
-            val fabExt = LocalExtendedColors.current
-            FloatingActionButton(
-                onClick = { fabMenuExpanded = !fabMenuExpanded },
-                interactionSource = fabInteraction,
-                shape = CircleShape,
-                containerColor = if (fabExt.isMulticolor) Color.Transparent else MaterialTheme.colorScheme.primary,
-                contentColor = if (fabExt.isMulticolor) bestReadableOnColor(fabExt.accentAt(0)) else MaterialTheme.colorScheme.onPrimary,
-                elevation = if (fabExt.isMulticolor) {
-                    FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                        focusedElevation = 0.dp,
-                        hoveredElevation = 0.dp
-                    )
-                } else {
-                    FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 6.dp
-                    )
-                },
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = fabScale.value
-                        scaleY = fabScale.value
-                    }
-                    .pressScale(fabInteraction, pressedScale = 0.90f)
-                    .then(
-                        if (fabExt.isMulticolor && fabExt.disableGradients) {
-                            Modifier
-                                .shadow(
-                                    elevation = 4.dp,
-                                    shape = CircleShape,
-                                    clip = false
-                                )
-                                .background(
-                                    color = fabExt.accentAt(0),
-                                    shape = CircleShape
-                                )
-                                .border(
-                                    width = 1.5.dp,
-                                    color = fabExt.cardBorderFor(0, MaterialTheme.colorScheme.outline),
-                                    shape = CircleShape
-                                )
-                                .clip(CircleShape)
-                        } else if (fabExt.isMulticolor) {
-                            Modifier
-                                .shadow(
-                                    elevation = 6.dp,
-                                    shape = CircleShape,
-                                    clip = false
-                                )
-                                .background(
-                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                        fabExt.gradientStops(0, 3)
-                                    ),
-                                    shape = CircleShape
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (fabExt.isDark) {
-                                        Color.White.copy(alpha = 0.24f)
-                                    } else {
-                                        Color.White.copy(alpha = 0.55f)
-                                    },
-                                    shape = CircleShape
-                                )
-                                .clip(CircleShape)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .testTag("home_fab_books_library")
-            ) {
-                AnimatedContent(
-                    targetState = fabMenuExpanded,
-                    transitionSpec = {
-                        (fadeIn(tween(150)) + scaleIn(tween(180), initialScale = 0.6f))
-                            .togetherWith(fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
-                    },
-                    label = "fab_menu_icon"
-                ) { expanded ->
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.Close else Icons.Outlined.GridView,
-                        contentDescription = if (expanded) "Close quick menu" else "Open Themes, Notifications, Wallpapers or Saved",
-                        modifier = Modifier.size(23.dp)
-                    )
+        // Bottom-centered floating pill button (smooth scroll-cushion + hides while dock is open)
+        val triggerScale by animateFloatAsState(
+            targetValue = if (fabMenuExpanded) 0f else 1f,
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = 380f),
+            label = "fab_trigger_scale"
+        )
+        val scrollFabCushion by animateFloatAsState(
+            targetValue = if (listState.isScrollInProgress && !fabMenuExpanded) 0.90f else 1f,
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 360f),
+            label = "fab_scroll_cushion"
+        )
+        val pillBg = if (fabExt.isMulticolor) fabExt.accentAt(0) else MaterialTheme.colorScheme.primary
+        val pillFg = if (fabExt.isMulticolor) bestReadableOnColor(pillBg) else MaterialTheme.colorScheme.onPrimary
+        val pillBorderColor = if (fabExt.isMulticolor) {
+            fabExt.cardBorderFor(0, MaterialTheme.colorScheme.outline)
+        } else {
+            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
+        }
+
+        Surface(
+            onClick = { fabMenuExpanded = true },
+            interactionSource = fabInteraction,
+            shape = CircleShape,
+            color = pillBg,
+            contentColor = pillFg,
+            border = BorderStroke(1.2.dp, pillBorderColor),
+            shadowElevation = if (fabExt.solidColorfulButtons) 3.dp else 6.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+                .heightIn(min = 48.dp)
+                .graphicsLayer {
+                    val s = (fabScale.value * triggerScale * scrollFabCushion).coerceAtLeast(0f)
+                    scaleX = s
+                    scaleY = s
+                    alpha = triggerScale.coerceIn(0f, 1f)
                 }
+                .pressScale(fabInteraction, pressedScale = 0.93f)
+                .testTag("home_fab_books_library")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.GridView,
+                    contentDescription = "Open quick menu",
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Quick Menu",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
             }
         }
 
@@ -1470,12 +1501,18 @@ private fun FeaturedBannerCard(
     } else {
         MaterialTheme.colorScheme.onPrimary
     }
+    val cardInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.975f)
             .clip(shape)
             .then(bannerBgModifier)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
@@ -1510,13 +1547,19 @@ private fun DailyHomeworkSectionCard(
     val cardShape = remember { RoundedCornerShape(16.dp) }
     val ext = LocalExtendedColors.current
     val idx = 3
+    val cardInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.975f)
             .clip(cardShape)
             .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), cardShape)
             .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), cardShape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("home_card_homework"),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1554,13 +1597,19 @@ private fun QuickLinkRowButton(
     val shape = remember { RoundedCornerShape(16.dp) }
     val ext = LocalExtendedColors.current
     val idx = colorIndex
+    val cardInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.975f)
             .clip(shape)
             .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), shape)
             .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), shape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1705,6 +1754,7 @@ private fun NumberedStudyCard(
         label = "card_pin_border_color"
     )
     val borderWidth = if (isJustPinned) 2.dp else if (isPinned) 1.5.dp else 1.dp
+    val cardInteraction = remember { MutableInteractionSource() }
 
     Row(
         modifier = modifier
@@ -1714,10 +1764,15 @@ private fun NumberedStudyCard(
                 scaleY = arrivalScale.value
                 translationY = arrivalOffsetY.value
             }
+            .pressScale(cardInteraction, pressedScale = 0.978f)
             .clip(cardShape)
             .background(ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface), cardShape)
             .border(borderWidth, borderColor, cardShape)
-            .clickable(onClick = item.onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = item.onClick
+            )
             .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
             .testTag(item.testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1778,43 +1833,153 @@ private fun NumberedStudyCard(
     }
 }
 
+private data class QuickDockOption(
+    val label: String,
+    val icon: ImageVector,
+    val accentIndex: Int,
+    val testTag: String,
+    val onClick: () -> Unit
+)
+
 @Composable
-private fun FabMenuPill(
-    label: String,
-    icon: ImageVector,
-    accentIndex: Int = 0,
-    testTag: String,
-    onClick: () -> Unit
+private fun QuickDockMenu(
+    options: List<QuickDockOption>,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val ext = LocalExtendedColors.current
+    val panelColor = MaterialTheme.colorScheme.surface
+    val panelBorder = if (ext.isMulticolor) {
+        ext.cardBorderFor(0, MaterialTheme.colorScheme.outlineVariant)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+
     Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = ext.cardSurfaceFor(accentIndex, MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, ext.cardBorderFor(accentIndex, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f))),
-        tonalElevation = if (ext.solidColorfulButtons) 0.dp else 2.dp,
-        shadowElevation = 4.dp,
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = label,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = ext.cardContentFor(accentIndex, MaterialTheme.colorScheme.onSurface),
-                maxLines = 1
+        shape = RoundedCornerShape(24.dp),
+        color = panelColor,
+        border = BorderStroke(1.dp, panelBorder),
+        shadowElevation = 10.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 420.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
             )
+            .testTag("home_quick_dock_panel")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Quick Menu",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("home_fab_close_menu")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close quick menu",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            val topRow = options.take(3)
+            val bottomRow = options.drop(3)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                topRow.forEach { option ->
+                    QuickDockActionTile(
+                        option = option,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            if (bottomRow.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    bottomRow.forEach { option ->
+                        QuickDockActionTile(
+                            option = option,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (bottomRow.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickDockActionTile(
+    option: QuickDockOption,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalExtendedColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val bgColor = ext.cardSurfaceFor(option.accentIndex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val iconColor = ext.cardIconFor(option.accentIndex, MaterialTheme.colorScheme.primary)
+    val textColor = ext.cardContentFor(option.accentIndex, MaterialTheme.colorScheme.onSurface)
+    val borderColor = ext.cardBorderFor(option.accentIndex, MaterialTheme.colorScheme.outlineVariant)
+
+    Surface(
+        onClick = option.onClick,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(16.dp),
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+            .heightIn(min = 68.dp)
+            .pressScale(interaction, pressedScale = 0.95f)
+            .testTag(option.testTag)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = ext.cardIconFor(accentIndex, MaterialTheme.colorScheme.onSurface),
-                modifier = Modifier.size(19.dp)
+                imageVector = option.icon,
+                contentDescription = option.label,
+                tint = iconColor,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = option.label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

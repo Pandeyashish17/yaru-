@@ -118,20 +118,18 @@ class ThemesAndNoAudioHighlightTest {
                 assertTrue("${preset.id} textSecondary/surface contrast too low: $secSurfRatio", secSurfRatio >= 4.5f)
                 assertTrue("${preset.id} onPrimary/primary contrast too low: $btnRatio", btnRatio >= 4.5f)
 
+                assertFalse("${preset.id} must have NO gradient", preset.hasGradient)
+                assertTrue("${preset.id} must disable gradients", preset.disableGradients && ext.disableGradients)
                 if (fam.id != "obsidian") {
                     assertTrue("${preset.id} must be multicolor", preset.isMulticolor)
                     assertEquals("${preset.id} must have 6 accents", 6, preset.accentPalette.size)
                     assertEquals("${preset.id} must have 6 distinct accents", 6, preset.accentPalette.distinct().size)
+                    assertEquals(1, ext.gradientStops(0, 6).distinct().size)
                     if (fam.id == "color_pop") {
-                        assertFalse("${preset.id} must have NO gradient", preset.hasGradient)
-                        assertTrue("${preset.id} must disable gradients", preset.disableGradients && ext.disableGradients)
                         assertTrue("${preset.id} must use solid colorful buttons", preset.solidColorfulButtons && ext.solidColorfulButtons)
                         assertEquals(preset.accentPalette[0], ext.cardSurfaceFor(0, preset.surface))
-                        assertEquals(1, ext.gradientStops(0, 6).distinct().size)
                         val solidFgRatio = contrastRatio(ext.cardContentFor(0, preset.textPrimary), ext.cardSurfaceFor(0, preset.surface))
                         assertTrue("${preset.id} solid button text contrast too low: $solidFgRatio", solidFgRatio >= 4.5f)
-                    } else {
-                        assertTrue("${preset.id} must have a 3-stop gradient", preset.hasGradient && ext.bgGradientMid != null)
                     }
                     assertNotEquals(
                         "${preset.id} adjacent card surfaces must differ",

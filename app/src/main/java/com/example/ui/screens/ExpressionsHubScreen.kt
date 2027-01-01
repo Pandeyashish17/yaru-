@@ -2,13 +2,11 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +64,9 @@ import com.example.data.ProverbsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.pressScale
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -210,8 +210,8 @@ fun ExpressionsHubScreen(
 
         AnimatedVisibility(
             visible = showSearch,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn,
+            exit = AppMotionSpecs.shrinkFadeOut
         ) {
             Box(
                 modifier = Modifier
@@ -292,6 +292,7 @@ fun ExpressionsHubScreen(
                         ExpressionHubTab.FOUR_CHAR_IDIOMS -> filteredFourChar.size
                     }
                     val isSelected = selectedTab == tab
+                    val tabInteraction = remember { MutableInteractionSource() }
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = if (isSelected) {
@@ -310,8 +311,12 @@ fun ExpressionsHubScreen(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .defaultMinSize(minHeight = 40.dp)
+                            .pressScale(tabInteraction, pressedScale = 0.95f)
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable { selectedTab = tab }
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = LocalIndication.current
+                            ) { selectedTab = tab }
                             .testTag("expressions_tab_${tab.testTagSuffix}")
                     ) {
                         Box(

@@ -2,13 +2,23 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,25 +36,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,10 +82,23 @@ import com.example.data.AppLogoOption
 import com.example.data.SplashIconMode
 import com.example.data.SplashIconOption
 import com.example.data.SplashSceneOption
+import com.example.data.WallpaperCategory
+import com.example.data.WallpaperRepository
+import com.example.data.WallpaperThemes
+import com.example.ui.components.WallpaperBackground
+import com.example.ui.components.pressScale
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private sealed class SplashSceneGridItem {
+    data object UploadGallery : SplashSceneGridItem()
+    data class Scene(val scene: SplashSceneOption) : SplashSceneGridItem()
+}
 
 @Composable
 fun LogoAndSplashScreen(
@@ -76,6 +106,7 @@ fun LogoAndSplashScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(context) { AppBrandingStore.init(context) }
 
     val selectedLogoId by AppBrandingStore.selectedLogoId.collectAsStateWithLifecycle()
@@ -83,12 +114,51 @@ fun LogoAndSplashScreen(
     val selectedIconId by AppBrandingStore.selectedSplashIconId.collectAsStateWithLifecycle()
 
     var showFullPreview by remember { mutableStateOf(false) }
+    var selectedSceneCategory by remember { mutableStateOf(WallpaperCategory.ALL) }
+    var hasCustomPhoto by remember { mutableStateOf(WallpaperRepository.hasCustomBackground(context)) }
+    var customBgVersion by remember { mutableLongStateOf(WallpaperRepository.getCustomBackgroundVersion(context)) }
+    var isImportingPhoto by remember { mutableStateOf(false) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isImportingPhoto = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                WallpaperRepository.saveCustomBackgroundFromUri(
+                    context = context,
+                    uri = uri,
+                    selectWallpaperTheme = false
+                )
+            }
+            isImportingPhoto = false
+            if (saved) {
+                hasCustomPhoto = true
+                customBgVersion = WallpaperRepository.getCustomBackgroundVersion(context)
+                AppBrandingStore.selectSplashScene(context, WallpaperThemes.CUSTOM_THEME_ID)
+                Toast.makeText(context, "Splash background photo updated", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "Could not load that image. Please try another.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun launchGalleryPicker() {
+        if (!isImportingPhoto) {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
+    }
 
     BackHandler(enabled = showFullPreview) { showFullPreview = false }
     BackHandler(enabled = !showFullPreview) { onBackClick() }
 
     val activeLogo = AppBrandingStore.logoById(selectedLogoId)
-    val activeScene = AppBrandingStore.sceneById(selectedSceneId)
+    val activeScene = remember(selectedSceneId, customBgVersion, hasCustomPhoto) {
+        AppBrandingStore.resolveScene(context, selectedSceneId)
+    }
     val activeSplashLogo = AppBrandingStore.resolveSplashLogo(selectedLogoId, selectedIconId)
     val ext = LocalExtendedColors.current
 
@@ -117,13 +187,40 @@ fun LogoAndSplashScreen(
                 val logoColumns = if (contentWidth >= 560.dp) 6 else 4
                 val sceneColumns = if (contentWidth >= 560.dp) 4 else 3
 
+                val sceneItems = remember(selectedSceneCategory, hasCustomPhoto, customBgVersion) {
+                    buildList<SplashSceneGridItem> {
+                        if (selectedSceneCategory == WallpaperCategory.ALL ||
+                            selectedSceneCategory == WallpaperCategory.PHOTOS
+                        ) {
+                            add(SplashSceneGridItem.UploadGallery)
+                            if (hasCustomPhoto) {
+                                add(
+                                    SplashSceneGridItem.Scene(
+                                        AppBrandingStore.resolveScene(context, WallpaperThemes.CUSTOM_THEME_ID)
+                                    )
+                                )
+                            }
+                        }
+                        val filtered = if (selectedSceneCategory == WallpaperCategory.ALL) {
+                            AppBrandingStore.splashSceneOptions
+                        } else {
+                            AppBrandingStore.splashSceneOptions.filter { it.category == selectedSceneCategory }
+                        }
+                        filtered.forEach { add(SplashSceneGridItem.Scene(it)) }
+                    }
+                }
+                val sceneRows = remember(sceneItems, sceneColumns) {
+                    sceneItems.chunked(sceneColumns)
+                }
+                val totalStyleCount = AppBrandingStore.splashSceneOptions.size + if (hasCustomPhoto) 1 else 0
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
                         .testTag("logo_splash_scroll_list"),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Live Combined Preview Card
                     item(key = "preview_card") {
@@ -143,6 +240,7 @@ fun LogoAndSplashScreen(
                                 // Mini live splash preview frame
                                 MiniSplashPreviewCard(
                                     scene = activeScene,
+                                    customBgVersion = customBgVersion,
                                     splashLogo = activeSplashLogo,
                                     isMinimalTheme = activeScene.id == "minimal_theme",
                                     isDarkTheme = ext.isDark,
@@ -219,6 +317,10 @@ fun LogoAndSplashScreen(
                         }
                     }
 
+                    item(key = "spacer_after_preview") {
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
                     // Section 1: App Logos (18 real switchable launcher icons)
                     item(key = "section_app_logos") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -257,6 +359,10 @@ fun LogoAndSplashScreen(
                         }
                     }
 
+                    item(key = "spacer_after_logos") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
                     // Section 2: Splash Screen Center Icon (20 options)
                     item(key = "section_splash_icons") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -291,35 +397,131 @@ fun LogoAndSplashScreen(
                         }
                     }
 
-                    // Section 3: Splash Screen Background Scene (12 options)
-                    item(key = "section_splash_scenes") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SectionHeading(
-                                title = "Splash Background",
-                                countLabel = "${AppBrandingStore.splashSceneOptions.size} styles"
-                            )
-                            val rows = remember(sceneColumns) {
-                                AppBrandingStore.splashSceneOptions.chunked(sceneColumns)
+                    item(key = "spacer_after_icons") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    // Section 3: Splash Screen Background (Signature scenes + All 40 Wallpapers + My Photo)
+                    item(key = "section_splash_scenes_header") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Splash Background",
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "$totalStyleCount styles & wallpapers",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MinimalTextMuted
+                                )
                             }
-                            rows.forEach { rowItems ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            TextButton(
+                                onClick = { launchGalleryPicker() },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("splash_gallery_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AddPhotoAlternate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (hasCustomPhoto) "Change photo" else "From gallery",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "section_splash_scenes_cats") {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(WallpaperCategory.entries, key = { it.name }) { cat ->
+                                val isCatSelected = cat == selectedSceneCategory
+                                Surface(
+                                    shape = RoundedCornerShape(100.dp),
+                                    color = if (isCatSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isCatSelected) MaterialTheme.colorScheme.primary else MinimalBorder
+                                    ),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(100.dp))
+                                        .clickable { selectedSceneCategory = cat }
+                                        .testTag("splash_scene_cat_${cat.name.lowercase()}")
                                 ) {
-                                    rowItems.forEach { scene ->
-                                        SplashSceneTile(
-                                            scene = scene,
-                                            selected = scene.id == selectedSceneId,
-                                            onClick = {
-                                                AppBrandingStore.selectSplashScene(context, scene.id)
-                                            },
-                                            modifier = Modifier.weight(1f)
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                    ) {
+                                        Text(
+                                            text = cat.label,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isCatSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (isCatSelected) {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            }
                                         )
                                     }
-                                    repeat(sceneColumns - rowItems.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
                                 }
+                            }
+                        }
+                    }
+
+                    items(
+                        items = sceneRows,
+                        key = { row ->
+                            row.joinToString("_") { item ->
+                                when (item) {
+                                    SplashSceneGridItem.UploadGallery -> "upload"
+                                    is SplashSceneGridItem.Scene -> item.scene.id
+                                }
+                            }
+                        }
+                    ) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowItems.forEach { gridItem ->
+                                when (gridItem) {
+                                    SplashSceneGridItem.UploadGallery -> SplashGalleryUploadTile(
+                                        isLoading = isImportingPhoto,
+                                        onClick = { launchGalleryPicker() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    is SplashSceneGridItem.Scene -> SplashSceneTile(
+                                        scene = gridItem.scene,
+                                        customBgVersion = customBgVersion,
+                                        selected = gridItem.scene.id == selectedSceneId,
+                                        onClick = {
+                                            AppBrandingStore.selectSplashScene(context, gridItem.scene.id)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            repeat(sceneColumns - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -334,8 +536,11 @@ fun LogoAndSplashScreen(
         // Full-screen interactive splash preview overlay
         AnimatedVisibility(
             visible = showFullPreview,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(tween(220)) + scaleIn(
+                initialScale = 0.94f,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+            ),
+            exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180))
         ) {
             SplashScreen(
                 onFinishSplash = { showFullPreview = false },
@@ -381,6 +586,7 @@ private fun LogoGridTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tileInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (selected) {
@@ -393,8 +599,13 @@ private fun LogoGridTile(
             color = if (selected) MaterialTheme.colorScheme.primary else MinimalBorder
         ),
         modifier = modifier
+            .pressScale(tileInteraction, pressedScale = 0.955f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = tileInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("logo_option_${option.id}")
     ) {
         Column(
@@ -448,6 +659,7 @@ private fun SplashIconGridTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tileInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (selected) {
@@ -460,8 +672,13 @@ private fun SplashIconGridTile(
             color = if (selected) MaterialTheme.colorScheme.primary else MinimalBorder
         ),
         modifier = modifier
+            .pressScale(tileInteraction, pressedScale = 0.955f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = tileInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("splash_icon_option_${option.id}")
     ) {
         Column(
@@ -545,12 +762,74 @@ private fun SplashIconGridTile(
 }
 
 @Composable
+private fun SplashGalleryUploadTile(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tileInteraction = remember { MutableInteractionSource() }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MinimalBorder),
+        modifier = modifier
+            .pressScale(tileInteraction, pressedScale = 0.955f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = tileInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
+            .testTag("splash_scene_upload_gallery")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.1f)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f))
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.AddPhotoAlternate,
+                        contentDescription = "Choose photo from gallery",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+            Text(
+                text = "Upload Photo",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 7.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun SplashSceneTile(
     scene: SplashSceneOption,
+    customBgVersion: Long,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tileInteraction = remember { MutableInteractionSource() }
+    val wpTheme = scene.wallpaperTheme
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -559,8 +838,13 @@ private fun SplashSceneTile(
             color = if (selected) MaterialTheme.colorScheme.primary else MinimalBorder
         ),
         modifier = modifier
+            .pressScale(tileInteraction, pressedScale = 0.955f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = tileInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("splash_scene_option_${scene.id}")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -570,18 +854,27 @@ private fun SplashSceneTile(
                     .aspectRatio(1.1f)
                     .background(scene.bgColor)
             ) {
-                scene.bgImageRes?.let { resId ->
-                    Image(
-                        painter = painterResource(id = resId),
-                        contentDescription = scene.title,
-                        contentScale = ContentScale.Crop,
+                if (wpTheme != null) {
+                    WallpaperBackground(
+                        theme = wpTheme,
+                        customBgVersion = customBgVersion,
+                        thumbnailMode = true,
                         modifier = Modifier.fillMaxSize()
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.24f))
-                    )
+                } else {
+                    scene.bgImageRes?.let { resId ->
+                        Image(
+                            painter = painterResource(id = resId),
+                            contentDescription = scene.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.24f))
+                        )
+                    }
                 }
                 if (selected) {
                     Surface(
@@ -622,15 +915,27 @@ private fun SplashSceneTile(
 @Composable
 private fun MiniSplashPreviewCard(
     scene: SplashSceneOption,
+    customBgVersion: Long,
     splashLogo: AppLogoOption?,
     isMinimalTheme: Boolean,
     isDarkTheme: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val wpTheme = scene.wallpaperTheme
     val bg = if (isMinimalTheme) MaterialTheme.colorScheme.background else scene.bgColor
-    val barColor = if (isMinimalTheme) MaterialTheme.colorScheme.primary else scene.accentColor
-    val trackColor = if (isMinimalTheme && !isDarkTheme || scene.id == "cream_paper") {
-        Color.Black.copy(alpha = 0.14f)
+    val isLight = when {
+        isMinimalTheme -> !isDarkTheme
+        wpTheme != null -> wpTheme.isDarkText
+        scene.id == "cream_paper" -> true
+        else -> false
+    }
+    val barColor = when {
+        isMinimalTheme -> MaterialTheme.colorScheme.primary
+        wpTheme != null -> wpTheme.composeTextColor
+        else -> scene.accentColor
+    }
+    val trackColor = if (isLight) {
+        Color.Black.copy(alpha = 0.16f)
     } else {
         Color.White.copy(alpha = 0.24f)
     }
@@ -642,18 +947,27 @@ private fun MiniSplashPreviewCard(
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            scene.bgImageRes?.let { resId ->
-                Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+            if (wpTheme != null) {
+                WallpaperBackground(
+                    theme = wpTheme,
+                    customBgVersion = customBgVersion,
+                    thumbnailMode = true,
                     modifier = Modifier.fillMaxSize()
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.34f))
-                )
+            } else {
+                scene.bgImageRes?.let { resId ->
+                    Image(
+                        painter = painterResource(id = resId),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.34f))
+                    )
+                }
             }
             Column(
                 modifier = Modifier.align(Alignment.Center),

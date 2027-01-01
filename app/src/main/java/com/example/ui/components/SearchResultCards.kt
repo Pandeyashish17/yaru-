@@ -1,7 +1,9 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,6 +108,7 @@ fun SearchFilterPill(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val pillInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(50),
         color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
@@ -115,8 +118,13 @@ fun SearchFilterPill(
         ),
         modifier = Modifier
             .minimumInteractiveComponentSize()
+            .pressScale(pillInteraction, pressedScale = 0.94f)
             .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = pillInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
     ) {
         Text(
             text = label,
@@ -143,11 +151,19 @@ fun CleanResultCard(
     val clickMod = if (onLongClick != null) {
         Modifier.quickSaveClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
-        Modifier.clickable(onClick = onClick)
+        val rowInteraction = remember { MutableInteractionSource() }
+        Modifier
+            .pressScale(rowInteraction, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
     }
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .subtleScrollSpring(translationDp = 9f)
             .then(clickMod)
     ) {
         Column(

@@ -3,9 +3,11 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
@@ -40,11 +42,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,11 +86,13 @@ import com.example.data.SearchSortMode
 import com.example.data.SearchUsageStore
 import com.example.data.StudyProgressStore
 import com.example.data.UnifiedSearchResult
+import com.example.data.UniversalSavedStore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.ThreeDotWaveLoader
 import com.example.ui.components.SearchAddressTermsChapterCard
@@ -228,6 +235,7 @@ private enum class SearchBodyPhase {
     RESULTS
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     viewModel: GrammarViewModel,
@@ -285,9 +293,15 @@ fun SearchScreen(
     onOpenAppRoute: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var selectedDictionaryEntry by remember { mutableStateOf<LiterateDictEntry?>(null) }
+
     BackHandler {
-        viewModel.clearSearchSession()
-        onBackClick()
+        if (selectedDictionaryEntry != null) {
+            selectedDictionaryEntry = null
+        } else {
+            viewModel.clearSearchSession()
+            onBackClick()
+        }
     }
 
     val context = LocalContext.current
@@ -308,6 +322,10 @@ fun SearchScreen(
 
     val savedWords = remember(allWords) { allWords.filter { it.isBookmarked } }
     val savedGrammar = remember(allGrammar) { allGrammar.filter { it.isBookmarked } }
+    val universalSavedItems by UniversalSavedStore.savedItems.collectAsStateWithLifecycle()
+    val savedDictIds = remember(universalSavedItems) {
+        universalSavedItems.mapTo(HashSet()) { it.id }
+    }
 
     var suggestionSeed by remember {
         mutableIntStateOf(
@@ -750,8 +768,8 @@ fun SearchScreen(
         // 2. Minimal Filter Chip Strip + Sort Selector (only shown when results are ready)
         AnimatedVisibility(
             visible = bodyPhase == SearchBodyPhase.RESULTS,
-            enter = fadeIn(tween(180)),
-            exit = fadeOut(tween(100))
+            enter = AppMotionSpecs.expandFadeIn,
+            exit = AppMotionSpecs.shrinkFadeOut
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -824,7 +842,14 @@ fun SearchScreen(
         AnimatedContent(
             targetState = bodyPhase,
             transitionSpec = {
-                (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 24 })
+                (fadeIn(tween(220)) +
+                    slideInVertically(
+                        animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                    ) { it / 28 } +
+                    scaleIn(
+                        initialScale = 0.985f,
+                        animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                    ))
                     .togetherWith(fadeOut(tween(140)))
             },
             label = "search_body_phase",
@@ -1005,7 +1030,7 @@ fun SearchScreen(
                                         onSpeak = { viewModel.speakKorean(it) },
                                         onClick = {
                                             keyboardController?.hide()
-                                            onNavigateToDictionaryEntry(entry.id)
+                                            selectedDictionaryEntry = entry
                                         }
                                     )
                                 }
@@ -1390,7 +1415,7 @@ fun SearchScreen(
                                     onSpeak = { viewModel.speakKorean(it) },
                                     onClick = {
                                         keyboardController?.hide()
-                                        onNavigateToDictionaryEntry(entry.id)
+                                        selectedDictionaryEntry = entry
                                     }
                                 )
                             }
@@ -2114,6 +2139,28 @@ fun SearchScreen(
         }
     }
 
+    }
+
+    val dictDetail = selectedDictionaryEntry
+    if (dictDetail != null) {
+        val dictSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { selectedDictionaryEntry = null },
+            sheetState = dictSheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            DictionaryDetailSheetContent(
+                entry = dictDetail,
+                isSaved = "dict:${dictDetail.id}" in savedDictIds,
+                onSpeak = { viewModel.speakKorean(dictDetail.speakText) },
+                onToggleSave = { toggleDictionaryBookmark(context, dictDetail) },
+                onSearchTerm = { term ->
+                    selectedDictionaryEntry = null
+                    commitQueryImmediately(term, hideIme = true)
+                },
+                onClose = { selectedDictionaryEntry = null }
+            )
+        }
     }
 }
 }

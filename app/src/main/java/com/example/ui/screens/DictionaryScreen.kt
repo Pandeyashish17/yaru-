@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -19,26 +20,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,7 +40,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -62,10 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +67,7 @@ import com.example.data.LiterateDictionaryRepository
 import com.example.data.UniversalSavedItem
 import com.example.data.UniversalSavedStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -91,21 +82,19 @@ fun DictionaryScreen(
     viewModel: GrammarViewModel,
     initialWordId: Int = -1,
     initialQuery: String = "",
+    onNavigateToSearch: () -> Unit = {},
+    onNavigateToSearchWithQuery: (String) -> Unit = { _ -> onNavigateToSearch() },
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val keyboard = LocalSoftwareKeyboardController.current
     val ext = LocalExtendedColors.current
 
     val indexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
     val savedItems by UniversalSavedStore.savedItems.collectAsStateWithLifecycle()
     val savedIds = remember(savedItems) { savedItems.map { it.id }.toHashSet() }
 
-    var searchQuery by remember(initialQuery) { mutableStateOf(initialQuery) }
-    var searchResults by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
-    var isSearching by remember { mutableStateOf(false) }
     var randomEntries by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var selectedEntry by remember { mutableStateOf<LiterateDictEntry?>(null) }
 
@@ -151,50 +140,14 @@ fun DictionaryScreen(
         }
     }
 
-    // Debounced Korean/English search on IO thread
-    LaunchedEffect(searchQuery, indexState) {
-        val trimmed = searchQuery.trim()
-        if (trimmed.isEmpty()) {
-            searchResults = emptyList()
-            isSearching = false
-            return@LaunchedEffect
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            onNavigateToSearchWithQuery(initialQuery)
         }
-        if (indexState !is LiterateDictionaryRepository.IndexState.Ready) {
-            return@LaunchedEffect
-        }
-        isSearching = true
-        delay(130L)
-        searchResults = LiterateDictionaryRepository.search(context, trimmed, limit = 50)
-        isSearching = false
     }
 
     val toggleBookmark: (LiterateDictEntry) -> Unit = { entry ->
-        val item = UniversalSavedItem(
-            id = "dict:${entry.id}",
-            sourceLabel = "Dictionary",
-            primaryKo = entry.word,
-            meaningEn = entry.shortDefinition,
-            extraNote = buildString {
-                if (entry.hasDistinctPronunciation) append("Pron: ${entry.pronunciation}")
-                if (entry.posLabel.isNotBlank()) {
-                    if (isNotEmpty()) append(" · ")
-                    append(entry.posLabel)
-                }
-                if (entry.origin.isNotBlank()) {
-                    if (isNotEmpty()) append(" · ")
-                    append(entry.origin)
-                }
-            },
-            speakText = entry.speakText,
-            routeKey = Screen.Dictionary.createRoute(entry.id),
-            targetId = entry.id.toString()
-        )
-        val nowSaved = UniversalSavedStore.toggleSave(context, item)
-        Toast.makeText(
-            context,
-            if (nowSaved) "Saved to bookmarks" else "Removed from bookmarks",
-            Toast.LENGTH_SHORT
-        ).show()
+        toggleDictionaryBookmark(context, entry)
     }
 
     val subtitleText = when (val st = indexState) {
@@ -221,51 +174,18 @@ fun DictionaryScreen(
             backTestTag = "dictionary_back_btn"
         )
 
-        // Search Bar
+        // Search Bar -> opens global Deep Search page
         Box(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = {
-                    Text(
-                        "Search Korean or English…",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search dictionary"
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { searchQuery = "" },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("dictionary_clear_search_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear search"
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 760.dp)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .testTag("dictionary_search_input")
+            GlobalSearchBarTrigger(
+                onClick = onNavigateToSearch,
+                placeholder = "Search dictionary & everything...",
+                testTag = "dictionary_search_trigger",
+                modifier = Modifier.widthIn(max = 760.dp)
             )
         }
 
@@ -365,130 +285,68 @@ fun DictionaryScreen(
                 }
 
                 is LiterateDictionaryRepository.IndexState.Ready -> {
-                    val trimmed = searchQuery.trim()
-                    if (trimmed.isEmpty()) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .widthIn(max = 760.dp)
-                                .testTag("dictionary_home_list"),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            item(key = "random_words_header") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Random Words",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MinimalTextSecondary
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            val currentIds = randomEntries.mapTo(HashSet()) { it.id }
-                                            scope.launch {
-                                                val refreshed = LiterateDictionaryRepository.getRandomEntries(
-                                                    context = context,
-                                                    limit = 15,
-                                                    excludeIds = currentIds
-                                                )
-                                                if (refreshed.isNotEmpty()) {
-                                                    randomEntries = refreshed
-                                                }
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 760.dp)
+                            .testTag("dictionary_home_list"),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        item(key = "random_words_header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Random Words",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MinimalTextSecondary
+                                )
+                                IconButton(
+                                    onClick = {
+                                        val currentIds = randomEntries.mapTo(HashSet()) { it.id }
+                                        scope.launch {
+                                            val refreshed = LiterateDictionaryRepository.getRandomEntries(
+                                                context = context,
+                                                limit = 15,
+                                                excludeIds = currentIds
+                                            )
+                                            if (refreshed.isNotEmpty()) {
+                                                randomEntries = refreshed
                                             }
-                                        },
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .testTag("dictionary_random_btn")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Shuffle,
-                                            contentDescription = "Shuffle random words",
-                                            tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurfaceVariant),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("dictionary_random_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Shuffle,
+                                        contentDescription = "Shuffle random words",
+                                        tint = ext.iconAccentFor(0, MaterialTheme.colorScheme.onSurfaceVariant),
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
+                        }
 
-                            itemsIndexed(
-                                items = randomEntries,
-                                key = { _, item -> "rnd_${item.id}" }
-                            ) { idx, entry ->
-                                DictionaryResultRow(
-                                    entry = entry,
-                                    colorIndex = idx,
-                                    isSaved = "dict:${entry.id}" in savedIds,
-                                    onSpeak = { viewModel.speakKorean(entry.speakText) },
-                                    onToggleSave = { toggleBookmark(entry) },
-                                    onClick = { selectedEntry = entry }
-                                )
-                            }
-                        }
-                    } else if (isSearching && searchResults.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                        }
-                    } else if (searchResults.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "No dictionary matches for \"$trimmed\"",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onBackground
+                        itemsIndexed(
+                            items = randomEntries,
+                            key = { _, item -> "rnd_${item.id}" }
+                        ) { idx, entry ->
+                            DictionaryResultRow(
+                                entry = entry,
+                                colorIndex = idx,
+                                isSaved = "dict:${entry.id}" in savedIds,
+                                onSpeak = { viewModel.speakKorean(entry.speakText) },
+                                onToggleSave = { toggleBookmark(entry) },
+                                onClick = { selectedEntry = entry }
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Try a shorter Korean stem or English keyword.",
-                                fontSize = 13.sp,
-                                color = MinimalTextSecondary
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .widthIn(max = 760.dp)
-                                .testTag("dictionary_results_list"),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            item(key = "results_count") {
-                                Text(
-                                    text = "${searchResults.size}${if (searchResults.size >= 50) "+" else ""} results",
-                                    fontSize = 12.sp,
-                                    color = MinimalTextMuted,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                )
-                            }
-                            itemsIndexed(
-                                items = searchResults,
-                                key = { _, item -> item.id }
-                            ) { idx, entry ->
-                                DictionaryResultRow(
-                                    entry = entry,
-                                    colorIndex = idx,
-                                    isSaved = "dict:${entry.id}" in savedIds,
-                                    onSpeak = { viewModel.speakKorean(entry.speakText) },
-                                    onToggleSave = { toggleBookmark(entry) },
-                                    onClick = { selectedEntry = entry }
-                                )
-                            }
                         }
                     }
                 }
@@ -512,7 +370,7 @@ fun DictionaryScreen(
                 onToggleSave = { toggleBookmark(detail) },
                 onSearchTerm = { term ->
                     selectedEntry = null
-                    searchQuery = term
+                    onNavigateToSearchWithQuery(term)
                 },
                 onClose = { selectedEntry = null }
             )
@@ -635,9 +493,38 @@ private fun DictionaryResultRow(
     }
 }
 
+internal fun toggleDictionaryBookmark(context: Context, entry: LiterateDictEntry) {
+    val item = UniversalSavedItem(
+        id = "dict:${entry.id}",
+        sourceLabel = "Dictionary",
+        primaryKo = entry.word,
+        meaningEn = entry.shortDefinition,
+        extraNote = buildString {
+            if (entry.hasDistinctPronunciation) append("Pron: ${entry.pronunciation}")
+            if (entry.posLabel.isNotBlank()) {
+                if (isNotEmpty()) append(" · ")
+                append(entry.posLabel)
+            }
+            if (entry.origin.isNotBlank()) {
+                if (isNotEmpty()) append(" · ")
+                append(entry.origin)
+            }
+        },
+        speakText = entry.speakText,
+        routeKey = Screen.Dictionary.createRoute(entry.id),
+        targetId = entry.id.toString()
+    )
+    val nowSaved = UniversalSavedStore.toggleSave(context, item)
+    Toast.makeText(
+        context,
+        if (nowSaved) "Saved to bookmarks" else "Removed from bookmarks",
+        Toast.LENGTH_SHORT
+    ).show()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DictionaryDetailSheetContent(
+internal fun DictionaryDetailSheetContent(
     entry: LiterateDictEntry,
     isSaved: Boolean,
     onSpeak: () -> Unit,

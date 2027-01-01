@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Diamond emblem frame -->
+    <path
+        android:pathData="M54,23 L83,54 L54,85 L25,54 Z"
+        android:strokeColor="#34D399"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
+    <!-- Bright inner twin summit -->
+    <path
+        android:fillColor="#ECFDF5"
+        android:pathData="M34,63 L50,41 L66,63 Z" />
+    <path
+        android:fillColor="#6EE7B7"
+        android:pathData="M48,63 L61,45 L74,63 Z" />
+    <!-- Golden North Star at summit -->
+    <path
+        android:fillColor="#FCD34D"
+        android:pathData="M54,29 L56,35 L62,37 L56,39 L54,45 L52,39 L46,37 L52,35 Z" />
+</vector>

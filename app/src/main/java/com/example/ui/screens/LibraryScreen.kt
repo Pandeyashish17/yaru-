@@ -1,16 +1,16 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +48,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,8 +64,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -255,9 +259,12 @@ fun MinimalGrammarItem(
     val subtitleColor = if (isSolid) ext.cardSecondaryContentFor(colorIndex, MinimalTextSecondary) else MinimalTextSecondary
     val iconColor = if (isSolid) ext.cardIconFor(colorIndex, MinimalTextMuted) else ext.iconAccentFor(colorIndex, MinimalTextMuted)
     val rowBg = if (isSolid) ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface) else ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface)
+    val rowInteraction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = item.id, translationDp = 10f)
+            .pressScale(rowInteraction, pressedScale = 0.982f)
             .then(
                 if (isSolid) {
                     Modifier
@@ -269,7 +276,11 @@ fun MinimalGrammarItem(
                     Modifier.background(rowBg)
                 }
             )
-            .clickable(onClick = onNavigateToDetail)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onNavigateToDetail
+            )
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             .testTag("grammar_item_${item.id}")
     ) {
@@ -296,6 +307,21 @@ fun MinimalGrammarItem(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val bookmarkScale = remember { Animatable(1f) }
+                var wasBookmarked by remember(item.id) { mutableStateOf(item.isBookmarked) }
+                LaunchedEffect(item.isBookmarked) {
+                    if (item.isBookmarked != wasBookmarked) {
+                        wasBookmarked = item.isBookmarked
+                        bookmarkScale.snapTo(if (item.isBookmarked) 0.72f else 0.86f)
+                        bookmarkScale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onToggleBookmark,
                     modifier = Modifier.size(48.dp)
@@ -308,7 +334,13 @@ fun MinimalGrammarItem(
                         } else {
                             if (isSolid) iconColor.copy(alpha = 0.78f) else MinimalTextMuted
                         },
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier
+                            .size(18.dp)
+                            .graphicsLayer {
+                                val s = bookmarkScale.value
+                                scaleX = s
+                                scaleY = s
+                            }
                     )
                 }
 
@@ -323,8 +355,8 @@ fun MinimalGrammarItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
-            exit = shrinkVertically(tween(160, easing = FastOutSlowInEasing)) + fadeOut(tween(120))
+            enter = AppMotionSpecs.expandFadeIn,
+            exit = AppMotionSpecs.shrinkFadeOut
         ) {
             Column(
                 modifier = Modifier

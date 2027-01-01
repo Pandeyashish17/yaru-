@@ -1,14 +1,13 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,9 +67,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
+import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LiquidColorMergeLoader
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -147,7 +149,7 @@ internal fun SectionIntroCard(
     }
     AnimatedVisibility(
         visible = !isDismissed,
-        exit = fadeOut(tween(160)) + shrinkVertically(tween(200))
+        exit = AppMotionSpecs.shrinkFadeOut
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -367,15 +369,19 @@ internal fun MinimalListNavigationRow(
     onClick: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val rowInteraction = remember { MutableInteractionSource() }
     if (ext.solidColorfulButtons && ext.isMulticolor) {
         val shape = RoundedCornerShape(14.dp)
         Surface(
             onClick = onClick,
+            interactionSource = rowInteraction,
             shape = shape,
             color = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
             modifier = Modifier
                 .fillMaxWidth()
+                .subtleScrollSpring(key = testTag, translationDp = 10f)
+                .pressScale(rowInteraction, pressedScale = 0.978f)
                 .padding(horizontal = 16.dp, vertical = 5.dp)
                 .testTag(testTag)
         ) {
@@ -420,8 +426,14 @@ internal fun MinimalListNavigationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = testTag, translationDp = 10f)
+            .pressScale(rowInteraction, pressedScale = 0.985f)
             .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 13.dp)
             .testTag(testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -479,7 +491,10 @@ internal fun CleanProgressHeader(
     val rawProgress = ((currentIndex + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
     val animatedProgress = animateFloatAsState(
         targetValue = rawProgress,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = spring(
+            dampingRatio = 0.80f,
+            stiffness = 340f
+        ),
         label = "clean_progress_header"
     ).value
     val ext = LocalExtendedColors.current
@@ -579,9 +594,12 @@ internal fun FocusedPagerFooter(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val prevInteraction = remember { MutableInteractionSource() }
+            val nextInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
                 onClick = onPrevious,
                 enabled = currentIndex > 0,
+                interactionSource = prevInteraction,
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, if (currentIndex > 0) prevBorderColor else MinimalBorderSubtle),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -590,6 +608,7 @@ internal fun FocusedPagerFooter(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
+                    .pressScale(prevInteraction, pressedScale = 0.96f)
                     .testTag(prevTag)
             ) {
                 Icon(
@@ -607,6 +626,7 @@ internal fun FocusedPagerFooter(
                     onNext()
                 },
                 enabled = currentIndex < total - 1,
+                interactionSource = nextInteraction,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = nextBg,
@@ -615,6 +635,7 @@ internal fun FocusedPagerFooter(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
+                    .pressScale(nextInteraction, pressedScale = 0.96f)
                     .testTag(nextTag)
             ) {
                 Text("Next", fontWeight = FontWeight.Bold)

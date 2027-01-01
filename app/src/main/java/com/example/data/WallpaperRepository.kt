@@ -724,7 +724,11 @@ object WallpaperRepository {
      * Copies a photo picked with the zero-permission Android Photo Picker into internal app storage,
      * applies EXIF rotation, downsamples safely, and detects upper-center brightness so text stays legible.
      */
-    fun saveCustomBackgroundFromUri(context: Context, uri: Uri): Boolean {
+    fun saveCustomBackgroundFromUri(
+        context: Context,
+        uri: Uri,
+        selectWallpaperTheme: Boolean = true
+    ): Boolean {
         val appContext = context.applicationContext
         val resolver = appContext.contentResolver
         return runCatching {
@@ -803,7 +807,9 @@ object WallpaperRepository {
 
             StudyProgressStore.putBoolean(appContext, KEY_CUSTOM_BG_DARK_TEXT, isBright)
             StudyProgressStore.putLong(appContext, KEY_CUSTOM_BG_VERSION, System.currentTimeMillis())
-            StudyProgressStore.putString(appContext, KEY_THEME_ID, WallpaperThemes.CUSTOM_THEME_ID)
+            if (selectWallpaperTheme) {
+                StudyProgressStore.putString(appContext, KEY_THEME_ID, WallpaperThemes.CUSTOM_THEME_ID)
+            }
             bumpSettingsVersion(appContext)
             true
         }.getOrDefault(false)

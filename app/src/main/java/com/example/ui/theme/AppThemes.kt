@@ -51,10 +51,10 @@ data class AppThemePreset(
     val cardPalette: List<Color> = emptyList(),
     val boldSaturated: Boolean = false,
     val solidColorfulButtons: Boolean = false,
-    val disableGradients: Boolean = false
+    val disableGradients: Boolean = true
 ) {
     val hasGradient: Boolean
-        get() = bgGradientStart != null && bgGradientEnd != null
+        get() = false
 
     fun toColorScheme(): ColorScheme {
         val primaryContainer = if (isDark) {
@@ -194,15 +194,15 @@ data class AppThemePreset(
             phoneticPillBg = if (isMulticolor && accentPalette.size >= 2) lerp(surfaceVariant, accentPalette[1], if (isDark) 0.22f else 0.16f) else surfaceVariant,
             phoneticPillBorder = if (isMulticolor && accentPalette.size >= 2) lerp(border, accentPalette[1], 0.40f) else border,
             phoneticPillText = textPrimary,
-            bgGradientStart = bgGradientStart,
-            bgGradientMid = bgGradientMid,
-            bgGradientEnd = bgGradientEnd,
+            bgGradientStart = null,
+            bgGradientMid = null,
+            bgGradientEnd = null,
             secondaryAccent = secondary,
             accentPalette = accentPalette,
             cardPalette = cardPalette,
             boldSaturated = boldSaturated,
             solidColorfulButtons = solidColorfulButtons,
-            disableGradients = disableGradients
+            disableGradients = true
         )
     }
 }
@@ -247,7 +247,7 @@ private fun makeMulticolorVariant(
     error: Long = if (isDark) 0xFFFF8A8A else 0xFFC62828,
     boldSaturated: Boolean = false,
     solidColorfulButtons: Boolean = false,
-    disableGradients: Boolean = false
+    @Suppress("UNUSED_PARAMETER") disableGradients: Boolean = true
 ): AppThemePreset {
     val bgC = Color(bg)
     val surfC = Color(surface)
@@ -300,14 +300,14 @@ private fun makeMulticolorVariant(
         highlightBg = Color(highlightBg),
         highlightText = Color(highlightText),
         error = Color(error),
-        bgGradientStart = bgGradStart?.let { Color(it) },
-        bgGradientMid = bgGradMid?.let { Color(it) },
-        bgGradientEnd = bgGradEnd?.let { Color(it) },
+        bgGradientStart = null,
+        bgGradientMid = null,
+        bgGradientEnd = null,
         accentPalette = accentColors,
         cardPalette = cardTints,
         boldSaturated = boldSaturated,
         solidColorfulButtons = solidColorfulButtons,
-        disableGradients = disableGradients
+        disableGradients = true
     )
 }
 
