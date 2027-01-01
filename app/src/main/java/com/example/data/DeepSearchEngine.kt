@@ -26,14 +26,16 @@ import com.example.model.MultiMeaningWord
 import com.example.model.PhraseItem
 import com.example.model.SynonymGroup
 import com.example.model.VocabularyWord
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 data class BookChapterRef(
@@ -1910,6 +1912,30 @@ object DeepSearchEngine {
         return applyRankingBoost(base, usageKey, doc.importance, sortMode)
     }
 
+    @Volatile
+    internal var perSourceTimeoutMs: Long = 12_000L
+
+    @Volatile
+    internal var testSourceHook: (suspend (sourceName: String) -> Unit)? = null
+
+    private suspend fun <T> runSourceSafely(
+        sourceName: String,
+        fallback: T,
+        timeoutMs: Long = perSourceTimeoutMs,
+        block: suspend () -> T
+    ): T {
+        return try {
+            withTimeoutOrNull(timeoutMs) {
+                testSourceHook?.invoke(sourceName)
+                block()
+            } ?: fallback
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            fallback
+        }
+    }
+
     suspend fun search(
         context: Context,
         rawQuery: String,
@@ -1936,8 +1962,12 @@ object DeepSearchEngine {
         val appContext = context.applicationContext
         val chapters = BookMeaningsDataLoader.chapters
 
-        coroutineScope {
+        supervisorScope {
             val vocabJob = async {
+                runSourceSafely(
+                    sourceName = "vocab",
+                    fallback = Triple(ArrayList<VocabularyWord>(), HashMap<String, String>(), emptyList<UnifiedSearchResult>())
+                ) {
                 val indexed = getVocabIndex(allVocabulary)
                 val scored = ArrayList<Triple<SearchMatchTier, ScoredHit<VocabularyWord>, Unit>>(64)
                 for (i in indexed.indices) {
@@ -1986,9 +2016,14 @@ object DeepSearchEngine {
                     )
                 }
                 Triple(sorted, snippets, unified)
+                }
             }
 
             val grammarJob = async {
+                runSourceSafely(
+                    sourceName = "grammar",
+                    fallback = Triple(ArrayList<GrammarItem>(), HashMap<String, String>(), emptyList<UnifiedSearchResult>())
+                ) {
                 val indexedAll = getGrammarIndex(allGrammar)
                 val indexed = narrowByPersistentIndex(
                     appContext = appContext,
@@ -2053,9 +2088,17 @@ object DeepSearchEngine {
                     )
                 }
                 Triple(sorted, snippets, unified)
+                }
             }
 
             val extWordsJob = async {
+                runSourceSafely(
+                    sourceName = "ext_words",
+                    fallback = ExtWordsBundle(
+                        emptyList(), emptyList(), emptyList(), emptyList(),
+                        emptyList(), emptyList(), emptyMap(), emptyList()
+                    )
+                ) {
                 val everyday = everydayWordsInput.ifEmpty { ExtendedWordsDataLoader.loadEverydayWords(appContext) }
                 val antonyms = antonymsInput.ifEmpty { ExtendedWordsDataLoader.loadAntonyms(appContext) }
                 val synonyms = synonymsInput.ifEmpty { ExtendedWordsDataLoader.loadSynonyms(appContext) }
@@ -2152,9 +2195,14 @@ object DeepSearchEngine {
                     addAll(evU); addAll(antU); addAll(synU); addAll(homU); addAll(mulU); addAll(verbU)
                 }
                 ExtWordsBundle(evOut, antOut, synOut, homOut, mulOut, verbOut, verbSnippets, allExtU)
+                }
             }
 
             val bookWordsJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "book_words",
+                    fallback = emptyList<BookWordSearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 val grouped = LinkedHashMap<String, Pair<Int, MutableList<BookWordSearchHit>>>()
                 if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_BOOK_WORD)) {
                     val docs = PersistentSearchIndex.searchSourceWithFallback(
@@ -2295,17 +2343,27 @@ object DeepSearchEngine {
                     )
                 }
                 out to unified
+                }
             }
 
             // Single PDF search implementation: persistent SQLite index sourced strictly from epstopik_index.json.
-            // Never extracts from PDF files and has no duplicate in-memory PDF cache or fallback.
+            // Never blocks waiting for the entire app-wide index rebuild; triggers warm-up non-blockingly if missing.
             val pdfJob = async(Dispatchers.IO) {
-                currentCoroutineContext().ensureActive()
-                if (!SearchPreparationCoordinator.isReady(appContext)) {
-                    SearchPreparationCoordinator.ensurePrepared(appContext)
-                }
-                currentCoroutineContext().ensureActive()
-                val docs = PersistentSearchIndex.searchTextbookJson(appContext, plan, limit = 160)
+                runSourceSafely(
+                    sourceName = "pdf",
+                    fallback = Triple(emptyList<BookPdfSearchHit>(), chapters.size.coerceAtLeast(1), emptyList<UnifiedSearchResult>())
+                ) {
+                    currentCoroutineContext().ensureActive()
+                    if (!PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_PDF)) {
+                        SearchPreparationCoordinator.startBackgroundWarmUp(appContext)
+                        return@runSourceSafely Triple(
+                            emptyList<BookPdfSearchHit>(),
+                            chapters.size.coerceAtLeast(1),
+                            emptyList<UnifiedSearchResult>()
+                        )
+                    }
+                    currentCoroutineContext().ensureActive()
+                    val docs = PersistentSearchIndex.searchTextbookJson(appContext, plan, limit = 160)
                 val chMap = chapters.associateBy { it.chapterNumber }
                 val bestPerPage = HashMap<Long, Triple<SearchMatchTier, ScoredHit<BookPdfSearchHit>, String>>(32)
                 for (i in docs.indices) {
@@ -2363,9 +2421,14 @@ object DeepSearchEngine {
                     )
                 }
                 Triple(items, chapters.size.coerceAtLeast(1), unified)
+                }
             }
 
             val phrasesJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "phrases",
+                    fallback = Triple(emptyList<PhraseSearchHit>(), 0, emptyList<UnifiedSearchResult>())
+                ) {
                 if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_PHRASE)) {
                     val docs = PersistentSearchIndex.searchSourceWithFallback(
                         appContext, PersistentSearchIndex.SRC_PHRASE, plan, limit = 180
@@ -2408,13 +2471,18 @@ object DeepSearchEngine {
                     )
                     Triple(sorted, phraseCatCount, sortedU)
                 }
+                }
             }
 
             // Culture & Information (60 chapters) via persistent SQLite index (zero JSON re-parse on reopen!)
             val cultureJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "culture",
+                    fallback = emptyList<CultureInfoSearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 val seenChapters = HashSet<Int>(32)
                 val scored = ArrayList<TieredHit<CultureInfoSearchHit>>(16)
-                if (PersistentSearchIndex.isIndexBuilt(appContext)) {
+                if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_CULTURE)) {
                     val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_CULTURE, q, limit = 60)
                     for (d in docs) {
                         if (!seenChapters.add(d.extraIntA)) continue
@@ -2486,13 +2554,18 @@ object DeepSearchEngine {
                     }
                 }
                 unwrapTiered(scored)
+                }
             }
 
             // Sentence Library (1,122 sentences) via persistent SQLite index (zero JSON re-parse on reopen!)
             val sentenceLibJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "sentence_lib",
+                    fallback = emptyList<SentenceLibrarySearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 val seenIds = HashSet<String>(64)
                 val scored = ArrayList<TieredHit<SentenceLibrarySearchHit>>(32)
-                if (PersistentSearchIndex.isIndexBuilt(appContext)) {
+                if (PersistentSearchIndex.hasPersistedSource(appContext, PersistentSearchIndex.SRC_SENTENCE)) {
                     val docs = PersistentSearchIndex.querySource(appContext, PersistentSearchIndex.SRC_SENTENCE, q, limit = 80)
                     for (d in docs) {
                         if (!seenIds.add(d.sourceKey)) continue
@@ -2592,10 +2665,15 @@ object DeepSearchEngine {
                     }
                 }
                 unwrapTiered(scored)
+                }
             }
 
             // Realistic Korean Conversation Collections (17 situations across 4 speech levels)
             val conversationsJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "conversations",
+                    fallback = emptyList<ConversationSearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 val allEntries = ConversationCollectionsRepository.loadAll(appContext)
                 val entries = narrowByPersistentIndex(
                     appContext = appContext,
@@ -2698,9 +2776,14 @@ object DeepSearchEngine {
                     }
                 }
                 unwrapTiered(scored)
+                }
             }
 
             val referenceJob = async {
+                runSourceSafely(
+                    sourceName = "reference",
+                    fallback = ReferenceBundle(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+                ) {
                 // Irregular verbs (pre-indexed)
                 val irregularScored = ArrayList<TieredHit<IrregularSearchHit>>()
                 for (grp in getIrregularIndex()) {
@@ -2809,9 +2892,17 @@ object DeepSearchEngine {
                     addAll(irrU); addAll(cntU); addAll(basicU)
                 }
                 ReferenceBundle(irrOut, cntOut, emptyList(), basicOut, emptyList(), allRefU)
+                }
             }
 
             val markdownGuidesJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "markdown_guides",
+                    fallback = MarkdownGuidesBundle(
+                        emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+                        emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+                    )
+                ) {
                 val (confusing, confU) = searchTenseGuide("confusing", ConfusingGrammarLoader.loadGuide(appContext).chapters, plan, sortMode, 72, ::ConfusingGrammarSearchHit) { h, tier, sc, ord ->
                     UnifiedSearchResult.ConfusingGrammar(h, "cfg_${h.chapter.index}_$ord", tier, sc, ord)
                 }
@@ -2868,9 +2959,17 @@ object DeepSearchEngine {
                     confusing, tense, questions, particles, negation, honorifics,
                     indirect, nuance, auxiliary, address, pronouns, allMdU
                 )
+                }
             }
 
             val practicalJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "practical",
+                    fallback = PracticalBundle(
+                        emptyList(), emptyList(), emptyList(), emptyList(),
+                        emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+                    )
+                ) {
                 val (fillers, flU) = scoreWithUnified(
                     getSpokenFillersIndex(appContext), plan, sortMode, defaultImportance = 66,
                     usageKey = { _, h -> "guide:fillers:${h.item.id}" },
@@ -3022,9 +3121,17 @@ object DeepSearchEngine {
                     addAll(tsU); addAll(prvU); addAll(advU); addAll(conU)
                 }
                 PracticalBundle(fillers, mimetics, passive, survival, texting, proverbs, adverbs, connectors, allPracU)
+                }
             }
 
             val othersJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "others",
+                    fallback = OthersBundle(
+                        emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+                        emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+                    )
+                ) {
                 currentCoroutineContext().ensureActive()
 
                 // Speech levels
@@ -3232,9 +3339,17 @@ object DeepSearchEngine {
                     spOut, shOut, hnOut, spacingOut, nounModOut,
                     dmOut, loanwordsOut, emptyList(), dlOut, emptyList(), allOthersU
                 )
+                }
             }
 
             val mediaAndSafetyJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "media_safety",
+                    fallback = MediaSafetyBundle(
+                        emptyList(), emptyList(), emptyList(), emptyList(),
+                        emptyList(), emptyList(), emptyList(), emptyList()
+                    )
+                ) {
                 currentCoroutineContext().ensureActive()
 
                 // Safety signs (Ear Training, Real-Life Labels, Helplines & Voice Shadowing excluded from Deep Search)
@@ -3314,12 +3429,17 @@ object DeepSearchEngine {
                 }
 
                 MediaSafetyBundle(emptyList(), signScored, emptyList(), emptyList(), vtOut, lstOut, emptyList(), allMediaU)
+                }
             }
 
             // Verb Combinations (100 daily verbs × 156 grammar patterns from verb_grammar.json)
             val verbCombinationsJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "verb_combinations",
+                    fallback = emptyList<VerbCombinationSearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 if (qLower.length == 1 && !plan.hasHangul && !plan.hasDevanagari) {
-                    return@async emptyList<VerbCombinationSearchHit>() to emptyList<UnifiedSearchResult>()
+                    return@runSourceSafely emptyList<VerbCombinationSearchHit>() to emptyList<UnifiedSearchResult>()
                 }
                 val records = getVerbCombinationsIndex(appContext)
                 val inverted = verbComboInvertedSlot.getOrBuild { VerbComboInvertedIndex.build(records) }
@@ -3382,10 +3502,15 @@ object DeepSearchEngine {
                 val limitedItems = if (items.size > 60) items.take(60) else items
                 val limitedUnified = if (unified.size > 60) unified.take(60) else unified
                 limitedItems to limitedUnified
+                }
             }
 
             // 관계 있는 / Related Words (694 EPS-TOPIK word association sets)
             val relatedWordsJob = async(Dispatchers.IO) {
+                runSourceSafely(
+                    sourceName = "related_words",
+                    fallback = emptyList<RelatedWordSearchHit>() to emptyList<UnifiedSearchResult>()
+                ) {
                 val allRecords = getRelatedWordsIndex(appContext)
                 val records = narrowByPersistentIndex(
                     appContext = appContext,
@@ -3443,26 +3568,27 @@ object DeepSearchEngine {
                 val limitedItems = if (items.size > 60) items.take(60) else items
                 val limitedUnified = if (unified.size > 60) unified.take(60) else unified
                 limitedItems to limitedUnified
+                }
             }
 
-            if (onPartialResult != null) {
-                val acc = ProgressiveResultsAccumulator(q, onPartialResult)
-                launch { val r = vocabJob.await(); if (isActive) acc.update { vocab = r } }
-                launch { val r = grammarJob.await(); if (isActive) acc.update { grammar = r } }
-                launch { val r = extWordsJob.await(); if (isActive) acc.update { ext = r } }
-                launch { val r = bookWordsJob.await(); if (isActive) acc.update { bookWords = r } }
-                launch { val r = pdfJob.await(); if (isActive) acc.update { pdf = r } }
-                launch { val r = phrasesJob.await(); if (isActive) acc.update { phrases = r } }
-                launch { val r = cultureJob.await(); if (isActive) acc.update { culture = r } }
-                launch { val r = sentenceLibJob.await(); if (isActive) acc.update { sentenceLib = r } }
-                launch { val r = conversationsJob.await(); if (isActive) acc.update { conversations = r } }
-                launch { val r = verbCombinationsJob.await(); if (isActive) acc.update { verbCombos = r } }
-                launch { val r = relatedWordsJob.await(); if (isActive) acc.update { relatedWords = r } }
-                launch { val r = referenceJob.await(); if (isActive) acc.update { ref = r } }
-                launch { val r = markdownGuidesJob.await(); if (isActive) acc.update { md = r } }
-                launch { val r = practicalJob.await(); if (isActive) acc.update { practical = r } }
-                launch { val r = othersJob.await(); if (isActive) acc.update { others = r } }
-                launch { val r = mediaAndSafetyJob.await(); if (isActive) acc.update { media = r } }
+            val acc = onPartialResult?.let { ProgressiveResultsAccumulator(q, it) }
+            if (acc != null) {
+                launch { val r = vocabJob.await(); if (isActive) acc.update({ isActive }) { vocab = r } }
+                launch { val r = grammarJob.await(); if (isActive) acc.update({ isActive }) { grammar = r } }
+                launch { val r = extWordsJob.await(); if (isActive) acc.update({ isActive }) { ext = r } }
+                launch { val r = bookWordsJob.await(); if (isActive) acc.update({ isActive }) { bookWords = r } }
+                launch { val r = pdfJob.await(); if (isActive) acc.update({ isActive }) { pdf = r } }
+                launch { val r = phrasesJob.await(); if (isActive) acc.update({ isActive }) { phrases = r } }
+                launch { val r = cultureJob.await(); if (isActive) acc.update({ isActive }) { culture = r } }
+                launch { val r = sentenceLibJob.await(); if (isActive) acc.update({ isActive }) { sentenceLib = r } }
+                launch { val r = conversationsJob.await(); if (isActive) acc.update({ isActive }) { conversations = r } }
+                launch { val r = verbCombinationsJob.await(); if (isActive) acc.update({ isActive }) { verbCombos = r } }
+                launch { val r = relatedWordsJob.await(); if (isActive) acc.update({ isActive }) { relatedWords = r } }
+                launch { val r = referenceJob.await(); if (isActive) acc.update({ isActive }) { ref = r } }
+                launch { val r = markdownGuidesJob.await(); if (isActive) acc.update({ isActive }) { md = r } }
+                launch { val r = practicalJob.await(); if (isActive) acc.update({ isActive }) { practical = r } }
+                launch { val r = othersJob.await(); if (isActive) acc.update({ isActive }) { others = r } }
+                launch { val r = mediaAndSafetyJob.await(); if (isActive) acc.update({ isActive }) { media = r } }
             }
 
             val (vocabMatches, vocabSnippets, vocabU) = vocabJob.await()
@@ -3524,7 +3650,7 @@ object DeepSearchEngine {
 
             val sourcesScanned = 2 + 2 + 5 + 61 + pdfCount + phraseCount + 5 + 11 + 8 + 11 + 7 + 3 + 2
 
-            DeepSearchResults(
+            val finalResults = DeepSearchResults(
                 query = q,
                 vocabularyWords = vocabMatches,
                 everydayWords = extBundle.everyday,
@@ -3591,6 +3717,8 @@ object DeepSearchEngine {
                 practiceRankedResults = practiceRankedResults,
                 generatedRankedResults = generatedRankedResults
             )
+            acc?.flushFinal(finalResults) { isActive }
+            finalResults
         }
     }
 
@@ -3673,6 +3801,7 @@ object DeepSearchEngine {
         private val lock = Any()
         private var lastEmitNs = 0L
         private var emittedNonEmpty = false
+        private var hasPendingUpdate = false
 
         var vocab: Triple<ArrayList<VocabularyWord>, HashMap<String, String>, List<UnifiedSearchResult>>? = null
         var grammar: Triple<ArrayList<GrammarItem>, HashMap<String, String>, List<UnifiedSearchResult>>? = null
@@ -3691,7 +3820,7 @@ object DeepSearchEngine {
         var others: OthersBundle? = null
         var media: MediaSafetyBundle? = null
 
-        fun update(applyChange: ProgressiveResultsAccumulator.() -> Unit) {
+        fun update(shouldEmitNow: () -> Boolean, applyChange: ProgressiveResultsAccumulator.() -> Unit) {
             val snapshot = synchronized(lock) {
                 applyChange()
                 val merged = ArrayList<UnifiedSearchResult>(128).apply {
@@ -3715,8 +3844,12 @@ object DeepSearchEngine {
                 if (merged.isEmpty()) return
                 val nowNs = System.nanoTime()
                 val shouldEmit = !emittedNonEmpty || (nowNs - lastEmitNs) >= 45_000_000L
-                if (!shouldEmit) return
+                if (!shouldEmit) {
+                    hasPendingUpdate = true
+                    return
+                }
                 emittedNonEmpty = true
+                hasPendingUpdate = false
                 lastEmitNs = nowNs
 
                 merged.sortWith(UnifiedSearchResult.GLOBAL_COMPARATOR)
@@ -3802,7 +3935,28 @@ object DeepSearchEngine {
                     generatedRankedResults = generatedRanked
                 )
             }
-            onPartialResult(snapshot)
+            if (shouldEmitNow()) {
+                onPartialResult(snapshot)
+            }
+        }
+
+        fun flushFinal(finalResults: DeepSearchResults, shouldEmitNow: () -> Boolean) {
+            val needFlush = synchronized(lock) {
+                if (finalResults.totalCount <= 0) {
+                    hasPendingUpdate = false
+                    return@synchronized false
+                }
+                val flush = hasPendingUpdate || !emittedNonEmpty
+                if (flush) {
+                    hasPendingUpdate = false
+                    emittedNonEmpty = true
+                    lastEmitNs = System.nanoTime()
+                }
+                flush
+            }
+            if (needFlush && shouldEmitNow()) {
+                onPartialResult(finalResults)
+            }
         }
     }
 }

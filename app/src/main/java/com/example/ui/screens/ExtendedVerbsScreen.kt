@@ -60,7 +60,6 @@ import com.example.data.UniversalSavedItem
 import com.example.model.ExtendedVerb
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -263,10 +262,6 @@ fun ExtendedVerbsScreen(
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-        )
 
         if (filteredVerbs.isEmpty()) {
             Box(

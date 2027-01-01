@@ -7,9 +7,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,10 +36,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -47,9 +57,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -57,6 +69,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -138,23 +151,84 @@ fun rememberAppHaptics(): AppHaptics {
     return remember(haptic) { AppHaptics(haptic) }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
+
+val LocalAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+object SharedMotionKeys {
+    const val SEARCH_BAR = "shared_global_search_bar"
+    const val HANGUL_HERO = "shared_hangul_hero"
+}
+
 /**
  * Unified iPhone-inspired spring physics specs across the entire app:
  * critically-damped or subtly buoyant springs with natural acceleration and settling.
  */
 object AppSprings {
-    val snappyDetent: SpringSpec<Float> = spring(dampingRatio = 0.84f, stiffness = 560f)
+    val snappyDetent: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 600f)
+    val pressRelease: SpringSpec<Float> = spring(dampingRatio = 0.72f, stiffness = 460f)
     val colorSnappyDetent: SpringSpec<Color> = spring(dampingRatio = 0.84f, stiffness = 560f)
     val spatialPush: SpringSpec<Float> = spring(dampingRatio = 0.88f, stiffness = 420f)
     val spatialOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.88f, stiffness = 420f)
-    val sheetSettle: SpringSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 360f)
-    val sheetOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.85f, stiffness = 360f)
+    val spatialRect: SpringSpec<Rect> = spring(dampingRatio = 0.88f, stiffness = 400f)
+    val sheetSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 380f)
+    val sheetOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.86f, stiffness = 380f)
     val cardDragRelease: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 380f)
-    val subtleBounce: SpringSpec<Float> = spring(dampingRatio = 0.66f, stiffness = 440f)
+    val subtleBounce: SpringSpec<Float> = spring(dampingRatio = 0.70f, stiffness = 440f)
     val progressSmooth: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 340f)
 
     fun colorDetent(reduceMotion: Boolean): AnimationSpec<Color> =
         if (reduceMotion) snap() else colorSnappyDetent
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.appSharedBounds(
+    key: String,
+    scaleToBounds: Boolean = true
+): Modifier = composed {
+    if (LocalReduceMotion.current) return@composed this
+    val sharedScope = LocalSharedTransitionScope.current ?: return@composed this
+    val visScope = LocalAnimatedVisibilityScope.current ?: return@composed this
+    val boundsTransform = remember {
+        BoundsTransform { _, _ -> AppSprings.spatialRect }
+    }
+    val resizeMode = remember(scaleToBounds) {
+        if (scaleToBounds) {
+            SharedTransitionScope.ResizeMode.ScaleToBounds()
+        } else {
+            SharedTransitionScope.ResizeMode.RemeasureToBounds
+        }
+    }
+    with(sharedScope) {
+        this@composed.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = visScope,
+            boundsTransform = boundsTransform,
+            resizeMode = resizeMode
+        )
+    }
+}
+
+@Composable
+fun AppSheetDragHandle(modifier: Modifier = Modifier) {
+    val ext = com.example.ui.theme.LocalExtendedColors.current
+    Box(
+        modifier = modifier
+            .padding(top = 10.dp, bottom = 6.dp)
+            .width(40.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .then(
+                when {
+                    ext.isMulticolor && ext.disableGradients -> Modifier.background(ext.accentAt(0))
+                    ext.isMulticolor -> Modifier.background(
+                        Brush.horizontalGradient(ext.gradientStops(0, 4))
+                    )
+                    else -> Modifier.background(MaterialTheme.colorScheme.outline.copy(alpha = 0.72f))
+                }
+            )
+    )
 }
 
 object AuroraPalette {
@@ -349,10 +423,7 @@ fun Modifier.pressScale(
                     launch {
                         scale.animateTo(
                             targetValue = 1f,
-                            animationSpec = spring(
-                                dampingRatio = 0.64f,
-                                stiffness = 440f
-                            )
+                            animationSpec = AppSprings.pressRelease
                         )
                     }
                 }
@@ -460,9 +531,9 @@ internal fun computeDepthScrollMetrics(
     lastVisibleItemBottom: Int?,
     totalItemsCount: Int,
     maxContentBottom: Float,
-    minScale: Float = 0.946f,
-    maxScale: Float = 1.022f,
-    minAlpha: Float = 0.75f,
+    minScale: Float = 0.962f,
+    maxScale: Float = 1.015f,
+    minAlpha: Float = 0.84f,
     centerOffsetFraction: Float = 0.46f
 ): DepthScrollMetrics {
     if (viewportHeight <= 1f) {
@@ -517,40 +588,43 @@ internal fun computeDepthScrollMetrics(
 fun Modifier.depthScrollEffect(
     listState: LazyListState,
     itemKey: Any,
-    minScale: Float = 0.946f,
-    maxScale: Float = 1.022f,
-    minAlpha: Float = 0.75f,
+    minScale: Float = 0.962f,
+    maxScale: Float = 1.015f,
+    minAlpha: Float = 0.84f,
     centerOffsetFraction: Float = 0.46f
-): Modifier = this.graphicsLayer {
-    val info = listState.layoutInfo
-    val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-    val itemInfo = if (viewportHeight > 1f) {
-        info.visibleItemsInfo.firstOrNull { it.key == itemKey }
-    } else {
-        null
-    }
-    if (itemInfo != null && viewportHeight > 1f) {
-        val itemCenterY = (itemInfo.offset - info.viewportStartOffset) + itemInfo.size * 0.5f
-        val lastVisible = info.visibleItemsInfo.lastOrNull()
-        val metrics = computeDepthScrollMetrics(
-            itemCenterY = itemCenterY,
-            viewportHeight = viewportHeight,
-            firstVisibleItemIndex = listState.firstVisibleItemIndex,
-            firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
-            canScrollForward = listState.canScrollForward,
-            lastVisibleItemIndex = lastVisible?.index,
-            lastVisibleItemBottom = lastVisible?.let { it.offset + it.size },
-            totalItemsCount = info.totalItemsCount,
-            maxContentBottom = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
-            minScale = minScale,
-            maxScale = maxScale,
-            minAlpha = minAlpha,
-            centerOffsetFraction = centerOffsetFraction
-        )
+): Modifier = composed {
+    if (LocalReduceMotion.current) return@composed this
+    this.graphicsLayer {
+        val info = listState.layoutInfo
+        val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+        val itemInfo = if (viewportHeight > 1f) {
+            info.visibleItemsInfo.firstOrNull { it.key == itemKey }
+        } else {
+            null
+        }
+        if (itemInfo != null && viewportHeight > 1f) {
+            val itemCenterY = (itemInfo.offset - info.viewportStartOffset) + itemInfo.size * 0.5f
+            val lastVisible = info.visibleItemsInfo.lastOrNull()
+            val metrics = computeDepthScrollMetrics(
+                itemCenterY = itemCenterY,
+                viewportHeight = viewportHeight,
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                canScrollForward = listState.canScrollForward,
+                lastVisibleItemIndex = lastVisible?.index,
+                lastVisibleItemBottom = lastVisible?.let { it.offset + it.size },
+                totalItemsCount = info.totalItemsCount,
+                maxContentBottom = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
+                minScale = minScale,
+                maxScale = maxScale,
+                minAlpha = minAlpha,
+                centerOffsetFraction = centerOffsetFraction
+            )
 
-        scaleX = metrics.scale
-        scaleY = metrics.scale
-        alpha = metrics.alpha
+            scaleX = metrics.scale
+            scaleY = metrics.scale
+            alpha = metrics.alpha
+        }
     }
 }
 

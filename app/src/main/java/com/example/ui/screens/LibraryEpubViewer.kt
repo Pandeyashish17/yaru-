@@ -83,6 +83,7 @@ import com.example.data.EpubBookParser
 import com.example.data.EpubChapter
 import com.example.data.EpubSession
 import com.example.data.LibraryBooksRepository
+import com.example.ui.components.AppSheetDragHandle
 import com.example.data.StudyProgressStore
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -509,6 +510,8 @@ fun LibraryEpubViewerContent(
         ModalBottomSheet(
             onDismissRequest = { showTocSheet = false },
             sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppSheetDragHandle() },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(

@@ -27,7 +27,9 @@ enum class DatasetIndexStatus {
     PARTIALLY_INDEXED,
     INDEXED,
     OUTDATED,
-    CORRUPTED
+    FAILED,
+    CORRUPTED,
+    UNAVAILABLE
 }
 
 enum class IndexGroup {
@@ -69,13 +71,14 @@ data class OverallIndexSnapshot(
     val activeLabel: String = "Checking indexes",
     val completedDatasets: Int = 0,
     val totalDatasets: Int = AppIndexManager.allDescriptors.size,
+    val failedDatasetsCount: Int = 0,
     val isDictionaryReady: Boolean = false,
     val isDeepSearchReady: Boolean = false,
     val isIndexing: Boolean = false,
     val lastError: String? = null,
     val datasets: Map<String, DatasetIndexRecord> = emptyMap()
 ) {
-    val isAllReady: Boolean get() = isDictionaryReady && isDeepSearchReady
+    val isAllReady: Boolean get() = isDictionaryReady && isDeepSearchReady && failedDatasetsCount == 0
 }
 
 /**
@@ -633,14 +636,43 @@ object AppIndexManager {
             refreshSnapshotFromDisk(appCtx, isIndexing = false)
             throw e
         } catch (t: Throwable) {
+            refreshSnapshotFromDisk(appCtx, isIndexing = false)
             _state.value = _state.value.copy(
                 isIndexing = false,
-                isDictionaryReady = LiterateDictionaryRepository.isReadyInMemory(),
+                isDictionaryReady = LiterateDictionaryRepository.isReadyInMemory() ||
+                    LiterateDictionaryRepository.isCachedOnDisk(appCtx),
                 isDeepSearchReady = PersistentSearchIndex.isIndexBuilt(appCtx),
                 lastError = t.message ?: "Indexing failed"
             )
             false
         }
+    }
+
+    /**
+     * Retries only datasets whose status is FAILED, CORRUPTED, PARTIALLY_INDEXED, OUTDATED, or NOT_INDEXED
+     * without rebuilding already healthy INDEXED datasets.
+     */
+    suspend fun retryFailedDatasets(context: Context): Boolean = buildMutex.withLock {
+        val appCtx = context.applicationContext
+        val persisted = PersistentSearchIndex.readAllDatasetRecords(appCtx)
+        val targets = allDescriptors.filter { desc ->
+            if (desc.group != IndexGroup.DEEP_SEARCH) return@filter false
+            val rec = persisted[desc.id]
+            val status = rec?.status ?: DatasetIndexStatus.NOT_INDEXED
+            status == DatasetIndexStatus.FAILED ||
+                status == DatasetIndexStatus.CORRUPTED ||
+                status == DatasetIndexStatus.PARTIALLY_INDEXED ||
+                status == DatasetIndexStatus.OUTDATED ||
+                status == DatasetIndexStatus.NOT_INDEXED ||
+                status == DatasetIndexStatus.UNAVAILABLE
+        }
+        var allOk = true
+        for (desc in targets) {
+            val ok = PersistentSearchIndex.rebuildSingleDataset(appCtx, desc.id)
+            if (!ok) allOk = false
+        }
+        refreshSnapshotFromDisk(appCtx, isIndexing = false)
+        allOk
     }
 
     internal fun updateDatasetRecord(
@@ -688,22 +720,41 @@ object AppIndexManager {
             )
         }
 
+        val failedRecords = allDescriptors.mapNotNull { desc ->
+            val rec = recordsMap[desc.id] ?: return@mapNotNull null
+            if (rec.status == DatasetIndexStatus.FAILED ||
+                rec.status == DatasetIndexStatus.CORRUPTED ||
+                rec.status == DatasetIndexStatus.UNAVAILABLE ||
+                rec.status == DatasetIndexStatus.PARTIALLY_INDEXED
+            ) rec else null
+        }
+        val failedCount = failedRecords.size
+        val firstFailureMessage = failedRecords.firstOrNull { !it.lastError.isNullOrBlank() }
+            ?.let { "${it.descriptor.displayName}: ${it.lastError}" }
+            ?: failedRecords.firstOrNull()?.let { "${it.descriptor.displayName} (${it.status.name})" }
+
         val completed = allDescriptors.count { desc ->
             recordsMap[desc.id]?.status == DatasetIndexStatus.INDEXED ||
                 (desc.id == DATASET_DICTIONARY && dictReady)
         }
         val total = allDescriptors.size
-        val pct = if (dictReady && deepReady) 100 else ((completed * 100) / total.coerceAtLeast(1)).coerceIn(0, 99)
+        val pct = if (dictReady && deepReady && failedCount == 0) 100 else ((completed * 100) / total.coerceAtLeast(1)).coerceIn(0, 99)
 
         _state.value = OverallIndexSnapshot(
             overallPercent = pct,
-            activeLabel = if (dictReady && deepReady) "Ready" else if (isIndexing) _state.value.activeLabel else "Waiting to index",
+            activeLabel = when {
+                isIndexing -> _state.value.activeLabel
+                dictReady && deepReady && failedCount == 0 -> "Ready"
+                failedCount > 0 -> "$failedCount dataset(s) need attention"
+                else -> "Waiting to index"
+            },
             completedDatasets = completed,
             totalDatasets = total,
+            failedDatasetsCount = failedCount,
             isDictionaryReady = dictReady,
             isDeepSearchReady = deepReady,
             isIndexing = isIndexing,
-            lastError = if (dictReady && deepReady) null else _state.value.lastError,
+            lastError = firstFailureMessage ?: if (dictReady && deepReady) null else _state.value.lastError,
             datasets = HashMap(recordsMap)
         )
     }

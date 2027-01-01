@@ -54,7 +54,6 @@ import com.example.data.UniversalSavedItem
 import com.example.model.MultiMeaningWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -193,10 +192,6 @@ fun MultiMeaningsScreen(
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-        )
 
         if (allMulti.isEmpty()) {
             Box(

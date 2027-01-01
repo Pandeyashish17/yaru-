@@ -67,7 +67,6 @@ import com.example.data.SafetySignsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SafetySignGraphic
 import com.example.ui.components.SafetySignPreviewDialog
 import com.example.ui.components.SavedBookmarkIconButton
@@ -267,10 +266,6 @@ fun SafetySignsScreen(
                 }
             }
         }
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
 
         if (filteredSigns.isEmpty()) {
             Box(

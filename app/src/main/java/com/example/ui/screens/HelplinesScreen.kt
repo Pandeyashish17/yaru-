@@ -77,7 +77,6 @@ import com.example.data.KoreanHelplineEntry
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.quickSaveClickable
@@ -286,10 +285,6 @@ fun HelplinesScreen(
                 }
             }
         }
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
 
         if (filteredEntries.isEmpty()) {
             Box(

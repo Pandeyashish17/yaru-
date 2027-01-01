@@ -69,7 +69,10 @@ import com.example.data.LiterateDictionaryRepository
 import com.example.data.UniversalSavedItem
 import com.example.data.UniversalSavedStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppSheetDragHandle
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.SharedMotionKeys
+import com.example.ui.components.appSharedBounds
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.navigation.Screen
@@ -190,7 +193,9 @@ fun DictionaryScreen(
                 onClick = onNavigateToSearch,
                 placeholder = "Search dictionary & everything...",
                 testTag = "dictionary_search_trigger",
-                modifier = Modifier.widthIn(max = 760.dp)
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
             )
         }
 
@@ -374,6 +379,8 @@ fun DictionaryScreen(
         ModalBottomSheet(
             onDismissRequest = { selectedEntry = null },
             sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppSheetDragHandle() },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             DictionaryDetailSheetContent(

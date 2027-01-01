@@ -55,7 +55,6 @@ import com.example.data.UniversalSavedItem
 import com.example.model.EverydayWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -200,10 +199,6 @@ fun EverydayWordsScreen(
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-        )
 
         if (allWords.isEmpty()) {
             Box(

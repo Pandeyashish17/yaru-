@@ -68,7 +68,6 @@ import com.example.data.RealLifeLabelsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.quickSaveClickable
@@ -261,10 +260,6 @@ fun RealLifeLabelsScreen(
                 }
             }
         }
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
 
         if (filteredDocs.isEmpty()) {
             Box(

@@ -86,26 +86,10 @@ fun ThemePickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 10.dp, bottom = 4.dp)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .then(
-                        when {
-                            ext.isMulticolor && ext.disableGradients -> Modifier.background(ext.accentAt(0))
-                            ext.isMulticolor -> Modifier.background(
-                                Brush.horizontalGradient(ext.gradientStops(0, 4))
-                            )
-                            else -> Modifier.background(MaterialTheme.colorScheme.outline)
-                        }
-                    )
-            )
-        }
+        dragHandle = { AppSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -346,13 +330,19 @@ private fun ModeSegmentOption(
         animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(160),
         label = "mode_fg"
     )
+    val modeInteraction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxHeight()
+            .pressScale(modeInteraction, pressedScale = 0.94f)
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = modeInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag(testTag)
     ) {
         Row(

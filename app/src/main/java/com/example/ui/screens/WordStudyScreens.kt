@@ -64,7 +64,6 @@ import com.example.data.StudyWordEntry
 import com.example.data.UniversalSavedItem
 import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
-import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -553,10 +552,6 @@ private fun WordStudyAccordionScreen(
         }
 
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-
-        LongPressSaveTip(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-        )
 
         if (entries == null) {
             Box(

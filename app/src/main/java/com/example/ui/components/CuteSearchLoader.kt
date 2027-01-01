@@ -10,8 +10,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -211,14 +213,20 @@ fun SearchEmptyResultsView(
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(14.dp))
+            val clearInteraction = remember { MutableInteractionSource() }
             Surface(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(1.dp, MinimalBorder),
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
+                    .pressScale(clearInteraction, pressedScale = 0.94f)
                     .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onClearQuery)
+                    .clickable(
+                        interactionSource = clearInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onClearQuery
+                    )
                     .testTag("empty_results_clear_button")
             ) {
                 Box(

@@ -2,8 +2,10 @@ package com.example.ui.components
 
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,12 +62,16 @@ fun GrammarCardItem(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val cardInteraction = remember { MutableInteractionSource() }
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.985f)
             .clip(RoundedCornerShape(16.dp))
             .testTag("grammar_card_${item.id}")
             .combinedClickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
                 onClick = onClick,
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)

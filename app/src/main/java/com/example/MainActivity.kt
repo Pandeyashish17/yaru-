@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +39,9 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppNavTransitions
 import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.DailyLessonDetailDialog
+import com.example.ui.components.LocalAnimatedVisibilityScope
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.LocalSharedTransitionScope
 import com.example.ui.components.NavSessionState
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateDialogState
@@ -229,6 +234,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun KoreanGrammarApp(
     viewModel: GrammarViewModel,
@@ -303,9 +309,10 @@ fun KoreanGrammarApp(
 
     val reduceMotion = LocalReduceMotion.current
 
-    Box(
+    SharedTransitionLayout(
         modifier = Modifier.fillMaxSize()
     ) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
         NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,
@@ -341,6 +348,7 @@ fun KoreanGrammarApp(
                 }
             }
         ) {
+            CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
             HomeScreen(
                 viewModel = viewModel,
                 onNavigateToWords = { navController.navigate(Screen.WordCategories.route) },
@@ -450,6 +458,7 @@ fun KoreanGrammarApp(
                     }
                 }
             )
+            }
         }
 
         // Korean Alphabets / Hangul Screen
@@ -713,6 +722,7 @@ fun KoreanGrammarApp(
             )
         ) { backStackEntry ->
             val wordId = backStackEntry.arguments?.getInt("wordId") ?: -1
+            CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
             DictionaryScreen(
                 viewModel = viewModel,
                 initialWordId = wordId,
@@ -732,6 +742,7 @@ fun KoreanGrammarApp(
                 },
                 onBackClick = { navController.popBackStack() }
             )
+            }
         }
 
         // Saved items screen (clean list with exact original location navigation)
@@ -763,6 +774,7 @@ fun KoreanGrammarApp(
         // 4. Dedicated Global Deep-Research Search Screen
         composable(Screen.Search.route) {
             val context = androidx.compose.ui.platform.LocalContext.current
+            CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
             SearchScreen(
                 viewModel = viewModel,
                 onNavigateToGrammarDetail = {
@@ -952,6 +964,7 @@ fun KoreanGrammarApp(
                 },
                 onBackClick = { navController.popBackStack() }
             )
+            }
         }
 
         // 5. Book Meanings Screen: 1 ~ 60 chapters
@@ -1937,6 +1950,7 @@ fun KoreanGrammarApp(
             )
         }
     }
+        }
 
     val activeUpdateState = updateDialogState
     if (!isSplash && activeUpdateState != null) {

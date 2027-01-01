@@ -269,7 +269,14 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun setSearchSearching(searching: Boolean) {
+    private val searchGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+
+    fun nextSearchGeneration(): Int = searchGeneration.incrementAndGet()
+
+    fun currentSearchGeneration(): Int = searchGeneration.get()
+
+    fun setSearchSearching(searching: Boolean, generation: Int? = null) {
+        if (generation != null && generation != searchGeneration.get()) return
         val cur = searchSession.value
         if (cur.isSearching != searching) {
             searchSession.value = cur.copy(isSearching = searching)
@@ -293,9 +300,15 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         results: com.example.data.DeepSearchResults,
         sortMode: com.example.data.SearchSortMode,
         wordCount: Int,
-        grammarCount: Int
+        grammarCount: Int,
+        generation: Int? = null
     ) {
+        if (generation != null && generation != searchGeneration.get()) return
         val cur = searchSession.value
+        if (results.query.isNotEmpty() &&
+            cur.committedQuery.isNotEmpty() &&
+            !results.query.equals(cur.committedQuery, ignoreCase = true)
+        ) return
         val next = cur.copy(
             results = results,
             resultsSortMode = sortMode,
@@ -308,18 +321,24 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Streams intermediate progressive results while Deep Search is still scanning remaining
-     * sources. Drops any snapshot that does not match the currently committed query so older
-     * searches can never bleed into newer ones.
+     * sources. Drops any snapshot that does not match the active generation or currently
+     * committed query so older searches can never bleed into newer ones.
      */
     fun updatePartialSearchResults(
         results: com.example.data.DeepSearchResults,
         sortMode: com.example.data.SearchSortMode,
         wordCount: Int,
-        grammarCount: Int
+        grammarCount: Int,
+        generation: Int? = null
     ) {
+        if (generation != null && generation != searchGeneration.get()) return
         val cur = searchSession.value
         if (!cur.isSearching) return
         if (!results.query.equals(cur.committedQuery, ignoreCase = true)) return
+        if (results.totalCount == 0 &&
+            cur.results.query.equals(cur.committedQuery, ignoreCase = true) &&
+            cur.results.totalCount > 0
+        ) return
         searchSession.value = cur.copy(
             results = results,
             resultsSortMode = sortMode,
@@ -371,6 +390,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun clearSearchSession() {
+        searchGeneration.incrementAndGet()
         val sortMode = com.example.data.SearchUsageStore.getSortMode(getApplication())
         searchSession.value = SearchSessionState(sortMode = sortMode)
         searchPrefs.edit()

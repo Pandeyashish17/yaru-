@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteStatement
 import com.example.BuildConfig
 import com.example.model.BookWord
 import com.example.model.PhraseItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -160,6 +162,15 @@ object PersistentSearchIndex {
 
     @Volatile
     private var warmUpDbPath: String? = null
+
+    private val progressListeners =
+        CopyOnWriteArrayList<(datasetIndex: Int, datasetTotal: Int, datasetName: String) -> Unit>()
+
+    private fun emitProgress(datasetIndex: Int, datasetTotal: Int, datasetName: String) {
+        for (listener in progressListeners) {
+            runCatching { listener(datasetIndex, datasetTotal, datasetName) }
+        }
+    }
 
     // Diagnostics counters used by tests and performance measurements
     internal val warmUpStartCount = AtomicInteger(0)
@@ -552,29 +563,59 @@ object PersistentSearchIndex {
 
     /**
      * O(1) check whether a specific source (e.g. [SRC_PHRASE], [SRC_BOOK_WORD]) is already
-     * populated in the validated persistent SQLite index. Never performs a table scan.
+     * populated and usable in the persistent SQLite index — even if other unrelated datasets
+     * are still building or failed. Never performs a table scan.
      */
     internal fun hasPersistedSource(context: Context, source: String): Boolean {
-        if (!isIndexBuilt(context)) return false
         val cached = sourceCountCache[source]
         if (cached != null) return cached > 0
+        if (isIndexBuilt(context)) {
+            val rechecked = sourceCountCache[source]
+            if (rechecked != null) return rechecked > 0
+        }
         return try {
             val db = getHelper(context).readableDatabase
             val cnt = db.rawQuery(
-                "SELECT v FROM meta WHERE k = ? LIMIT 1",
-                arrayOf("$META_SRC_COUNT_PREFIX$source")
+                "SELECT doc_count, status, schema_version FROM dataset_registry WHERE dataset_id = ? LIMIT 1",
+                arrayOf(source)
             ).use { c ->
-                if (c.moveToFirst()) c.getString(0).toIntOrNull() ?: 0 else 0
+                if (c.moveToFirst()) {
+                    val count = c.getInt(0)
+                    val status = c.getString(1)
+                    val schema = c.getString(2)
+                    if (schema == INDEX_SCHEMA_VERSION && status == DatasetIndexStatus.INDEXED.name && count > 0) {
+                        count
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                }
             }
-            sourceCountCache[source] = cnt
-            cnt > 0
+            if (cnt > 0) {
+                sourceCountCache[source] = cnt
+                true
+            } else {
+                val metaCnt = db.rawQuery(
+                    "SELECT v FROM meta WHERE k = ? LIMIT 1",
+                    arrayOf("$META_SRC_COUNT_PREFIX$source")
+                ).use { c ->
+                    if (c.moveToFirst()) c.getString(0).toIntOrNull() ?: 0 else 0
+                }
+                if (metaCnt > 0 && isIndexBuilt(context)) {
+                    sourceCountCache[source] = metaCnt
+                    true
+                } else {
+                    false
+                }
+            }
         } catch (_: Exception) {
             false
         }
     }
 
     /**
-     * Reads cached document count for a persisted source from `meta`.
+     * Reads cached document count for a persisted source from `meta`/`dataset_registry`.
      */
     internal fun getPersistedSourceCount(context: Context, source: String): Int {
         if (!hasPersistedSource(context, source)) return 0
@@ -637,65 +678,10 @@ object PersistentSearchIndex {
                 } catch (_: Exception) {
                     return@async false
                 }
-                val sources = object : SearchRebuildSources {
-                    override fun streamPdfRecords(onRecord: (BookPdfParagraphRecord) -> Unit): Int =
-                        BookPdfTextIndexRepository.forEachParagraph(appCtx, onRecord)
-
-                    override fun streamCultureChapters(onChapter: (CultureInfoChapter) -> Unit): Int =
-                        CultureInfoRepository.forEachChapter(appCtx, onChapter)
-
-                    override fun streamSentences(onEntry: (SentenceLibraryEntry) -> Unit): Int =
-                        SentenceLibraryRepository.forEachEntry(appCtx, onEntry)
-
-                    override fun streamPhrases(onPhrase: (String, String, PhraseItem) -> Unit): Int {
-                        var count = 0
-                        for (cat in PhrasesDataLoader.getCategories(appCtx)) {
-                            if (cat.isBadWords) continue
-                            val items = PhrasesDataLoader.getPhrasesForCategory(appCtx, cat.filename)
-                            for (p in items) {
-                                onPhrase(cat.filename, cat.title, p)
-                                count++
-                            }
-                        }
-                        return count
-                    }
-
-                    override fun streamBookWords(onWord: (BookWord, List<BookChapterRef>) -> Unit): Int {
-                        val chaptersByNum = BookMeaningsDataLoader.chapters.associateBy { it.chapterNumber }
-                        val refsByKey = LinkedHashMap<String, Pair<BookWord, MutableList<BookChapterRef>>>(8192)
-                        for (chNum in 1..60) {
-                            val title = chaptersByNum[chNum]?.koreanTitle ?: "Chapter $chNum"
-                            val ref = BookChapterRef(chNum, title)
-                            val words = BookMeaningsDataLoader.loadChapterWords(appCtx, chNum)
-                            for (w in words) {
-                                val kr = w.korean.trim()
-                                val en = w.english.trim()
-                                if (kr.isEmpty()) continue
-                                val key = "$kr|$en"
-                                val existing = refsByKey[key]
-                                if (existing == null) {
-                                    refsByKey[key] = w to mutableListOf(ref)
-                                } else if (existing.second.none { it.chapterNumber == chNum }) {
-                                    existing.second.add(ref)
-                                }
-                            }
-                        }
-                        for (w in BookMeaningsDataLoader.loadAllUniqueBookWords(appCtx)) {
-                            val kr = w.korean.trim()
-                            val en = w.english.trim()
-                            if (kr.isEmpty()) continue
-                            val key = "$kr|$en"
-                            if (!refsByKey.containsKey(key)) {
-                                refsByKey[key] = w to mutableListOf()
-                            }
-                        }
-                        for ((word, refs) in refsByKey.values) {
-                            onWord(word, refs)
-                        }
-                        return refsByKey.size
-                    }
+                val sources = defaultSources(appCtx)
+                rebuildInternal(appCtx, stamp, sources, forceRebuild = false) { idx, total, name ->
+                    emitProgress(idx, total, name)
                 }
-                rebuildInternal(appCtx, stamp, sources, forceRebuild = false, onProgress = null)
             }
             warmUpDbPath = path
             warmUpDeferred = deferred
@@ -705,7 +691,8 @@ object PersistentSearchIndex {
 
     /**
      * Awaits the shared single-flight persistent SQLite index warm-up job.
-     * Multiple concurrent callers coalesce onto ONE check/rebuild without duplicating work.
+     * Multiple concurrent callers (including callers with progress listeners) coalesce onto
+     * ONE check/rebuild without duplicating work.
      */
     suspend fun ensureBuilt(
         context: Context,
@@ -716,17 +703,15 @@ object PersistentSearchIndex {
             onProgress?.invoke(AppIndexManager.allDescriptors.size - 1, AppIndexManager.allDescriptors.size - 1, "Ready")
             return true
         }
-        if (onProgress == null) {
-            return startWarmUp(appCtx).await()
+        if (onProgress != null) {
+            progressListeners.add(onProgress)
         }
-        return withContext(Dispatchers.IO) {
-            val stamp = try {
-                getBuildTimeStamp().ifEmpty { computeContentFingerprint(appCtx) }
-            } catch (_: Exception) {
-                return@withContext false
+        return try {
+            startWarmUp(appCtx).await()
+        } finally {
+            if (onProgress != null) {
+                progressListeners.remove(onProgress)
             }
-            val sources = defaultSources(appCtx)
-            rebuildInternal(appCtx, stamp, sources, forceRebuild = false, onProgress = onProgress)
         }
     }
 
@@ -802,6 +787,37 @@ object PersistentSearchIndex {
             val desc = AppIndexManager.descriptorById[datasetId] ?: return@withLock false
             val db = runCatching { getHelper(appCtx).writableDatabase }.getOrNull() ?: return@withLock false
             val fp = AppIndexManager.computeDatasetFingerprint(appCtx, desc, forceRecompute = true)
+            // Stream dataset docs into a staging list outside dbLock so suspend loaders never block SQLite readers
+            val stagedDocs = ArrayList<StagedSearchDoc>(256)
+            val stagingWriter = SearchDocWriter { source, sourceKey, title, subtitle, body, choseong, importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams ->
+                stagedDocs.add(
+                    StagedSearchDoc(
+                        source, sourceKey, title, subtitle, body, choseong,
+                        importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams
+                    )
+                )
+            }
+            val streamOutcome: DatasetStreamResult = try {
+                if (datasetId in EXTRA_PERSISTED_SOURCES) {
+                    PersistentSearchDatasetIndexers.streamDataset(appCtx, datasetId, stagingWriter)
+                } else {
+                    DatasetStreamResult(streamCoreDataset(appCtx, datasetId, defaultSources(appCtx), stagingWriter))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                synchronized(dbLock) {
+                    runCatching {
+                        upsertRegistryRow(
+                            db, desc, DatasetIndexStatus.FAILED, fp,
+                            sourceCountCache[datasetId] ?: 0,
+                            t.message ?: t.javaClass.simpleName
+                        )
+                    }
+                }
+                return@withLock false
+            }
+
             synchronized(dbLock) {
                 var txStarted = false
                 try {
@@ -811,27 +827,38 @@ object PersistentSearchIndex {
                     db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(datasetId))
                     val docStmt = db.compileStatement(INSERT_DOC_SQL)
                     val gramStmt = db.compileStatement(INSERT_NGRAM_SQL)
-                    val count = try {
+                    try {
                         val writer = createDocWriter(docStmt, gramStmt)
-                        if (datasetId in EXTRA_PERSISTED_SOURCES) {
-                            PersistentSearchDatasetIndexers.streamDataset(appCtx, datasetId, writer)
-                        } else {
-                            streamCoreDataset(appCtx, datasetId, defaultSources(appCtx), writer)
+                        for (doc in stagedDocs) {
+                            writer.writeDoc(
+                                doc.source, doc.sourceKey, doc.title, doc.subtitle, doc.body,
+                                doc.choseong, doc.importance, doc.extraIntA, doc.extraIntB,
+                                doc.extraIntC, doc.extraText, doc.maxNgrams
+                            )
                         }
                     } finally {
                         docStmt.close()
                         gramStmt.close()
                     }
-                    upsertRegistryRow(db, desc, DatasetIndexStatus.INDEXED, fp, count, null)
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$datasetId", fp))
-                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$datasetId", count.toString()))
+                    val status = when {
+                        streamOutcome.partialError != null -> DatasetIndexStatus.PARTIALLY_INDEXED
+                        desc.requiredForDeepSearch && streamOutcome.docCount <= 0 -> DatasetIndexStatus.FAILED
+                        else -> DatasetIndexStatus.INDEXED
+                    }
+                    val errMsg = streamOutcome.partialError
+                        ?: if (status == DatasetIndexStatus.FAILED) "Dataset produced 0 documents" else null
+                    upsertRegistryRow(db, desc, status, fp, streamOutcome.docCount, errMsg)
+                    if (status == DatasetIndexStatus.INDEXED) {
+                        db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$datasetId", fp))
+                        db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$datasetId", streamOutcome.docCount.toString()))
+                    }
                     db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
                     db.setTransactionSuccessful()
                     recordDatasetRebuild(datasetId)
-                    sourceCountCache[datasetId] = count
+                    sourceCountCache[datasetId] = streamOutcome.docCount
                     memoryCache.clear()
                     candidateCache.clear()
-                    true
+                    status == DatasetIndexStatus.INDEXED
                 } catch (_: Exception) {
                     false
                 } finally {
@@ -840,6 +867,21 @@ object PersistentSearchIndex {
             }
         }
     }
+
+    private class StagedSearchDoc(
+        val source: String,
+        val sourceKey: String,
+        val title: String,
+        val subtitle: String,
+        val body: String,
+        val choseong: String,
+        val importance: Int,
+        val extraIntA: Int,
+        val extraIntB: Int,
+        val extraIntC: Int,
+        val extraText: String,
+        val maxNgrams: Int
+    )
 
     /**
      * Internal transactional rebuild entry point used by [ensureBuilt] and failure-preservation tests.
@@ -955,15 +997,29 @@ object PersistentSearchIndex {
             }
             SRC_CULTURE -> sources.streamCultureChapters { ch ->
                 if (ch.chapterNumber <= 0) return@streamCultureChapters
-                val wordTerms = buildString(ch.words.size * 18) {
+                val wordTerms = buildString(ch.words.size * 24 + ch.sentences.size * 32) {
                     append(ch.koreanPassage)
                     if (ch.nepaliTranslation.isNotBlank()) append('\n').append(ch.nepaliTranslation)
                     if (ch.englishTranslation.isNotBlank()) append('\n').append(ch.englishTranslation)
+                    for (s in ch.sentences) {
+                        if (s.korean.isNotBlank()) append(' ').append(s.korean)
+                        if (s.nepali.isNotBlank()) append(' ').append(s.nepali)
+                        if (s.english.isNotBlank()) append(' ').append(s.english)
+                    }
                     for (w in ch.words) {
                         if (w.word.isNotBlank()) append(' ').append(w.word)
+                        if (w.base.isNotBlank() && w.base != w.word) append(' ').append(w.base)
                         if (w.nepali.isNotBlank()) append(' ').append(w.nepali)
                         if (w.english.isNotBlank()) append(' ').append(w.english)
+                        if (w.baseNepali.isNotBlank()) append(' ').append(w.baseNepali)
+                        if (w.baseEnglish.isNotBlank()) append(' ').append(w.baseEnglish)
                         if (w.grammar.isNotBlank()) append(' ').append(w.grammar)
+                        if (w.particleNote.isNotBlank()) append(' ').append(w.particleNote)
+                        for (m in w.morphemes) {
+                            if (m.token.isNotBlank()) append(' ').append(m.token)
+                            if (m.meaning.isNotBlank()) append(' ').append(m.meaning)
+                            if (m.explanation.isNotBlank()) append(' ').append(m.explanation)
+                        }
                     }
                 }
                 val sub = listOf(ch.titleNepali, ch.titleEnglish).filter { it.isNotBlank() }.joinToString(" • ")
@@ -1065,128 +1121,306 @@ object PersistentSearchIndex {
         val deepDescriptors = AppIndexManager.allDescriptors.filter { it.group == IndexGroup.DEEP_SEARCH }
         val totalDeep = deepDescriptors.size
 
-        return@withLock synchronized(dbLock) {
-            if (!forceRebuild && indexReady && readyDbPath == path) return@synchronized true
+        // Read existing per-dataset registry outside the write lock
+        val existingMeta = HashMap<String, String>(64)
+        val existingRegistry = HashMap<String, Pair<String, Int>>(64)
+        if (!forceRebuild) {
+            synchronized(dbLock) {
+                runCatching {
+                    db.rawQuery("SELECT k, v FROM meta", null).use { c ->
+                        while (c.moveToNext()) existingMeta[c.getString(0)] = c.getString(1)
+                    }
+                }
+                runCatching {
+                    db.rawQuery(
+                        "SELECT dataset_id, source_fingerprint, doc_count FROM dataset_registry WHERE status = ? AND schema_version = ?",
+                        arrayOf(DatasetIndexStatus.INDEXED.name, INDEX_SCHEMA_VERSION)
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            existingRegistry[c.getString(0)] = c.getString(1) to c.getInt(2)
+                        }
+                    }
+                }
+            }
+        } else {
+            // Core rebuilds use an atomic single transaction so a broken core source preserves previous DB.
+            return@withLock rebuildAllAtomic(appCtx, db, path, stamp, sources, deepDescriptors, onProgress)
+        }
+
+        rebuildExecutionCount.incrementAndGet()
+        val counts = HashMap<String, Int>(deepDescriptors.size)
+        var anyUpdated = false
+        var requiredFailed = false
+
+        for ((idx, desc) in deepDescriptors.withIndex()) {
+            val src = desc.id
+            val isCore = src !in EXTRA_PERSISTED_SOURCES
+            val expectedFp = AppIndexManager.computeDatasetFingerprint(appCtx, desc)
+            val regEntry = existingRegistry[src]
+            val legacyOk = isCore && existingMeta["$META_SRC_STAMP_PREFIX$src"] == stamp &&
+                (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0) > 0
+            val needsRebuild = (regEntry == null && !legacyOk) ||
+                (regEntry != null && regEntry.first != expectedFp)
+
+            onProgress?.invoke(idx, totalDeep, desc.displayName)
+
+            if (!needsRebuild) {
+                val keptCount = regEntry?.second ?: (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0)
+                counts[src] = keptCount
+                sourceCountCache[src] = keptCount
+                continue
+            }
+
+            // Stream outside dbLock so suspend loaders never block readers or hold SQLite locks
+            val stagedDocs = ArrayList<StagedSearchDoc>(256)
+            val stagingWriter = SearchDocWriter { source, sourceKey, title, subtitle, body, choseong, importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams ->
+                stagedDocs.add(
+                    StagedSearchDoc(
+                        source, sourceKey, title, subtitle, body, choseong,
+                        importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams
+                    )
+                )
+            }
+            var streamErr: String? = null
+            val streamOutcome: DatasetStreamResult? = try {
+                if (isCore) {
+                    DatasetStreamResult(streamCoreDataset(appCtx, src, sources, stagingWriter))
+                } else {
+                    PersistentSearchDatasetIndexers.streamDataset(appCtx, src, stagingWriter)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                streamErr = t.message ?: t.javaClass.simpleName
+                null
+            }
+
+            synchronized(dbLock) {
+                var txStarted = false
+                try {
+                    db.beginTransaction()
+                    txStarted = true
+                    if (streamOutcome == null) {
+                        // Preserve any previously indexed docs; record truthful FAILED status
+                        val priorCount = existingRegistry[src]?.second ?: (sourceCountCache[src] ?: 0)
+                        upsertRegistryRow(db, desc, DatasetIndexStatus.FAILED, expectedFp, priorCount, streamErr)
+                        counts[src] = priorCount
+                        if (desc.requiredForDeepSearch) requiredFailed = true
+                    } else if (desc.requiredForDeepSearch && streamOutcome.docCount <= 0) {
+                        val priorCount = existingRegistry[src]?.second ?: 0
+                        upsertRegistryRow(db, desc, DatasetIndexStatus.FAILED, expectedFp, priorCount, "Dataset produced 0 documents")
+                        counts[src] = priorCount
+                        requiredFailed = true
+                    } else {
+                        db.execSQL("DELETE FROM search_ngrams WHERE source = ?", arrayOf(src))
+                        db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(src))
+                        val docStmt = db.compileStatement(INSERT_DOC_SQL)
+                        val gramStmt = db.compileStatement(INSERT_NGRAM_SQL)
+                        try {
+                            val writer = createDocWriter(docStmt, gramStmt)
+                            for (doc in stagedDocs) {
+                                writer.writeDoc(
+                                    doc.source, doc.sourceKey, doc.title, doc.subtitle, doc.body,
+                                    doc.choseong, doc.importance, doc.extraIntA, doc.extraIntB,
+                                    doc.extraIntC, doc.extraText, doc.maxNgrams
+                                )
+                            }
+                        } finally {
+                            docStmt.close()
+                            gramStmt.close()
+                        }
+                        val status = if (streamOutcome.partialError != null) {
+                            DatasetIndexStatus.PARTIALLY_INDEXED
+                        } else {
+                            DatasetIndexStatus.INDEXED
+                        }
+                        upsertRegistryRow(db, desc, status, expectedFp, streamOutcome.docCount, streamOutcome.partialError)
+                        if (status == DatasetIndexStatus.INDEXED) {
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$src", expectedFp))
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$src", streamOutcome.docCount.toString()))
+                            sourceCountCache[src] = streamOutcome.docCount
+                        } else if (desc.requiredForDeepSearch) {
+                            requiredFailed = true
+                        }
+                        counts[src] = streamOutcome.docCount
+                        recordDatasetRebuild(src)
+                        anyUpdated = true
+                    }
+                    db.setTransactionSuccessful()
+                } finally {
+                    if (txStarted) runCatching { db.endTransaction() }
+                }
+            }
+        }
+
+        val pdfCount = counts[SRC_PDF] ?: 0
+        val cultureCount = counts[SRC_CULTURE] ?: 0
+        val sentenceCount = counts[SRC_SENTENCE] ?: 0
+        val coreOk = pdfCount > 0 && cultureCount > 0 && sentenceCount > 0
+
+        synchronized(dbLock) {
+            var txStarted = false
+            try {
+                db.beginTransaction()
+                txStarted = true
+                if (anyUpdated) {
+                    db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
+                }
+                if (coreOk && !requiredFailed) {
+                    val totalDocCount = counts.values.sumOf { it.toLong() }
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_SCHEMA_KEY, INDEX_SCHEMA_VERSION))
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_STAMP_KEY, stamp))
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_DOC_COUNT_KEY, totalDocCount.toString()))
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                if (txStarted) runCatching { db.endTransaction() }
+            }
+            memoryCache.clear()
+            candidateCache.clear()
+            if (coreOk && !requiredFailed) {
+                readyDbPath = path
+                indexReady = true
+            }
+        }
+        onProgress?.invoke(totalDeep, totalDeep, if (coreOk && !requiredFailed) "Ready" else "Completed with warnings")
+        coreOk && !requiredFailed
+    }
+
+    private suspend fun rebuildAllAtomic(
+        appCtx: Context,
+        db: SQLiteDatabase,
+        path: String,
+        stamp: String,
+        sources: SearchRebuildSources,
+        deepDescriptors: List<SearchDatasetDescriptor>,
+        onProgress: ((datasetIndex: Int, datasetTotal: Int, datasetName: String) -> Unit)?
+    ): Boolean {
+        val totalDeep = deepDescriptors.size
+        val stagedBySrc = LinkedHashMap<String, Pair<DatasetStreamResult, List<StagedSearchDoc>>>(deepDescriptors.size)
+        val errorsBySrc = HashMap<String, String>()
+        val fpBySrc = HashMap<String, String>(deepDescriptors.size)
+
+        for ((idx, desc) in deepDescriptors.withIndex()) {
+            val src = desc.id
+            val isCore = src !in EXTRA_PERSISTED_SOURCES
+            fpBySrc[src] = AppIndexManager.computeDatasetFingerprint(appCtx, desc)
+            onProgress?.invoke(idx, totalDeep, desc.displayName)
+            val stagedDocs = ArrayList<StagedSearchDoc>(256)
+            val writer = SearchDocWriter { source, sourceKey, title, subtitle, body, choseong, importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams ->
+                stagedDocs.add(
+                    StagedSearchDoc(
+                        source, sourceKey, title, subtitle, body, choseong,
+                        importance, extraIntA, extraIntB, extraIntC, extraText, maxNgrams
+                    )
+                )
+            }
+            try {
+                val res = if (isCore) {
+                    DatasetStreamResult(streamCoreDataset(appCtx, src, sources, writer))
+                } else {
+                    PersistentSearchDatasetIndexers.streamDataset(appCtx, src, writer)
+                }
+                stagedBySrc[src] = res to stagedDocs
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                errorsBySrc[src] = t.message ?: t.javaClass.simpleName
+                if (isCore) return false
+            }
+        }
+
+        val pdfCount = stagedBySrc[SRC_PDF]?.first?.docCount ?: 0
+        val cultureCount = stagedBySrc[SRC_CULTURE]?.first?.docCount ?: 0
+        val sentenceCount = stagedBySrc[SRC_SENTENCE]?.first?.docCount ?: 0
+        // Refuse to commit an incomplete/empty rebuild of core sources so previous valid index is preserved.
+        if (pdfCount <= 0 || cultureCount <= 0 || sentenceCount <= 0) {
+            return false
+        }
+
+        return synchronized(dbLock) {
             rebuildExecutionCount.incrementAndGet()
             var txStarted = false
             try {
                 db.beginTransaction()
                 txStarted = true
+                db.execSQL("DELETE FROM search_ngrams")
+                db.execSQL("DELETE FROM search_docs")
+                db.execSQL("DELETE FROM dataset_registry")
+                db.execSQL("DELETE FROM meta")
 
-                // Read existing per-dataset registry so incremental builds only rebuild stale datasets.
-                val existingMeta = HashMap<String, String>(64)
-                val existingRegistry = HashMap<String, Pair<String, Int>>(64)
-                if (!forceRebuild) {
-                    runCatching {
-                        db.rawQuery("SELECT k, v FROM meta", null).use { c ->
-                            while (c.moveToNext()) existingMeta[c.getString(0)] = c.getString(1)
-                        }
-                    }
-                    runCatching {
-                        db.rawQuery(
-                            "SELECT dataset_id, source_fingerprint, doc_count FROM dataset_registry WHERE status = ? AND schema_version = ?",
-                            arrayOf(DatasetIndexStatus.INDEXED.name, INDEX_SCHEMA_VERSION)
-                        ).use { c ->
-                            while (c.moveToNext()) {
-                                existingRegistry[c.getString(0)] = c.getString(1) to c.getInt(2)
-                            }
-                        }
-                    }
-                }
-
-                if (forceRebuild) {
-                    db.execSQL("DELETE FROM search_ngrams")
-                    db.execSQL("DELETE FROM search_docs")
-                    db.execSQL("DELETE FROM dataset_registry")
-                    db.execSQL("DELETE FROM meta")
-                }
-
-                val stmt: SQLiteStatement = db.compileStatement(INSERT_DOC_SQL)
-                val gramStmt: SQLiteStatement = db.compileStatement(INSERT_NGRAM_SQL)
+                val stmt = db.compileStatement(INSERT_DOC_SQL)
+                val gramStmt = db.compileStatement(INSERT_NGRAM_SQL)
                 val writer = createDocWriter(stmt, gramStmt)
-
                 val counts = HashMap<String, Int>(deepDescriptors.size)
-                var anyUpdated = forceRebuild
-
+                var requiredFailed = false
                 try {
-                    deepDescriptors.forEachIndexed { idx, desc ->
+                    for (desc in deepDescriptors) {
                         val src = desc.id
-                        val isCore = src !in EXTRA_PERSISTED_SOURCES
-                        val expectedFp = if (forceRebuild) stamp else AppIndexManager.computeDatasetFingerprint(appCtx, desc)
-                        val regEntry = existingRegistry[src]
-                        val legacyOk = isCore && existingMeta["$META_SRC_STAMP_PREFIX$src"] == stamp &&
-                            (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0) > 0
-                        val needsRebuild = forceRebuild ||
-                            (regEntry == null && !legacyOk) ||
-                            (regEntry != null && regEntry.first != expectedFp)
-
-                        onProgress?.invoke(idx, totalDeep, desc.displayName)
-
-                        if (!needsRebuild) {
-                            counts[src] = regEntry?.second ?: (existingMeta["$META_SRC_COUNT_PREFIX$src"]?.toIntOrNull() ?: 0)
-                            return@forEachIndexed
+                        val fp = fpBySrc[src].orEmpty()
+                        val err = errorsBySrc[src]
+                        val pair = stagedBySrc[src]
+                        if (err != null || pair == null) {
+                            upsertRegistryRow(db, desc, DatasetIndexStatus.FAILED, fp, 0, err ?: "Dataset load failed")
+                            counts[src] = 0
+                            if (desc.requiredForDeepSearch) requiredFailed = true
+                            continue
                         }
-
-                        anyUpdated = true
-                        if (!forceRebuild) {
-                            db.execSQL("DELETE FROM search_ngrams WHERE source = ?", arrayOf(src))
-                            db.execSQL("DELETE FROM search_docs WHERE source = ?", arrayOf(src))
+                        val (res, docs) = pair
+                        if (desc.requiredForDeepSearch && res.docCount <= 0) {
+                            upsertRegistryRow(db, desc, DatasetIndexStatus.FAILED, fp, 0, "Dataset produced 0 documents")
+                            counts[src] = 0
+                            requiredFailed = true
+                            continue
                         }
-
-                        val builtCount = if (isCore) {
-                            streamCoreDataset(appCtx, src, sources, writer)
+                        for (doc in docs) {
+                            writer.writeDoc(
+                                doc.source, doc.sourceKey, doc.title, doc.subtitle, doc.body,
+                                doc.choseong, doc.importance, doc.extraIntA, doc.extraIntB,
+                                doc.extraIntC, doc.extraText, doc.maxNgrams
+                            )
+                        }
+                        val status = if (res.partialError != null) {
+                            DatasetIndexStatus.PARTIALLY_INDEXED
                         } else {
-                            // Never let an optional extra dataset error wipe the core textbook/library rebuild
-                            runCatching { PersistentSearchDatasetIndexers.streamDataset(appCtx, src, writer) }.getOrDefault(0)
+                            DatasetIndexStatus.INDEXED
                         }
-
-                        counts[src] = builtCount
+                        upsertRegistryRow(db, desc, status, fp, res.docCount, res.partialError)
+                        if (status == DatasetIndexStatus.INDEXED) {
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$src", fp))
+                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$src", res.docCount.toString()))
+                        } else if (desc.requiredForDeepSearch) {
+                            requiredFailed = true
+                        }
+                        counts[src] = res.docCount
                         recordDatasetRebuild(src)
-                        if (builtCount > 0 || !isCore) {
-                            upsertRegistryRow(db, desc, DatasetIndexStatus.INDEXED, expectedFp, builtCount, null)
-                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_STAMP_PREFIX$src", stamp))
-                            db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf("$META_SRC_COUNT_PREFIX$src", builtCount.toString()))
-                        }
                     }
                 } finally {
                     stmt.close()
                     gramStmt.close()
                 }
-
-                val pdfCount = counts[SRC_PDF] ?: 0
-                val cultureCount = counts[SRC_CULTURE] ?: 0
-                val sentenceCount = counts[SRC_SENTENCE] ?: 0
-
-                // Refuse to commit an incomplete/empty rebuild of core sources so previous valid index is preserved.
-                if (pdfCount <= 0 || cultureCount <= 0 || sentenceCount <= 0) {
-                    return@synchronized false
-                }
-
-                if (anyUpdated) {
-                    db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
-                }
+                db.execSQL("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
                 val totalDocCount = counts.values.sumOf { it.toLong() }
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_SCHEMA_KEY, INDEX_SCHEMA_VERSION))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_STAMP_KEY, stamp))
-                db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_DOC_COUNT_KEY, totalDocCount.toString()))
+                if (!requiredFailed) {
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_SCHEMA_KEY, INDEX_SCHEMA_VERSION))
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_STAMP_KEY, stamp))
+                    db.execSQL("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", arrayOf(META_DOC_COUNT_KEY, totalDocCount.toString()))
+                }
                 db.setTransactionSuccessful()
                 memoryCache.clear()
                 candidateCache.clear()
                 sourceCountCache.clear()
                 for ((k, v) in counts) sourceCountCache[k] = v
-                readyDbPath = path
-                indexReady = true
-                onProgress?.invoke(totalDeep, totalDeep, "Ready")
-                true
+                if (!requiredFailed) {
+                    readyDbPath = path
+                    indexReady = true
+                }
+                onProgress?.invoke(totalDeep, totalDeep, if (!requiredFailed) "Ready" else "Completed with warnings")
+                !requiredFailed
             } catch (_: Exception) {
                 false
             } finally {
-                if (txStarted) {
-                    try {
-                        db.endTransaction()
-                    } catch (_: Exception) {
-                    }
-                }
+                if (txStarted) runCatching { db.endTransaction() }
             }
         }
     }
@@ -1512,7 +1746,7 @@ object PersistentSearchIndex {
         val cacheKey = "$source|$qLower|$limit"
         memoryCache[cacheKey]?.let { return it }
 
-        if (!isIndexBuilt(context)) return emptyList()
+        if (!hasPersistedSource(context, source)) return emptyList()
 
         val db = try {
             getHelper(context).readableDatabase

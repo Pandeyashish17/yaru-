@@ -100,6 +100,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -122,9 +123,11 @@ import com.example.ui.components.AppFooter
 import com.example.ui.components.AppSprings
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.SharedMotionKeys
 import com.example.ui.components.StudyRemindersDialog
 import com.example.ui.components.ThemePickerSheet
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.appSharedBounds
 import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
@@ -913,26 +916,6 @@ fun HomeScreen(
                             )
                         }
                     }
-
-                    val quickMenuInteraction = remember { MutableInteractionSource() }
-                    IconButton(
-                        onClick = {
-                            appHaptics.tap()
-                            fabMenuExpanded = true
-                        },
-                        interactionSource = quickMenuInteraction,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .pressScale(quickMenuInteraction, pressedScale = 0.88f)
-                            .testTag("home_fab_books_library")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.GridView,
-                            contentDescription = "Open quick menu",
-                            tint = homeExt.iconAccentFor(4, MaterialTheme.colorScheme.onBackground),
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
                 }
             }
 
@@ -966,7 +949,7 @@ fun HomeScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 12.dp,
-                            bottom = 28.dp
+                            bottom = 96.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -975,10 +958,12 @@ fun HomeScreen(
                                 onClick = onNavigateToSearch,
                                 placeholder = "Search every word, grammar & PDF...",
                                 testTag = "home_search_bar_btn",
-                                modifier = Modifier.depthScrollEffect(
-                                    listState = listState,
-                                    itemKey = "home_search_bar"
-                                )
+                                modifier = Modifier
+                                    .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
+                                    .depthScrollEffect(
+                                        listState = listState,
+                                        itemKey = "home_search_bar"
+                                    )
                             )
                         }
 
@@ -1179,6 +1164,18 @@ fun HomeScreen(
                 }
             }
         }
+
+        HomeQuickMenuFab(
+            expanded = fabMenuExpanded,
+            onClick = {
+                appHaptics.tap()
+                fabMenuExpanded = !fabMenuExpanded
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = 18.dp)
+        )
 
         HomeQuickMenuOverlay(
             expanded = fabMenuExpanded,
@@ -1827,10 +1824,11 @@ private fun HomeQuickMenuOverlay(
                 fadeIn(snap())
             } else {
                 slideInVertically(
-                    initialOffsetY = { it / 2 },
+                    initialOffsetY = { (it * 0.28f).toInt() },
                     animationSpec = AppSprings.sheetOffset
                 ) + scaleIn(
-                    initialScale = 0.94f,
+                    initialScale = 0.72f,
+                    transformOrigin = TransformOrigin(0.90f, 0.94f),
                     animationSpec = AppSprings.sheetSettle
                 ) + fadeIn(tween(180))
             },
@@ -1838,14 +1836,18 @@ private fun HomeQuickMenuOverlay(
                 fadeOut(snap())
             } else {
                 slideOutVertically(
-                    targetOffsetY = { it / 3 },
-                    animationSpec = tween(150)
+                    targetOffsetY = { (it * 0.22f).toInt() },
+                    animationSpec = tween(160)
+                ) + scaleOut(
+                    targetScale = 0.78f,
+                    transformOrigin = TransformOrigin(0.90f, 0.94f),
+                    animationSpec = tween(160)
                 ) + fadeOut(tween(140))
             },
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)
         ) {
             QuickDockMenu(
                 options = dockOptions,
@@ -2007,6 +2009,84 @@ private fun QuickDockMenu(
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickMenuFab(
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val ext = LocalExtendedColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val bgColor = if (ext.isMulticolor) {
+        ext.cardSurfaceFor(0, MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val iconTint = if (ext.isMulticolor) {
+        ext.cardContentFor(0, MaterialTheme.colorScheme.onPrimaryContainer)
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val borderColor = if (ext.isMulticolor) {
+        ext.cardBorderFor(0, MaterialTheme.colorScheme.outlineVariant)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    }
+    val iconRotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = if (reduceMotion) snap() else AppSprings.subtleBounce,
+        label = "quick_fab_icon_rot"
+    )
+
+    AnimatedVisibility(
+        visible = !expanded,
+        enter = if (reduceMotion) {
+            fadeIn(snap())
+        } else {
+            scaleIn(
+                initialScale = 0.72f,
+                animationSpec = AppSprings.subtleBounce
+            ) + fadeIn(tween(180))
+        },
+        exit = if (reduceMotion) {
+            fadeOut(snap())
+        } else {
+            scaleOut(
+                targetScale = 0.78f,
+                animationSpec = tween(140)
+            ) + fadeOut(tween(120))
+        },
+        modifier = modifier
+    ) {
+        Surface(
+            onClick = onClick,
+            interactionSource = interaction,
+            shape = RoundedCornerShape(18.dp),
+            color = bgColor,
+            contentColor = iconTint,
+            border = BorderStroke(1.dp, borderColor),
+            shadowElevation = 6.dp,
+            tonalElevation = 3.dp,
+            modifier = Modifier
+                .size(56.dp)
+                .pressScale(interaction, pressedScale = 0.90f)
+                .testTag("home_fab_books_library")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.Close else Icons.Outlined.GridView,
+                    contentDescription = if (expanded) "Close quick menu" else "Open quick menu",
+                    tint = iconTint,
+                    modifier = Modifier
+                        .size(23.dp)
+                        .graphicsLayer { rotationZ = iconRotation }
+                )
             }
         }
     }

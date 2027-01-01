@@ -50,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -58,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -94,10 +96,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSheetDragHandle
 import com.example.ui.components.LocalReduceMotion
-import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.SharedMotionKeys
 import com.example.ui.components.ThreeDotWaveLoader
+import com.example.ui.components.appSharedBounds
+import com.example.ui.components.pressScale
 import com.example.ui.components.SearchAddressTermsChapterCard
 import com.example.ui.components.SearchAntonymCard
 import com.example.ui.components.SearchAuxiliaryVerbsChapterCard
@@ -164,9 +170,11 @@ import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 private enum class DeepFilterTab(val label: String) {
     ALL("All"),
@@ -390,27 +398,27 @@ fun SearchScreen(
     val dictIndexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
     val deepSearchReady = indexSnapshot.isDeepSearchReady ||
         SearchPreparationCoordinator.isReady(context)
-    val searchGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val dictGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
+    val coroutineScope = rememberCoroutineScope()
 
     // Short debounce before running full progressive deep search (dictionary stays instant & independent)
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
-            searchGenerationRef.incrementAndGet()
+            val gen = viewModel.nextSearchGeneration()
             if (committedQuery.isNotEmpty() || results.query.isNotEmpty()) {
                 viewModel.commitSearchQuery("")
-                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
+                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size, generation = gen)
                 viewModel.updateSearchTab(DeepFilterTab.ALL.name)
             }
             viewModel.setSearchWaitingDebounce(false)
-            viewModel.setSearchSearching(false)
+            viewModel.setSearchSearching(false, generation = gen)
         } else if (trimmed == committedQuery) {
-            // Do NOT increment searchGenerationRef here — an in-flight search for this exact
+            // Do NOT bump generation here — an in-flight search for this exact
             // committedQuery (e.g. triggered by commitQueryImmediately / IME Search) must complete!
             viewModel.setSearchWaitingDebounce(false)
         } else {
-            searchGenerationRef.incrementAndGet()
+            viewModel.nextSearchGeneration()
             viewModel.setSearchWaitingDebounce(true)
             delay(280L)
             viewModel.commitSearchQuery(trimmed)
@@ -418,20 +426,16 @@ fun SearchScreen(
         }
     }
 
-    // Execute progressive Deep Search across all study datasets unless fresh results for this exact state exist
+    // Execute progressive Deep Search across available in-memory + ready SQLite sources immediately
+    // without blocking on unrelated background dataset indexing.
     LaunchedEffect(committedQuery, sortMode, allWords.size, allGrammar.size, deepSearchReady) {
-        val myGen = searchGenerationRef.incrementAndGet()
+        val myGen = viewModel.nextSearchGeneration()
         val myQuery = committedQuery.trim()
         if (myQuery.isBlank()) {
-            viewModel.setSearchSearching(false)
+            viewModel.setSearchSearching(false, generation = myGen)
             if (results.query.isNotEmpty()) {
-                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size)
+                viewModel.updateSearchResults(DeepSearchResults(), sortMode, allWords.size, allGrammar.size, generation = myGen)
             }
-            return@LaunchedEffect
-        }
-        // Wait for persistent Deep Search indexes before returning results so incomplete results are never shown.
-        if (!deepSearchReady) {
-            viewModel.setSearchSearching(false)
             return@LaunchedEffect
         }
         val currentSession = viewModel.searchSession.value
@@ -440,12 +444,14 @@ fun SearchScreen(
                 currentSession.results.query.equals(myQuery, ignoreCase = true) &&
                 currentSession.resultsSortMode == sortMode &&
                 currentSession.resultsWordCount == allWords.size &&
-                currentSession.resultsGrammarCount == allGrammar.size
+                currentSession.resultsGrammarCount == allGrammar.size &&
+                currentSession.results.scannedSourcesCount > 0 &&
+                deepSearchReady
         if (alreadyFresh) {
-            viewModel.setSearchSearching(false)
+            viewModel.setSearchSearching(false, generation = myGen)
             return@LaunchedEffect
         }
-        viewModel.setSearchSearching(true)
+        viewModel.setSearchSearching(true, generation = myGen)
         var finalized = false
         try {
             val searchOutput = DeepSearchEngine.search(
@@ -462,31 +468,49 @@ fun SearchScreen(
                 sortMode = sortMode,
                 onPartialResult = { partial ->
                     if (isActive &&
-                        searchGenerationRef.get() == myGen &&
+                        viewModel.currentSearchGeneration() == myGen &&
                         partial.query.equals(myQuery, ignoreCase = true) &&
                         viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
                     ) {
-                        viewModel.updatePartialSearchResults(partial, sortMode, allWords.size, allGrammar.size)
+                        viewModel.updatePartialSearchResults(
+                            results = partial,
+                            sortMode = sortMode,
+                            wordCount = allWords.size,
+                            grammarCount = allGrammar.size,
+                            generation = myGen
+                        )
                     }
                 }
             )
             if (isActive &&
-                searchGenerationRef.get() == myGen &&
+                viewModel.currentSearchGeneration() == myGen &&
                 viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
             ) {
-                viewModel.updateSearchResults(searchOutput, sortMode, allWords.size, allGrammar.size)
+                viewModel.updateSearchResults(
+                    results = searchOutput,
+                    sortMode = sortMode,
+                    wordCount = allWords.size,
+                    grammarCount = allGrammar.size,
+                    generation = myGen
+                )
                 finalized = true
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            if (searchGenerationRef.get() == myGen) {
-                viewModel.updateSearchResults(DeepSearchResults(query = myQuery), sortMode, allWords.size, allGrammar.size)
+            if (viewModel.currentSearchGeneration() == myGen) {
+                viewModel.updateSearchResults(
+                    results = DeepSearchResults(query = myQuery),
+                    sortMode = sortMode,
+                    wordCount = allWords.size,
+                    grammarCount = allGrammar.size,
+                    generation = myGen
+                )
                 finalized = true
             }
         } finally {
-            if (!finalized && searchGenerationRef.get() == myGen) {
-                viewModel.setSearchSearching(false)
+            if (!finalized && viewModel.currentSearchGeneration() == myGen) {
+                viewModel.setSearchSearching(false, generation = myGen)
             }
         }
     }
@@ -537,11 +561,7 @@ fun SearchScreen(
     val deepResultsMatchCurrentQuery =
         effectiveQuery.isNotEmpty() &&
             effectiveQuery.equals(trimmedQuery, ignoreCase = true)
-    val deepResultsReadyForCurrentQuery =
-        deepResultsMatchCurrentQuery &&
-            !isWaitingDebounce &&
-            !isSearching
-    val isLoading = deepSearchReady && trimmedQuery.isNotEmpty() && !deepResultsReadyForCurrentQuery
+    val isLoading = trimmedQuery.isNotEmpty() && (isWaitingDebounce || isSearching)
     val displayResults = if (deepResultsMatchCurrentQuery) results else DeepSearchResults()
 
     val activeDictMatches = remember(dictionaryMatches, dictionaryQueryResolved, trimmedQuery) {
@@ -630,7 +650,7 @@ fun SearchScreen(
     val bodyPhase = when {
         trimmedQuery.isEmpty() -> SearchBodyPhase.DISCOVERY
         activeDictMatches.isNotEmpty() || displayResults.totalCount > 0 -> SearchBodyPhase.RESULTS
-        !deepSearchReady || isLoading -> SearchBodyPhase.LOADING
+        isLoading -> SearchBodyPhase.LOADING
         else -> SearchBodyPhase.EMPTY
     }
 
@@ -689,6 +709,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 46.dp)
+                        .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
                 ) {
                     Row(
                         modifier = Modifier
@@ -762,12 +783,6 @@ fun SearchScreen(
                     }
                 }
             }
-
-            if (bodyPhase == SearchBodyPhase.DISCOVERY) {
-                LongPressSaveTip(
-                    modifier = Modifier.padding(start = 8.dp, top = 6.dp)
-                )
-            }
         }
 
         // 2. Minimal Filter Chip Strip + Sort Selector (only shown when results are ready)
@@ -781,12 +796,15 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(modifier = Modifier.padding(start = 12.dp)) {
+                    val sortInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = { showSortMenu = true },
+                        interactionSource = sortInteraction,
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .pressScale(sortInteraction, pressedScale = 0.94f)
                             .testTag("search_sort_button")
                     ) {
                         Box(
@@ -873,7 +891,43 @@ fun SearchScreen(
             when (phase) {
                 SearchBodyPhase.DISCOVERY -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        if (!deepSearchReady) {
+                        if (indexSnapshot.failedDatasetsCount > 0 && !indexSnapshot.isIndexing) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MinimalBorderSubtle),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .testTag("search_index_retry_banner")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Some search indexes need attention (${indexSnapshot.failedDatasetsCount}).",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MinimalTextSecondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            coroutineScope.launch(Dispatchers.IO) {
+                                                com.example.data.AppIndexManager.retryFailedDatasets(context)
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("search_index_retry_button")
+                                    ) {
+                                        Text("Retry")
+                                    }
+                                }
+                            }
+                        } else if (!deepSearchReady && indexSnapshot.isIndexing) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -884,7 +938,7 @@ fun SearchScreen(
                                     .testTag("search_preparing_banner")
                             ) {
                                 Text(
-                                    text = "Preparing search. Please wait a moment...",
+                                    text = "Indexing remaining study files in the background…",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MinimalTextSecondary,
@@ -927,21 +981,9 @@ fun SearchScreen(
                             .padding(top = 24.dp),
                         contentAlignment = Alignment.TopCenter
                     ) {
-                        if (!deepSearchReady) {
-                            Text(
-                                text = "Preparing search. Please wait a moment...",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MinimalTextSecondary,
-                                modifier = Modifier
-                                    .padding(horizontal = 24.dp, vertical = 12.dp)
-                                    .testTag("search_preparing_loading_text")
-                            )
-                        } else {
-                            ThreeDotWaveLoader(
-                                modifier = Modifier.padding(vertical = 12.dp)
-                            )
-                        }
+                        ThreeDotWaveLoader(
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
                     }
                 }
 
@@ -1070,16 +1112,16 @@ fun SearchScreen(
                                     )
                                 }
                             }
-                            if (selectedTab == DeepFilterTab.ALL && !deepSearchReady && trimmedQuery.isNotEmpty()) {
+                            if (selectedTab == DeepFilterTab.ALL && !deepSearchReady && indexSnapshot.isIndexing && trimmedQuery.isNotEmpty()) {
                                 item(key = "deep_search_preparing_item", contentType = "preparing") {
                                     Text(
-                                        text = "Preparing search. Please wait a moment...",
+                                        text = "Indexing remaining study files in the background…",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MinimalTextSecondary,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                                            .padding(horizontal = 20.dp, vertical = 10.dp)
                                             .testTag("search_preparing_inline_text")
                                     )
                                 }
@@ -2351,7 +2393,9 @@ fun SearchScreen(
         ModalBottomSheet(
             onDismissRequest = { selectedDictionaryEntry = null },
             sheetState = dictSheetState,
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppSheetDragHandle() }
         ) {
             DictionaryDetailSheetContent(
                 entry = dictDetail,

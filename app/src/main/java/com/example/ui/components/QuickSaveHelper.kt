@@ -103,19 +103,21 @@ fun SavedBookmarkIconButton(
     }
     val savedList by UniversalSavedStore.savedItems.collectAsStateWithLifecycle()
     val isSaved = remember(savedList, item.id) { savedList.any { it.id == item.id } }
+    val reduceMotion = LocalReduceMotion.current
     val popScale = remember { Animatable(1f) }
     var wasSaved by remember(item.id) { mutableStateOf(isSaved) }
-    LaunchedEffect(isSaved) {
+    LaunchedEffect(isSaved, reduceMotion) {
         if (isSaved != wasSaved) {
             wasSaved = isSaved
-            popScale.snapTo(if (isSaved) 0.72f else 0.86f)
-            popScale.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium
+            if (reduceMotion) {
+                popScale.snapTo(1f)
+            } else {
+                popScale.snapTo(if (isSaved) 0.76f else 0.88f)
+                popScale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = AppSprings.subtleBounce
                 )
-            )
+            }
         }
     }
 
@@ -148,12 +150,13 @@ fun LongPressSaveTip(
     modifier: Modifier = Modifier,
     text: String = "Press & hold any item to save"
 ) {
+    val reduceMotion = LocalReduceMotion.current
     var hiddenForVisit by remember { mutableStateOf(false) }
 
     AnimatedVisibility(
         visible = !hiddenForVisit,
-        enter = AppMotionSpecs.expandFadeIn,
-        exit = AppMotionSpecs.shrinkFadeOut,
+        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion),
         modifier = modifier
     ) {
         Row(
