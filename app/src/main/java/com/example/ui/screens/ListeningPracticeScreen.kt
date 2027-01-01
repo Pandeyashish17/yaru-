@@ -84,10 +84,13 @@ import com.example.data.ListeningPageSpec
 import com.example.data.ListeningPracticeRepository
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -310,7 +313,12 @@ fun ListeningPracticeScreen(
                         }
                     }
 
-                    AnimatedVisibility(visible = isDownloadingListeningAudio) {
+                    val reduceMotion = LocalReduceMotion.current
+                    AnimatedVisibility(
+                        visible = isDownloadingListeningAudio,
+                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                    ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             LinearProgressIndicator(
                                 progress = { listeningAudioProgress },
@@ -712,7 +720,8 @@ private fun TtsConversationGridCard(
     val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
-            .pressScale(cardInteraction, pressedScale = 0.976f)
+            .subtleScrollSpring(key = "tts_conv_${entry.id}")
+            .pressScale(cardInteraction, pressedScale = 0.95f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = cardInteraction,

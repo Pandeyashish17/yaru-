@@ -58,9 +58,11 @@ import com.example.model.SynonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -243,7 +245,10 @@ fun SynonymsScreen(
                     items(allSynonyms, key = { it.id }) { group ->
                         SynonymCardItem(
                             group = group,
-                            onSpeak = { viewModel.speakKorean(it) }
+                            onSpeak = { viewModel.speakKorean(it) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, group.id)
+                                .subtleScrollSpring(key = "syn_${group.id}")
                         )
                     }
                 }
@@ -256,7 +261,8 @@ fun SynonymsScreen(
 @Composable
 private fun SynonymCardItem(
     group: SynonymGroup,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
     val groupSaved = UniversalSavedItem(
@@ -268,7 +274,7 @@ private fun SynonymCardItem(
         speakText = group.synonyms.firstOrNull().orEmpty()
     )
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .quickSaveClickable(onClick = {}, onLongClick = { onQuickSave(groupSaved) }),

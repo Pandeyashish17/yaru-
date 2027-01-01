@@ -361,20 +361,29 @@ internal object PersistentSearchDatasetIndexers {
     private fun streamMultiMeanings(appCtx: Context, writer: SearchDocWriter): Int {
         var count = 0
         for (w in ExtendedWordsDataLoader.loadMultiMeanings(appCtx)) {
-            val meanings = w.meanings.joinToString(" ") { "${it.english} ${it.nepali}" }
+            val meanings = w.meanings.joinToString(" ") { m ->
+                listOf(m.english, m.nepali, m.context, m.baseForm)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ")
+            }
+            val body = w.meanings.joinToString(" ") { m ->
+                (listOfNotNull(m.note.takeIf { it.isNotBlank() }) +
+                    m.examples.map { "${it.korean} ${it.english} ${it.nepali}" })
+                    .joinToString(" ")
+            }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_MULTI_MEANING,
                 sourceKey = "mm:${w.word}",
                 title = w.word,
                 subtitle = meanings,
-                body = "",
+                body = body,
                 choseong = MultilingualTextNormalizer.extractChoseong(w.word),
                 importance = 74,
                 extraIntA = 0,
                 extraIntB = w.meanings.size,
                 extraIntC = 0,
-                extraText = "",
-                maxNgrams = 24
+                extraText = w.initialConsonant,
+                maxNgrams = 28
             )
             count++
         }

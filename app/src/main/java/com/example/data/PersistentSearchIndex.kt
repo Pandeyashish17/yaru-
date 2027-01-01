@@ -154,6 +154,9 @@ object PersistentSearchIndex {
 
     private val dbLock = Any()
     private val rebuildMutex = Mutex()
+    @Volatile
+    internal var forceRebuildingForTest: Boolean = false
+    internal fun isRebuilding(): Boolean = forceRebuildingForTest || rebuildMutex.isLocked
     private val warmUpLock = Any()
     private val warmUpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -208,6 +211,12 @@ object PersistentSearchIndex {
 
     private class SearchDbHelper(context: Context) :
         SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+
+        override fun onConfigure(db: SQLiteDatabase) {
+            super.onConfigure(db)
+            // WAL lets readers query concurrently while background indexing writes transactions.
+            runCatching { db.enableWriteAheadLogging() }
+        }
 
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
@@ -439,6 +448,12 @@ object PersistentSearchIndex {
     )
 
     /**
+     * Lock-free volatile check safe to call on the Main thread / Compose composition.
+     */
+    internal fun isReadyInMemory(context: Context): Boolean =
+        indexReady && readyDbPath == dbPathOf(context)
+
+    /**
      * Checks whether the persistent disk index matches the current build-time SHA-256 stamp
      * and schema version. Reads only lightweight `meta` rows (no full-table COUNT(*) scan).
      */
@@ -567,6 +582,8 @@ object PersistentSearchIndex {
      * are still building or failed. Never performs a table scan.
      */
     internal fun hasPersistedSource(context: Context, source: String): Boolean {
+        // Never block searches on dbLock/SQLite while a background rebuild is writing.
+        if (isRebuilding()) return false
         val cached = sourceCountCache[source]
         if (cached != null) return cached > 0
         if (isIndexBuilt(context)) {
@@ -1483,7 +1500,7 @@ object PersistentSearchIndex {
     ): List<PersistedSearchDoc> {
         val q = plan.qRaw
         if (q.isEmpty()) return emptyList()
-        if (!hasPersistedSource(context, source)) return emptyList()
+        if (isRebuilding() || !hasPersistedSource(context, source)) return emptyList()
 
         // Direct path for standard queries (FTS4 + parameterized LIKE + choseong)
         if (!plan.hasIncompleteJamo) {
@@ -1586,7 +1603,8 @@ object PersistentSearchIndex {
     ): Set<String>? {
         val q = plan.qRaw
         if (q.isEmpty()) return emptySet()
-        if (!hasPersistedSource(context, source)) return null
+        // During active index rebuilds, skip SQLite narrowing so search falls back to in-memory lists immediately.
+        if (isRebuilding() || !hasPersistedSource(context, source)) return null
         if (q.length < 2 && !plan.hasHangul && !plan.hasDevanagari && plan.qChoseong.isEmpty()) {
             return null
         }
@@ -1746,7 +1764,7 @@ object PersistentSearchIndex {
         val cacheKey = "$source|$qLower|$limit"
         memoryCache[cacheKey]?.let { return it }
 
-        if (!hasPersistedSource(context, source)) return emptyList()
+        if (isRebuilding() || !hasPersistedSource(context, source)) return emptyList()
 
         val db = try {
             getHelper(context).readableDatabase
@@ -1916,7 +1934,7 @@ object PersistentSearchIndex {
      * once built, completely avoiding parsing the 4.3 MB sentence_library.json on reopen.
      */
     fun loadSentenceSummaries(context: Context): List<SentenceLibrarySummary>? {
-        if (!isIndexBuilt(context)) return null
+        if (isRebuilding() || !isIndexBuilt(context)) return null
         return try {
             val db = getHelper(context).readableDatabase
             val out = ArrayList<SentenceLibrarySummary>(1200)

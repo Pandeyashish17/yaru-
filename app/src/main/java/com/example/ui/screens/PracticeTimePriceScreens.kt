@@ -59,6 +59,11 @@ import com.example.data.KoreanPriceHelper
 import com.example.data.KoreanTimeHelper
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -408,7 +413,12 @@ fun PracticeTimeScreen(
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Time Rule (नेपाली)")
                 }
-                AnimatedVisibility(visible = showHintRule) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showHintRule,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -514,14 +524,19 @@ fun PracticePriceScreen(
                 ) {
                     KoreanPriceHelper.PriceRange.entries.forEach { range ->
                         val isSelected = range == selectedRange
+                        val rangeInteraction = remember { MutableInteractionSource() }
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
+                                .pressScale(rangeInteraction, pressedScale = 0.94f)
                                 .clip(RoundedCornerShape(18.dp))
-                                .clickable {
+                                .clickable(
+                                    interactionSource = rangeInteraction,
+                                    indication = LocalIndication.current
+                                ) {
                                     selectedRange = range
                                     StudyProgressStore.putString(context, "pp_range", range.name)
                                     nextPrice(range)
@@ -767,7 +782,12 @@ fun PracticePriceScreen(
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Price Rule (नेपाली)")
                 }
-                AnimatedVisibility(visible = showHintRule) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showHintRule,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -800,14 +820,20 @@ private fun QuickTokenChip(
     label: String,
     onClick: () -> Unit
 ) {
+    val chipInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .pressScale(chipInteraction, pressedScale = 0.92f)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = chipInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,

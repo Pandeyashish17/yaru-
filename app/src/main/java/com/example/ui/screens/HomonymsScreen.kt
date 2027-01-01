@@ -58,9 +58,11 @@ import com.example.model.HomonymGroup
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -261,7 +263,10 @@ fun HomonymsScreen(
                     items(allHomonyms, key = { it.word }) { group ->
                         HomonymCardItem(
                             group = group,
-                            onSpeak = { viewModel.speakKorean(it) }
+                            onSpeak = { viewModel.speakKorean(it) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, group.word)
+                                .subtleScrollSpring(key = "hom_${group.word}")
                         )
                     }
                 }
@@ -274,7 +279,8 @@ fun HomonymsScreen(
 @Composable
 private fun HomonymCardItem(
     group: HomonymGroup,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
     val savedItem = UniversalSavedItem(
@@ -286,7 +292,7 @@ private fun HomonymCardItem(
         speakText = group.words.firstOrNull() ?: group.word.substringBefore("/").trim()
     )
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .quickSaveClickable(

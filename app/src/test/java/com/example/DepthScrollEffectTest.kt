@@ -78,4 +78,57 @@ class DepthScrollEffectTest {
         assertEquals(1f, bottom.alpha, 0.0001f)
         assertEquals(1f, bottom.scale, 0.0001f)
     }
+
+    @Test
+    fun midScroll_whenIdle_returnsExactNormalScaleAndOpacity() {
+        val viewportHeight = 2000f
+        listOf(40f, 320f, 920f, 1520f, 1860f).forEach { y ->
+            val idle = computeDepthScrollMetrics(
+                itemCenterY = y,
+                viewportHeight = viewportHeight,
+                firstVisibleItemIndex = 8,
+                firstVisibleItemScrollOffset = 60,
+                canScrollForward = true,
+                lastVisibleItemIndex = 20,
+                lastVisibleItemBottom = 2100,
+                totalItemsCount = 60,
+                maxContentBottom = 1900f,
+                activity = 0f
+            )
+            assertEquals("Idle card at y=$y should be normal scale", 1f, idle.scale, 0.0001f)
+            assertEquals("Idle card at y=$y should be full opacity", 1f, idle.alpha, 0.0001f)
+        }
+    }
+
+    @Test
+    fun midScroll_blendsSmoothlyWithScrollActivity() {
+        val viewportHeight = 2000f
+        val partial = computeDepthScrollMetrics(
+            itemCenterY = 40f,
+            viewportHeight = viewportHeight,
+            firstVisibleItemIndex = 8,
+            firstVisibleItemScrollOffset = 60,
+            canScrollForward = true,
+            lastVisibleItemIndex = 20,
+            lastVisibleItemBottom = 2100,
+            totalItemsCount = 60,
+            maxContentBottom = 1900f,
+            activity = 0.5f
+        )
+        val full = computeDepthScrollMetrics(
+            itemCenterY = 40f,
+            viewportHeight = viewportHeight,
+            firstVisibleItemIndex = 8,
+            firstVisibleItemScrollOffset = 60,
+            canScrollForward = true,
+            lastVisibleItemIndex = 20,
+            lastVisibleItemBottom = 2100,
+            totalItemsCount = 60,
+            maxContentBottom = 1900f,
+            activity = 1f
+        )
+
+        assertTrue(partial.scale > full.scale && partial.scale < 1f)
+        assertTrue(partial.alpha > full.alpha && partial.alpha < 1f)
+    }
 }

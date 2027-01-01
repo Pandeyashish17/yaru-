@@ -158,6 +158,7 @@ internal fun SectionIntroCard(
             border = BorderStroke(if (ext.isMulticolor) 1.2.dp else 1.dp, introBorder),
             modifier = modifier
                 .fillMaxWidth()
+                .subtleScrollSpring(key = spec.testTag ?: "intro_${spec.summaryNepali.hashCode()}")
                 .let { base ->
                     val tag = spec.testTag
                     if (tag != null) base.testTag(tag) else base
@@ -381,8 +382,8 @@ internal fun MinimalListNavigationRow(
             border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
             modifier = Modifier
                 .fillMaxWidth()
-                .subtleScrollSpring(key = testTag, translationDp = 10f)
-                .pressScale(rowInteraction, pressedScale = 0.978f)
+                .subtleScrollSpring(key = testTag)
+                .pressScale(rowInteraction, pressedScale = 0.945f)
                 .padding(horizontal = 16.dp, vertical = 5.dp)
                 .testTag(testTag)
         ) {
@@ -427,8 +428,8 @@ internal fun MinimalListNavigationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .subtleScrollSpring(key = testTag, translationDp = 10f)
-            .pressScale(rowInteraction, pressedScale = 0.985f)
+            .subtleScrollSpring(key = testTag)
+            .pressScale(rowInteraction, pressedScale = 0.95f)
             .background(ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface))
             .clickable(
                 interactionSource = rowInteraction,
@@ -611,7 +612,7 @@ internal fun FocusedPagerFooter(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
-                    .pressScale(prevInteraction, pressedScale = 0.96f)
+                    .pressScale(prevInteraction, pressedScale = 0.94f)
                     .testTag(prevTag)
             ) {
                 Icon(
@@ -639,7 +640,7 @@ internal fun FocusedPagerFooter(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
-                    .pressScale(nextInteraction, pressedScale = 0.96f)
+                    .pressScale(nextInteraction, pressedScale = 0.94f)
                     .testTag(nextTag)
             ) {
                 Text("Next", fontWeight = FontWeight.Bold)

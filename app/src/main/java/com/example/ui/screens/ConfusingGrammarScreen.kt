@@ -4,8 +4,10 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -72,8 +75,13 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.PersonalNoteSection
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -201,7 +209,12 @@ fun ConfusingGrammarScreen(
                     }
                 }
 
-                AnimatedVisibility(visible = showSearch) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showSearch,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = {
@@ -336,6 +349,7 @@ fun ConfusingGrammarScreen(
                         items(filteredChapters, key = { it.index }) { chapter ->
                             ConfusingChapterCard(
                                 chapter = chapter,
+                                listState = listState,
                                 onClick = { onOpenChapter(chapter.index) }
                             )
                         }
@@ -349,6 +363,7 @@ fun ConfusingGrammarScreen(
 @Composable
 private fun ConfusingChapterCard(
     chapter: TenseChapter,
+    listState: LazyListState,
     onClick: () -> Unit
 ) {
     val shortBadge = if (chapter.badge.startsWith("Part ")) {
@@ -356,11 +371,19 @@ private fun ConfusingChapterCard(
     } else {
         "★"
     }
+    val cardInteraction = remember { MutableInteractionSource() }
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .depthScrollEffect(listState = listState, itemKey = chapter.index)
+            .subtleScrollSpring(key = "cg_${chapter.index}")
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("confusing_grammar_row_${chapter.index}"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -584,6 +607,7 @@ fun ConfusingGrammarDetailScreen(
                 ) {
                     itemsIndexed(chapters, key = { _, ch -> ch.index }) { idx, ch ->
                         val selected = idx == safeIndex
+                        val pillInteraction = remember { MutableInteractionSource() }
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
@@ -594,8 +618,12 @@ fun ConfusingGrammarDetailScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .defaultMinSize(minHeight = 36.dp)
+                                .pressScale(pillInteraction, pressedScale = 0.93f)
                                 .clip(RoundedCornerShape(20.dp))
-                                .clickable { currentChapterIndex = idx }
+                                .clickable(
+                                    interactionSource = pillInteraction,
+                                    indication = LocalIndication.current
+                                ) { currentChapterIndex = idx }
                                 .testTag("confusing_pill_${ch.index}")
                         ) {
                             Box(

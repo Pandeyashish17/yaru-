@@ -3,9 +3,11 @@ package com.example.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,10 +67,12 @@ import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -316,50 +320,60 @@ fun HangulAlphabetsScreen(
 
             // Item 1: 19 Korean Consonants Table
             item(key = "consonants_section") {
-                ConsonantsUnifiedCard(
-                    consonants = consonants,
-                    onSpeak = { viewModel.speakKorean(it) }
-                )
+                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_consonants")) {
+                    ConsonantsUnifiedCard(
+                        consonants = consonants,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
             }
 
             // Item 1: 10 Basic Vowels Table
             item(key = "basic_vowels_section") {
-                BasicVowelsUnifiedCard(
-                    basicVowels = basicVowels,
-                    onSpeak = { viewModel.speakKorean(it) }
-                )
+                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_basic_vowels")) {
+                    BasicVowelsUnifiedCard(
+                        basicVowels = basicVowels,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
             }
 
             // Item 2: 11 Combined Vowels Table
             item(key = "combined_vowels_section") {
-                CombinedVowelsUnifiedCard(
-                    combinedVowels = combinedVowels,
-                    onSpeak = { viewModel.speakKorean(it) }
-                )
+                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_combined_vowels")) {
+                    CombinedVowelsUnifiedCard(
+                        combinedVowels = combinedVowels,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
             }
 
             // Item 3: Interactive Table (19 Consonants x 10 Basic Vowels)
             item(key = "table_basic_section") {
-                HangulTableCard(
-                    title = "10 Basic Vowels Table",
-                    subtitle = "Tap any cell to listen · Scroll horizontally",
-                    consonants = consonants,
-                    vowels = basicVowels,
-                    isCombinedVowels = false,
-                    onSpeak = { viewModel.speakKorean(it) }
-                )
+                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_table_basic")) {
+                    HangulTableCard(
+                        title = "10 Basic Vowels Table",
+                        subtitle = "Tap any cell to listen · Scroll horizontally",
+                        consonants = consonants,
+                        vowels = basicVowels,
+                        isCombinedVowels = false,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
             }
 
             // Item 4: Interactive Table (19 Consonants x 11 Combined Vowels)
             item(key = "table_combined_section") {
-                HangulTableCard(
-                    title = "11 Combined Vowels Table",
-                    subtitle = "Tap any cell to listen · Scroll horizontally",
-                    consonants = consonants,
-                    vowels = combinedVowels,
-                    isCombinedVowels = true,
-                    onSpeak = { viewModel.speakKorean(it) }
-                )
+                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_table_combined")) {
+                    HangulTableCard(
+                        title = "11 Combined Vowels Table",
+                        subtitle = "Tap any cell to listen · Scroll horizontally",
+                        consonants = consonants,
+                        vowels = combinedVowels,
+                        isCombinedVowels = true,
+                        onSpeak = { viewModel.speakKorean(it) }
+                    )
+                }
             }
         }
         }
@@ -376,14 +390,19 @@ private fun QuickJumpChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val chipInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorder),
         modifier = Modifier
+            .pressScale(chipInteraction, pressedScale = 0.93f)
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = chipInteraction,
+                indication = LocalIndication.current
+            ) { onClick() }
     ) {
         Text(
             text = label,

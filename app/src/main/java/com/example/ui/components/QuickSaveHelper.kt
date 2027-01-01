@@ -81,7 +81,7 @@ fun Modifier.quickSaveClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
-        .pressScale(interactionSource, pressedScale = 0.985f)
+        .pressScale(interactionSource, pressedScale = 0.95f)
         .combinedClickable(
             interactionSource = interactionSource,
             indication = LocalIndication.current,
@@ -112,7 +112,7 @@ fun SavedBookmarkIconButton(
             if (reduceMotion) {
                 popScale.snapTo(1f)
             } else {
-                popScale.snapTo(if (isSaved) 0.76f else 0.88f)
+                popScale.snapTo(if (isSaved) 0.66f else 0.82f)
                 popScale.animateTo(
                     targetValue = 1f,
                     animationSpec = AppSprings.subtleBounce

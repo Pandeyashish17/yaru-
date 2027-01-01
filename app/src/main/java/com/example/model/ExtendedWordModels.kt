@@ -29,14 +29,25 @@ data class HomonymGroup(
     val meanings: List<HomonymMeaning>
 )
 
-data class MultiMeaningSub(
+data class MultiMeaningExample(
+    val korean: String,
     val english: String,
     val nepali: String
 )
 
+data class MultiMeaningSub(
+    val english: String,
+    val nepali: String,
+    val baseForm: String = "",
+    val context: String = "",
+    val note: String = "",
+    val examples: List<MultiMeaningExample> = emptyList()
+)
+
 data class MultiMeaningWord(
     val word: String,
-    val meanings: List<MultiMeaningSub>
+    val meanings: List<MultiMeaningSub>,
+    val initialConsonant: String = ""
 )
 
 data class ExtendedVerb(

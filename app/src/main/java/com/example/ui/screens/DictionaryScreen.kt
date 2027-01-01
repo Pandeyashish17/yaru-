@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -73,8 +75,10 @@ import com.example.ui.components.AppSheetDragHandle
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SharedMotionKeys
 import com.example.ui.components.appSharedBounds
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -195,7 +199,6 @@ fun DictionaryScreen(
                 testTag = "dictionary_search_trigger",
                 modifier = Modifier
                     .widthIn(max = 760.dp)
-                    .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
             )
         }
 
@@ -295,7 +298,9 @@ fun DictionaryScreen(
                 }
 
                 is LiterateDictionaryRepository.IndexState.Ready -> {
+                    val listState = rememberLazyListState()
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 760.dp)
@@ -355,6 +360,8 @@ fun DictionaryScreen(
                                 entry = entry,
                                 colorIndex = idx,
                                 isSaved = "dict:${entry.id}" in savedIds,
+                                listState = listState,
+                                itemKey = "rnd_${entry.id}",
                                 onSpeak = { viewModel.speakKorean(entry.speakText) },
                                 onToggleSave = {
                                     appHaptics.tick()
@@ -403,6 +410,8 @@ private fun DictionaryResultRow(
     entry: LiterateDictEntry,
     colorIndex: Int,
     isSaved: Boolean,
+    listState: LazyListState,
+    itemKey: Any,
     onSpeak: () -> Unit,
     onToggleSave: () -> Unit,
     onClick: () -> Unit
@@ -415,7 +424,9 @@ private fun DictionaryResultRow(
         border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
         modifier = Modifier
             .fillMaxWidth()
-            .pressScale(rowInteraction, pressedScale = 0.985f)
+            .depthScrollEffect(listState = listState, itemKey = itemKey)
+            .subtleScrollSpring(key = "dict_$itemKey")
+            .pressScale(rowInteraction, pressedScale = 0.95f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = rowInteraction,

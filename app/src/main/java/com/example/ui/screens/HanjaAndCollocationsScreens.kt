@@ -57,10 +57,13 @@ import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +136,12 @@ fun HanjaRootsScreen(
             }
         }
 
-        AnimatedVisibility(visible = searchOpen) {
+        val reduceMotion = LocalReduceMotion.current
+        AnimatedVisibility(
+            visible = searchOpen,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
@@ -271,6 +279,7 @@ fun HanjaRootDetailScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .subtleScrollSpring(key = "hanja_w_${root.id}_${w.korean}")
                                 .background(MaterialTheme.colorScheme.surface)
                                 .quickSaveClickable(
                                     onClick = { viewModel.speakKorean(w.korean) },

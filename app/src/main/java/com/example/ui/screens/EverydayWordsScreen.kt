@@ -56,9 +56,11 @@ import com.example.model.EverydayWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -249,7 +251,10 @@ fun EverydayWordsScreen(
                     items(allWords, key = { it.id }) { word ->
                         EverydayWordCardItem(
                             word = word,
-                            onSpeak = { viewModel.speakKorean(it) }
+                            onSpeak = { viewModel.speakKorean(it) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, word.id)
+                                .subtleScrollSpring(key = "ev_${word.id}")
                         )
                     }
                 }
@@ -261,11 +266,12 @@ fun EverydayWordsScreen(
 @Composable
 private fun EverydayWordCardItem(
     word: EverydayWord,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .quickSaveClickable(

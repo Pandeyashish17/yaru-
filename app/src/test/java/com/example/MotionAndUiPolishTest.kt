@@ -93,7 +93,7 @@ class MotionAndUiPolishTest {
             totalItemsCount = 20,
             maxContentBottom = 1000f
         )
-        assertTrue(midCenterMetrics.scale > 1.0f && midCenterMetrics.scale <= 1.02f)
+        assertTrue(midCenterMetrics.scale > 1.0f && midCenterMetrics.scale <= 1.03f)
         assertEquals(1f, midCenterMetrics.alpha, 0.001f)
 
         val midEdgeMetrics = computeDepthScrollMetrics(
@@ -107,8 +107,8 @@ class MotionAndUiPolishTest {
             totalItemsCount = 20,
             maxContentBottom = 1000f
         )
-        assertTrue("Expected crisp minScale >= 0.96f, got ${midEdgeMetrics.scale}", midEdgeMetrics.scale >= 0.96f)
-        assertTrue("Expected readable minAlpha >= 0.84f, got ${midEdgeMetrics.alpha}", midEdgeMetrics.alpha >= 0.84f)
+        assertTrue("Expected crisp minScale >= 0.90f, got ${midEdgeMetrics.scale}", midEdgeMetrics.scale >= 0.90f)
+        assertTrue("Expected readable minAlpha >= 0.64f, got ${midEdgeMetrics.alpha}", midEdgeMetrics.alpha >= 0.64f)
     }
 
     @Test

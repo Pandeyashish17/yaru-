@@ -959,7 +959,6 @@ fun HomeScreen(
                                 placeholder = "Search every word, grammar & PDF...",
                                 testTag = "home_search_bar_btn",
                                 modifier = Modifier
-                                    .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
                                     .depthScrollEffect(
                                         listState = listState,
                                         itemKey = "home_search_bar"
@@ -1050,7 +1049,7 @@ fun HomeScreen(
                                         listState = listState,
                                         itemKey = "home_hero_hangul"
                                     )
-                                    .subtleScrollSpring(key = "home_hero_hangul", translationDp = 10f)
+                                    .subtleScrollSpring(key = "home_hero_hangul")
                                     .animateItem(
                                         placementSpec = if (reduceMotion) snap() else AppSprings.spatialOffset
                                     )
@@ -1065,7 +1064,7 @@ fun HomeScreen(
                                         listState = listState,
                                         itemKey = "home_daily_homework"
                                     )
-                                    .subtleScrollSpring(key = "home_daily_homework", translationDp = 10f)
+                                    .subtleScrollSpring(key = "home_daily_homework")
                                     .animateItem(
                                         placementSpec = if (reduceMotion) snap() else AppSprings.spatialOffset
                                     )
@@ -1083,7 +1082,7 @@ fun HomeScreen(
                                         listState = listState,
                                         itemKey = "home_grammar_cheat_sheet"
                                     )
-                                    .subtleScrollSpring(key = "home_grammar_cheat_sheet", translationDp = 10f)
+                                    .subtleScrollSpring(key = "home_grammar_cheat_sheet")
                                     .animateItem(
                                         placementSpec = if (reduceMotion) snap() else AppSprings.spatialOffset
                                     )
@@ -1101,7 +1100,7 @@ fun HomeScreen(
                                         listState = listState,
                                         itemKey = "home_dictionary"
                                     )
-                                    .subtleScrollSpring(key = "home_dictionary", translationDp = 10f)
+                                    .subtleScrollSpring(key = "home_dictionary")
                                     .animateItem(
                                         placementSpec = if (reduceMotion) snap() else AppSprings.spatialOffset
                                     )
@@ -1118,11 +1117,11 @@ fun HomeScreen(
                                             .depthScrollEffect(
                                                 listState = listState,
                                                 itemKey = "hdr_$categoryTitle",
-                                                minScale = 0.97f,
+                                                minScale = 0.94f,
                                                 maxScale = 1.0f,
-                                                minAlpha = 0.80f
+                                                minAlpha = 0.68f
                                             )
-                                            .subtleScrollSpring(key = "hdr_$categoryTitle", translationDp = 8f)
+                                            .subtleScrollSpring(key = "hdr_$categoryTitle", translationDp = 16f)
                                             .animateItem(
                                                 placementSpec = if (reduceMotion) snap() else AppSprings.spatialOffset
                                             )
@@ -1143,7 +1142,7 @@ fun HomeScreen(
                                                 listState = listState,
                                                 itemKey = item.testTag
                                             )
-                                            .subtleScrollSpring(key = item.testTag, translationDp = 12f)
+                                            .subtleScrollSpring(key = item.testTag)
                                             .animateItem(
                                                 fadeInSpec = if (reduceMotion) snap() else tween(durationMillis = 220),
                                                 fadeOutSpec = if (reduceMotion) snap() else tween(durationMillis = 160),
@@ -1370,7 +1369,7 @@ private fun FeaturedBannerCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(cardInteraction, pressedScale = 0.975f)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(shape)
             .then(bannerBgModifier)
             .clickable(
@@ -1416,7 +1415,7 @@ private fun DailyHomeworkSectionCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(cardInteraction, pressedScale = 0.975f)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(cardShape)
             .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), cardShape)
             .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), cardShape)
@@ -1466,7 +1465,7 @@ private fun QuickLinkRowButton(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(cardInteraction, pressedScale = 0.975f)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(shape)
             .background(ext.cardSurfaceFor(idx, MaterialTheme.colorScheme.surface), shape)
             .border(1.dp, ext.cardBorderFor(idx, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)), shape)
@@ -1618,7 +1617,7 @@ private fun NumberedStudyCard(
                 scaleY = arrivalScale.value
                 translationY = arrivalOffsetY.value
             }
-            .pressScale(cardInteraction, pressedScale = 0.978f)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(cardShape)
             .background(ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface), cardShape)
             .border(borderWidth, borderColor, cardShape)
@@ -1824,25 +1823,25 @@ private fun HomeQuickMenuOverlay(
                 fadeIn(snap())
             } else {
                 slideInVertically(
-                    initialOffsetY = { (it * 0.28f).toInt() },
+                    initialOffsetY = { (it * 0.36f).toInt() },
                     animationSpec = AppSprings.sheetOffset
                 ) + scaleIn(
-                    initialScale = 0.72f,
-                    transformOrigin = TransformOrigin(0.90f, 0.94f),
+                    initialScale = 0.48f,
+                    transformOrigin = TransformOrigin(0.92f, 0.95f),
                     animationSpec = AppSprings.sheetSettle
-                ) + fadeIn(tween(180))
+                ) + fadeIn(tween(220))
             },
             exit = if (reduceMotion) {
                 fadeOut(snap())
             } else {
                 slideOutVertically(
-                    targetOffsetY = { (it * 0.22f).toInt() },
-                    animationSpec = tween(160)
+                    targetOffsetY = { (it * 0.28f).toInt() },
+                    animationSpec = tween(200)
                 ) + scaleOut(
-                    targetScale = 0.78f,
-                    transformOrigin = TransformOrigin(0.90f, 0.94f),
-                    animationSpec = tween(160)
-                ) + fadeOut(tween(140))
+                    targetScale = 0.56f,
+                    transformOrigin = TransformOrigin(0.92f, 0.95f),
+                    animationSpec = tween(200)
+                ) + fadeOut(tween(170))
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -1986,9 +1985,10 @@ private fun QuickDockMenu(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                topRow.forEach { option ->
+                topRow.forEachIndexed { idx, option ->
                     QuickDockActionTile(
                         option = option,
+                        index = idx,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1999,9 +1999,10 @@ private fun QuickDockMenu(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    bottomRow.forEach { option ->
+                    bottomRow.forEachIndexed { idx, option ->
                         QuickDockActionTile(
                             option = option,
+                            index = topRow.size + idx,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -2050,17 +2051,17 @@ private fun HomeQuickMenuFab(
             fadeIn(snap())
         } else {
             scaleIn(
-                initialScale = 0.72f,
+                initialScale = 0.56f,
                 animationSpec = AppSprings.subtleBounce
-            ) + fadeIn(tween(180))
+            ) + fadeIn(tween(200))
         },
         exit = if (reduceMotion) {
             fadeOut(snap())
         } else {
             scaleOut(
-                targetScale = 0.78f,
-                animationSpec = tween(140)
-            ) + fadeOut(tween(120))
+                targetScale = 0.58f,
+                animationSpec = tween(170)
+            ) + fadeOut(tween(140))
         },
         modifier = modifier
     ) {
@@ -2075,7 +2076,7 @@ private fun HomeQuickMenuFab(
             tonalElevation = 3.dp,
             modifier = Modifier
                 .size(56.dp)
-                .pressScale(interaction, pressedScale = 0.90f)
+                .pressScale(interaction, pressedScale = 0.88f)
                 .testTag("home_fab_books_library")
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -2095,10 +2096,21 @@ private fun HomeQuickMenuFab(
 @Composable
 private fun QuickDockActionTile(
     option: QuickDockOption,
+    index: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val ext = LocalExtendedColors.current
     val interaction = remember { MutableInteractionSource() }
+    val popProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            popProgress.snapTo(1f)
+        } else {
+            if (index > 0) delay(index * 28L)
+            popProgress.animateTo(1f, AppSprings.subtleBounce)
+        }
+    }
     val bgColor = ext.cardSurfaceFor(option.accentIndex, MaterialTheme.colorScheme.surfaceContainerLow)
     val iconColor = ext.cardIconFor(option.accentIndex, MaterialTheme.colorScheme.primary)
     val textColor = ext.cardContentFor(option.accentIndex, MaterialTheme.colorScheme.onSurface)
@@ -2112,7 +2124,15 @@ private fun QuickDockActionTile(
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .heightIn(min = 68.dp)
-            .pressScale(interaction, pressedScale = 0.95f)
+            .graphicsLayer {
+                val p = popProgress.value
+                alpha = p.coerceIn(0f, 1f)
+                val s = 0.78f + 0.22f * p
+                scaleX = s
+                scaleY = s
+                translationY = (1f - p) * 14f * density
+            }
+            .pressScale(interaction, pressedScale = 0.91f)
             .testTag(option.testTag)
     ) {
         Column(

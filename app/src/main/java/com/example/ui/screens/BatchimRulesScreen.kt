@@ -2,8 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +46,10 @@ import androidx.compose.ui.unit.sp
 import com.example.data.BatchimData
 import com.example.data.StudyProgressStore
 import com.example.model.BatchimRule
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -128,6 +134,7 @@ fun BatchimRulesScreen(
 
                 if (resumeRule != null) {
                     item(key = "batchim_resume") {
+                        val resumeInteraction = remember { MutableInteractionSource() }
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
@@ -138,8 +145,12 @@ fun BatchimRulesScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .pressScale(resumeInteraction, pressedScale = 0.945f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .clickable { onSelectRule(resumeRule.id) }
+                                .clickable(
+                                    interactionSource = resumeInteraction,
+                                    indication = LocalIndication.current
+                                ) { onSelectRule(resumeRule.id) }
                                 .testTag("batchim_resume_btn")
                         ) {
                             Row(
@@ -180,7 +191,10 @@ fun BatchimRulesScreen(
                     BatchimRuleRow(
                         rule = rule,
                         colorIndex = index,
-                        onClick = { onSelectRule(rule.id) }
+                        onClick = { onSelectRule(rule.id) },
+                        modifier = Modifier
+                            .depthScrollEffect(listState, rule.id)
+                            .subtleScrollSpring(key = "batchim_${rule.id}")
                     )
                     if (!(LocalExtendedColors.current.solidColorfulButtons && LocalExtendedColors.current.isMulticolor)) {
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
@@ -195,7 +209,8 @@ fun BatchimRulesScreen(
 private fun BatchimRuleRow(
     rule: BatchimRule,
     colorIndex: Int = 0,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val ext = LocalExtendedColors.current
     val isSolid = ext.solidColorfulButtons && ext.isMulticolor
@@ -223,14 +238,17 @@ private fun BatchimRuleRow(
     val iconColor = if (isSolid) ext.cardIconFor(colorIndex, MinimalTextMuted) else ext.iconAccentFor(colorIndex, MinimalTextMuted)
 
     if (isSolid) {
+        val rowInteraction = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
+            interactionSource = rowInteraction,
             shape = RoundedCornerShape(14.dp),
             color = rowBg,
             border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 5.dp)
+                .pressScale(rowInteraction, pressedScale = 0.95f)
                 .testTag("batchim_row_${rule.id}")
         ) {
             Row(
@@ -289,11 +307,17 @@ private fun BatchimRuleRow(
         return
     }
 
+    val rowInteraction = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .pressScale(rowInteraction, pressedScale = 0.955f)
             .background(rowBg)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("batchim_row_${rule.id}"),
         verticalAlignment = Alignment.Top

@@ -34,6 +34,7 @@ object NavSessionState {
 
     private val entries = ConcurrentHashMap<String, Any>()
     private val revealedByScope = ConcurrentHashMap<String, MutableSet<Any>>()
+    private val retiredScopes = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
     private var trackingActiveScopes = false
@@ -43,32 +44,47 @@ object NavSessionState {
 
     fun retainOnlyScopes(liveScopeIds: Set<String>) {
         trackingActiveScopes = true
+        val previous = activeScopes
         activeScopes = liveScopeIds
+        liveScopeIds.forEach { retiredScopes.remove(it) }
+        previous.forEach { prevId ->
+            if (prevId !in liveScopeIds) {
+                retiredScopes.add(prevId)
+            }
+        }
         val prefixToKeep = liveScopeIds.mapTo(HashSet(liveScopeIds.size)) { "$it::" }
         val iterator = entries.keys.iterator()
         while (iterator.hasNext()) {
             val fullKey = iterator.next()
             val scopePrefix = fullKey.substringBefore("::", missingDelimiterValue = "") + "::"
+            val scopeId = scopePrefix.removeSuffix("::")
             if (scopePrefix !in prefixToKeep) {
+                if (scopeId.isNotEmpty()) retiredScopes.add(scopeId)
                 iterator.remove()
             }
         }
         val revIterator = revealedByScope.keys.iterator()
         while (revIterator.hasNext()) {
-            if (revIterator.next() !in liveScopeIds) {
+            val scopeId = revIterator.next()
+            if (scopeId !in liveScopeIds) {
+                retiredScopes.add(scopeId)
                 revIterator.remove()
             }
+        }
+        while (retiredScopes.size > 128) {
+            val first = retiredScopes.firstOrNull() ?: break
+            retiredScopes.remove(first)
         }
     }
 
     fun tryMarkRevealed(scope: String, key: Any): Boolean {
-        if (!isScopeActive(scope)) return false
+        if (trackingActiveScopes && scope in retiredScopes && scope !in activeScopes) return false
         val set = revealedByScope.getOrPut(scope) { ConcurrentHashMap.newKeySet() }
         return set.add(key)
     }
 
     fun isScopeActive(scope: String): Boolean {
-        return !trackingActiveScopes || scope in activeScopes
+        return !trackingActiveScopes || scope in activeScopes || scope !in retiredScopes
     }
 
     private fun fullKey(scope: String, key: String): String = "$scope::$key"
@@ -114,6 +130,7 @@ object NavSessionState {
     }
 
     fun clearScope(scope: String) {
+        retiredScopes.remove(scope)
         revealedByScope.remove(scope)
         val prefix = "$scope::"
         val iterator = entries.keys.iterator()
@@ -127,6 +144,7 @@ object NavSessionState {
     fun clearAll() {
         trackingActiveScopes = false
         activeScopes = emptySet()
+        retiredScopes.clear()
         revealedByScope.clear()
         entries.clear()
     }

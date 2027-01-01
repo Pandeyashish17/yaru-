@@ -51,6 +51,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -166,17 +168,17 @@ object SharedMotionKeys {
  * critically-damped or subtly buoyant springs with natural acceleration and settling.
  */
 object AppSprings {
-    val snappyDetent: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 600f)
-    val pressRelease: SpringSpec<Float> = spring(dampingRatio = 0.72f, stiffness = 460f)
-    val colorSnappyDetent: SpringSpec<Color> = spring(dampingRatio = 0.84f, stiffness = 560f)
-    val spatialPush: SpringSpec<Float> = spring(dampingRatio = 0.88f, stiffness = 420f)
-    val spatialOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.88f, stiffness = 420f)
-    val spatialRect: SpringSpec<Rect> = spring(dampingRatio = 0.88f, stiffness = 400f)
-    val sheetSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 380f)
-    val sheetOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.86f, stiffness = 380f)
-    val cardDragRelease: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 380f)
-    val subtleBounce: SpringSpec<Float> = spring(dampingRatio = 0.70f, stiffness = 440f)
-    val progressSmooth: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 340f)
+    val snappyDetent: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 460f)
+    val pressRelease: SpringSpec<Float> = spring(dampingRatio = 0.56f, stiffness = 310f)
+    val colorSnappyDetent: SpringSpec<Color> = spring(dampingRatio = 0.82f, stiffness = 440f)
+    val spatialPush: SpringSpec<Float> = spring(dampingRatio = 0.80f, stiffness = 260f)
+    val spatialOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.86f, stiffness = 290f)
+    val spatialRect: SpringSpec<Rect> = spring(dampingRatio = 0.84f, stiffness = 320f)
+    val sheetSettle: SpringSpec<Float> = spring(dampingRatio = 0.76f, stiffness = 310f)
+    val sheetOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.78f, stiffness = 320f)
+    val cardDragRelease: SpringSpec<Float> = spring(dampingRatio = 0.68f, stiffness = 320f)
+    val subtleBounce: SpringSpec<Float> = spring(dampingRatio = 0.58f, stiffness = 340f)
+    val progressSmooth: SpringSpec<Float> = spring(dampingRatio = 0.82f, stiffness = 260f)
 
     fun colorDetent(reduceMotion: Boolean): AnimationSpec<Color> =
         if (reduceMotion) snap() else colorSnappyDetent
@@ -249,26 +251,30 @@ object AppMotionSpecs {
     val expandFadeIn: EnterTransition =
         expandVertically(
             animationSpec = spring(
-                dampingRatio = 0.84f,
-                stiffness = 440f
+                dampingRatio = 0.78f,
+                stiffness = 340f
             )
-        ) + fadeIn(tween(180, easing = FastOutSlowInEasing))
+        ) + fadeIn(tween(240, easing = FastOutSlowInEasing))
 
     val shrinkFadeOut: ExitTransition =
         shrinkVertically(
             animationSpec = spring(
-                dampingRatio = 0.94f,
-                stiffness = 480f
+                dampingRatio = 0.88f,
+                stiffness = 380f
             )
-        ) + fadeOut(tween(140, easing = FastOutSlowInEasing))
+        ) + fadeOut(tween(180, easing = FastOutSlowInEasing))
 
     val tabContentTransform: ContentTransform =
-        (fadeIn(tween(190, easing = FastOutSlowInEasing)) +
+        (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
             scaleIn(
-                initialScale = 0.985f,
+                initialScale = 0.955f,
                 animationSpec = AppSprings.spatialPush
             )).togetherWith(
-            fadeOut(tween(130, easing = FastOutSlowInEasing))
+            fadeOut(tween(170, easing = FastOutSlowInEasing)) +
+                scaleOut(
+                    targetScale = 0.97f,
+                    animationSpec = tween(170, easing = FastOutSlowInEasing)
+                )
         )
 
     val cardSwapForwardTransform: ContentTransform = cardSwapTransform(forward = true, reduceMotion = false)
@@ -288,94 +294,78 @@ object AppMotionSpecs {
             return fadeIn(tween(80)).togetherWith(fadeOut(tween(60)))
         }
         val sign = if (forward) 1 else -1
-        return (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+        return (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
-                initialOffsetX = { (it * 0.14f * sign).toInt() }
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 320f),
+                initialOffsetX = { (it * 0.28f * sign).toInt() }
             ) +
             scaleIn(
-                initialScale = 0.97f,
+                initialScale = 0.94f,
                 animationSpec = AppSprings.spatialPush
             )).togetherWith(
-            fadeOut(tween(145, easing = FastOutSlowInEasing)) +
+            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
                 slideOutHorizontally(
-                    animationSpec = tween(145, easing = FastOutSlowInEasing),
-                    targetOffsetX = { -(it * 0.08f * sign).toInt() }
+                    animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    targetOffsetX = { -(it * 0.16f * sign).toInt() }
                 ) +
                 scaleOut(
-                    targetScale = 0.975f,
-                    animationSpec = tween(145, easing = FastOutSlowInEasing)
+                    targetScale = 0.95f,
+                    animationSpec = tween(180, easing = FastOutSlowInEasing)
                 )
         )
     }
 }
 
 /**
- * Shared silky iOS-inspired spatial parallax + fade transitions for NavHost across the entire app.
+ * Unified horizontal page-slide transitions (slide right-to-left on open, left-to-right on back)
+ * shared consistently across every screen in the app.
  */
 object AppNavTransitions {
-    private const val FADE_ENTER_MS = 210
-    private const val FADE_EXIT_MS = 165
-    private val navSlideSpring = AppSprings.spatialOffset
-    private val navScaleSpring = AppSprings.spatialPush
+    private const val PARALLAX_FADE_MS = 280
+    private val pageSlideSpring: SpringSpec<IntOffset> = spring(
+        dampingRatio = 0.92f,
+        stiffness = 380f
+    )
 
     val forwardEnter: EnterTransition =
-        fadeIn(tween(FADE_ENTER_MS, easing = FastOutSlowInEasing)) +
-            slideInHorizontally(
-                animationSpec = navSlideSpring,
-                initialOffsetX = { (it * 0.14f).toInt() }
-            ) +
-            scaleIn(
-                initialScale = 0.976f,
-                animationSpec = navScaleSpring
-            )
+        slideInHorizontally(
+            animationSpec = pageSlideSpring,
+            initialOffsetX = { fullWidth -> fullWidth }
+        )
 
     val forwardExit: ExitTransition =
-        fadeOut(tween(FADE_EXIT_MS, easing = FastOutSlowInEasing)) +
-            slideOutHorizontally(
-                animationSpec = navSlideSpring,
-                targetOffsetX = { -(it * 0.045f).toInt() }
-            ) +
-            scaleOut(
-                targetScale = 0.985f,
-                animationSpec = navScaleSpring
-            )
+        slideOutHorizontally(
+            animationSpec = pageSlideSpring,
+            targetOffsetX = { fullWidth -> -(fullWidth * 0.28f).toInt() }
+        ) + fadeOut(
+            animationSpec = tween(PARALLAX_FADE_MS, easing = FastOutSlowInEasing),
+            targetAlpha = 0.85f
+        )
 
     val popEnter: EnterTransition =
-        fadeIn(tween(FADE_ENTER_MS, easing = FastOutSlowInEasing)) +
-            slideInHorizontally(
-                animationSpec = navSlideSpring,
-                initialOffsetX = { -(it * 0.055f).toInt() }
-            ) +
-            scaleIn(
-                initialScale = 0.984f,
-                animationSpec = navScaleSpring
-            )
+        slideInHorizontally(
+            animationSpec = pageSlideSpring,
+            initialOffsetX = { fullWidth -> -(fullWidth * 0.28f).toInt() }
+        ) + fadeIn(
+            animationSpec = tween(PARALLAX_FADE_MS, easing = FastOutSlowInEasing),
+            initialAlpha = 0.85f
+        )
 
     val popExit: ExitTransition =
-        fadeOut(tween(FADE_EXIT_MS, easing = FastOutSlowInEasing)) +
-            slideOutHorizontally(
-                animationSpec = navSlideSpring,
-                targetOffsetX = { (it * 0.14f).toInt() }
-            ) +
-            scaleOut(
-                targetScale = 0.976f,
-                animationSpec = navScaleSpring
-            )
+        slideOutHorizontally(
+            animationSpec = pageSlideSpring,
+            targetOffsetX = { fullWidth -> fullWidth }
+        )
 
     val splashExit: ExitTransition =
-        fadeOut(tween(240, easing = FastOutSlowInEasing)) +
+        fadeOut(tween(300, easing = FastOutSlowInEasing)) +
             scaleOut(
-                targetScale = 1.03f,
-                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                targetScale = 1.04f,
+                animationSpec = tween(300, easing = FastOutSlowInEasing)
             )
 
     val homeEnterFromSplash: EnterTransition =
-        fadeIn(tween(260, easing = FastOutSlowInEasing)) +
-            scaleIn(
-                initialScale = 0.96f,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f)
-            )
+        fadeIn(tween(300, easing = FastOutSlowInEasing))
 
     fun forwardEnter(reduceMotion: Boolean): EnterTransition =
         if (reduceMotion) EnterTransition.None else forwardEnter
@@ -403,24 +393,34 @@ object AppNavTransitions {
  */
 fun Modifier.pressScale(
     interactionSource: InteractionSource,
-    pressedScale: Float = 0.974f
+    pressedScale: Float = 0.945f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
+    val targetDip = pressedScale.coerceAtMost(0.955f)
     val scale = remember(interactionSource) { Animatable(1f) }
-    LaunchedEffect(interactionSource) {
+    LaunchedEffect(interactionSource, targetDip) {
+        var activeAnim: Job? = null
         interactionSource.interactions.collect { interaction ->
             when (interaction) {
                 is PressInteraction.Press -> {
-                    launch {
+                    activeAnim?.cancel()
+                    activeAnim = launch {
                         scale.animateTo(
-                            targetValue = pressedScale,
+                            targetValue = targetDip,
                             animationSpec = AppSprings.snappyDetent
                         )
                     }
                 }
                 is PressInteraction.Release,
                 is PressInteraction.Cancel -> {
-                    launch {
+                    activeAnim?.cancel()
+                    activeAnim = launch {
+                        if (scale.value > (1f + targetDip) * 0.52f) {
+                            scale.animateTo(
+                                targetValue = targetDip,
+                                animationSpec = tween(durationMillis = 60, easing = FastOutSlowInEasing)
+                            )
+                        }
                         scale.animateTo(
                             targetValue = 1f,
                             animationSpec = AppSprings.pressRelease
@@ -438,77 +438,27 @@ fun Modifier.pressScale(
 }
 
 /**
- * Subtle initial reveal spring for list cards & rows.
- * Reveals each keyed item ONCE per navigation screen session so fast scrolling back and forth
- * never pops or allocates redundant coroutines during LazyColumn recycling.
+ * Kept as a pass-through so every screen opens identically with the unified horizontal page-slide
+ * transition instead of mixing vertical bounce/alpha reveals across different pages.
  */
 fun Modifier.subtleScrollSpring(
-    key: Any = Unit,
-    translationDp: Float = 12f,
-    initialScale: Float = 0.976f,
-    initialAlpha: Float = 0.84f
-): Modifier = composed {
-    if (LocalReduceMotion.current || key == Unit) return@composed this
-    val navScope = currentNavScopeKey()
-    val shouldAnimate = remember(navScope, key) {
-        NavSessionState.tryMarkRevealed(navScope, "scroll::$key")
-    }
-    if (!shouldAnimate) return@composed this
-
-    val progress = remember(navScope, key) { Animatable(0f) }
-    LaunchedEffect(navScope, key) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = AppSprings.spatialPush
-        )
-    }
-    this.graphicsLayer {
-        val p = progress.value
-        val clampedAlpha = p.coerceIn(0f, 1f)
-        alpha = initialAlpha + (1f - initialAlpha) * clampedAlpha
-        val s = initialScale + (1f - initialScale) * p
-        scaleX = s
-        scaleY = s
-        translationY = (1f - p) * translationDp * density
-    }
-}
+    @Suppress("UNUSED_PARAMETER") key: Any = Unit,
+    @Suppress("UNUSED_PARAMETER") translationDp: Float = 22f,
+    @Suppress("UNUSED_PARAMETER") initialScale: Float = 0.945f,
+    @Suppress("UNUSED_PARAMETER") initialAlpha: Float = 0.55f
+): Modifier = this
 
 /**
- * Smooth staggered spring entrance animation for list/home cards.
- * Reveals each keyed item once per navigation session and respects reduced motion.
+ * Kept as a pass-through so every screen opens identically with the unified horizontal page-slide
+ * transition instead of mixing staggered card bounces across different pages.
  */
 fun Modifier.staggeredReveal(
-    index: Int,
-    key: Any = Unit,
-    baseDelayMs: Int = 12,
-    maxDelayMs: Int = 84,
-    translationDp: Float = 10f
-): Modifier = composed {
-    if (LocalReduceMotion.current) return@composed this
-    val navScope = currentNavScopeKey()
-    val shouldAnimate = remember(navScope, key) {
-        if (key == Unit) true else NavSessionState.tryMarkRevealed(navScope, "stagger::$key")
-    }
-    if (!shouldAnimate) return@composed this
-
-    val progress = remember(navScope, key) { Animatable(0f) }
-    LaunchedEffect(navScope, key) {
-        val wait = (index * baseDelayMs).coerceAtMost(maxDelayMs).toLong()
-        if (wait > 0L) delay(wait)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = AppSprings.spatialPush
-        )
-    }
-    this.graphicsLayer {
-        val p = progress.value
-        alpha = (0.76f + 0.24f * p).coerceIn(0f, 1f)
-        val s = 0.972f + 0.028f * p
-        scaleX = s
-        scaleY = s
-        translationY = (1f - p) * translationDp * density
-    }
-}
+    @Suppress("UNUSED_PARAMETER") index: Int,
+    @Suppress("UNUSED_PARAMETER") key: Any = Unit,
+    @Suppress("UNUSED_PARAMETER") baseDelayMs: Int = 28,
+    @Suppress("UNUSED_PARAMETER") maxDelayMs: Int = 190,
+    @Suppress("UNUSED_PARAMETER") translationDp: Float = 22f
+): Modifier = this
 
 private fun depthSmoothstep(edge0: Float, edge1: Float, x: Float): Float {
     val span = (edge1 - edge0).coerceAtLeast(0.0001f)
@@ -531,18 +481,20 @@ internal fun computeDepthScrollMetrics(
     lastVisibleItemBottom: Int?,
     totalItemsCount: Int,
     maxContentBottom: Float,
-    minScale: Float = 0.962f,
-    maxScale: Float = 1.015f,
-    minAlpha: Float = 0.84f,
-    centerOffsetFraction: Float = 0.46f
+    minScale: Float = 0.90f,
+    maxScale: Float = 1.028f,
+    minAlpha: Float = 0.64f,
+    centerOffsetFraction: Float = 0.45f,
+    activity: Float = 1f
 ): DepthScrollMetrics {
-    if (viewportHeight <= 1f) {
+    val clampedActivity = activity.coerceIn(0f, 1f)
+    if (viewportHeight <= 1f || clampedActivity <= 0.0001f) {
         return DepthScrollMetrics(scale = 1f, alpha = 1f)
     }
 
     val focalCenterY = viewportHeight * centerOffsetFraction
-    val halfSpan = (viewportHeight * 0.54f).coerceAtLeast(1f)
-    val rampSpan = (viewportHeight * 0.28f).coerceAtLeast(1f)
+    val halfSpan = (viewportHeight * 0.52f).coerceAtLeast(1f)
+    val rampSpan = (viewportHeight * 0.24f).coerceAtLeast(1f)
 
     // Top edge: 0 when resting at the very top of the page, ramping smoothly to 1 as user scrolls down.
     val topDepthStrength = if (firstVisibleItemIndex > 0) {
@@ -566,35 +518,59 @@ internal fun computeDepthScrollMetrics(
     val rawDistRatio = (abs(itemCenterY - focalCenterY) / halfSpan).coerceIn(0f, 1f)
     val distRatio = rawDistRatio * edgeWeight
 
-    val focus = 1f - depthSmoothstep(0.08f, 1.0f, distRatio)
+    val focus = 1f - depthSmoothstep(0.06f, 1.0f, distRatio)
     val activeMaxScale = 1f + (maxScale - 1f) * (topDepthStrength * bottomDepthStrength)
-    val scale = minScale + (activeMaxScale - minScale) * focus
-    val alpha = (minAlpha + (1f - minAlpha) * focus).coerceIn(0f, 1f)
+    val targetScale = minScale + (activeMaxScale - minScale) * focus
+    val targetAlpha = (minAlpha + (1f - minAlpha) * focus).coerceIn(0f, 1f)
 
     return DepthScrollMetrics(
-        scale = scale,
-        alpha = alpha
+        scale = 1f + (targetScale - 1f) * clampedActivity,
+        alpha = (1f + (targetAlpha - 1f) * clampedActivity).coerceIn(0f, 1f)
     )
 }
 
 /**
  * Lightweight, zero-recomposition Depth Scroll Effect for LazyColumn items.
  *
- * Cards closest to the focal center appear slightly larger and at full opacity,
- * while cards farther away gently scale down and soften in prominence without
- * blurring or altering layout bounds.
- * Top items stay completely full-size and full-opacity until the user scrolls down.
+ * Activates only while the list is actively scrolling (up or down). When scrolling stops,
+ * all cards smoothly settle back to normal scale (1f) and full opacity (1f).
  */
 fun Modifier.depthScrollEffect(
     listState: LazyListState,
     itemKey: Any,
-    minScale: Float = 0.962f,
-    maxScale: Float = 1.015f,
-    minAlpha: Float = 0.84f,
-    centerOffsetFraction: Float = 0.46f
+    minScale: Float = 0.90f,
+    maxScale: Float = 1.028f,
+    minAlpha: Float = 0.64f,
+    centerOffsetFraction: Float = 0.45f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
+    val isScrolling by remember(listState) {
+        derivedStateOf { listState.isScrollInProgress }
+    }
+    val depthActivity = remember(listState) {
+        Animatable(if (listState.isScrollInProgress) 1f else 0f)
+    }
+    LaunchedEffect(depthActivity, isScrolling) {
+        if (isScrolling) {
+            depthActivity.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            )
+        } else {
+            depthActivity.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+            )
+        }
+    }
     this.graphicsLayer {
+        val activity = depthActivity.value
+        if (activity <= 0.001f) {
+            scaleX = 1f
+            scaleY = 1f
+            alpha = 1f
+            return@graphicsLayer
+        }
         val info = listState.layoutInfo
         val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
         val itemInfo = if (viewportHeight > 1f) {
@@ -618,12 +594,17 @@ fun Modifier.depthScrollEffect(
                 minScale = minScale,
                 maxScale = maxScale,
                 minAlpha = minAlpha,
-                centerOffsetFraction = centerOffsetFraction
+                centerOffsetFraction = centerOffsetFraction,
+                activity = activity
             )
 
             scaleX = metrics.scale
             scaleY = metrics.scale
             alpha = metrics.alpha
+        } else {
+            scaleX = 1f
+            scaleY = 1f
+            alpha = 1f
         }
     }
 }

@@ -76,9 +76,11 @@ import com.example.ui.components.ChapterAudioBottomSheet
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.StickyAudioPlayerBar
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -445,14 +447,17 @@ fun BooksPdfListScreen(
                                             "Chapter ${ch.chapterNumber} downloaded!",
                                             Toast.LENGTH_SHORT
                                         ).show()
-                                    } else {
-                                        Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
-                                    }
+                                } else {
+                                    Toast.makeText(context, "Download failed.", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                        )
-                    }
+                        },
+                        modifier = Modifier
+                            .depthScrollEffect(listState, ch.chapterNumber)
+                            .subtleScrollSpring(key = "pdf_ch_${ch.chapterNumber}")
+                    )
                 }
+            }
             }
         }
 
@@ -632,16 +637,17 @@ private fun PdfChapterCard(
     isDownloaded: Boolean,
     isDownloading: Boolean,
     onOpen: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
         val extColors = LocalExtendedColors.current
         val haptics = rememberAppHaptics()
         val interaction = remember { MutableInteractionSource() }
         val colorIdx = (chapter.chapterNumber - 1).coerceAtLeast(0)
         Card(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .pressScale(interaction, pressedScale = 0.98f)
+                .pressScale(interaction, pressedScale = 0.945f)
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(
                     interactionSource = interaction,

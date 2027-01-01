@@ -85,8 +85,8 @@ fun MinimalWordItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .subtleScrollSpring(key = word.id, translationDp = 10f)
-            .pressScale(rowInteraction, pressedScale = 0.985f)
+            .subtleScrollSpring(key = word.id)
+            .pressScale(rowInteraction, pressedScale = 0.95f)
             .background(rowBg)
             .combinedClickable(
                 interactionSource = rowInteraction,

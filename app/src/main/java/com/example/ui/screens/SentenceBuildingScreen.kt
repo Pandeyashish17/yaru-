@@ -61,6 +61,11 @@ import com.example.data.OthersContentLoader
 import com.example.data.SentenceBuildingExercise
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -231,14 +236,19 @@ fun SentenceBuildingScreen(
                     ) {
                         levels.forEach { lvl ->
                             val isSelected = selectedLevel == lvl
+                            val lvlInteraction = remember { MutableInteractionSource() }
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                                 modifier = Modifier
                                     .defaultMinSize(minHeight = 48.dp)
+                                    .pressScale(lvlInteraction, pressedScale = 0.93f)
                                     .clip(RoundedCornerShape(18.dp))
-                                    .clickable {
+                                    .clickable(
+                                        interactionSource = lvlInteraction,
+                                        indication = LocalIndication.current
+                                    ) {
                                         selectedLevel = lvl
                                         StudyProgressStore.putString(context, "sb_level", lvl)
                                         currentIndex = StudyProgressStore.getInt(context, "sb_idx_${lvl.lowercase()}", 0)
@@ -303,7 +313,12 @@ fun SentenceBuildingScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.testTag("sb_nepali_prompt")
                                 )
-                                AnimatedVisibility(visible = showHint && currentExercise.hint.isNotBlank()) {
+                                val reduceMotion = LocalReduceMotion.current
+                                AnimatedVisibility(
+                                    visible = showHint && currentExercise.hint.isNotBlank(),
+                                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                                ) {
                                     Text(
                                         text = currentExercise.hint,
                                         fontSize = 13.sp,
@@ -339,13 +354,18 @@ fun SentenceBuildingScreen(
                                     ) {
                                         selectedIndices.forEachIndexed { pos, tokenIdx ->
                                             val word = currentExercise.tokens[tokenIdx]
+                                            val trayInteraction = remember { MutableInteractionSource() }
                                             Surface(
                                                 shape = RoundedCornerShape(10.dp),
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier
                                                     .defaultMinSize(minHeight = 48.dp)
+                                                    .pressScale(trayInteraction, pressedScale = 0.92f)
                                                     .clip(RoundedCornerShape(10.dp))
-                                                    .clickable {
+                                                    .clickable(
+                                                        interactionSource = trayInteraction,
+                                                        indication = LocalIndication.current
+                                                    ) {
                                                         selectedIndices.removeAt(pos)
                                                         checkedCorrect = null
                                                         persistTokens(currentExercise.id)
@@ -379,6 +399,7 @@ fun SentenceBuildingScreen(
                             shuffledOrder.forEach { tokenIdx ->
                                 val isUsed = selectedIndices.contains(tokenIdx)
                                 val word = currentExercise.tokens[tokenIdx]
+                                val poolInteraction = remember { MutableInteractionSource() }
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = if (isUsed) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceVariant,
@@ -388,8 +409,13 @@ fun SentenceBuildingScreen(
                                     ),
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 48.dp)
+                                        .pressScale(poolInteraction, pressedScale = 0.92f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable(enabled = !isUsed) {
+                                        .clickable(
+                                            enabled = !isUsed,
+                                            interactionSource = poolInteraction,
+                                            indication = LocalIndication.current
+                                        ) {
                                             selectedIndices.add(tokenIdx)
                                             checkedCorrect = null
                                             persistTokens(currentExercise.id)

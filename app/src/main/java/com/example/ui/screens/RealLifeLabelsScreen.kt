@@ -2,12 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,12 +66,17 @@ import com.example.data.RealLifeLabelsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -87,6 +90,7 @@ fun RealLifeLabelsScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val reduceMotion = LocalReduceMotion.current
     val allDocs = remember { RealLifeLabelsRepository.getAllDocuments() }
 
     var selectedCategory by rememberNavState("real_life_labels_category") { RealLifeLabelCategory.ALL }
@@ -186,8 +190,8 @@ fun RealLifeLabelsScreen(
 
         AnimatedVisibility(
             visible = searchOpen,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             OutlinedTextField(
                 value = localQuery,
@@ -236,6 +240,7 @@ fun RealLifeLabelsScreen(
             items(RealLifeLabelCategory.entries, key = { it.name }) { category ->
                 val isSelected = selectedCategory == category
                 val count = RealLifeLabelsRepository.countByCategory(category)
+                val chipInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface,
@@ -244,9 +249,13 @@ fun RealLifeLabelsScreen(
                         if (isSelected) MaterialTheme.colorScheme.onBackground else MinimalBorderSubtle
                     ),
                     modifier = Modifier
+                        .pressScale(chipInteraction, pressedScale = 0.93f)
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(50))
-                        .clickable { selectedCategory = category }
+                        .clickable(
+                            interactionSource = chipInteraction,
+                            indication = LocalIndication.current
+                        ) { selectedCategory = category }
                         .testTag("labels_cat_${category.name.lowercase()}")
                 ) {
                     Text(
@@ -311,7 +320,10 @@ fun RealLifeLabelsScreen(
                             onToggleExpand = {
                                 expandedDocId = if (expandedDocId == doc.id) null else doc.id
                             },
-                            onSpeak = { text -> viewModel.speakKorean(text) }
+                            onSpeak = { text -> viewModel.speakKorean(text) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, doc.id)
+                                .subtleScrollSpring(key = "label_${doc.id}")
                         )
                     }
                 }
@@ -326,9 +338,11 @@ private fun RealLifeDocumentCard(
     doc: RealLifeDocument,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
+    val reduceMotion = LocalReduceMotion.current
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -336,7 +350,7 @@ private fun RealLifeDocumentCard(
             width = if (isExpanded) 1.5.dp else 1.dp,
             color = if (isExpanded) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MinimalBorderSubtle
         ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .quickSaveClickable(
@@ -394,8 +408,8 @@ private fun RealLifeDocumentCard(
 
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
             ) {
                 Column(
                     modifier = Modifier

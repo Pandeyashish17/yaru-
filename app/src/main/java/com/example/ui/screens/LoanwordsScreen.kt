@@ -3,9 +3,11 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,10 +58,14 @@ import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -161,7 +167,12 @@ fun LoanwordsScreen(
             }
         }
 
-        AnimatedVisibility(visible = searchOpen) {
+        val reduceMotion = LocalReduceMotion.current
+        AnimatedVisibility(
+            visible = searchOpen,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
@@ -187,14 +198,19 @@ fun LoanwordsScreen(
         ) {
             filterTabs.forEach { (id, label) ->
                 val isSelected = selectedCatId == id
+                val chipInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
+                        .pressScale(chipInteraction, pressedScale = 0.94f)
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = chipInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             selectedCatId = id
                             StudyProgressStore.putString(context, "loan_selected_cat", id)
                         }
@@ -246,6 +262,7 @@ fun LoanwordsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .subtleScrollSpring(key = "loan_$rowKey")
                                 .background(MaterialTheme.colorScheme.surface)
                                 .quickSaveClickable(
                                     onClick = {
@@ -314,7 +331,11 @@ fun LoanwordsScreen(
                                 }
                             }
 
-                            AnimatedVisibility(visible = isExpanded) {
+                            AnimatedVisibility(
+                                visible = isExpanded,
+                                enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                            ) {
                                 Column(modifier = Modifier.padding(top = 10.dp)) {
                                     HorizontalDivider(color = MinimalBorderSubtle)
                                     Row(

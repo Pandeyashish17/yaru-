@@ -61,11 +61,14 @@ import com.example.data.CountersData
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -258,9 +261,11 @@ private fun CleanCounterRow(
         item.title.replace(Regex("^\\d+\\.\\s*"), "")
     }
     val onQuickSave = rememberQuickSaveHandler()
+    val reduceMotion = LocalReduceMotion.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "counter_${item.id}")
             .background(MaterialTheme.colorScheme.surface)
             .quickSaveClickable(
                 onClick = onToggle,
@@ -337,7 +342,11 @@ private fun CleanCounterRow(
             )
         }
 
-        AnimatedVisibility(visible = isExpanded) {
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -491,6 +500,7 @@ private fun QuickMapAndRulesSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .subtleScrollSpring(key = "counter_rule_$cat")
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

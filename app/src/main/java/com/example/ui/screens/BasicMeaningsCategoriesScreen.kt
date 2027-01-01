@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BasicMeaningsCatalog
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.subtleScrollSpring
@@ -179,6 +181,8 @@ fun BasicMeaningsCategoriesScreen(
                     title = category.koreanTitle,
                     subtitle = category.subtitle,
                     colorIndex = idx,
+                    listState = listState,
+                    itemKey = "basic_${category.id}",
                     onClick = { onSelectBasicMeaningCategory(category.id) },
                     testTag = "basic_category_card_${category.id}"
                 )
@@ -195,6 +199,8 @@ fun BasicMeaningsCategoriesScreen(
                     title = cat.koreanTitle,
                     subtitle = cat.nepaliTitle,
                     colorIndex = BasicMeaningsCatalog.CATEGORIES.size + idx,
+                    listState = listState,
+                    itemKey = "word_cat_${cat.id}",
                     onClick = { onSelectWordCategory(cat.id) },
                     testTag = "word_category_card_${cat.id}"
                 )
@@ -242,6 +248,8 @@ private fun CategoryRowCard(
     title: String,
     subtitle: String = "",
     colorIndex: Int = 0,
+    listState: LazyListState,
+    itemKey: Any,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -250,8 +258,9 @@ private fun CategoryRowCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .subtleScrollSpring(key = testTag, translationDp = 11f)
-            .pressScale(cardInteraction, pressedScale = 0.978f)
+            .depthScrollEffect(listState = listState, itemKey = itemKey)
+            .subtleScrollSpring(key = testTag)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = cardInteraction,

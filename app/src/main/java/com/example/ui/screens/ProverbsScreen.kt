@@ -3,13 +3,12 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,10 +68,15 @@ import com.example.data.ProverbsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -221,7 +225,12 @@ fun ProverbsScreen(
             }
         }
 
-        AnimatedVisibility(visible = showSearch) {
+        val reduceMotion = LocalReduceMotion.current
+        AnimatedVisibility(
+            visible = showSearch,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
@@ -275,6 +284,7 @@ fun ProverbsScreen(
                         ProverbFilterTab.IDIOMS -> idiomsCount
                     }
                     val selected = tab == selectedTab
+                    val tabInteraction = remember { MutableInteractionSource() }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
@@ -285,8 +295,12 @@ fun ProverbsScreen(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .defaultMinSize(minHeight = 36.dp)
+                            .pressScale(tabInteraction, pressedScale = 0.94f)
                             .clip(RoundedCornerShape(20.dp))
-                            .clickable {
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = LocalIndication.current
+                            ) {
                                 selectedTab = tab
                                 StudyProgressStore.putString(context, "proverbs_filter_tab", tab.name)
                             }
@@ -395,8 +409,10 @@ internal fun ProverbAccordionItem(
     onToggle: () -> Unit,
     onSpeak: (String) -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val chevronAngle by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else AppSprings.snappyDetent,
         label = "proverb_chevron"
     )
     val onQuickSave = rememberQuickSaveHandler()
@@ -404,6 +420,7 @@ internal fun ProverbAccordionItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "prov_${item.id}")
             .background(
                 if (isExpanded) {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
@@ -492,8 +509,8 @@ internal fun ProverbAccordionItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier

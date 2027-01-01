@@ -1006,7 +1006,10 @@ fun SearchHomonymCard(group: HomonymGroup, query: String, onSpeak: (String) -> U
 fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (String) -> Unit) {
     val onQuickSave = rememberQuickSaveHandler()
     val summary = remember(item.meanings) {
-        item.meanings.joinToString(" · ") { "${it.nepali} (${it.english})" }
+        item.meanings.joinToString(" · ") { sub ->
+            val en = if (sub.context.isNotBlank()) "${sub.english} (${sub.context})" else sub.english
+            if (en.isNotBlank()) "${sub.nepali} ($en)" else sub.nepali
+        }
     }
     CleanResultCard(
         onClick = { onSpeak(item.word) },
@@ -1016,7 +1019,9 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
                     id = "multi:${item.word}",
                     sourceLabel = "Multi-Meaning",
                     primaryKo = item.word,
-                    meaningEn = item.meanings.joinToString(" · ") { it.english },
+                    meaningEn = item.meanings.joinToString(" · ") {
+                        if (it.context.isNotBlank()) "${it.english} (${it.context})" else it.english
+                    },
                     meaningNe = item.meanings.joinToString(" · ") { it.nepali }
                 )
             )
@@ -1027,13 +1032,26 @@ fun SearchMultiMeaningCard(item: MultiMeaningWord, query: String, onSpeak: (Stri
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                HighlightedText(
-                    text = item.word,
-                    query = query,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    highlightColor = SearchYellowHighlight
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HighlightedText(
+                        text = item.word,
+                        query = query,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        highlightColor = SearchYellowHighlight
+                    )
+                    if (item.meanings.size > 1) {
+                        Text(
+                            text = "${item.meanings.size} meanings",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MinimalTextMuted
+                        )
+                    }
+                }
                 Spacer(Modifier.height(1.dp))
                 HighlightedText(
                     text = summary,

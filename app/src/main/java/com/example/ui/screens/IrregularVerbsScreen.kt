@@ -1,13 +1,11 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +59,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.IrregularVerbsData
 import com.example.data.StudyProgressStore
 import com.example.model.IrregularVerbCategory
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -156,7 +158,10 @@ fun IrregularVerbsScreen(
             ) {
                 // Concise markdown-style overview & collapsible basics
                 item(key = "irr_intro") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        modifier = Modifier.subtleScrollSpring(key = "irr_intro"),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(
                             text = IrregularVerbsData.OVERVIEW_PART1_DESC,
                             fontSize = 13.5.sp,
@@ -176,7 +181,10 @@ fun IrregularVerbsScreen(
 
                 // Single clean table of all 7 irregular patterns (no duplication!)
                 item(key = "irr_types_table") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.subtleScrollSpring(key = "irr_types_table"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -204,7 +212,9 @@ fun IrregularVerbsScreen(
 
                 // Quick-glance trigger cheat sheet (markdown comparison matrix)
                 item(key = "irr_cheat_sheet") {
-                    IrregularQuickCheatSheet(onSelectCategory = onSelectCategory)
+                    Box(modifier = Modifier.subtleScrollSpring(key = "irr_cheat_sheet")) {
+                        IrregularQuickCheatSheet(onSelectCategory = onSelectCategory)
+                    }
                 }
             }
         }
@@ -217,8 +227,12 @@ internal fun IrregularBasicsAccordion(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val accordionInteraction = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(accordionInteraction, pressedScale = 0.955f),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MinimalBorderSubtle)
@@ -228,7 +242,11 @@ internal fun IrregularBasicsAccordion(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
-                    .clickable(onClick = onToggle)
+                    .clickable(
+                        interactionSource = accordionInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onToggle
+                    )
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .testTag("irregular_verbs_basics_card"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -254,8 +272,8 @@ internal fun IrregularBasicsAccordion(
 
             AnimatedVisibility(
                 visible = expanded,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+                enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
             ) {
                 Column {
                     HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
@@ -310,13 +328,16 @@ internal fun IrregularTypesCompactTable(
                 val cardBg = ext.cardSurfaceFor(index, MaterialTheme.colorScheme.surface)
                 val contentFg = ext.cardContentFor(index, MaterialTheme.colorScheme.onSurface)
                 val subFg = ext.cardSecondaryContentFor(index, MinimalTextSecondary)
+                val itemInteraction = remember { MutableInteractionSource() }
                 Surface(
                     onClick = { onSelectCategory(category.id) },
+                    interactionSource = itemInteraction,
                     shape = RoundedCornerShape(14.dp),
                     color = cardBg,
                     border = BorderStroke(1.dp, ext.cardBorderFor(index, MinimalBorderSubtle)),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressScale(itemInteraction, pressedScale = 0.95f)
                         .testTag("irregular_card_${category.id}")
                 ) {
                     Row(
@@ -400,12 +421,17 @@ internal fun IrregularTypesCompactTable(
         Column {
             categories.forEachIndexed { index, category ->
                 val symbol = category.koreanTitle.substringBefore(" ")
+                val rowInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressScale(rowInteraction, pressedScale = 0.95f)
                         .background(ext.listRowTintFor(index, MaterialTheme.colorScheme.surface))
                         .defaultMinSize(minHeight = 60.dp)
-                        .clickable { onSelectCategory(category.id) }
+                        .clickable(
+                            interactionSource = rowInteraction,
+                            indication = LocalIndication.current
+                        ) { onSelectCategory(category.id) }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .testTag("irregular_card_${category.id}"),
                     verticalAlignment = Alignment.CenterVertically

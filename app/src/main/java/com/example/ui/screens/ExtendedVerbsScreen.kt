@@ -2,8 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,9 +63,12 @@ import com.example.model.ExtendedVerb
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -227,15 +232,20 @@ fun ExtendedVerbsScreen(
             items(availableConsonants) { consonant ->
                 val isSelected = selectedConsonant == consonant
                 val count = if (consonant == "ALL") allVerbs.size else allVerbs.count { it.initialConsonant == consonant }
+                val chipInteraction = remember { MutableInteractionSource() }
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
+                        .pressScale(chipInteraction, pressedScale = 0.93f)
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = chipInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             selectedConsonant = consonant
                             StudyProgressStore.putString(context, "extended_verbs_consonant", consonant)
                         }
@@ -311,7 +321,10 @@ fun ExtendedVerbsScreen(
                     items(filteredVerbs, key = { it.korean + it.english }) { verb ->
                         VerbCardItem(
                             verb = verb,
-                            onSpeak = { viewModel.speakKorean(it) }
+                            onSpeak = { viewModel.speakKorean(it) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, verb.korean + verb.english)
+                                .subtleScrollSpring(key = "verb_${verb.korean}_${verb.english}")
                         )
                     }
                 }
@@ -323,11 +336,12 @@ fun ExtendedVerbsScreen(
 @Composable
 private fun VerbCardItem(
     verb: ExtendedVerb,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .quickSaveClickable(

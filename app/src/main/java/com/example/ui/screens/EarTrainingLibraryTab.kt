@@ -2,13 +2,11 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +51,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
 import com.example.data.EarPairGroup
 import com.example.data.EarTrainingCategory
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -77,9 +81,14 @@ internal fun EarTrainingLibraryTab(
     modifier: Modifier = Modifier
 ) {
     val totalWordsCount = allGroups.sumOf { it.items.size }
+    val reduceMotion = LocalReduceMotion.current
 
     Column(modifier = modifier.fillMaxSize()) {
-        AnimatedVisibility(visible = showSearch) {
+        AnimatedVisibility(
+            visible = showSearch,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
@@ -187,6 +196,7 @@ private fun EarLibraryFilterChip(
     testTag: String,
     onClick: () -> Unit
 ) {
+    val chipInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
@@ -197,8 +207,13 @@ private fun EarLibraryFilterChip(
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = 36.dp)
+            .pressScale(chipInteraction, pressedScale = 0.93f)
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = chipInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag(testTag)
     ) {
         Box(
@@ -228,8 +243,10 @@ private fun EarGroupAccordionItem(
     onSpeak: (String) -> Unit,
     onSpeakSlow: (String) -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val chevronAngle by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else AppSprings.snappyDetent,
         label = "ear_chevron"
     )
     val previewGloss = group.items.joinToString(" · ") { item ->
@@ -237,10 +254,12 @@ private fun EarGroupAccordionItem(
         "${item.korean} ($shortEn)"
     }
     val speakPairText = group.items.joinToString(", ") { it.korean }
+    val rowInteraction = remember { MutableInteractionSource() }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "ear_${group.id}")
             .background(
                 if (isExpanded) {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
@@ -252,7 +271,12 @@ private fun EarGroupAccordionItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
+                .pressScale(rowInteraction, pressedScale = 0.955f)
+                .clickable(
+                    interactionSource = rowInteraction,
+                    indication = LocalIndication.current,
+                    onClick = onToggle
+                )
                 .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)
                 .testTag("ear_group_row_${group.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -325,8 +349,8 @@ private fun EarGroupAccordionItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier

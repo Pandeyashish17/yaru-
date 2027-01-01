@@ -79,6 +79,8 @@ class MotionAndPerformanceUiTest {
         NavSessionState.retainOnlyScopes(setOf("scope_b"))
         assertFalse(NavSessionState.tryMarkRevealed("scope_a", "card_2"))
         assertFalse(NavSessionState.tryMarkRevealed("scope_b", "card_1"))
+        assertTrue(NavSessionState.tryMarkRevealed("scope_c", "card_1"))
+        assertFalse(NavSessionState.tryMarkRevealed("scope_c", "card_1"))
 
         NavSessionState.clearScope("scope_b")
         assertTrue(NavSessionState.tryMarkRevealed("scope_b", "card_1"))

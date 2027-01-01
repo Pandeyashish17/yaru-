@@ -69,12 +69,16 @@ import com.example.data.DailyHomeworkRepository
 import com.example.data.DailyHomeworkState
 import com.example.data.HomeworkItem
 import com.example.data.HomeworkTestQuestion
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.VoiceSpeedTopButton
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -473,11 +477,19 @@ private fun HomeworkStudyRow(
     val hasDetails = item.explanation.isNotBlank() || item.exampleKorean.isNotBlank()
     val reduceMotion = LocalReduceMotion.current
     val appHaptics = rememberAppHaptics()
+    val rowInteraction = remember { MutableInteractionSource() }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = hasDetails, onClick = onToggleExpand)
+            .subtleScrollSpring(key = "hw_${item.id}")
+            .pressScale(rowInteraction, pressedScale = 0.955f)
+            .clickable(
+                enabled = hasDetails,
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onToggleExpand
+            )
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
             .testTag("homework_study_card_${item.id}")
     ) {
@@ -752,15 +764,18 @@ private fun HomeworkTestQuestionView(
                         else -> MinimalTextSecondary
                     }
 
+                    val optInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = { onSelectOption(optIdx) },
                         enabled = !isAnswered,
+                        interactionSource = optInteraction,
                         shape = RoundedCornerShape(12.dp),
                         color = bgColor,
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
+                            .pressScale(optInteraction, pressedScale = 0.955f)
                             .testTag("homework_test_option_$optIdx")
                     ) {
                         Row(
@@ -801,7 +816,12 @@ private fun HomeworkTestQuestionView(
                     }
                 }
 
-                AnimatedVisibility(visible = chosenOption != null && question.item.exampleKorean.isNotBlank()) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = chosenOption != null && question.item.exampleKorean.isNotBlank(),
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -1659,9 +1659,22 @@ object DeepSearchEngine {
             multiMeaningSlot.getOrBuild {
                 multiMeaningsInput.size to multiMeaningsInput.map { m ->
                     buildIndexedEntry(
-                        m, m.word, m.meanings.joinToString("\n") { "${it.english} ${it.nepali}" },
+                        m,
+                        m.word,
+                        m.meanings.joinToString("\n") { sub ->
+                            listOf(sub.english, sub.nepali, sub.context, sub.baseForm)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" ")
+                        },
+                        extraAllRaw = m.meanings.joinToString("\n") { sub ->
+                            (listOfNotNull(sub.note.takeIf { it.isNotBlank() }) +
+                                sub.examples.map { "${it.korean} ${it.english} ${it.nepali}" })
+                                .joinToString(" ")
+                        },
                         primaryLength = m.word.length,
-                        englishRaw = m.meanings.joinToString("\n") { it.english },
+                        englishRaw = m.meanings.joinToString("\n") {
+                            listOf(it.english, it.context).filter(String::isNotBlank).joinToString(" ")
+                        },
                         nepaliRaw = m.meanings.joinToString("\n") { it.nepali }
                     )
                 }
@@ -2019,7 +2032,7 @@ object DeepSearchEngine {
                 }
             }
 
-            val grammarJob = async {
+            val grammarJob = async(Dispatchers.IO) {
                 runSourceSafely(
                     sourceName = "grammar",
                     fallback = Triple(ArrayList<GrammarItem>(), HashMap<String, String>(), emptyList<UnifiedSearchResult>())
@@ -2091,7 +2104,7 @@ object DeepSearchEngine {
                 }
             }
 
-            val extWordsJob = async {
+            val extWordsJob = async(Dispatchers.IO) {
                 runSourceSafely(
                     sourceName = "ext_words",
                     fallback = ExtWordsBundle(
@@ -2128,7 +2141,25 @@ object DeepSearchEngine {
 
                 val mulPair = multiMeaningSlot.value?.takeIf { it.first == multiMeanings.size }
                     ?: (multiMeanings.size to multiMeanings.map { m ->
-                        buildIndexedEntry(m, m.word, m.meanings.joinToString("\n") { "${it.english} ${it.nepali}" }, primaryLength = m.word.length, englishRaw = m.meanings.joinToString("\n") { it.english }, nepaliRaw = m.meanings.joinToString("\n") { it.nepali })
+                        buildIndexedEntry(
+                            m,
+                            m.word,
+                            m.meanings.joinToString("\n") { sub ->
+                                listOf(sub.english, sub.nepali, sub.context, sub.baseForm)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" ")
+                            },
+                            extraAllRaw = m.meanings.joinToString("\n") { sub ->
+                                (listOfNotNull(sub.note.takeIf { it.isNotBlank() }) +
+                                    sub.examples.map { "${it.korean} ${it.english} ${it.nepali}" })
+                                    .joinToString(" ")
+                            },
+                            primaryLength = m.word.length,
+                            englishRaw = m.meanings.joinToString("\n") {
+                                listOf(it.english, it.context).filter(String::isNotBlank).joinToString(" ")
+                            },
+                            nepaliRaw = m.meanings.joinToString("\n") { it.nepali }
+                        )
                     }).also { multiMeaningSlot.value = it }
 
                 val verbPair = extVerbSlot.value?.takeIf { it.first == extVerbs.size }

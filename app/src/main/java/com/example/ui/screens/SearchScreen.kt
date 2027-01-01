@@ -84,6 +84,7 @@ import com.example.data.DeepSearchEngine
 import com.example.data.DeepSearchResults
 import com.example.data.LiterateDictEntry
 import com.example.data.LiterateDictionaryRepository
+import com.example.data.PersistentSearchIndex
 import com.example.data.SearchIntelligence
 import com.example.data.SearchPreparationCoordinator
 import com.example.data.SearchSortMode
@@ -397,7 +398,7 @@ fun SearchScreen(
     val indexSnapshot by com.example.data.AppIndexManager.state.collectAsStateWithLifecycle()
     val dictIndexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
     val deepSearchReady = indexSnapshot.isDeepSearchReady ||
-        SearchPreparationCoordinator.isReady(context)
+        PersistentSearchIndex.isReadyInMemory(context)
     val dictGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -418,7 +419,9 @@ fun SearchScreen(
             // committedQuery (e.g. triggered by commitQueryImmediately / IME Search) must complete!
             viewModel.setSearchWaitingDebounce(false)
         } else {
-            viewModel.nextSearchGeneration()
+            // Do NOT bump searchGeneration before the debounce completes: Korean handwriting/composing
+            // IMEs frequently flicker back to committedQuery within 280ms, which would cancel this
+            // debounce and leave the still-running search orphaned with a stale generation forever.
             viewModel.setSearchWaitingDebounce(true)
             delay(280L)
             viewModel.commitSearchQuery(trimmed)
@@ -452,7 +455,25 @@ fun SearchScreen(
             return@LaunchedEffect
         }
         viewModel.setSearchSearching(true, generation = myGen)
-        var finalized = false
+        val finalized = java.util.concurrent.atomic.AtomicBoolean(false)
+        var latestPartial: DeepSearchResults? = null
+        val watchdogJob = launch {
+            delay(20_000L)
+            if (isActive &&
+                !finalized.get() &&
+                viewModel.currentSearchGeneration() == myGen &&
+                viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
+            ) {
+                viewModel.updateSearchResults(
+                    results = latestPartial ?: DeepSearchResults(query = myQuery),
+                    sortMode = sortMode,
+                    wordCount = allWords.size,
+                    grammarCount = allGrammar.size,
+                    generation = myGen
+                )
+                finalized.set(true)
+            }
+        }
         try {
             val searchOutput = DeepSearchEngine.search(
                 context = context,
@@ -472,6 +493,7 @@ fun SearchScreen(
                         partial.query.equals(myQuery, ignoreCase = true) &&
                         viewModel.searchSession.value.committedQuery.equals(myQuery, ignoreCase = true)
                     ) {
+                        latestPartial = partial
                         viewModel.updatePartialSearchResults(
                             results = partial,
                             sortMode = sortMode,
@@ -493,23 +515,24 @@ fun SearchScreen(
                     grammarCount = allGrammar.size,
                     generation = myGen
                 )
-                finalized = true
+                finalized.set(true)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
             if (viewModel.currentSearchGeneration() == myGen) {
                 viewModel.updateSearchResults(
-                    results = DeepSearchResults(query = myQuery),
+                    results = latestPartial ?: DeepSearchResults(query = myQuery),
                     sortMode = sortMode,
                     wordCount = allWords.size,
                     grammarCount = allGrammar.size,
                     generation = myGen
                 )
-                finalized = true
+                finalized.set(true)
             }
         } finally {
-            if (!finalized && viewModel.currentSearchGeneration() == myGen) {
+            watchdogJob.cancel()
+            if (!finalized.get() && viewModel.currentSearchGeneration() == myGen) {
                 viewModel.setSearchSearching(false, generation = myGen)
             }
         }
@@ -709,7 +732,6 @@ fun SearchScreen(
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 46.dp)
-                        .appSharedBounds(SharedMotionKeys.SEARCH_BAR)
                 ) {
                     Row(
                         modifier = Modifier

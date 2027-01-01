@@ -344,7 +344,7 @@ fun KoreanGrammarApp(
                 if (initialState.destination.route == Screen.Splash.route) {
                     AppNavTransitions.homeEnterFromSplash(reduceMotion)
                 } else {
-                    AppNavTransitions.popEnter(reduceMotion)
+                    AppNavTransitions.forwardEnter(reduceMotion)
                 }
             }
         ) {

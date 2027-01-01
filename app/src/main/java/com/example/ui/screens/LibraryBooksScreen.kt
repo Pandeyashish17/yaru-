@@ -96,8 +96,13 @@ import com.example.data.LibraryBook
 import com.example.data.LibraryBooksRepository
 import com.example.data.QuestionsPracticeLink
 import com.example.data.StudyProgressStore
+import androidx.compose.foundation.LocalIndication
+import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LiquidColorMergeLoader
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyGridState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -275,7 +280,12 @@ fun LibraryBooksScreen(
                     }
                 }
 
-                AnimatedVisibility(visible = showSearch) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showSearch,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = {
@@ -702,11 +712,18 @@ private fun LibraryBookGridCard(
     )
 
     val bookIdx = remember(book.id) { book.id.hashCode() }
+    val cardInteraction = remember { MutableInteractionSource() }
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "lib_book_${book.id}")
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onCardClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onCardClick
+            )
             .testTag("library_book_card_${book.id}"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(

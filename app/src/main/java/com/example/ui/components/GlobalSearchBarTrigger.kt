@@ -61,7 +61,7 @@ fun GlobalSearchBarTrigger(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .pressScale(interactionSource, pressedScale = 0.98f)
+            .pressScale(interactionSource, pressedScale = 0.955f)
             .clip(shape)
             .then(borderMod)
             .clickable(

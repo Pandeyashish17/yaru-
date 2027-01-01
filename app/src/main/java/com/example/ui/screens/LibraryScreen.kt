@@ -260,11 +260,12 @@ fun MinimalGrammarItem(
     val iconColor = if (isSolid) ext.cardIconFor(colorIndex, MinimalTextMuted) else ext.iconAccentFor(colorIndex, MinimalTextMuted)
     val rowBg = if (isSolid) ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface) else ext.listRowTintFor(colorIndex, MaterialTheme.colorScheme.surface)
     val rowInteraction = remember { MutableInteractionSource() }
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .subtleScrollSpring(key = item.id, translationDp = 10f)
-            .pressScale(rowInteraction, pressedScale = 0.982f)
+            .subtleScrollSpring(key = item.id)
+            .pressScale(rowInteraction, pressedScale = 0.95f)
             .then(
                 if (isSolid) {
                     Modifier
@@ -355,8 +356,8 @@ fun MinimalGrammarItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = AppMotionSpecs.expandFadeIn,
-            exit = AppMotionSpecs.shrinkFadeOut
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier

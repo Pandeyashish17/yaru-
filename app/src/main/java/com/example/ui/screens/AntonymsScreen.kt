@@ -57,9 +57,11 @@ import com.example.model.AntonymPair
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
 
@@ -245,7 +247,10 @@ fun AntonymsScreen(
                     items(allAntonyms, key = { it.id }) { pair ->
                         AntonymCardItem(
                             pair = pair,
-                            onSpeak = { viewModel.speakKorean(it) }
+                            onSpeak = { viewModel.speakKorean(it) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, pair.id)
+                                .subtleScrollSpring(key = "ant_${pair.id}")
                         )
                     }
                 }
@@ -257,7 +262,8 @@ fun AntonymsScreen(
 @Composable
 private fun AntonymCardItem(
     pair: AntonymPair,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
     val pairSaved = UniversalSavedItem(
@@ -269,7 +275,7 @@ private fun AntonymCardItem(
         speakText = "${pair.firstWord}, ${pair.secondWord}"
     )
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .quickSaveClickable(onClick = {}, onLongClick = { onQuickSave(pairSaved) }),

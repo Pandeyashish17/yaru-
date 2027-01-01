@@ -6,6 +6,7 @@ import com.example.model.EverydayWord
 import com.example.model.ExtendedVerb
 import com.example.model.HomonymGroup
 import com.example.model.HomonymMeaning
+import com.example.model.MultiMeaningExample
 import com.example.model.MultiMeaningSub
 import com.example.model.MultiMeaningWord
 import com.example.model.SynonymGroup
@@ -178,6 +179,8 @@ object ExtendedWordsDataLoader {
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
                 val word = obj.optString("word", "").trim()
+                if (word.isEmpty()) continue
+                val initial = obj.optString("initial", "").trim().ifEmpty { getInitialConsonant(word) }
                 val meaningsArray = obj.optJSONArray("meanings")
                 val subMeanings = mutableListOf<MultiMeaningSub>()
                 if (meaningsArray != null) {
@@ -185,10 +188,43 @@ object ExtendedWordsDataLoader {
                         val mObj = meaningsArray.optJSONObject(j) ?: continue
                         val en = mObj.optString("english", "").trim()
                         val np = mObj.optString("nepali", "").trim()
-                        subMeanings.add(MultiMeaningSub(english = en, nepali = np))
+                        val baseForm = mObj.optString("base_form", "").trim()
+                        val ctx = mObj.optString("context", "").trim()
+                        val note = mObj.optString("note", "").trim()
+                        val examplesArray = mObj.optJSONArray("examples")
+                        val examples = mutableListOf<MultiMeaningExample>()
+                        if (examplesArray != null) {
+                            for (k in 0 until examplesArray.length()) {
+                                val eObj = examplesArray.optJSONObject(k) ?: continue
+                                val ko = eObj.optString("korean", "").trim()
+                                val eEn = eObj.optString("english", "").trim()
+                                val eNp = eObj.optString("nepali", "").trim()
+                                if (ko.isNotEmpty() || eEn.isNotEmpty() || eNp.isNotEmpty()) {
+                                    examples.add(MultiMeaningExample(korean = ko, english = eEn, nepali = eNp))
+                                }
+                            }
+                        }
+                        subMeanings.add(
+                            MultiMeaningSub(
+                                english = en,
+                                nepali = np,
+                                baseForm = baseForm,
+                                context = ctx,
+                                note = note,
+                                examples = examples
+                            )
+                        )
                     }
                 }
-                list.add(MultiMeaningWord(word = word, meanings = subMeanings))
+                if (subMeanings.isNotEmpty()) {
+                    list.add(
+                        MultiMeaningWord(
+                            word = word,
+                            meanings = subMeanings,
+                            initialConsonant = initial
+                        )
+                    )
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()

@@ -3,12 +3,11 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,10 +63,15 @@ import com.example.data.StudyWordEntry
 import com.example.data.UniversalSavedItem
 import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -226,7 +230,12 @@ fun ConnectorsScreen(
                     }
                 }
 
-                AnimatedVisibility(visible = showSearch) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showSearch,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = {
@@ -328,11 +337,18 @@ private fun ConnectorGroupRow(
     group: ConnectorGroup,
     onClick: () -> Unit
 ) {
+    val rowInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "conn_${group.id}")
+            .pressScale(rowInteraction, pressedScale = 0.95f)
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("connectors_group_${group.id}"),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -519,7 +535,12 @@ private fun WordStudyAccordionScreen(
                     }
                 }
 
-                AnimatedVisibility(visible = showSearch) {
+                val reduceMotion = LocalReduceMotion.current
+                AnimatedVisibility(
+                    visible = showSearch,
+                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = {
@@ -622,8 +643,10 @@ private fun WordStudyAccordionItem(
     onToggle: () -> Unit,
     onSpeak: (String) -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val chevronAngle by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else AppSprings.snappyDetent,
         label = "accordion_chevron"
     )
     val onQuickSave = rememberQuickSaveHandler()
@@ -631,6 +654,7 @@ private fun WordStudyAccordionItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "ws_${studyType}_${item.id}")
             .background(
                 if (isExpanded) {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -716,8 +740,8 @@ private fun WordStudyAccordionItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier

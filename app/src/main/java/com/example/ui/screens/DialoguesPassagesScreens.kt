@@ -60,6 +60,11 @@ import com.example.data.OthersContentLoader
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberNavState
@@ -116,14 +121,19 @@ fun DialoguesPassagesListScreen(
         ) {
             tabs.forEach { (key, label) ->
                 val isSelected = selectedType == key
+                val tabInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
+                        .pressScale(tabInteraction, pressedScale = 0.94f)
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = tabInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             selectedType = key
                         }
                         .testTag("dp_filter_$key")
@@ -338,7 +348,12 @@ fun DialogueDetailScreen(
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                AnimatedVisibility(visible = showNepali) {
+                                val reduceMotion = LocalReduceMotion.current
+                                AnimatedVisibility(
+                                    visible = showNepali,
+                                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                                ) {
                                     Text(
                                         text = line.nepali,
                                         fontSize = 13.5.sp,
@@ -457,6 +472,7 @@ fun DialogueDetailScreen(
                                         isPicked -> MaterialTheme.colorScheme.error
                                         else -> MinimalBorderSubtle
                                     }
+                                    val optInteraction = remember { MutableInteractionSource() }
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
                                         color = bg,
@@ -464,8 +480,12 @@ fun DialogueDetailScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .defaultMinSize(minHeight = 48.dp)
+                                            .pressScale(optInteraction, pressedScale = 0.955f)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable {
+                                            .clickable(
+                                                interactionSource = optInteraction,
+                                                indication = LocalIndication.current
+                                            ) {
                                                 selectedAnswers[qIdx] = optIdx
                                                 StudyProgressStore.putIntMap(
                                                     context,

@@ -3,10 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,10 +61,14 @@ import com.example.data.TextingShorthandEntry
 import com.example.data.TextingShorthandRepository
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -177,7 +178,12 @@ fun TextingShorthandScreen(
             }
         }
 
-        AnimatedVisibility(visible = showSearch) {
+        val reduceMotion = LocalReduceMotion.current
+        AnimatedVisibility(
+            visible = showSearch,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
@@ -298,8 +304,10 @@ private fun TextingShorthandAccordionItem(
     onToggle: () -> Unit,
     onSpeak: (String) -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val chevronAngle by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else AppSprings.snappyDetent,
         label = "texting_shorthand_chevron"
     )
     val onQuickSave = rememberQuickSaveHandler()
@@ -307,6 +315,7 @@ private fun TextingShorthandAccordionItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .subtleScrollSpring(key = "shorthand_${item.id}")
             .background(
                 if (isExpanded) {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
@@ -412,8 +421,8 @@ private fun TextingShorthandAccordionItem(
 
         AnimatedVisibility(
             visible = isExpanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier

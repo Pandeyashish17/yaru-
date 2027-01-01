@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
@@ -170,6 +172,8 @@ fun WordCategoriesScreen(
                     emoji = "⭐",
                     title = "기초 표현",
                     colorIndex = 0,
+                    listState = listState,
+                    itemKey = "category_basic_meanings",
                     onClick = onNavigateToBasicMeanings,
                     testTag = "category_card_basic_meanings"
                 )
@@ -185,6 +189,8 @@ fun WordCategoriesScreen(
                     emoji = cat.emoji,
                     title = cat.koreanTitle,
                     colorIndex = idx + 1,
+                    listState = listState,
+                    itemKey = cat.id,
                     onClick = { onSelectCategory(cat.id) },
                     testTag = "category_card_${cat.id}"
                 )
@@ -203,6 +209,8 @@ private fun CategoryLargeCard(
     @Suppress("UNUSED_PARAMETER") emoji: String,
     title: String,
     colorIndex: Int = 0,
+    listState: LazyListState,
+    itemKey: Any,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -212,8 +220,9 @@ private fun CategoryLargeCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .subtleScrollSpring(key = testTag, translationDp = 11f)
-            .pressScale(cardInteraction, pressedScale = 0.978f)
+            .depthScrollEffect(listState = listState, itemKey = itemKey)
+            .subtleScrollSpring(key = testTag)
+            .pressScale(cardInteraction, pressedScale = 0.945f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = cardInteraction,

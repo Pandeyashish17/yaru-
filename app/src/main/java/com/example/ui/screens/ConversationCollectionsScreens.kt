@@ -72,12 +72,19 @@ import com.example.data.HomeWorkspaceStore
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.PersonalNoteSection
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -229,10 +236,12 @@ fun ConversationCollectionsScreen(
             ) { option ->
                 val isSelected = selectedLevel == option
                 val tagKey = option.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                val chipInteraction = remember { MutableInteractionSource() }
                 Surface(
                     onClick = {
                         selectedLevel = option
                     },
+                    interactionSource = chipInteraction,
                     shape = RoundedCornerShape(18.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
@@ -241,6 +250,7 @@ fun ConversationCollectionsScreen(
                     ),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
+                        .pressScale(chipInteraction, pressedScale = 0.94f)
                         .testTag("conv_level_filter_$tagKey")
                 ) {
                     Box(
@@ -306,10 +316,17 @@ fun ConversationCollectionsScreen(
                             items = entries,
                             key = { _, item -> item.id }
                         ) { idx, item ->
+                            val rowInteraction = remember { MutableInteractionSource() }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onOpenConversation(item.id) }
+                                    .depthScrollEffect(listState, item.id)
+                                    .subtleScrollSpring(key = "conv_${item.id}")
+                                    .pressScale(rowInteraction, pressedScale = 0.95f)
+                                    .clickable(
+                                        interactionSource = rowInteraction,
+                                        indication = LocalIndication.current
+                                    ) { onOpenConversation(item.id) }
                                     .padding(horizontal = 18.dp, vertical = 14.dp)
                                     .testTag("conv_item_${item.id}")
                             ) {
@@ -697,7 +714,12 @@ fun ConversationDetailScreen(
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                AnimatedVisibility(visible = showNepali && ex.nepali.isNotBlank()) {
+                                val reduceMotion = LocalReduceMotion.current
+                                AnimatedVisibility(
+                                    visible = showNepali && ex.nepali.isNotBlank(),
+                                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                                ) {
                                     Text(
                                         text = ex.nepali,
                                         fontSize = 13.5.sp,
@@ -706,7 +728,11 @@ fun ConversationDetailScreen(
                                         modifier = Modifier.padding(top = 4.dp)
                                     )
                                 }
-                                AnimatedVisibility(visible = showEnglish && ex.english.isNotBlank()) {
+                                AnimatedVisibility(
+                                    visible = showEnglish && ex.english.isNotBlank(),
+                                    enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                                ) {
                                     Text(
                                         text = ex.english,
                                         fontSize = 12.5.sp,

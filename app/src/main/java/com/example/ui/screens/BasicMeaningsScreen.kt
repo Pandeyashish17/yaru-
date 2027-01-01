@@ -2,9 +2,11 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -181,14 +184,19 @@ fun BasicMeaningsScreen(
         ) {
             items(BasicTab.values()) { tab ->
                 val isSelected = selectedTab == tab
+                val tabInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle),
                     modifier = Modifier
+                        .pressScale(tabInteraction, pressedScale = 0.93f)
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = tabInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             selectedTab = tab
                             StudyProgressStore.putString(context, "basic_legacy_tab", tab.name)
                         }

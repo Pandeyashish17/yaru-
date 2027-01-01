@@ -2,12 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,14 +65,19 @@ import com.example.data.SafetySignsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SafetySignGraphic
 import com.example.ui.components.SafetySignPreviewDialog
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -88,6 +91,7 @@ fun SafetySignsScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val reduceMotion = LocalReduceMotion.current
     val allSigns = remember { SafetySignsRepository.getAllSigns() }
 
     var selectedCategory by rememberNavState("safety_signs_category") { SafetySignCategory.ALL }
@@ -189,8 +193,8 @@ fun SafetySignsScreen(
         // Optional simple inline filter box (never persisted)
         AnimatedVisibility(
             visible = searchOpen,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             OutlinedTextField(
                 value = localQuery,
@@ -240,6 +244,7 @@ fun SafetySignsScreen(
             items(SafetySignCategory.entries, key = { it.name }) { category ->
                 val isSelected = selectedCategory == category
                 val count = SafetySignsRepository.countByCategory(category)
+                val chipInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface,
@@ -248,9 +253,13 @@ fun SafetySignsScreen(
                         if (isSelected) MaterialTheme.colorScheme.onBackground else MinimalBorderSubtle
                     ),
                     modifier = Modifier
+                        .pressScale(chipInteraction, pressedScale = 0.93f)
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(50))
-                        .clickable {
+                        .clickable(
+                            interactionSource = chipInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             selectedCategory = category
                         }
                         .testTag("safety_cat_${category.name.lowercase()}")
@@ -318,7 +327,10 @@ fun SafetySignsScreen(
                                 expandedSignId = if (expandedSignId == sign.id) null else sign.id
                             },
                             onPreviewImage = { previewSign = it },
-                            onSpeak = { text -> viewModel.speakKorean(text) }
+                            onSpeak = { text -> viewModel.speakKorean(text) },
+                            modifier = Modifier
+                                .depthScrollEffect(listState, sign.id)
+                                .subtleScrollSpring(key = "sign_${sign.id}")
                         )
                     }
                 }
@@ -342,9 +354,11 @@ private fun SafetySignCard(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onPreviewImage: (SafetySign) -> Unit,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onQuickSave = rememberQuickSaveHandler()
+    val reduceMotion = LocalReduceMotion.current
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -352,7 +366,7 @@ private fun SafetySignCard(
             width = if (isExpanded) 1.5.dp else 1.dp,
             color = if (isExpanded) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MinimalBorderSubtle
         ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .quickSaveClickable(
@@ -451,8 +465,8 @@ private fun SafetySignCard(
             // Expanded tri-lingual explanation panel
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
             ) {
                 Column(
                     modifier = Modifier
@@ -498,14 +512,19 @@ private fun SafetySignCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                val listenInteraction = remember { MutableInteractionSource() }
                                 Surface(
                                     shape = RoundedCornerShape(50),
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f),
                                     modifier = Modifier
                                         .align(Alignment.CenterVertically)
+                                        .pressScale(listenInteraction, pressedScale = 0.93f)
                                         .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .clickable { onSpeak("${sign.shortKo}. ${sign.descKo}") }
+                                        .clickable(
+                                            interactionSource = listenInteraction,
+                                            indication = LocalIndication.current
+                                        ) { onSpeak("${sign.shortKo}. ${sign.descKo}") }
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,

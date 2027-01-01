@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,9 +66,11 @@ import androidx.compose.ui.unit.sp
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
+import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -187,6 +190,7 @@ fun BookMeaningsScreen(
                 ) { ch ->
                     ChapterCard(
                         chapter = ch,
+                        listState = listState,
                         onClick = { onSelectChapter(ch.chapterNumber) }
                     )
                 }
@@ -198,6 +202,7 @@ fun BookMeaningsScreen(
 @Composable
 private fun ChapterCard(
     chapter: BookChapter,
+    listState: LazyListState,
     onClick: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
@@ -207,7 +212,9 @@ private fun ChapterCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .pressScale(interaction, pressedScale = 0.98f)
+            .depthScrollEffect(listState = listState, itemKey = chapter.chapterNumber)
+            .subtleScrollSpring(key = "book_ch_${chapter.chapterNumber}")
+            .pressScale(interaction, pressedScale = 0.945f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = interaction,
