@@ -2,9 +2,12 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +69,12 @@ import com.example.data.DailyHomeworkRepository
 import com.example.data.DailyHomeworkState
 import com.example.data.HomeworkItem
 import com.example.data.HomeworkTestQuestion
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorderSubtle
@@ -389,6 +397,8 @@ private fun HomeworkModeSwitcher(
     onSelectMode: (HomeworkMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -406,17 +416,29 @@ private fun HomeworkModeSwitcher(
                 HomeworkMode.TEST to "Test"
             ).forEach { (tabMode, label) ->
                 val selected = mode == tabMode
+                val tabInteraction = remember { MutableInteractionSource() }
+                val containerColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    animationSpec = AppSprings.colorDetent(reduceMotion),
+                    label = "homework_tab_bg"
+                )
+                val labelColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = AppSprings.colorDetent(reduceMotion),
+                    label = "homework_tab_fg"
+                )
                 Surface(
-                    onClick = { onSelectMode(tabMode) },
-                    shape = RoundedCornerShape(9.dp),
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surface
+                    onClick = {
+                        appHaptics.tap()
+                        onSelectMode(tabMode)
                     },
+                    interactionSource = tabInteraction,
+                    shape = RoundedCornerShape(9.dp),
+                    color = containerColor,
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 48.dp)
+                        .pressScale(tabInteraction, pressedScale = 0.96f)
                         .testTag(
                             if (tabMode == HomeworkMode.STUDY) "homework_tab_study" else "homework_tab_test"
                         )
@@ -426,11 +448,7 @@ private fun HomeworkModeSwitcher(
                             text = label,
                             fontSize = 13.5.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = labelColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -453,6 +471,8 @@ private fun HomeworkStudyRow(
     onOpenGrammarDetail: ((String) -> Unit)? = null
 ) {
     val hasDetails = item.explanation.isNotBlank() || item.exampleKorean.isNotBlank()
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
 
     Column(
         modifier = Modifier
@@ -528,7 +548,10 @@ private fun HomeworkStudyRow(
             }
 
             IconButton(
-                onClick = onToggleStudied,
+                onClick = {
+                    appHaptics.tick()
+                    onToggleStudied()
+                },
                 modifier = Modifier
                     .size(48.dp)
                     .testTag("homework_studied_btn_${item.id}")
@@ -542,7 +565,11 @@ private fun HomeworkStudyRow(
             }
         }
 
-        AnimatedVisibility(visible = isExpanded && hasDetails) {
+        AnimatedVisibility(
+            visible = isExpanded && hasDetails,
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

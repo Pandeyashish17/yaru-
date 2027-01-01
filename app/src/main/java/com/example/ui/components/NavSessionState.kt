@@ -33,6 +33,7 @@ object NavSessionState {
     private object NullSentinel
 
     private val entries = ConcurrentHashMap<String, Any>()
+    private val revealedByScope = ConcurrentHashMap<String, MutableSet<Any>>()
 
     @Volatile
     private var trackingActiveScopes = false
@@ -52,6 +53,18 @@ object NavSessionState {
                 iterator.remove()
             }
         }
+        val revIterator = revealedByScope.keys.iterator()
+        while (revIterator.hasNext()) {
+            if (revIterator.next() !in liveScopeIds) {
+                revIterator.remove()
+            }
+        }
+    }
+
+    fun tryMarkRevealed(scope: String, key: Any): Boolean {
+        if (!isScopeActive(scope)) return false
+        val set = revealedByScope.getOrPut(scope) { ConcurrentHashMap.newKeySet() }
+        return set.add(key)
     }
 
     fun isScopeActive(scope: String): Boolean {
@@ -101,6 +114,7 @@ object NavSessionState {
     }
 
     fun clearScope(scope: String) {
+        revealedByScope.remove(scope)
         val prefix = "$scope::"
         val iterator = entries.keys.iterator()
         while (iterator.hasNext()) {
@@ -113,6 +127,7 @@ object NavSessionState {
     fun clearAll() {
         trackingActiveScopes = false
         activeScopes = emptySet()
+        revealedByScope.clear()
         entries.clear()
     }
 }
@@ -245,10 +260,15 @@ fun rememberNavLazyListState(
 
     LaunchedEffect(state, scope, key, hasItems, restored) {
         if (!hasItems || !restored) return@LaunchedEffect
-        snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+        snapshotFlow {
+            if (state.isScrollInProgress) null
+            else state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+        }
             .distinctUntilChanged()
-            .collect { (idx, off) ->
-                NavSessionState.setListScroll(scope, key, idx, off)
+            .collect { pos ->
+                if (pos != null) {
+                    NavSessionState.setListScroll(scope, key, pos.first, pos.second)
+                }
             }
     }
 
@@ -307,10 +327,15 @@ fun rememberNavLazyGridState(
 
     LaunchedEffect(state, scope, key, hasItems, restored) {
         if (!hasItems || !restored) return@LaunchedEffect
-        snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+        snapshotFlow {
+            if (state.isScrollInProgress) null
+            else state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+        }
             .distinctUntilChanged()
-            .collect { (idx, off) ->
-                NavSessionState.setListScroll(scope, key, idx, off)
+            .collect { pos ->
+                if (pos != null) {
+                    NavSessionState.setListScroll(scope, key, pos.first, pos.second)
+                }
             }
     }
 

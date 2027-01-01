@@ -95,16 +95,21 @@ internal fun LiveShadowWaveform(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "shadow_wave")
-    val wavePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shadow_wave_phase"
-    )
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
+    val wavePhase = if ((isPlayingVoice || isSpeakingModel) && !reduceMotion) {
+        val infiniteTransition = rememberInfiniteTransition(label = "shadow_wave")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shadow_wave_phase"
+        ).value
+    } else {
+        0f
+    }
 
     val activeColor = MaterialTheme.colorScheme.onBackground
     val mutedColor = MaterialTheme.colorScheme.outlineVariant

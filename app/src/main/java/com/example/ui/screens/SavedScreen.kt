@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
@@ -55,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -72,8 +74,10 @@ import com.example.data.UniversalSavedStore
 import com.example.model.GrammarItem
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SortMenuButton
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.stripMarkdownToPlainPreview
@@ -153,6 +157,8 @@ fun SavedScreen(
     }
 
     val context = LocalContext.current
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val wordTimestamps by viewModel.wordBookmarkTimestamps.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
@@ -336,7 +342,10 @@ fun SavedScreen(
                 Tab(
                     selected = selectedTab == index,
                     onClick = {
-                        selectedTab = index
+                        if (selectedTab != index) {
+                            appHaptics(HapticFeedbackType.TextHandleMove)
+                            selectedTab = index
+                        }
                     },
                     text = {
                         Text(
@@ -397,12 +406,16 @@ fun SavedScreen(
                             row = row,
                             colorIndex = index,
                             modifier = Modifier.animateItem(
-                                fadeInSpec = tween(200),
-                                fadeOutSpec = tween(160),
-                                placementSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
+                                fadeInSpec = if (reduceMotion) snap() else tween(200),
+                                fadeOutSpec = if (reduceMotion) snap() else tween(160),
+                                placementSpec = if (reduceMotion) {
+                                    snap()
+                                } else {
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                }
                             ),
                             onOpen = {
                                 when (row) {
@@ -423,6 +436,7 @@ fun SavedScreen(
                             },
                             onSpeak = { viewModel.speakKorean(row.speakText) },
                             onRemove = {
+                                appHaptics(HapticFeedbackType.TextHandleMove)
                                 when (row) {
                                     is UnifiedSavedRow.WordRow -> viewModel.toggleWordBookmark(row.word)
                                     is UnifiedSavedRow.GrammarRow -> viewModel.toggleBookmark(row.item)

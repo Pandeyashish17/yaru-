@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -51,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,6 +95,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.ThreeDotWaveLoader
 import com.example.ui.components.SearchAddressTermsChapterCard
@@ -162,6 +165,7 @@ import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 
 private enum class DeepFilterTab(val label: String) {
@@ -307,6 +311,7 @@ fun SearchScreen(
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isDark = LocalExtendedColors.current.isDark
+    val reduceMotion = LocalReduceMotion.current
 
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val allGrammar by viewModel.allItems.collectAsStateWithLifecycle()
@@ -768,8 +773,8 @@ fun SearchScreen(
         // 2. Minimal Filter Chip Strip + Sort Selector (only shown when results are ready)
         AnimatedVisibility(
             visible = bodyPhase == SearchBodyPhase.RESULTS,
-            enter = AppMotionSpecs.expandFadeIn,
-            exit = AppMotionSpecs.shrinkFadeOut
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -825,7 +830,11 @@ fun SearchScreen(
                     contentPadding = PaddingValues(start = 6.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(availableTabs, key = { it.first.name }) { (tab, count) ->
+                    items(
+                        items = availableTabs,
+                        key = { it.first.name },
+                        contentType = { "search_filter_pill" }
+                    ) { (tab, count) ->
                         SearchFilterPill(
                             label = "${tab.label} $count",
                             isSelected = selectedTab == tab,
@@ -842,15 +851,19 @@ fun SearchScreen(
         AnimatedContent(
             targetState = bodyPhase,
             transitionSpec = {
-                (fadeIn(tween(220)) +
-                    slideInVertically(
-                        animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
-                    ) { it / 28 } +
-                    scaleIn(
-                        initialScale = 0.985f,
-                        animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
-                    ))
-                    .togetherWith(fadeOut(tween(140)))
+                if (reduceMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    (fadeIn(tween(220)) +
+                        slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                        ) { it / 28 } +
+                        scaleIn(
+                            initialScale = 0.985f,
+                            animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                        ))
+                        .togetherWith(fadeOut(tween(140)))
+                }
             },
             label = "search_body_phase",
             modifier = Modifier
@@ -982,26 +995,48 @@ fun SearchScreen(
                     val hasMoreUnifiedPages = selectedTab == DeepFilterTab.ALL &&
                         pagedUnifiedResults.size < activeUnifiedResults.size
 
+                    // Trigger progressive unified paging without mutating ViewModel state during scroll frames
                     LaunchedEffect(resultsListState, activeUnifiedResults.size, selectedTab, listQueryKey) {
+                        if (selectedTab != DeepFilterTab.ALL) return@LaunchedEffect
                         snapshotFlow {
                             val layoutInfo = resultsListState.layoutInfo
                             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-                            val totalItems = layoutInfo.totalItemsCount
-                            Triple(
-                                resultsListState.firstVisibleItemIndex,
-                                resultsListState.firstVisibleItemScrollOffset,
-                                lastVisible to totalItems
-                            )
-                        }.collect { (idx, off, bounds) ->
-                            viewModel.updateSearchScroll(listQueryKey, selectedTab.name, idx, off)
-                            val (lastVisible, totalItems) = bounds
-                            if (selectedTab == DeepFilterTab.ALL &&
-                                totalItems > 0 &&
-                                lastVisible >= totalItems - 5 &&
-                                visibleUnifiedLimit < activeUnifiedResults.size
-                            ) {
-                                visibleUnifiedLimit = minOf(visibleUnifiedLimit + pageStep, activeUnifiedResults.size)
+                            lastVisible to layoutInfo.totalItemsCount
+                        }
+                            .distinctUntilChanged()
+                            .collect { (lastVisible, totalItems) ->
+                                if (totalItems > 0 &&
+                                    lastVisible >= totalItems - 5 &&
+                                    visibleUnifiedLimit < activeUnifiedResults.size
+                                ) {
+                                    visibleUnifiedLimit = minOf(visibleUnifiedLimit + pageStep, activeUnifiedResults.size)
+                                }
                             }
+                    }
+
+                    // Save scroll position only when scrolling settles or on dispose (avoids per-frame StateFlow churn)
+                    LaunchedEffect(resultsListState, selectedTab, listQueryKey) {
+                        snapshotFlow { resultsListState.isScrollInProgress }
+                            .distinctUntilChanged()
+                            .collect { inProgress ->
+                                if (!inProgress) {
+                                    viewModel.updateSearchScroll(
+                                        listQueryKey,
+                                        selectedTab.name,
+                                        resultsListState.firstVisibleItemIndex,
+                                        resultsListState.firstVisibleItemScrollOffset
+                                    )
+                                }
+                            }
+                    }
+                    DisposableEffect(resultsListState, selectedTab, listQueryKey) {
+                        onDispose {
+                            viewModel.updateSearchScroll(
+                                listQueryKey,
+                                selectedTab.name,
+                                resultsListState.firstVisibleItemIndex,
+                                resultsListState.firstVisibleItemScrollOffset
+                            )
                         }
                     }
                     Box(
@@ -1401,7 +1436,7 @@ fun SearchScreen(
                         fun showSection(tab: DeepFilterTab): Boolean = selectedTab == tab
 
                         if (showSection(DeepFilterTab.DICTIONARY) && activeDictMatches.isNotEmpty()) {
-                            item(key = "hdr_dictionary_tab") {
+                            item(key = "hdr_dictionary_tab", contentType = "section_header") {
                                 SearchSectionHeader("Dictionary", activeDictMatches.size)
                             }
                             itemsIndexed(
@@ -1422,10 +1457,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
-                            item(key = "hdr_vocab") {
+                            item(key = "hdr_vocab", contentType = "section_header") {
                                 SearchSectionHeader("Words", results.vocabularyWords.size)
                             }
-                            items(results.vocabularyWords, key = { "voc_${it.id}" }) { word ->
+                            items(
+                                items = results.vocabularyWords,
+                                key = { "voc_${it.id}" },
+                                contentType = { "vocab_word" }
+                            ) { word ->
                                 val liveWord = latestWordMap[word.id] ?: word
                                 SearchWordCard(
                                     word = liveWord,
@@ -1439,10 +1478,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.GRAMMAR) && results.grammarItems.isNotEmpty()) {
-                            item(key = "hdr_grammar") {
+                            item(key = "hdr_grammar", contentType = "section_header") {
                                 SearchSectionHeader("Grammar", results.grammarItems.size)
                             }
-                            items(results.grammarItems, key = { "grm_${it.id}" }) { item ->
+                            items(
+                                items = results.grammarItems,
+                                key = { "grm_${it.id}" },
+                                contentType = { "grammar_item" }
+                            ) { item ->
                                 val liveItem = latestGrammarMap[item.id] ?: item
                                 SearchGrammarCard(
                                     item = liveItem,
@@ -1460,12 +1503,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.BOOK_WORDS) && results.bookWords.isNotEmpty()) {
-                            item(key = "hdr_book_words") {
+                            item(key = "hdr_book_words", contentType = "section_header") {
                                 SearchSectionHeader("Book Words", results.bookWords.size)
                             }
                             items(
-                                results.bookWords,
-                                key = { "bw_${it.chapterNumber ?: 0}_${it.word.id}_${it.word.korean}_${it.word.english}" }
+                                items = results.bookWords,
+                                key = { "bw_${it.chapterNumber ?: 0}_${it.word.id}_${it.word.korean}_${it.word.english}" },
+                                contentType = { "book_word" }
                             ) { hit ->
                                 SearchBookWordCard(
                                     hit = hit,
@@ -1477,12 +1521,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.BOOK_PDFS) && results.bookPdfs.isNotEmpty()) {
-                            item(key = "hdr_book_pdfs") {
+                            item(key = "hdr_book_pdfs", contentType = "section_header") {
                                 SearchSectionHeader("Book", results.bookPdfs.size)
                             }
                             itemsIndexed(
-                                results.bookPdfs,
-                                key = { idx, hit -> "pdf_${hit.chapter.chapterNumber}_${hit.pageNumber ?: 0}_${hit.paragraphIndex}_$idx" }
+                                items = results.bookPdfs,
+                                key = { idx, hit -> "pdf_${hit.chapter.chapterNumber}_${hit.pageNumber ?: 0}_${hit.paragraphIndex}_$idx" },
+                                contentType = { _, _ -> "book_pdf" }
                             ) { _, hit ->
                                 SearchBookPdfCard(
                                     hit = hit,
@@ -1495,12 +1540,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
-                            item(key = "hdr_phrases") {
+                            item(key = "hdr_phrases", contentType = "section_header") {
                                 SearchSectionHeader("Phrases", results.phrases.size)
                             }
                             items(
-                                results.phrases,
-                                key = { "phr_${it.categoryFilename}_${it.phrase.id}" }
+                                items = results.phrases,
+                                key = { "phr_${it.categoryFilename}_${it.phrase.id}" },
+                                contentType = { "phrase_card" }
                             ) { hit ->
                                 SearchPhraseCard(
                                     hit = hit,
@@ -1511,10 +1557,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.IRREGULAR) && results.irregularVerbs.isNotEmpty()) {
-                            item(key = "hdr_irregular") {
+                            item(key = "hdr_irregular", contentType = "section_header") {
                                 SearchSectionHeader("Irregular Verbs", results.irregularVerbs.size)
                             }
-                            items(count = results.irregularVerbs.size, key = { "irr_$it" }) { idx ->
+                            items(
+                                count = results.irregularVerbs.size,
+                                key = { "irr_$it" },
+                                contentType = { "irregular_verb" }
+                            ) { idx ->
                                 SearchIrregularCard(
                                     hit = results.irregularVerbs[idx],
                                     query = effectiveQuery,
@@ -1525,10 +1575,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.COUNTERS) && results.counters.isNotEmpty()) {
-                            item(key = "hdr_counters") {
+                            item(key = "hdr_counters", contentType = "section_header") {
                                 SearchSectionHeader("Counters", results.counters.size)
                             }
-                            items(count = results.counters.size, key = { "cnt_$it" }) { idx ->
+                            items(
+                                count = results.counters.size,
+                                key = { "cnt_$it" },
+                                contentType = { "counter_card" }
+                            ) { idx ->
                                 SearchCounterCard(
                                     hit = results.counters[idx],
                                     query = effectiveQuery,
@@ -1539,10 +1593,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
-                            item(key = "hdr_everyday") {
+                            item(key = "hdr_everyday", contentType = "section_header") {
                                 SearchSectionHeader("Everyday Words", results.everydayWords.size)
                             }
-                            items(results.everydayWords, key = { "ev_${it.id}_${it.korean}" }) { w ->
+                            items(
+                                items = results.everydayWords,
+                                key = { "ev_${it.id}_${it.korean}" },
+                                contentType = { "everyday_word" }
+                            ) { w ->
                                 SearchEverydayWordCard(
                                     word = w,
                                     query = effectiveQuery,
@@ -1552,28 +1610,40 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.ANTONYMS) && results.antonyms.isNotEmpty()) {
-                            item(key = "hdr_antonyms") {
+                            item(key = "hdr_antonyms", contentType = "section_header") {
                                 SearchSectionHeader("Antonyms", results.antonyms.size)
                             }
-                            items(results.antonyms, key = { "ant_${it.id}_${it.firstWord}" }) { pair ->
+                            items(
+                                items = results.antonyms,
+                                key = { "ant_${it.id}_${it.firstWord}" },
+                                contentType = { "antonym_card" }
+                            ) { pair ->
                                 SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
                             }
                         }
 
                         if (showSection(DeepFilterTab.SYNONYMS) && results.synonyms.isNotEmpty()) {
-                            item(key = "hdr_synonyms") {
+                            item(key = "hdr_synonyms", contentType = "section_header") {
                                 SearchSectionHeader("Synonyms", results.synonyms.size)
                             }
-                            items(results.synonyms, key = { "syn_${it.id}_${it.english}" }) { group ->
+                            items(
+                                items = results.synonyms,
+                                key = { "syn_${it.id}_${it.english}" },
+                                contentType = { "synonym_card" }
+                            ) { group ->
                                 SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
                             }
                         }
 
                         if (showSection(DeepFilterTab.HOMONYMS) && results.homonyms.isNotEmpty()) {
-                            item(key = "hdr_homonyms") {
+                            item(key = "hdr_homonyms", contentType = "section_header") {
                                 SearchSectionHeader("Homonyms", results.homonyms.size)
                             }
-                            items(count = results.homonyms.size, key = { "hom_$it" }) { idx ->
+                            items(
+                                count = results.homonyms.size,
+                                key = { "hom_$it" },
+                                contentType = { "homonym_card" }
+                            ) { idx ->
                                 SearchHomonymCard(
                                     group = results.homonyms[idx],
                                     query = effectiveQuery,
@@ -1583,10 +1653,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.MULTI_MEANINGS) && results.multiMeanings.isNotEmpty()) {
-                            item(key = "hdr_multi") {
+                            item(key = "hdr_multi", contentType = "section_header") {
                                 SearchSectionHeader("Multi-Meaning", results.multiMeanings.size)
                             }
-                            items(count = results.multiMeanings.size, key = { "mul_$it" }) { idx ->
+                            items(
+                                count = results.multiMeanings.size,
+                                key = { "mul_$it" },
+                                contentType = { "multi_meaning" }
+                            ) { idx ->
                                 SearchMultiMeaningCard(
                                     item = results.multiMeanings[idx],
                                     query = effectiveQuery,
@@ -1596,10 +1670,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.EXT_VERBS) && results.extendedVerbs.isNotEmpty()) {
-                            item(key = "hdr_ext_verbs") {
+                            item(key = "hdr_ext_verbs", contentType = "section_header") {
                                 SearchSectionHeader("Verbs", results.extendedVerbs.size)
                             }
-                            items(count = results.extendedVerbs.size, key = { "evb_$it" }) { idx ->
+                            items(
+                                count = results.extendedVerbs.size,
+                                key = { "evb_$it" },
+                                contentType = { "ext_verb" }
+                            ) { idx ->
                                 val verb = results.extendedVerbs[idx]
                                 SearchExtendedVerbCard(
                                     verb = verb,
@@ -1611,10 +1689,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.BASIC) && results.basicMeanings.isNotEmpty()) {
-                            item(key = "hdr_basic") {
+                            item(key = "hdr_basic", contentType = "section_header") {
                                 SearchSectionHeader("Basics", results.basicMeanings.size)
                             }
-                            items(count = results.basicMeanings.size, key = { "bas_$it" }) { idx ->
+                            items(
+                                count = results.basicMeanings.size,
+                                key = { "bas_$it" },
+                                contentType = { "basic_meaning" }
+                            ) { idx ->
                                 SearchBasicMeaningCard(
                                     hit = results.basicMeanings[idx],
                                     query = effectiveQuery,
@@ -1625,10 +1707,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.CONFUSING) && results.confusingGrammar.isNotEmpty()) {
-                            item(key = "hdr_confusing") {
+                            item(key = "hdr_confusing", contentType = "section_header") {
                                 SearchSectionHeader("Confusing Grammar Guide", results.confusingGrammar.size)
                             }
-                            items(count = results.confusingGrammar.size, key = { "cfg_$it" }) { idx ->
+                            items(
+                                count = results.confusingGrammar.size,
+                                key = { "cfg_$it" },
+                                contentType = { "confusing_grammar" }
+                            ) { idx ->
                                 SearchConfusingGrammarCard(
                                     hit = results.confusingGrammar[idx],
                                     query = effectiveQuery,
@@ -1638,10 +1724,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.TENSE) && results.tenseChapters.isNotEmpty()) {
-                            item(key = "hdr_tense") {
+                            item(key = "hdr_tense", contentType = "section_header") {
                                 SearchSectionHeader("Tense", results.tenseChapters.size)
                             }
-                            items(count = results.tenseChapters.size, key = { "tns_$it" }) { idx ->
+                            items(
+                                count = results.tenseChapters.size,
+                                key = { "tns_$it" },
+                                contentType = { "tense_chapter" }
+                            ) { idx ->
                                 SearchTenseChapterCard(
                                     hit = results.tenseChapters[idx],
                                     query = effectiveQuery,
@@ -1651,10 +1741,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.QUESTIONS) && results.questionChapters.isNotEmpty()) {
-                            item(key = "hdr_questions") {
+                            item(key = "hdr_questions", contentType = "section_header") {
                                 SearchSectionHeader("Questions", results.questionChapters.size)
                             }
-                            items(count = results.questionChapters.size, key = { "qst_$it" }) { idx ->
+                            items(
+                                count = results.questionChapters.size,
+                                key = { "qst_$it" },
+                                contentType = { "question_chapter" }
+                            ) { idx ->
                                 SearchQuestionChapterCard(
                                     hit = results.questionChapters[idx],
                                     query = effectiveQuery,
@@ -1664,10 +1758,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.PARTICLES) && results.particleChapters.isNotEmpty()) {
-                            item(key = "hdr_particles") {
+                            item(key = "hdr_particles", contentType = "section_header") {
                                 SearchSectionHeader("Particles", results.particleChapters.size)
                             }
-                            items(count = results.particleChapters.size, key = { "prt_$it" }) { idx ->
+                            items(
+                                count = results.particleChapters.size,
+                                key = { "prt_$it" },
+                                contentType = { "particle_chapter" }
+                            ) { idx ->
                                 SearchParticleChapterCard(
                                     hit = results.particleChapters[idx],
                                     query = effectiveQuery,
@@ -1677,10 +1775,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.NEGATION) && results.negationChapters.isNotEmpty()) {
-                            item(key = "hdr_negation") {
+                            item(key = "hdr_negation", contentType = "section_header") {
                                 SearchSectionHeader("Negation", results.negationChapters.size)
                             }
-                            items(count = results.negationChapters.size, key = { "neg_$it" }) { idx ->
+                            items(
+                                count = results.negationChapters.size,
+                                key = { "neg_$it" },
+                                contentType = { "negation_chapter" }
+                            ) { idx ->
                                 SearchNegationChapterCard(
                                     hit = results.negationChapters[idx],
                                     query = effectiveQuery,
@@ -1690,10 +1792,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.HONORIFICS) && results.honorificChapters.isNotEmpty()) {
-                            item(key = "hdr_honorifics") {
+                            item(key = "hdr_honorifics", contentType = "section_header") {
                                 SearchSectionHeader("Honorifics", results.honorificChapters.size)
                             }
-                            items(count = results.honorificChapters.size, key = { "hon_$it" }) { idx ->
+                            items(
+                                count = results.honorificChapters.size,
+                                key = { "hon_$it" },
+                                contentType = { "honorific_chapter" }
+                            ) { idx ->
                                 SearchHonorificChapterCard(
                                     hit = results.honorificChapters[idx],
                                     query = effectiveQuery,
@@ -1703,10 +1809,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.FILLERS) && results.spokenFillersChapters.isNotEmpty()) {
-                            item(key = "hdr_spoken_fillers") {
+                            item(key = "hdr_spoken_fillers", contentType = "section_header") {
                                 SearchSectionHeader("Fillers", results.spokenFillersChapters.size)
                             }
-                            items(count = results.spokenFillersChapters.size, key = { "spk_$it" }) { idx ->
+                            items(
+                                count = results.spokenFillersChapters.size,
+                                key = { "spk_$it" },
+                                contentType = { "spoken_filler" }
+                            ) { idx ->
                                 SearchSpokenFillersChapterCard(
                                     hit = results.spokenFillersChapters[idx],
                                     query = effectiveQuery,
@@ -1717,10 +1827,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.MIMETIC) && results.mimeticIdiomsChapters.isNotEmpty()) {
-                            item(key = "hdr_mimetic_idioms") {
+                            item(key = "hdr_mimetic_idioms", contentType = "section_header") {
                                 SearchSectionHeader("Mimetic & Idioms", results.mimeticIdiomsChapters.size)
                             }
-                            items(count = results.mimeticIdiomsChapters.size, key = { "mim_$it" }) { idx ->
+                            items(
+                                count = results.mimeticIdiomsChapters.size,
+                                key = { "mim_$it" },
+                                contentType = { "mimetic_idiom" }
+                            ) { idx ->
                                 SearchMimeticIdiomsChapterCard(
                                     hit = results.mimeticIdiomsChapters[idx],
                                     query = effectiveQuery,
@@ -1731,10 +1845,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.INDIRECT_SPEECH) && results.indirectSpeechChapters.isNotEmpty()) {
-                            item(key = "hdr_indirect_speech") {
+                            item(key = "hdr_indirect_speech", contentType = "section_header") {
                                 SearchSectionHeader("Indirect Speech", results.indirectSpeechChapters.size)
                             }
-                            items(count = results.indirectSpeechChapters.size, key = { "ind_$it" }) { idx ->
+                            items(
+                                count = results.indirectSpeechChapters.size,
+                                key = { "ind_$it" },
+                                contentType = { "indirect_speech" }
+                            ) { idx ->
                                 SearchIndirectSpeechChapterCard(
                                     hit = results.indirectSpeechChapters[idx],
                                     query = effectiveQuery,
@@ -1744,10 +1862,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.NUANCE_ENDINGS) && results.nuanceEndingsChapters.isNotEmpty()) {
-                            item(key = "hdr_nuance_endings") {
+                            item(key = "hdr_nuance_endings", contentType = "section_header") {
                                 SearchSectionHeader("Nuance Endings", results.nuanceEndingsChapters.size)
                             }
-                            items(count = results.nuanceEndingsChapters.size, key = { "nue_$it" }) { idx ->
+                            items(
+                                count = results.nuanceEndingsChapters.size,
+                                key = { "nue_$it" },
+                                contentType = { "nuance_ending" }
+                            ) { idx ->
                                 SearchNuanceEndingsChapterCard(
                                     hit = results.nuanceEndingsChapters[idx],
                                     query = effectiveQuery,
@@ -1757,10 +1879,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.AUXILIARY_VERBS) && results.auxiliaryVerbsChapters.isNotEmpty()) {
-                            item(key = "hdr_auxiliary_verbs") {
+                            item(key = "hdr_auxiliary_verbs", contentType = "section_header") {
                                 SearchSectionHeader("Auxiliary Verbs", results.auxiliaryVerbsChapters.size)
                             }
-                            items(count = results.auxiliaryVerbsChapters.size, key = { "aux_$it" }) { idx ->
+                            items(
+                                count = results.auxiliaryVerbsChapters.size,
+                                key = { "aux_$it" },
+                                contentType = { "auxiliary_verb" }
+                            ) { idx ->
                                 SearchAuxiliaryVerbsChapterCard(
                                     hit = results.auxiliaryVerbsChapters[idx],
                                     query = effectiveQuery,
@@ -1770,10 +1896,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.ADDRESS_TERMS) && results.addressTermsChapters.isNotEmpty()) {
-                            item(key = "hdr_address_terms") {
+                            item(key = "hdr_address_terms", contentType = "section_header") {
                                 SearchSectionHeader("Address Terms", results.addressTermsChapters.size)
                             }
-                            items(count = results.addressTermsChapters.size, key = { "adr_$it" }) { idx ->
+                            items(
+                                count = results.addressTermsChapters.size,
+                                key = { "adr_$it" },
+                                contentType = { "address_term" }
+                            ) { idx ->
                                 SearchAddressTermsChapterCard(
                                     hit = results.addressTermsChapters[idx],
                                     query = effectiveQuery,
@@ -1783,10 +1913,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.PASSIVE_CAUSATIVE) && results.passiveCausativeItems.isNotEmpty()) {
-                            item(key = "hdr_passive_causative") {
+                            item(key = "hdr_passive_causative", contentType = "section_header") {
                                 SearchSectionHeader("Passive & Causative", results.passiveCausativeItems.size)
                             }
-                            items(count = results.passiveCausativeItems.size, key = { "pc_$it" }) { idx ->
+                            items(
+                                count = results.passiveCausativeItems.size,
+                                key = { "pc_$it" },
+                                contentType = { "passive_causative" }
+                            ) { idx ->
                                 SearchPassiveCausativeCard(
                                     hit = results.passiveCausativeItems[idx],
                                     query = effectiveQuery,
@@ -1797,10 +1931,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SURVIVAL) && results.survivalGuides.isNotEmpty()) {
-                            item(key = "hdr_survival") {
+                            item(key = "hdr_survival", contentType = "section_header") {
                                 SearchSectionHeader("Situations", results.survivalGuides.size)
                             }
-                            items(count = results.survivalGuides.size, key = { "sv_$it" }) { idx ->
+                            items(
+                                count = results.survivalGuides.size,
+                                key = { "sv_$it" },
+                                contentType = { "survival_guide" }
+                            ) { idx ->
                                 SearchSurvivalGuideCard(
                                     hit = results.survivalGuides[idx],
                                     query = effectiveQuery,
@@ -1811,10 +1949,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.TEXTING_SHORTHAND) && results.textingShorthand.isNotEmpty()) {
-                            item(key = "hdr_texting_shorthand") {
+                            item(key = "hdr_texting_shorthand", contentType = "section_header") {
                                 SearchSectionHeader("Texting", results.textingShorthand.size)
                             }
-                            items(count = results.textingShorthand.size, key = { "ts_$it" }) { idx ->
+                            items(
+                                count = results.textingShorthand.size,
+                                key = { "ts_$it" },
+                                contentType = { "texting_shorthand" }
+                            ) { idx ->
                                 SearchTextingShorthandCard(
                                     hit = results.textingShorthand[idx],
                                     query = effectiveQuery,
@@ -1825,10 +1967,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.PROVERBS) && results.proverbs.isNotEmpty()) {
-                            item(key = "hdr_proverbs") {
+                            item(key = "hdr_proverbs", contentType = "section_header") {
                                 SearchSectionHeader("Proverbs", results.proverbs.size)
                             }
-                            items(count = results.proverbs.size, key = { "prv_$it" }) { idx ->
+                            items(
+                                count = results.proverbs.size,
+                                key = { "prv_$it" },
+                                contentType = { "proverb_card" }
+                            ) { idx ->
                                 SearchProverbCard(
                                     hit = results.proverbs[idx],
                                     query = effectiveQuery,
@@ -1839,10 +1985,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.ADVERBS) && results.adverbs.isNotEmpty()) {
-                            item(key = "hdr_adverbs") {
+                            item(key = "hdr_adverbs", contentType = "section_header") {
                                 SearchSectionHeader("Adverbs", results.adverbs.size)
                             }
-                            items(count = results.adverbs.size, key = { "adv_$it" }) { idx ->
+                            items(
+                                count = results.adverbs.size,
+                                key = { "adv_$it" },
+                                contentType = { "study_word" }
+                            ) { idx ->
                                 SearchStudyWordCard(
                                     hit = results.adverbs[idx],
                                     query = effectiveQuery,
@@ -1853,10 +2003,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.CONNECTORS) && results.connectors.isNotEmpty()) {
-                            item(key = "hdr_connectors") {
+                            item(key = "hdr_connectors", contentType = "section_header") {
                                 SearchSectionHeader("Connectors", results.connectors.size)
                             }
-                            items(count = results.connectors.size, key = { "con_$it" }) { idx ->
+                            items(
+                                count = results.connectors.size,
+                                key = { "con_$it" },
+                                contentType = { "study_word" }
+                            ) { idx ->
                                 SearchStudyWordCard(
                                     hit = results.connectors[idx],
                                     query = effectiveQuery,
@@ -1867,10 +2021,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SPEECH_LEVELS) && results.speechLevels.isNotEmpty()) {
-                            item(key = "hdr_speech_levels") {
+                            item(key = "hdr_speech_levels", contentType = "section_header") {
                                 SearchSectionHeader("Speech Levels", results.speechLevels.size)
                             }
-                            items(count = results.speechLevels.size, key = { "spl_$it" }) { idx ->
+                            items(
+                                count = results.speechLevels.size,
+                                key = { "spl_$it" },
+                                contentType = { "speech_level" }
+                            ) { idx ->
                                 SearchSpeechLevelCard(
                                     hit = results.speechLevels[idx],
                                     query = effectiveQuery,
@@ -1881,10 +2039,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SHORTENED) && results.shortenedWords.isNotEmpty()) {
-                            item(key = "hdr_shortened") {
+                            item(key = "hdr_shortened", contentType = "section_header") {
                                 SearchSectionHeader("Shortened", results.shortenedWords.size)
                             }
-                            items(count = results.shortenedWords.size, key = { "shr_$it" }) { idx ->
+                            items(
+                                count = results.shortenedWords.size,
+                                key = { "shr_$it" },
+                                contentType = { "shortened_word" }
+                            ) { idx ->
                                 SearchShortenedWordCard(
                                     hit = results.shortenedWords[idx],
                                     query = effectiveQuery,
@@ -1895,10 +2057,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.HANJA) && results.hanjaRoots.isNotEmpty()) {
-                            item(key = "hdr_hanja") {
+                            item(key = "hdr_hanja", contentType = "section_header") {
                                 SearchSectionHeader("Hanja", results.hanjaRoots.size)
                             }
-                            items(count = results.hanjaRoots.size, key = { "hnj_$it" }) { idx ->
+                            items(
+                                count = results.hanjaRoots.size,
+                                key = { "hnj_$it" },
+                                contentType = { "hanja_root" }
+                            ) { idx ->
                                 SearchHanjaRootCard(
                                     hit = results.hanjaRoots[idx],
                                     query = effectiveQuery,
@@ -1909,10 +2075,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SPACING) && results.spacingRules.isNotEmpty()) {
-                            item(key = "hdr_spacing") {
+                            item(key = "hdr_spacing", contentType = "section_header") {
                                 SearchSectionHeader("Spacing Rules", results.spacingRules.size)
                             }
-                            items(count = results.spacingRules.size, key = { "spc_$it" }) { idx ->
+                            items(
+                                count = results.spacingRules.size,
+                                key = { "spc_$it" },
+                                contentType = { "spacing_rule" }
+                            ) { idx ->
                                 SearchSpacingRuleCard(
                                     hit = results.spacingRules[idx],
                                     query = effectiveQuery,
@@ -1923,10 +2093,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.NOUN_MOD) && results.nounModifying.isNotEmpty()) {
-                            item(key = "hdr_noun_mod") {
+                            item(key = "hdr_noun_mod", contentType = "section_header") {
                                 SearchSectionHeader("Noun Modifiers", results.nounModifying.size)
                             }
-                            items(count = results.nounModifying.size, key = { "nmd_$it" }) { idx ->
+                            items(
+                                count = results.nounModifying.size,
+                                key = { "nmd_$it" },
+                                contentType = { "noun_mod" }
+                            ) { idx ->
                                 SearchNounModifyingCard(
                                     hit = results.nounModifying[idx],
                                     query = effectiveQuery,
@@ -1937,10 +2111,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.DEMONSTRATIVES) && results.demonstratives.isNotEmpty()) {
-                            item(key = "hdr_demonstratives") {
+                            item(key = "hdr_demonstratives", contentType = "section_header") {
                                 SearchSectionHeader("Demonstratives", results.demonstratives.size)
                             }
-                            items(count = results.demonstratives.size, key = { "dem_$it" }) { idx ->
+                            items(
+                                count = results.demonstratives.size,
+                                key = { "dem_$it" },
+                                contentType = { "demonstrative_card" }
+                            ) { idx ->
                                 SearchDemonstrativeCard(
                                     hit = results.demonstratives[idx],
                                     query = effectiveQuery,
@@ -1951,10 +2129,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.LOANWORDS) && results.loanwords.isNotEmpty()) {
-                            item(key = "hdr_loanwords") {
+                            item(key = "hdr_loanwords", contentType = "section_header") {
                                 SearchSectionHeader("Loanwords", results.loanwords.size)
                             }
-                            items(count = results.loanwords.size, key = { "lnw_$it" }) { idx ->
+                            items(
+                                count = results.loanwords.size,
+                                key = { "lnw_$it" },
+                                contentType = { "loanword_card" }
+                            ) { idx ->
                                 SearchLoanwordCard(
                                     hit = results.loanwords[idx],
                                     query = effectiveQuery,
@@ -1965,10 +2147,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.DIALOGUES) && results.dialoguesPassages.isNotEmpty()) {
-                            item(key = "hdr_dialogues") {
+                            item(key = "hdr_dialogues", contentType = "section_header") {
                                 SearchSectionHeader("Dialogues", results.dialoguesPassages.size)
                             }
-                            items(count = results.dialoguesPassages.size, key = { "dlg_$it" }) { idx ->
+                            items(
+                                count = results.dialoguesPassages.size,
+                                key = { "dlg_$it" },
+                                contentType = { "dialogue_card" }
+                            ) { idx ->
                                 SearchDialogueCard(
                                     hit = results.dialoguesPassages[idx],
                                     query = effectiveQuery,
@@ -1979,10 +2165,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SAFETY_SIGNS) && results.safetySigns.isNotEmpty()) {
-                            item(key = "hdr_safety_signs") {
+                            item(key = "hdr_safety_signs", contentType = "section_header") {
                                 SearchSectionHeader("Safety Signs", results.safetySigns.size)
                             }
-                            items(count = results.safetySigns.size, key = { "sign_${results.safetySigns[it].sign.id}" }) { idx ->
+                            items(
+                                count = results.safetySigns.size,
+                                key = { "sign_${results.safetySigns[it].sign.id}" },
+                                contentType = { "safety_sign" }
+                            ) { idx ->
                                 SearchSafetySignCard(
                                     hit = results.safetySigns[idx],
                                     query = effectiveQuery,
@@ -1993,10 +2183,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.VERB_TRANSFORMER) && results.verbTransformer.isNotEmpty()) {
-                            item(key = "hdr_verb_transformer") {
+                            item(key = "hdr_verb_transformer", contentType = "section_header") {
                                 SearchSectionHeader("Conjugation", results.verbTransformer.size)
                             }
-                            items(count = results.verbTransformer.size, key = { "vtr_${results.verbTransformer[it].verb.id}" }) { idx ->
+                            items(
+                                count = results.verbTransformer.size,
+                                key = { "vtr_${results.verbTransformer[it].verb.id}" },
+                                contentType = { "verb_transformer" }
+                            ) { idx ->
                                 SearchVerbTransformerCard(
                                     hit = results.verbTransformer[idx],
                                     query = effectiveQuery,
@@ -2007,10 +2201,14 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.PRONOUN_USAGE) && results.pronounUsage.isNotEmpty()) {
-                            item(key = "hdr_pronoun_usage") {
+                            item(key = "hdr_pronoun_usage", contentType = "section_header") {
                                 SearchSectionHeader("Pronouns", results.pronounUsage.size)
                             }
-                            items(count = results.pronounUsage.size, key = { "prn_${results.pronounUsage[it].chapter.number}" }) { idx ->
+                            items(
+                                count = results.pronounUsage.size,
+                                key = { "prn_${results.pronounUsage[it].chapter.number}" },
+                                contentType = { "pronoun_usage" }
+                            ) { idx ->
                                 SearchPronounUsageCard(
                                     hit = results.pronounUsage[idx],
                                     query = effectiveQuery,
@@ -2020,12 +2218,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.LISTENING) && results.listeningConversations.isNotEmpty()) {
-                            item(key = "hdr_listening_convs") {
+                            item(key = "hdr_listening_convs", contentType = "section_header") {
                                 SearchSectionHeader("Listening", results.listeningConversations.size)
                             }
                             items(
                                 count = results.listeningConversations.size,
-                                key = { "lst_${results.listeningConversations[it].chapterNumber}_${results.listeningConversations[it].pageNumber}" }
+                                key = { "lst_${results.listeningConversations[it].chapterNumber}_${results.listeningConversations[it].pageNumber}" },
+                                contentType = { "listening_conv" }
                             ) { idx ->
                                 SearchListeningConversationCard(
                                     hit = results.listeningConversations[idx],
@@ -2037,12 +2236,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.CULTURE_INFO) && results.cultureInfo.isNotEmpty()) {
-                            item(key = "hdr_culture_info") {
+                            item(key = "hdr_culture_info", contentType = "section_header") {
                                 SearchSectionHeader("Culture & Information", results.cultureInfo.size)
                             }
                             items(
                                 items = results.cultureInfo,
-                                key = { "cult_${it.chapterNumber}" }
+                                key = { "cult_${it.chapterNumber}" },
+                                contentType = { "culture_info" }
                             ) { hit ->
                                 SearchCultureInfoCard(
                                     hit = hit,
@@ -2056,12 +2256,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.SENTENCE_LIB) && results.sentenceLibrary.isNotEmpty()) {
-                            item(key = "hdr_sentence_lib") {
+                            item(key = "hdr_sentence_lib", contentType = "section_header") {
                                 SearchSectionHeader("Sentence Library", results.sentenceLibrary.size)
                             }
                             items(
                                 items = results.sentenceLibrary,
-                                key = { "slib_${it.id}" }
+                                key = { "slib_${it.id}" },
+                                contentType = { "sentence_library" }
                             ) { hit ->
                                 SearchSentenceLibraryCard(
                                     hit = hit,
@@ -2075,12 +2276,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.CONVERSATIONS) && results.conversations.isNotEmpty()) {
-                            item(key = "hdr_conversations") {
+                            item(key = "hdr_conversations", contentType = "section_header") {
                                 SearchSectionHeader("Conversations", results.conversations.size)
                             }
                             items(
                                 items = results.conversations,
-                                key = { "conv_${it.id}" }
+                                key = { "conv_${it.id}" },
+                                contentType = { "conversation_card" }
                             ) { hit ->
                                 SearchConversationCard(
                                     hit = hit,
@@ -2094,12 +2296,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.VERB_COMBINATIONS) && results.verbCombinations.isNotEmpty()) {
-                            item(key = "hdr_verb_combinations") {
+                            item(key = "hdr_verb_combinations", contentType = "section_header") {
                                 SearchSectionHeader("Verb Combinations", results.verbCombinations.size)
                             }
                             items(
                                 items = results.verbCombinations,
-                                key = { "vc_${it.verbId}_g${it.grammarIndex}" }
+                                key = { "vc_${it.verbId}_g${it.grammarIndex}" },
+                                contentType = { "verb_combination" }
                             ) { hit ->
                                 SearchVerbCombinationCard(
                                     hit = hit,
@@ -2114,12 +2317,13 @@ fun SearchScreen(
                         }
 
                         if (showSection(DeepFilterTab.RELATED_WORDS) && results.relatedWords.isNotEmpty()) {
-                            item(key = "hdr_related_words") {
+                            item(key = "hdr_related_words", contentType = "section_header") {
                                 SearchSectionHeader("Related Words (관계 있는)", results.relatedWords.size)
                             }
                             items(
                                 items = results.relatedWords,
-                                key = { "rel_${it.entry.number}" }
+                                key = { "rel_${it.entry.number}" },
+                                contentType = { "related_word" }
                             ) { hit ->
                                 SearchRelatedWordCard(
                                     hit = hit,

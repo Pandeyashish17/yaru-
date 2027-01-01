@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +65,8 @@ import androidx.compose.ui.unit.sp
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -177,7 +180,11 @@ fun BookMeaningsScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(chapters, key = { it.chapterNumber }) { ch ->
+                items(
+                    items = chapters,
+                    key = { it.chapterNumber },
+                    contentType = { "book_chapter" }
+                ) { ch ->
                     ChapterCard(
                         chapter = ch,
                         onClick = { onSelectChapter(ch.chapterNumber) }
@@ -194,12 +201,21 @@ private fun ChapterCard(
     onClick: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val haptics = rememberAppHaptics()
+    val interaction = remember { MutableInteractionSource() }
     val idx = (chapter.chapterNumber - 1).coerceAtLeast(0)
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interaction, pressedScale = 0.98f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.foundation.LocalIndication.current
+            ) {
+                haptics.tap()
+                onClick()
+            }
             .testTag("chapter_card_${chapter.chapterNumber}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(

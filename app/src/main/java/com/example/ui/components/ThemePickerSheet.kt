@@ -166,6 +166,9 @@ fun ThemePickerSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val reduceMotion = LocalReduceMotion.current
+            val haptics = rememberAppHaptics()
+
             // Category Filter Pills
             LazyRow(
                 modifier = Modifier
@@ -177,7 +180,8 @@ fun ThemePickerSheet(
             ) {
                 items(
                     items = AppThemeCategory.entries,
-                    key = { it.name }
+                    key = { it.name },
+                    contentType = { "theme_category_pill" }
                 ) { category ->
                     val index = AppThemeCategory.entries.indexOf(category)
                     val isSelected = selectedCategory == category
@@ -194,12 +198,12 @@ fun ThemePickerSheet(
                     }
                     val bgColor by animateColorAsState(
                         targetValue = if (isSelected) selectedBg else MaterialTheme.colorScheme.surface,
-                        animationSpec = tween(180),
+                        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(160),
                         label = "cat_bg"
                     )
                     val contentColor by animateColorAsState(
                         targetValue = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                        animationSpec = tween(180),
+                        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(160),
                         label = "cat_fg"
                     )
                     Box(
@@ -207,7 +211,10 @@ fun ThemePickerSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(50))
-                            .clickable { selectedCategory = category }
+                            .clickable {
+                                haptics(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                selectedCategory = category
+                            }
                             .testTag("theme_category_${category.name.lowercase()}")
                     ) {
                         Surface(
@@ -250,7 +257,8 @@ fun ThemePickerSheet(
             ) {
                 items(
                     items = filteredFamilies,
-                    key = { it.id }
+                    key = { it.id },
+                    contentType = { "theme_family_card" }
                 ) { themeFamily ->
                     val preset = themeFamily.variant(previewDark)
                     val isFamilySelected = activePreset.familyId == themeFamily.id
@@ -258,7 +266,10 @@ fun ThemePickerSheet(
                         family = themeFamily,
                         preset = preset,
                         isSelected = isFamilySelected,
-                        onClick = { onSelectTheme(preset.id) }
+                        onClick = {
+                            haptics(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onSelectTheme(preset.id)
+                        }
                     )
                 }
             }
@@ -317,6 +328,7 @@ private fun ModeSegmentOption(
     testTag: String,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val ext = LocalExtendedColors.current
     val targetBg = if (selected) accentColor else Color.Transparent
     val targetFg = when {
@@ -324,8 +336,16 @@ private fun ModeSegmentOption(
         ext.isMulticolor -> bestReadableOnColor(accentColor)
         else -> MaterialTheme.colorScheme.onPrimary
     }
-    val bg by animateColorAsState(targetValue = targetBg, animationSpec = tween(180), label = "mode_bg")
-    val fg by animateColorAsState(targetValue = targetFg, animationSpec = tween(180), label = "mode_fg")
+    val bg by animateColorAsState(
+        targetValue = targetBg,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(160),
+        label = "mode_bg"
+    )
+    val fg by animateColorAsState(
+        targetValue = targetFg,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(160),
+        label = "mode_fg"
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

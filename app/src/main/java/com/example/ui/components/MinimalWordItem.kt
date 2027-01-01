@@ -109,12 +109,10 @@ fun MinimalWordItem(
             }
             .testTag("word_item_${word.id}")
     ) {
+        val reduceMotion = LocalReduceMotion.current
         val chevronRotation by animateFloatAsState(
             targetValue = if (isExpanded) 180f else 0f,
-            animationSpec = spring(
-                dampingRatio = 0.68f,
-                stiffness = 420f
-            ),
+            animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else AppSprings.snappyDetent,
             label = "word_chevron_rotation"
         )
         // Main row: Korean word + speaker & expand indicator
@@ -165,8 +163,8 @@ fun MinimalWordItem(
         // Expanded meaning view (only English and Nepali, NO romanization)
         AnimatedVisibility(
             visible = isExpanded,
-            enter = AppMotionSpecs.expandFadeIn,
-            exit = AppMotionSpecs.shrinkFadeOut
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Column(
                 modifier = Modifier
@@ -261,24 +259,27 @@ fun MinimalWordItem(
                         }
                     }
 
-                    // Bookmark icon
                     val bookmarkScale = remember { Animatable(1f) }
                     var wasBookmarked by remember(word.id) { mutableStateOf(word.isBookmarked) }
-                    LaunchedEffect(word.isBookmarked) {
+                    LaunchedEffect(word.isBookmarked, reduceMotion) {
                         if (word.isBookmarked != wasBookmarked) {
                             wasBookmarked = word.isBookmarked
-                            bookmarkScale.snapTo(if (word.isBookmarked) 0.72f else 0.86f)
-                            bookmarkScale.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMedium
+                            if (reduceMotion) {
+                                bookmarkScale.snapTo(1f)
+                            } else {
+                                bookmarkScale.snapTo(if (word.isBookmarked) 0.76f else 0.88f)
+                                bookmarkScale.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = AppSprings.subtleBounce
                                 )
-                            )
+                            }
                         }
                     }
                     IconButton(
-                        onClick = { onToggleBookmark(word) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleBookmark(word)
+                        },
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("bookmark_${word.id}")

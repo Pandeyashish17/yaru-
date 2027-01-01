@@ -6,14 +6,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,11 +33,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -87,9 +92,14 @@ import com.example.data.WallpaperTextTone
 import com.example.data.WallpaperTheme
 import com.example.data.WallpaperThemes
 import com.example.data.WallpaperWordEntry
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.WallpaperBackground
 import com.example.ui.components.englishHandwritingFontFamily
 import com.example.ui.components.nepaliHandwritingFontFamily
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.components.wallpaperFontFamily
 import com.example.util.KoreanTTS
 import com.example.util.WallpaperBitmapRenderer
@@ -110,6 +120,8 @@ fun WallpapersScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appHaptics = rememberAppHaptics()
+    val reduceMotion = LocalReduceMotion.current
     val tts = remember(context) { KoreanTTS(context) }
 
     DisposableEffect(tts) {
@@ -392,154 +404,188 @@ fun WallpapersScreen(
             }
         }
     ) { innerPadding ->
+        val gridState = rememberPersistentLazyGridState("wallpapers_studio_grid", isReady = true)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Step 1: Large serene portrait preview
-            WallpaperStudioPreview(
-                theme = selectedTheme,
-                customBgVersion = customBgVersion,
-                fontOption = selectedFont,
-                fontScale = fontScale,
-                entry = currentEntry,
-                isLoading = isLoadingWord || isImportingPhoto,
-                showEnglish = showEnglish,
-                showNepali = showNepali,
-                showExample = showExample,
-                onTapShuffle = { loadNextWord() },
-                onSpeak = {
-                    val word = currentEntry?.korean ?: return@WallpaperStudioPreview
-                    tts.speak(word)
-                },
+            Box(
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 264.dp)
-                    .fillMaxWidth()
-                    .aspectRatio(9f / 14.5f)
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Section header + Upload / Change photo button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                Text(
-                    text = "Backgrounds",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                TextButton(
-                    onClick = { launchGalleryPicker() },
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    state = gridState,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier
-                        .height(48.dp)
-                        .testTag("wallpapers_upload_gallery_btn")
+                        .fillMaxSize()
+                        .widthIn(max = 560.dp)
+                        .testTag("wallpapers_grid_list")
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AddPhotoAlternate,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (hasCustomPhoto) "Change photo" else "From gallery",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            // Category filter pills
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-            ) {
-                items(WallpaperCategory.entries, key = { it.name }) { cat ->
-                    val isSelected = cat == selectedCategory
-                    Surface(
-                        shape = RoundedCornerShape(100.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                        ),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(100.dp))
-                            .clickable { selectedCategory = cat }
-                            .testTag("wallpapers_cat_${cat.name.lowercase()}")
+                    item(
+                        key = "wp_preview_section",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "preview"
                     ) {
                         Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 4.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = cat.label,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            WallpaperStudioPreview(
+                                theme = selectedTheme,
+                                customBgVersion = customBgVersion,
+                                fontOption = selectedFont,
+                                fontScale = fontScale,
+                                entry = currentEntry,
+                                isLoading = isLoadingWord || isImportingPhoto,
+                                showEnglish = showEnglish,
+                                showNepali = showNepali,
+                                showExample = showExample,
+                                onTapShuffle = {
+                                    appHaptics.tap()
+                                    loadNextWord()
+                                },
+                                onSpeak = {
+                                    val word = currentEntry?.korean ?: return@WallpaperStudioPreview
+                                    appHaptics.tap()
+                                    tts.speak(word)
+                                },
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .widthIn(max = 264.dp)
+                                    .fillMaxWidth()
+                                    .aspectRatio(9f / 14.5f)
                             )
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Clean 3-column grid of all wallpaper designs + gallery upload tile
-            val rows = remember(gridTiles) { gridTiles.chunked(3) }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                rows.forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    item(
+                        key = "wp_backgrounds_header",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "section_header"
                     ) {
-                        rowItems.forEach { tile ->
-                            when (tile) {
-                                GridTile.UploadGallery -> UploadGalleryGridCard(
-                                    isLoading = isImportingPhoto,
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Backgrounds",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+
+                                TextButton(
                                     onClick = { launchGalleryPicker() },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                is GridTile.ThemeTile -> ThemeGridCard(
-                                    theme = tile.theme,
-                                    customBgVersion = customBgVersion,
-                                    selected = tile.theme.id == selectedTheme.id,
-                                    onClick = {
-                                        selectedTheme = tile.theme
-                                        WallpaperRepository.setSelectedTheme(context, tile.theme.id)
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("wallpapers_upload_gallery_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AddPhotoAlternate,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (hasCustomPhoto) "Change photo" else "From gallery",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                items(
+                                    items = WallpaperCategory.entries,
+                                    key = { it.name },
+                                    contentType = { "wallpaper_category" }
+                                ) { cat ->
+                                    val isSelected = cat == selectedCategory
+                                    val catInteraction = remember { MutableInteractionSource() }
+                                    Surface(
+                                        shape = RoundedCornerShape(100.dp),
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                        ),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .pressScale(catInteraction, pressedScale = 0.95f)
+                                            .clip(RoundedCornerShape(100.dp))
+                                            .clickable(
+                                                interactionSource = catInteraction,
+                                                indication = LocalIndication.current
+                                            ) {
+                                                appHaptics.tap()
+                                                selectedCategory = cat
+                                            }
+                                            .testTag("wallpapers_cat_${cat.name.lowercase()}")
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                        ) {
+                                            Text(
+                                                text = cat.label,
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                        repeat(3 - rowItems.size) {
-                            Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    items(
+                        items = gridTiles,
+                        key = { tile ->
+                            when (tile) {
+                                GridTile.UploadGallery -> "wp_tile_upload"
+                                is GridTile.ThemeTile -> "wp_tile_${tile.theme.id}"
+                            }
+                        },
+                        contentType = { tile ->
+                            when (tile) {
+                                GridTile.UploadGallery -> "upload_tile"
+                                is GridTile.ThemeTile -> "theme_tile"
+                            }
+                        }
+                    ) { tile ->
+                        when (tile) {
+                            GridTile.UploadGallery -> UploadGalleryGridCard(
+                                isLoading = isImportingPhoto,
+                                onClick = { launchGalleryPicker() },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            is GridTile.ThemeTile -> ThemeGridCard(
+                                theme = tile.theme,
+                                customBgVersion = customBgVersion,
+                                selected = tile.theme.id == selectedTheme.id,
+                                onClick = {
+                                    appHaptics.tap()
+                                    selectedTheme = tile.theme
+                                    WallpaperRepository.setSelectedTheme(context, tile.theme.id)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -621,13 +667,20 @@ private fun WallpaperStudioPreview(
     val shadowColor = if (theme.isDarkText) Color.White.copy(alpha = 0.55f) else Color(0x80071222)
     val iconSurface = if (theme.isDarkText) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.28f)
 
+    val reduceMotion = LocalReduceMotion.current
+    val previewInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(26.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 6.dp,
         modifier = modifier
+            .pressScale(previewInteraction, pressedScale = 0.98f)
             .clip(RoundedCornerShape(26.dp))
-            .clickable(onClick = onTapShuffle)
+            .clickable(
+                interactionSource = previewInteraction,
+                indication = LocalIndication.current,
+                onClick = onTapShuffle
+            )
             .testTag("wallpapers_preview_card")
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -652,7 +705,13 @@ private fun WallpaperStudioPreview(
                 } else {
                     AnimatedContent(
                         targetState = entry,
-                        transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(160)) },
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(snap()) togetherWith fadeOut(snap())
+                            } else {
+                                fadeIn(tween(220)) togetherWith fadeOut(tween(150))
+                            }
+                        },
                         label = "wallpaper_studio_word"
                     ) { word ->
                         if (word != null) {
@@ -799,11 +858,17 @@ private fun UploadGalleryGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val uploadInteraction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .pressScale(uploadInteraction, pressedScale = 0.96f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = uploadInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("wallpapers_gallery_card")
     ) {
         Box(
@@ -863,11 +928,17 @@ private fun ThemeGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tileInteraction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .pressScale(tileInteraction, pressedScale = 0.96f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = tileInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("wallpapers_theme_${theme.id}")
     ) {
         Box(

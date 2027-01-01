@@ -208,7 +208,7 @@ fun GrammarListScreen(
                     .widthIn(max = 760.dp)
             ) {
             if (categoryPatterns.isEmpty()) {
-                item {
+                item(key = "grammar_list_empty", contentType = "empty") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -229,7 +229,10 @@ fun GrammarListScreen(
                     }
                 }
             } else {
-                item(key = "grammar_list_intro_${grammarType.lowercase()}") {
+                item(
+                    key = "grammar_list_intro_${grammarType.lowercase()}",
+                    contentType = "intro_header"
+                ) {
                     val isNoun = grammarType.equals("Noun", ignoreCase = true)
                     SectionIntroCard(
                         spec = if (isNoun) {

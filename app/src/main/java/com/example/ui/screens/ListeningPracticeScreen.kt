@@ -2,8 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -81,6 +84,8 @@ import com.example.data.ListeningPageSpec
 import com.example.data.ListeningPracticeRepository
 import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
@@ -108,6 +113,7 @@ fun ListeningPracticeScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val appHaptics = rememberAppHaptics()
     LaunchedEffect(Unit) { viewModel.ensureOfflineBooksStatusLoaded() }
 
     val allChapters = viewModel.bookChapters
@@ -374,7 +380,7 @@ fun ListeningPracticeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(rowSpacing)
             ) {
-                item(key = "filter_header") {
+                item(key = "filter_header", contentType = "filter_header") {
                     val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
                         OutlinedTextField(
                             value = query,
@@ -422,13 +428,22 @@ fun ListeningPracticeScreen(
 
                     val rangeChips: @Composable () -> Unit = {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(LessonRangeFilter.entries) { filter ->
+                            items(
+                                items = LessonRangeFilter.entries,
+                                key = { it.name },
+                                contentType = { "range_filter" }
+                            ) { filter ->
                                 val selected = filter == selectedRange
                                 val chipIdx = filter.ordinal
                                 val chipBg = if (ext.isMulticolor) ext.accentAt(chipIdx) else MaterialTheme.colorScheme.primary
                                 val chipFg = if (ext.isMulticolor) bestReadableOnColor(chipBg) else MaterialTheme.colorScheme.onPrimary
+                                val chipInteraction = remember { MutableInteractionSource() }
                                 Surface(
-                                    onClick = { selectedRange = filter },
+                                    onClick = {
+                                        appHaptics(HapticFeedbackType.TextHandleMove)
+                                        selectedRange = filter
+                                    },
+                                    interactionSource = chipInteraction,
                                     shape = RoundedCornerShape(12.dp),
                                     color = when {
                                         selected -> chipBg
@@ -441,6 +456,7 @@ fun ListeningPracticeScreen(
                                     ),
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 48.dp)
+                                        .pressScale(chipInteraction, pressedScale = 0.96f)
                                         .testTag("listening_range_${filter.name.lowercase()}")
                                 ) {
                                     Box(
@@ -481,7 +497,7 @@ fun ListeningPracticeScreen(
                 }
 
                 if (chapterRows.isEmpty() && ttsConvRows.isEmpty()) {
-                    item(key = "empty_state") {
+                    item(key = "empty_state", contentType = "empty_state") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -505,7 +521,8 @@ fun ListeningPracticeScreen(
                 } else {
                     items(
                         items = chapterRows,
-                        key = { rowChapters -> "row_${rowChapters.first().chapterNumber}" }
+                        key = { rowChapters -> "row_${rowChapters.first().chapterNumber}" },
+                        contentType = { "lesson_conv_row" }
                     ) { rowChapters ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -536,7 +553,7 @@ fun ListeningPracticeScreen(
 
                 // Bottom Section: Real-Life Conversations (Using Inbuilt TTS Instead of Listening Audio)
                 if (allTtsConversations.isNotEmpty()) {
-                    item(key = "tts_conversations_header") {
+                    item(key = "tts_conversations_header", contentType = "tts_conversations_header") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -594,12 +611,18 @@ fun ListeningPracticeScreen(
                             ) {
                                 items(
                                     items = ConversationCollectionsRepository.speechLevelOptions,
-                                    key = { it }
+                                    key = { it },
+                                    contentType = { "tts_speech_filter" }
                                 ) { option ->
                                     val isSelected = selectedSpeechLevel == option
                                     val tagKey = option.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                                    val filterInteraction = remember { MutableInteractionSource() }
                                     Surface(
-                                        onClick = { selectedSpeechLevel = option },
+                                        onClick = {
+                                            appHaptics(HapticFeedbackType.TextHandleMove)
+                                            selectedSpeechLevel = option
+                                        },
+                                        interactionSource = filterInteraction,
                                         shape = RoundedCornerShape(12.dp),
                                         color = if (isSelected) {
                                             MaterialTheme.colorScheme.primary
@@ -612,6 +635,7 @@ fun ListeningPracticeScreen(
                                         ),
                                         modifier = Modifier
                                             .defaultMinSize(minHeight = 48.dp)
+                                            .pressScale(filterInteraction, pressedScale = 0.96f)
                                             .testTag("listening_tts_filter_$tagKey")
                                     ) {
                                         Box(
@@ -636,7 +660,7 @@ fun ListeningPracticeScreen(
                     }
 
                     if (ttsConvRows.isEmpty()) {
-                        item(key = "tts_conversations_empty") {
+                        item(key = "tts_conversations_empty", contentType = "tts_conversations_empty") {
                             Text(
                                 text = "No matching conversations for the current filter.",
                                 fontSize = 13.sp,
@@ -647,7 +671,8 @@ fun ListeningPracticeScreen(
                     } else {
                         items(
                             items = ttsConvRows,
-                            key = { rowEntries -> "tts_conv_row_${rowEntries.first().id}" }
+                            key = { rowEntries -> "tts_conv_row_${rowEntries.first().id}" },
+                            contentType = { "tts_conv_row" }
                         ) { rowEntries ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -684,10 +709,16 @@ private fun TtsConversationGridCard(
 ) {
     val ext = LocalExtendedColors.current
     val cardIdx = entry.situationNumber
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
+            .pressScale(cardInteraction, pressedScale = 0.976f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("listening_tts_conv_card_${entry.id}"),
         shape = RoundedCornerShape(16.dp),
         color = ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface),
@@ -905,10 +936,16 @@ private fun ConversationBookGridCard(
 
     val ext = LocalExtendedColors.current
     val cardIdx = (chapterNumber - 1) * 2 + (if (spec.pageNumber == ListeningPracticeRepository.PAGE_FOUR) 0 else 1)
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
+            .pressScale(cardInteraction, pressedScale = 0.976f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("listening_card_ch_${chapterNumber}_p_${spec.pageNumber}"),
         shape = RoundedCornerShape(16.dp),
         color = ext.cardSurfaceFor(cardIdx, MaterialTheme.colorScheme.surface),

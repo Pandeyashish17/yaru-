@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.LocalExtendedColors
@@ -163,7 +165,7 @@ fun WordCategoriesScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
             // Featured "Basic Meanings" category card
-            item(key = "category_basic_meanings") {
+            item(key = "category_basic_meanings", contentType = "featured_category") {
                 CategoryLargeCard(
                     emoji = "⭐",
                     title = "기초 표현",
@@ -174,7 +176,11 @@ fun WordCategoriesScreen(
             }
 
             // Standard categorized vocabulary
-            itemsIndexed(categories, key = { _, cat -> cat.id }) { idx, cat ->
+            itemsIndexed(
+                items = categories,
+                key = { _, cat -> cat.id },
+                contentType = { _, _ -> "category_card" }
+            ) { idx, cat ->
                 CategoryLargeCard(
                     emoji = cat.emoji,
                     title = cat.koreanTitle,
@@ -184,7 +190,7 @@ fun WordCategoriesScreen(
                 )
             }
 
-            item {
+            item(key = "categories_bottom_spacer", contentType = "spacer") {
                 Spacer(modifier = Modifier.height(16.dp))
             }
             }
@@ -201,6 +207,7 @@ private fun CategoryLargeCard(
     testTag: String
 ) {
     val ext = LocalExtendedColors.current
+    val appHaptics = rememberAppHaptics()
     val cardInteraction = remember { MutableInteractionSource() }
     Card(
         modifier = Modifier
@@ -210,9 +217,11 @@ private fun CategoryLargeCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = cardInteraction,
-                indication = LocalIndication.current,
-                onClick = onClick
-            )
+                indication = LocalIndication.current
+            ) {
+                appHaptics(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(

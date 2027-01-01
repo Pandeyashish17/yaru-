@@ -36,6 +36,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppNavTransitions
 import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.DailyLessonDetailDialog
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.NavSessionState
 import com.example.util.AppUpdateChecker
 import com.example.util.AppUpdateDialogState
@@ -300,6 +301,8 @@ fun KoreanGrammarApp(
         }
     }
 
+    val reduceMotion = LocalReduceMotion.current
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -307,15 +310,15 @@ fun KoreanGrammarApp(
             navController = navController,
             startDestination = Screen.Splash.route,
             modifier = Modifier.fillMaxSize(),
-            enterTransition = { AppNavTransitions.forwardEnter },
-            exitTransition = { AppNavTransitions.forwardExit },
-            popEnterTransition = { AppNavTransitions.popEnter },
-            popExitTransition = { AppNavTransitions.popExit }
+            enterTransition = { AppNavTransitions.forwardEnter(reduceMotion) },
+            exitTransition = { AppNavTransitions.forwardExit(reduceMotion) },
+            popEnterTransition = { AppNavTransitions.popEnter(reduceMotion) },
+            popExitTransition = { AppNavTransitions.popExit(reduceMotion) }
         ) {
         // 0. Splash Screen
         composable(
             route = Screen.Splash.route,
-            exitTransition = { AppNavTransitions.splashExit }
+            exitTransition = { AppNavTransitions.splashExit(reduceMotion) }
         ) {
             SplashScreen(
                 onFinishSplash = {
@@ -332,9 +335,9 @@ fun KoreanGrammarApp(
             route = Screen.Home.route,
             enterTransition = {
                 if (initialState.destination.route == Screen.Splash.route) {
-                    AppNavTransitions.homeEnterFromSplash
+                    AppNavTransitions.homeEnterFromSplash(reduceMotion)
                 } else {
-                    AppNavTransitions.popEnter
+                    AppNavTransitions.popEnter(reduceMotion)
                 }
             }
         ) {

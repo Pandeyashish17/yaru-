@@ -3,10 +3,12 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,11 +53,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,10 +74,15 @@ import com.example.data.SurvivalGuidesRepository
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.random.Random
 
 enum class PhraseFlashcardDirection {
@@ -88,6 +100,10 @@ fun PhrasesFlashcardScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val appHaptics = rememberAppHaptics()
+    val reduceMotion = LocalReduceMotion.current
     val isAllMode = filename.equals("all", ignoreCase = true)
     val isSurvivalAllMode = filename.equals("survival_all", ignoreCase = true)
     val survivalCategoryIdx = if (filename.startsWith("survival_") && !isSurvivalAllMode) {
@@ -163,6 +179,7 @@ fun PhrasesFlashcardScreen(
     var currentIndex by remember(filename) {
         mutableIntStateOf(StudyProgressStore.getInt(context, "${keyPrefix}_idx", 0))
     }
+    var lastSwipeForward by remember { mutableStateOf(true) }
     var isMeaningRevealed by remember(filename) {
         mutableStateOf(StudyProgressStore.getBoolean(context, "${keyPrefix}_revealed", false))
     }
@@ -186,6 +203,8 @@ fun PhrasesFlashcardScreen(
 
     fun nextCard() {
         if (shuffledDeck.isNotEmpty()) {
+            appHaptics.tap()
+            lastSwipeForward = true
             val next = (safeIndex + 1) % shuffledDeck.size
             currentIndex = next
             isMeaningRevealed = false
@@ -196,6 +215,8 @@ fun PhrasesFlashcardScreen(
 
     fun previousCard() {
         if (shuffledDeck.isNotEmpty()) {
+            appHaptics.tap()
+            lastSwipeForward = false
             val prev = if (safeIndex - 1 < 0) shuffledDeck.size - 1 else safeIndex - 1
             currentIndex = prev
             isMeaningRevealed = false
@@ -205,6 +226,8 @@ fun PhrasesFlashcardScreen(
     }
 
     fun shuffleDeck() {
+        appHaptics.tick()
+        lastSwipeForward = true
         val newSeed = System.currentTimeMillis() + 1L
         shuffleSeed = newSeed
         currentIndex = 0
@@ -375,11 +398,20 @@ fun PhrasesFlashcardScreen(
                         }
                     }
 
-                    // Interactive Flashcard Card
+                    // Interactive Flashcard Card with finger-tracking horizontal swipe
                     val flashcardInteraction = remember { MutableInteractionSource() }
+                    val cardDragX = remember(safeIndex, direction) { Animatable(0f) }
+                    val swipeThresholdPx = with(density) { 88.dp.toPx() }
+                    val tiltRangePx = with(density) { 320.dp.toPx() }
+
                     AnimatedContent(
                         targetState = Pair(safeIndex, direction),
-                        transitionSpec = { AppMotionSpecs.cardSwapForwardTransform },
+                        transitionSpec = {
+                            AppMotionSpecs.cardSwapTransform(
+                                forward = lastSwipeForward,
+                                reduceMotion = reduceMotion
+                            )
+                        },
                         label = "phrase_flashcard_swap",
                         modifier = Modifier
                             .fillMaxWidth()
@@ -389,12 +421,55 @@ fun PhrasesFlashcardScreen(
                         Card(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = cardDragX.value
+                                    if (!reduceMotion) {
+                                        val progress = (cardDragX.value / tiltRangePx).coerceIn(-1f, 1f)
+                                        rotationZ = progress * 5.5f
+                                        val scale = 1f - abs(progress) * 0.03f
+                                        scaleX = scale
+                                        scaleY = scale
+                                    }
+                                }
+                                .pointerInput(cardIdx, cardDir, shuffledDeck.size, reduceMotion) {
+                                    if (shuffledDeck.size <= 1) return@pointerInput
+                                    val tracker = VelocityTracker()
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { tracker.resetTracking() },
+                                        onDragCancel = {
+                                            scope.launch {
+                                                if (reduceMotion) cardDragX.snapTo(0f)
+                                                else cardDragX.animateTo(0f, AppSprings.cardDragRelease)
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            val vx = tracker.calculateVelocity().x
+                                            val offset = cardDragX.value
+                                            when {
+                                                offset < -swipeThresholdPx || vx < -650f -> nextCard()
+                                                offset > swipeThresholdPx || vx > 650f -> previousCard()
+                                                else -> scope.launch {
+                                                    if (reduceMotion) cardDragX.snapTo(0f)
+                                                    else cardDragX.animateTo(0f, AppSprings.cardDragRelease)
+                                                }
+                                            }
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            tracker.addPosition(change.uptimeMillis, change.position)
+                                            scope.launch {
+                                                cardDragX.snapTo(cardDragX.value + dragAmount)
+                                            }
+                                        }
+                                    )
+                                }
                                 .pressScale(flashcardInteraction, pressedScale = 0.985f)
                                 .clip(RoundedCornerShape(24.dp))
                                 .clickable(
                                     interactionSource = flashcardInteraction,
                                     indication = LocalIndication.current
                                 ) {
+                                    appHaptics.tick()
                                     val nextRev = !isMeaningRevealed
                                     isMeaningRevealed = nextRev
                                     StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", nextRev)
@@ -479,8 +554,8 @@ fun PhrasesFlashcardScreen(
 
                                     AnimatedVisibility(
                                         visible = isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(
@@ -520,8 +595,8 @@ fun PhrasesFlashcardScreen(
 
                                     AnimatedVisibility(
                                         visible = !isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         Text(
                                             text = "👆 कार्ड थिचेर अर्थ हेर्नुहोस् (Tap to flip)",

@@ -221,16 +221,21 @@ fun VoiceShadowingScreen(
         }
     }
 
-    val pulseTransition = rememberInfiniteTransition(label = "mic_pulse")
-    val micPulse by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "mic_pulse_scale"
-    )
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
+    val micPulse = if (recorderState.isRecording && !reduceMotion) {
+        val pulseTransition = rememberInfiniteTransition(label = "mic_pulse")
+        pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "mic_pulse_scale"
+        ).value
+    } else {
+        1f
+    }
 
     Column(
         modifier = modifier

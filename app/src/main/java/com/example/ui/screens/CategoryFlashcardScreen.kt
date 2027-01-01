@@ -3,9 +3,11 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,11 +51,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,10 +72,15 @@ import com.example.data.StudyProgressStore
 import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.random.Random
 
 enum class FlashcardDirection {
@@ -86,6 +98,10 @@ fun CategoryFlashcardScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val appHaptics = rememberAppHaptics()
+    val reduceMotion = LocalReduceMotion.current
     val allWords by viewModel.allVocabularyWords.collectAsStateWithLifecycle()
     val category = viewModel.vocabularyCategories.firstOrNull { it.id == categoryId }
 
@@ -113,6 +129,7 @@ fun CategoryFlashcardScreen(
     var currentIndex by remember(categoryId) {
         mutableIntStateOf(StudyProgressStore.getInt(context, "${keyPrefix}_idx", 0))
     }
+    var lastSwipeForward by remember { mutableStateOf(true) }
     var isMeaningRevealed by remember(categoryId) {
         mutableStateOf(StudyProgressStore.getBoolean(context, "${keyPrefix}_revealed", false))
     }
@@ -136,6 +153,8 @@ fun CategoryFlashcardScreen(
 
     fun nextCard() {
         if (shuffledDeck.isNotEmpty()) {
+            appHaptics.tap()
+            lastSwipeForward = true
             val next = (safeIndex + 1) % shuffledDeck.size
             currentIndex = next
             isMeaningRevealed = false
@@ -146,6 +165,8 @@ fun CategoryFlashcardScreen(
 
     fun previousCard() {
         if (shuffledDeck.isNotEmpty()) {
+            appHaptics.tap()
+            lastSwipeForward = false
             val prev = if (safeIndex - 1 < 0) shuffledDeck.size - 1 else safeIndex - 1
             currentIndex = prev
             isMeaningRevealed = false
@@ -155,6 +176,8 @@ fun CategoryFlashcardScreen(
     }
 
     fun shuffleDeck() {
+        appHaptics.tick()
+        lastSwipeForward = true
         val newSeed = System.currentTimeMillis() + 1L
         shuffleSeed = newSeed
         currentIndex = 0
@@ -318,11 +341,20 @@ fun CategoryFlashcardScreen(
                     fontWeight = FontWeight.Medium
                 )
 
-                // Flashcard Box
+                // Flashcard Box with finger-tracking horizontal swipe gesture
                 if (currentWord != null) {
+                    val cardDragX = remember(safeIndex, direction) { Animatable(0f) }
+                    val swipeThresholdPx = with(density) { 88.dp.toPx() }
+                    val tiltRangePx = with(density) { 320.dp.toPx() }
+
                     AnimatedContent(
                         targetState = Pair(safeIndex, direction),
-                        transitionSpec = { AppMotionSpecs.cardSwapForwardTransform },
+                        transitionSpec = {
+                            AppMotionSpecs.cardSwapTransform(
+                                forward = lastSwipeForward,
+                                reduceMotion = reduceMotion
+                            )
+                        },
                         label = "category_flashcard_swap",
                         modifier = Modifier
                             .fillMaxWidth()
@@ -331,7 +363,50 @@ fun CategoryFlashcardScreen(
                     ) { (cardIdx, cardDir) ->
                         val activeWord = shuffledDeck.getOrNull(cardIdx) ?: currentWord
                         Card(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = cardDragX.value
+                                    if (!reduceMotion) {
+                                        val progress = (cardDragX.value / tiltRangePx).coerceIn(-1f, 1f)
+                                        rotationZ = progress * 5.5f
+                                        val scale = 1f - abs(progress) * 0.03f
+                                        scaleX = scale
+                                        scaleY = scale
+                                    }
+                                }
+                                .pointerInput(cardIdx, cardDir, shuffledDeck.size, reduceMotion) {
+                                    if (shuffledDeck.size <= 1) return@pointerInput
+                                    val tracker = VelocityTracker()
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { tracker.resetTracking() },
+                                        onDragCancel = {
+                                            scope.launch {
+                                                if (reduceMotion) cardDragX.snapTo(0f)
+                                                else cardDragX.animateTo(0f, AppSprings.cardDragRelease)
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            val vx = tracker.calculateVelocity().x
+                                            val offset = cardDragX.value
+                                            when {
+                                                offset < -swipeThresholdPx || vx < -650f -> nextCard()
+                                                offset > swipeThresholdPx || vx > 650f -> previousCard()
+                                                else -> scope.launch {
+                                                    if (reduceMotion) cardDragX.snapTo(0f)
+                                                    else cardDragX.animateTo(0f, AppSprings.cardDragRelease)
+                                                }
+                                            }
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            tracker.addPosition(change.uptimeMillis, change.position)
+                                            scope.launch {
+                                                cardDragX.snapTo(cardDragX.value + dragAmount)
+                                            }
+                                        }
+                                    )
+                                },
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
@@ -378,11 +453,12 @@ fun CategoryFlashcardScreen(
 
                                     AnimatedVisibility(
                                         visible = !isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
+                                                appHaptics.tick()
                                                 isMeaningRevealed = true
                                                 StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", true)
                                             },
@@ -404,8 +480,8 @@ fun CategoryFlashcardScreen(
                                     }
                                     AnimatedVisibility(
                                         visible = isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -462,11 +538,12 @@ fun CategoryFlashcardScreen(
 
                                     AnimatedVisibility(
                                         visible = !isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
+                                                appHaptics.tick()
                                                 isMeaningRevealed = true
                                                 StudyProgressStore.putBoolean(context, "${keyPrefix}_revealed", true)
                                             },
@@ -488,8 +565,8 @@ fun CategoryFlashcardScreen(
                                     }
                                     AnimatedVisibility(
                                         visible = isMeaningRevealed,
-                                        enter = AppMotionSpecs.expandFadeIn,
-                                        exit = AppMotionSpecs.shrinkFadeOut
+                                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
                                     ) {
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,

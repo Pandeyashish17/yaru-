@@ -147,9 +147,10 @@ internal fun SectionIntroCard(
     } else {
         MaterialTheme.colorScheme.surface
     }
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
     AnimatedVisibility(
         visible = !isDismissed,
-        exit = AppMotionSpecs.shrinkFadeOut
+        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -488,15 +489,13 @@ internal fun CleanProgressHeader(
     label: String? = null
 ) {
     if (total <= 0) return
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
     val rawProgress = ((currentIndex + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    val animatedProgress = animateFloatAsState(
+    val animatedProgress by animateFloatAsState(
         targetValue = rawProgress,
-        animationSpec = spring(
-            dampingRatio = 0.80f,
-            stiffness = 340f
-        ),
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else com.example.ui.components.AppSprings.progressSmooth,
         label = "clean_progress_header"
-    ).value
+    )
     val ext = LocalExtendedColors.current
     Column(modifier = Modifier.fillMaxWidth()) {
         if (ext.isMulticolor) {
@@ -594,10 +593,14 @@ internal fun FocusedPagerFooter(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val haptics = com.example.ui.components.rememberAppHaptics()
             val prevInteraction = remember { MutableInteractionSource() }
             val nextInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
-                onClick = onPrevious,
+                onClick = {
+                    haptics.tap()
+                    onPrevious()
+                },
                 enabled = currentIndex > 0,
                 interactionSource = prevInteraction,
                 shape = RoundedCornerShape(12.dp),
@@ -622,6 +625,7 @@ internal fun FocusedPagerFooter(
 
             Button(
                 onClick = {
+                    haptics.tap()
                     IntroAutoHideBus.notifyNextClicked()
                     onNext()
                 },

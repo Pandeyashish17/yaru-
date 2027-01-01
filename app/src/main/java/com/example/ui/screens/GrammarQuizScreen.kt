@@ -2,9 +2,13 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +68,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.GrammarQuizQuestion
 import com.example.data.GrammarQuizRepository
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.AppSprings
+import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -82,6 +92,8 @@ fun GrammarQuizScreen(
 ) {
     BackHandler { onBackClick() }
     val context = LocalContext.current
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
 
     val allQuestions by produceState<List<GrammarQuizQuestion>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { GrammarQuizRepository.loadQuestions(context) }
@@ -263,18 +275,29 @@ fun GrammarQuizScreen(
                         val isPicked = chosenOption == optIdx
                         val isRight = optIdx == currentQuestion.correctIndex
 
-                        val bg = when {
+                        val targetBg = when {
                             chosenOption == null -> MaterialTheme.colorScheme.surface
                             isRight -> MasteredGreenBg
                             isPicked -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
                             else -> MaterialTheme.colorScheme.surface
                         }
-                        val borderColor = when {
+                        val targetBorderColor = when {
                             chosenOption == null -> MaterialTheme.colorScheme.outline
                             isRight -> MasteredGreen
                             isPicked -> MaterialTheme.colorScheme.error
                             else -> MinimalBorderSubtle
                         }
+                        val bg by animateColorAsState(
+                            targetValue = targetBg,
+                            animationSpec = AppSprings.colorDetent(reduceMotion),
+                            label = "quiz_opt_bg_$optIdx"
+                        )
+                        val borderColor by animateColorAsState(
+                            targetValue = targetBorderColor,
+                            animationSpec = AppSprings.colorDetent(reduceMotion),
+                            label = "quiz_opt_border_$optIdx"
+                        )
+                        val optionInteraction = remember(currentQuestion.id, optIdx) { MutableInteractionSource() }
 
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -283,9 +306,20 @@ fun GrammarQuizScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
+                                .then(
                                     if (chosenOption == null) {
+                                        Modifier.pressScale(optionInteraction, pressedScale = 0.98f)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(
+                                    interactionSource = optionInteraction,
+                                    indication = LocalIndication.current
+                                ) {
+                                    if (chosenOption == null) {
+                                        appHaptics(HapticFeedbackType.TextHandleMove)
                                         selectedAnswers[currentQuestion.id] = optIdx
                                         attemptedCount += 1
                                         val isRightAnswer = optIdx == currentQuestion.correctIndex
@@ -327,7 +361,11 @@ fun GrammarQuizScreen(
                     }
 
                     // Explanation & Audio Playback after answering
-                    AnimatedVisibility(visible = chosenOption != null) {
+                    AnimatedVisibility(
+                        visible = chosenOption != null,
+                        enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                    ) {
                         val isCorrect = chosenOption == currentQuestion.correctIndex
                         val answerText = currentQuestion.options.getOrNull(currentQuestion.correctIndex).orEmpty()
                         val spokenSentence = remember(currentQuestion) {
@@ -405,7 +443,10 @@ fun GrammarQuizScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = { navigateToIndex(currentIndex - 1) },
+                        onClick = {
+                            appHaptics(HapticFeedbackType.TextHandleMove)
+                            navigateToIndex(currentIndex - 1)
+                        },
                         enabled = currentIndex > 0,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -429,6 +470,7 @@ fun GrammarQuizScreen(
 
                     Button(
                         onClick = {
+                            appHaptics(HapticFeedbackType.TextHandleMove)
                             IntroAutoHideBus.dismissPermanently(context, "grammar_quiz_intro_card")
                             IntroAutoHideBus.notifyNextClicked()
                             val nextIdx = if (currentIndex + 1 < questions.size) currentIndex + 1 else 0

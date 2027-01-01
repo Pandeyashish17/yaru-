@@ -144,6 +144,18 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch(Dispatchers.IO) {
             com.example.data.UniversalSavedStore.init(application)
+            val legacyRaw = searchPrefs.getString("search_history_json", null).orEmpty()
+            if (legacyRaw.isNotBlank() && recentSearches.value.isNotEmpty()) {
+                persistPreviousSearchesSync(recentSearches.value)
+            }
+            searchPrefs.edit()
+                .remove("search_history_json")
+                .remove("active_search_query")
+                .remove("active_search_committed_query")
+                .remove("active_search_tab")
+                .remove("active_search_scroll_index")
+                .remove("active_search_scroll_offset")
+                .apply()
         }
     }
 
@@ -155,7 +167,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         // One-time migration from legacy array if present: keep only unique query strings, strip counters/timestamps
         val legacyRaw = searchPrefs.getString("search_history_json", null).orEmpty()
         if (legacyRaw.isBlank()) return emptyList()
-        val migrated = try {
+        return try {
             val arr = org.json.JSONArray(legacyRaw)
             val seen = HashSet<String>()
             buildList {
@@ -170,11 +182,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         } catch (_: Exception) {
             emptyList()
         }
-        if (migrated.isNotEmpty()) {
-            persistPreviousSearchesSync(migrated)
-        }
-        searchPrefs.edit().remove("search_history_json").apply()
-        return migrated
     }
 
     private fun parseUniqueQueries(raw: String): List<String> {
@@ -230,13 +237,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
         val sortName = searchPrefs.getString("active_search_sort", null)
         val sortMode = com.example.data.SearchSortMode.entries.firstOrNull { it.name == sortName }
             ?: com.example.data.SearchUsageStore.getSortMode(application)
-        searchPrefs.edit()
-            .remove("active_search_query")
-            .remove("active_search_committed_query")
-            .remove("active_search_tab")
-            .remove("active_search_scroll_index")
-            .remove("active_search_scroll_offset")
-            .apply()
         return SearchSessionState(
             query = "",
             committedQuery = "",
@@ -252,9 +252,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     private fun persistActiveSearchSessionMeta(state: SearchSessionState) {
         // Persist only sort preference; never restore previous search query/tab when reopening Search Home.
         searchPrefs.edit()
-            .remove("active_search_query")
-            .remove("active_search_committed_query")
-            .remove("active_search_tab")
             .putString("active_search_sort", state.sortMode.name)
             .apply()
     }
@@ -262,9 +259,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     fun updateSearchQuery(newQuery: String) {
         val cur = searchSession.value
         if (cur.query == newQuery) return
-        val next = cur.copy(query = newQuery)
-        searchSession.value = next
-        persistActiveSearchSessionMeta(next)
+        searchSession.value = cur.copy(query = newQuery)
     }
 
     fun setSearchWaitingDebounce(waiting: Boolean) {
@@ -284,7 +279,7 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     fun commitSearchQuery(trimmedQuery: String) {
         val cur = searchSession.value
         val changed = !cur.committedQuery.equals(trimmedQuery, ignoreCase = true)
-        val next = cur.copy(
+        searchSession.value = cur.copy(
             query = if (cur.query.trim().equals(trimmedQuery, ignoreCase = true)) cur.query else trimmedQuery,
             committedQuery = trimmedQuery,
             isWaitingDebounce = false,
@@ -292,8 +287,6 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
             scrollIndex = if (changed) 0 else cur.scrollIndex,
             scrollOffset = if (changed) 0 else cur.scrollOffset
         )
-        searchSession.value = next
-        persistActiveSearchSessionMeta(next)
     }
 
     fun updateSearchResults(
@@ -339,15 +332,13 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     fun updateSearchTab(tabName: String) {
         val cur = searchSession.value
         if (cur.selectedTabName == tabName) return
-        val next = cur.copy(
+        searchSession.value = cur.copy(
             selectedTabName = tabName,
             scrollQuery = cur.results.query,
             scrollTabName = tabName,
             scrollIndex = 0,
             scrollOffset = 0
         )
-        searchSession.value = next
-        persistActiveSearchSessionMeta(next)
     }
 
     fun updateSearchSortMode(sortMode: com.example.data.SearchSortMode) {
@@ -684,17 +675,24 @@ class GrammarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun cleanGrammarPattern(s: String): String {
-        return s.replace(Regex("^(N\\s*\\+|\\s*V/A\\s*\\+|\\s*V\\s*\\+|\\s*A\\s*\\+)\\s*"), "")
-            .replace(Regex("\\s*\\([^)]*\\)"), "")
-            .replace(Regex("[?!\\s~]"), "")
+        return s.replace(GRAMMAR_PREFIX_REGEX, "")
+            .replace(GRAMMAR_PARENS_REGEX, "")
+            .replace(GRAMMAR_PUNCT_REGEX, "")
             .lowercase()
             .trim()
     }
 
     private fun getGrammarParts(s: String): List<String> {
-        return s.split(Regex("[/~,]"))
+        return s.split(GRAMMAR_PARTS_SPLIT_REGEX)
             .map { cleanGrammarPattern(it) }
             .filter { it.isNotEmpty() }
+    }
+
+    private companion object {
+        val GRAMMAR_PREFIX_REGEX = Regex("^(N\\s*\\+|\\s*V/A\\s*\\+|\\s*V\\s*\\+|\\s*A\\s*\\+)\\s*")
+        val GRAMMAR_PARENS_REGEX = Regex("\\s*\\([^)]*\\)")
+        val GRAMMAR_PUNCT_REGEX = Regex("[?!\\s~]")
+        val GRAMMAR_PARTS_SPLIT_REGEX = Regex("[/~,]")
     }
 
     fun resolveGrammarItemForChip(chipText: String, currentItemId: String? = null): GrammarItem? {

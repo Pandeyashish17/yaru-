@@ -8,7 +8,7 @@ import org.junit.Test
 class DepthScrollEffectTest {
 
     @Test
-    fun topOfPage_topCardsAreSharpFullAlphaAndUnblurred() {
+    fun topOfPage_topCardsAreFullOpacityAndNormalScale() {
         val viewportHeight = 2000f
         listOf(70f, 240f, 440f, 700f, 900f).forEach { y ->
             val m = computeDepthScrollMetrics(
@@ -22,7 +22,6 @@ class DepthScrollEffectTest {
                 totalItemsCount = 60,
                 maxContentBottom = 1900f
             )
-            assertEquals("Top item at y=$y should not be blurred", 0f, m.blurFraction, 0.0001f)
             assertEquals("Top item at y=$y should be full opacity", 1f, m.alpha, 0.0001f)
             assertEquals("Top item at y=$y should be normal scale", 1f, m.scale, 0.0001f)
         }
@@ -56,15 +55,13 @@ class DepthScrollEffectTest {
 
         assertTrue(center.scale > 1.015f)
         assertEquals(1f, center.alpha, 0.0001f)
-        assertEquals(0f, center.blurFraction, 0.0001f)
 
         assertTrue(topEdge.scale < 0.97f)
         assertTrue(topEdge.alpha < 0.85f)
-        assertTrue(topEdge.blurFraction > 0.3f)
     }
 
     @Test
-    fun bottomOfPage_footerAndLastCardSettleSharply() {
+    fun bottomOfPage_footerAndLastCardSettleAtFullOpacityAndNormalScale() {
         val viewportHeight = 2000f
         val bottom = computeDepthScrollMetrics(
             itemCenterY = 1850f,
@@ -78,7 +75,6 @@ class DepthScrollEffectTest {
             maxContentBottom = 1900f
         )
 
-        assertEquals(0f, bottom.blurFraction, 0.0001f)
         assertEquals(1f, bottom.alpha, 0.0001f)
         assertEquals(1f, bottom.scale, 0.0001f)
     }

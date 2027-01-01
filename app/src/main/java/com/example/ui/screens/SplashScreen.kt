@@ -8,6 +8,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -57,6 +58,7 @@ import com.example.data.AppBrandingStore
 import com.example.data.AppLogoOption
 import com.example.data.WallpaperRepository
 import com.example.ui.components.AuroraPalette
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.WallpaperBackground
 import com.example.ui.theme.LocalExtendedColors
 import kotlinx.coroutines.delay
@@ -169,25 +171,34 @@ fun SplashScreen(
         )
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "splash_aurora_loop")
-    val driftPhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "drift_phase"
-    )
-    val shimmerShift by infiniteTransition.animateFloat(
-        initialValue = -0.3f,
-        targetValue = 1.3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmer_shift"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val runAuroraLoop = !reduceMotion && wpTheme == null && activeScene.useAuroraOrbs && !extSplash.disableGradients
+    val driftPhase: Float
+    val shimmerShift: Float
+    if (runAuroraLoop) {
+        val infiniteTransition = rememberInfiniteTransition(label = "splash_aurora_loop")
+        driftPhase = infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 5600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "drift_phase"
+        ).value
+        shimmerShift = infiniteTransition.animateFloat(
+            initialValue = -0.3f,
+            targetValue = 1.3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shimmer_shift"
+        ).value
+    } else {
+        driftPhase = 0f
+        shimmerShift = 0.2f
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -233,29 +244,46 @@ fun SplashScreen(
         )
     }
 
-    LaunchedEffect(durationMs) {
+    val beamColors = remember {
+        listOf(AuroraPalette.Indigo, AuroraPalette.Violet, AuroraPalette.Rose, AuroraPalette.Cyan)
+    }
+
+    LaunchedEffect(durationMs, reduceMotion) {
         launch {
-            contentReveal.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-            )
+            if (reduceMotion) {
+                contentReveal.snapTo(1f)
+            } else {
+                contentReveal.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                )
+            }
         }
         launch {
             val half = (durationMs * 0.52f).toInt().coerceAtLeast(180)
-            progressAnim.animateTo(
-                targetValue = 0.68f,
-                animationSpec = tween(durationMillis = half, easing = FastOutSlowInEasing)
-            )
-            progressAnim.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = half, easing = FastOutSlowInEasing)
-            )
+            if (reduceMotion) {
+                progressAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = durationMs.toInt().coerceAtLeast(120), easing = LinearEasing)
+                )
+            } else {
+                progressAnim.animateTo(
+                    targetValue = 0.68f,
+                    animationSpec = tween(durationMillis = half, easing = FastOutSlowInEasing)
+                )
+                progressAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = half, easing = FastOutSlowInEasing)
+                )
+            }
         }
         delay(durationMs)
-        auraBloom.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing)
-        )
+        if (!reduceMotion) {
+            auraBloom.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing)
+            )
+        }
         onFinishSplash()
     }
 
@@ -428,7 +456,7 @@ fun SplashScreen(
                     )
 
                     val beamBrush = Brush.horizontalGradient(
-                        colors = listOf(AuroraPalette.Indigo, AuroraPalette.Violet, AuroraPalette.Rose, AuroraPalette.Cyan),
+                        colors = beamColors,
                         startX = shimmerShift * size.width * 0.4f - 40f,
                         endX = size.width + shimmerShift * size.width * 0.3f
                     )

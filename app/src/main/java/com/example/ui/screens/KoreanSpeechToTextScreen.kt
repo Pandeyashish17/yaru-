@@ -253,16 +253,21 @@ fun KoreanSpeechToTextScreen(
         }
     }
 
-    val pulseTransition = rememberInfiniteTransition(label = "stt_mic_pulse")
-    val pulse by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.09f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(650, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "stt_mic_scale"
-    )
+    val reduceMotion = com.example.ui.components.LocalReduceMotion.current
+    val pulse = if (isListening && !reduceMotion) {
+        val pulseTransition = rememberInfiniteTransition(label = "stt_mic_pulse")
+        pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.09f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(650, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "stt_mic_scale"
+        ).value
+    } else {
+        1f
+    }
 
     Column(
         modifier = modifier

@@ -922,6 +922,18 @@ private fun LibraryBookGridCard(
                             }
 
                             if (isDownloaded) {
+                                val isEpubFile by androidx.compose.runtime.produceState(
+                                    initialValue = book.isEpub(),
+                                    key1 = book.id,
+                                    key2 = showShareMenu
+                                ) {
+                                    if (showShareMenu) {
+                                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            val local = LibraryBooksRepository.findLocalBookFile(context, book.id, book)
+                                            local != null && LibraryBooksRepository.isFileEpub(local, book)
+                                        }
+                                    }
+                                }
                                 DropdownMenu(
                                     expanded = showShareMenu,
                                     onDismissRequest = { showShareMenu = false }
@@ -935,11 +947,7 @@ private fun LibraryBookGridCard(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = {
-                                            val local = LibraryBooksRepository.findLocalBookFile(context, book.id, book)
-                                            val isEpubFile = local != null && LibraryBooksRepository.isFileEpub(local, book)
-                                            Text("Share ${if (isEpubFile) "EPUB" else "PDF"} File")
-                                        },
+                                        text = { Text("Share ${if (isEpubFile) "EPUB" else "PDF"} File") },
                                         leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                                         onClick = {
                                             showShareMenu = false

@@ -1,19 +1,25 @@
 package com.example.ui.components
 
-import android.graphics.RenderEffect
-import android.graphics.Shader
+import android.animation.ValueAnimator
+import android.content.Context
+import android.database.ContentObserver
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -31,9 +37,14 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
@@ -43,11 +54,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -56,8 +69,93 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/**
+ * CompositionLocal reflecting Android's system reduced-motion / animator-scale accessibility setting.
+ */
+val LocalReduceMotion = compositionLocalOf { false }
+
+fun isSystemReduceMotionEnabled(context: Context): Boolean {
+    val scale = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    }.getOrDefault(1f)
+    val animatorsOff = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        !runCatching { ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
+    } else {
+        false
+    }
+    return scale <= 0f || animatorsOff
+}
+
+@Composable
+fun rememberSystemReduceMotion(): Boolean {
+    val context = LocalContext.current
+    var reduceMotion by remember(context) {
+        mutableStateOf(isSystemReduceMotionEnabled(context))
+    }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduceMotion = isSystemReduceMotionEnabled(context)
+            }
+        }
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        if (uri != null) {
+            runCatching { resolver.registerContentObserver(uri, false, observer) }
+        }
+        reduceMotion = isSystemReduceMotionEnabled(context)
+        onDispose {
+            runCatching { resolver.unregisterContentObserver(observer) }
+        }
+    }
+    return reduceMotion
+}
+
+@Immutable
+class AppHaptics(private val haptic: HapticFeedback) {
+    fun tap() {
+        runCatching { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    }
+
+    fun tick() {
+        runCatching { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+    }
+
+    operator fun invoke(type: HapticFeedbackType) {
+        runCatching { haptic.performHapticFeedback(type) }
+    }
+}
+
+@Composable
+fun rememberAppHaptics(): AppHaptics {
+    val haptic = LocalHapticFeedback.current
+    return remember(haptic) { AppHaptics(haptic) }
+}
+
+/**
+ * Unified iPhone-inspired spring physics specs across the entire app:
+ * critically-damped or subtly buoyant springs with natural acceleration and settling.
+ */
+object AppSprings {
+    val snappyDetent: SpringSpec<Float> = spring(dampingRatio = 0.84f, stiffness = 560f)
+    val colorSnappyDetent: SpringSpec<Color> = spring(dampingRatio = 0.84f, stiffness = 560f)
+    val spatialPush: SpringSpec<Float> = spring(dampingRatio = 0.88f, stiffness = 420f)
+    val spatialOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.88f, stiffness = 420f)
+    val sheetSettle: SpringSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 360f)
+    val sheetOffset: SpringSpec<IntOffset> = spring(dampingRatio = 0.85f, stiffness = 360f)
+    val cardDragRelease: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 380f)
+    val subtleBounce: SpringSpec<Float> = spring(dampingRatio = 0.66f, stiffness = 440f)
+    val progressSmooth: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 340f)
+
+    fun colorDetent(reduceMotion: Boolean): AnimationSpec<Color> =
+        if (reduceMotion) snap() else colorSnappyDetent
+}
 
 object AuroraPalette {
     val Indigo = Color(0xFF6366F1)
@@ -77,10 +175,10 @@ object AppMotionSpecs {
     val expandFadeIn: EnterTransition =
         expandVertically(
             animationSpec = spring(
-                dampingRatio = 0.82f,
-                stiffness = 430f
+                dampingRatio = 0.84f,
+                stiffness = 440f
             )
-        ) + fadeIn(tween(190, easing = FastOutSlowInEasing))
+        ) + fadeIn(tween(180, easing = FastOutSlowInEasing))
 
     val shrinkFadeOut: ExitTransition =
         shrinkVertically(
@@ -88,62 +186,73 @@ object AppMotionSpecs {
                 dampingRatio = 0.94f,
                 stiffness = 480f
             )
-        ) + fadeOut(tween(145, easing = FastOutSlowInEasing))
+        ) + fadeOut(tween(140, easing = FastOutSlowInEasing))
 
     val tabContentTransform: ContentTransform =
-        (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+        (fadeIn(tween(190, easing = FastOutSlowInEasing)) +
             scaleIn(
                 initialScale = 0.985f,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 440f)
+                animationSpec = AppSprings.spatialPush
             )).togetherWith(
             fadeOut(tween(130, easing = FastOutSlowInEasing))
         )
 
-    val cardSwapForwardTransform: ContentTransform =
-        (fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+    val cardSwapForwardTransform: ContentTransform = cardSwapTransform(forward = true, reduceMotion = false)
+    val cardSwapBackwardTransform: ContentTransform = cardSwapTransform(forward = false, reduceMotion = false)
+
+    fun expandFadeIn(reduceMotion: Boolean): EnterTransition =
+        if (reduceMotion) EnterTransition.None else expandFadeIn
+
+    fun shrinkFadeOut(reduceMotion: Boolean): ExitTransition =
+        if (reduceMotion) ExitTransition.None else shrinkFadeOut
+
+    fun tabContentTransform(reduceMotion: Boolean): ContentTransform =
+        if (reduceMotion) EnterTransition.None.togetherWith(ExitTransition.None) else tabContentTransform
+
+    fun cardSwapTransform(forward: Boolean, reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) {
+            return fadeIn(tween(80)).togetherWith(fadeOut(tween(60)))
+        }
+        val sign = if (forward) 1 else -1
+        return (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f),
-                initialOffsetX = { (it * 0.09f).toInt() }
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                initialOffsetX = { (it * 0.14f * sign).toInt() }
             ) +
             scaleIn(
-                initialScale = 0.968f,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f)
+                initialScale = 0.97f,
+                animationSpec = AppSprings.spatialPush
             )).togetherWith(
-            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+            fadeOut(tween(145, easing = FastOutSlowInEasing)) +
                 slideOutHorizontally(
-                    animationSpec = tween(150, easing = FastOutSlowInEasing),
-                    targetOffsetX = { -(it * 0.05f).toInt() }
+                    animationSpec = tween(145, easing = FastOutSlowInEasing),
+                    targetOffsetX = { -(it * 0.08f * sign).toInt() }
                 ) +
                 scaleOut(
                     targetScale = 0.975f,
-                    animationSpec = tween(150, easing = FastOutSlowInEasing)
+                    animationSpec = tween(145, easing = FastOutSlowInEasing)
                 )
         )
+    }
 }
 
 /**
- * Shared silky spring + fade transitions for NavHost page-in / page-out across the entire app.
+ * Shared silky iOS-inspired spatial parallax + fade transitions for NavHost across the entire app.
  */
 object AppNavTransitions {
-    private const val FADE_ENTER_MS = 215
+    private const val FADE_ENTER_MS = 210
     private const val FADE_EXIT_MS = 165
-    private val navSlideSpring = spring<IntOffset>(
-        dampingRatio = 0.86f,
-        stiffness = 420f
-    )
-    private val navScaleSpring = spring<Float>(
-        dampingRatio = 0.86f,
-        stiffness = 420f
-    )
+    private val navSlideSpring = AppSprings.spatialOffset
+    private val navScaleSpring = AppSprings.spatialPush
 
     val forwardEnter: EnterTransition =
         fadeIn(tween(FADE_ENTER_MS, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
                 animationSpec = navSlideSpring,
-                initialOffsetX = { (it * 0.085f).toInt() }
+                initialOffsetX = { (it * 0.14f).toInt() }
             ) +
             scaleIn(
-                initialScale = 0.968f,
+                initialScale = 0.976f,
                 animationSpec = navScaleSpring
             )
 
@@ -151,7 +260,7 @@ object AppNavTransitions {
         fadeOut(tween(FADE_EXIT_MS, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(
                 animationSpec = navSlideSpring,
-                targetOffsetX = { -(it * 0.035f).toInt() }
+                targetOffsetX = { -(it * 0.045f).toInt() }
             ) +
             scaleOut(
                 targetScale = 0.985f,
@@ -162,7 +271,7 @@ object AppNavTransitions {
         fadeIn(tween(FADE_ENTER_MS, easing = FastOutSlowInEasing)) +
             slideInHorizontally(
                 animationSpec = navSlideSpring,
-                initialOffsetX = { -(it * 0.045f).toInt() }
+                initialOffsetX = { -(it * 0.055f).toInt() }
             ) +
             scaleIn(
                 initialScale = 0.984f,
@@ -173,37 +282,56 @@ object AppNavTransitions {
         fadeOut(tween(FADE_EXIT_MS, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(
                 animationSpec = navSlideSpring,
-                targetOffsetX = { (it * 0.085f).toInt() }
+                targetOffsetX = { (it * 0.14f).toInt() }
             ) +
             scaleOut(
-                targetScale = 0.968f,
+                targetScale = 0.976f,
                 animationSpec = navScaleSpring
             )
 
     val splashExit: ExitTransition =
-        fadeOut(tween(260, easing = FastOutSlowInEasing)) +
+        fadeOut(tween(240, easing = FastOutSlowInEasing)) +
             scaleOut(
-                targetScale = 1.035f,
-                animationSpec = tween(260, easing = FastOutSlowInEasing)
+                targetScale = 1.03f,
+                animationSpec = tween(240, easing = FastOutSlowInEasing)
             )
 
     val homeEnterFromSplash: EnterTransition =
-        fadeIn(tween(280, easing = FastOutSlowInEasing)) +
+        fadeIn(tween(260, easing = FastOutSlowInEasing)) +
             scaleIn(
-                initialScale = 0.955f,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+                initialScale = 0.96f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f)
             )
+
+    fun forwardEnter(reduceMotion: Boolean): EnterTransition =
+        if (reduceMotion) EnterTransition.None else forwardEnter
+
+    fun forwardExit(reduceMotion: Boolean): ExitTransition =
+        if (reduceMotion) ExitTransition.None else forwardExit
+
+    fun popEnter(reduceMotion: Boolean): EnterTransition =
+        if (reduceMotion) EnterTransition.None else popEnter
+
+    fun popExit(reduceMotion: Boolean): ExitTransition =
+        if (reduceMotion) ExitTransition.None else popExit
+
+    fun splashExit(reduceMotion: Boolean): ExitTransition =
+        if (reduceMotion) ExitTransition.None else splashExit
+
+    fun homeEnterFromSplash(reduceMotion: Boolean): EnterTransition =
+        if (reduceMotion) EnterTransition.None else homeEnterFromSplash
 }
 
 /**
  * Zero-recomposition tactile spring press modifier.
  * Collects PressInteraction directly into an Animatable read only inside graphicsLayer,
- * giving a subtle bouncy dip/rebound on taps without recomposing list rows.
+ * giving a subtle natural press dip & spring release without recomposing list rows.
  */
 fun Modifier.pressScale(
     interactionSource: InteractionSource,
-    pressedScale: Float = 0.972f
+    pressedScale: Float = 0.974f
 ): Modifier = composed {
+    if (LocalReduceMotion.current) return@composed this
     val scale = remember(interactionSource) { Animatable(1f) }
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
@@ -212,10 +340,7 @@ fun Modifier.pressScale(
                     launch {
                         scale.animateTo(
                             targetValue = pressedScale,
-                            animationSpec = spring(
-                                dampingRatio = 0.74f,
-                                stiffness = 620f
-                            )
+                            animationSpec = AppSprings.snappyDetent
                         )
                     }
                 }
@@ -225,8 +350,8 @@ fun Modifier.pressScale(
                         scale.animateTo(
                             targetValue = 1f,
                             animationSpec = spring(
-                                dampingRatio = 0.56f,
-                                stiffness = 430f
+                                dampingRatio = 0.64f,
+                                stiffness = 440f
                             )
                         )
                     }
@@ -242,23 +367,28 @@ fun Modifier.pressScale(
 }
 
 /**
- * Subtle scroll-into-view spring reveal for list cards & rows.
- * Uses high initial alpha/scale so fast flings never flash blank while normal scrolling feels silky.
+ * Subtle initial reveal spring for list cards & rows.
+ * Reveals each keyed item ONCE per navigation screen session so fast scrolling back and forth
+ * never pops or allocates redundant coroutines during LazyColumn recycling.
  */
 fun Modifier.subtleScrollSpring(
     key: Any = Unit,
     translationDp: Float = 12f,
-    initialScale: Float = 0.972f,
-    initialAlpha: Float = 0.78f
+    initialScale: Float = 0.976f,
+    initialAlpha: Float = 0.84f
 ): Modifier = composed {
-    val progress = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) {
+    if (LocalReduceMotion.current || key == Unit) return@composed this
+    val navScope = currentNavScopeKey()
+    val shouldAnimate = remember(navScope, key) {
+        NavSessionState.tryMarkRevealed(navScope, "scroll::$key")
+    }
+    if (!shouldAnimate) return@composed this
+
+    val progress = remember(navScope, key) { Animatable(0f) }
+    LaunchedEffect(navScope, key) {
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 410f
-            )
+            animationSpec = AppSprings.spatialPush
         )
     }
     this.graphicsLayer {
@@ -274,31 +404,35 @@ fun Modifier.subtleScrollSpring(
 
 /**
  * Smooth staggered spring entrance animation for list/home cards.
- * Caps delay so long scrolling lists always feel instant.
+ * Reveals each keyed item once per navigation session and respects reduced motion.
  */
 fun Modifier.staggeredReveal(
     index: Int,
     key: Any = Unit,
-    baseDelayMs: Int = 14,
-    maxDelayMs: Int = 100,
-    translationDp: Float = 12f
+    baseDelayMs: Int = 12,
+    maxDelayMs: Int = 84,
+    translationDp: Float = 10f
 ): Modifier = composed {
-    val progress = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) {
+    if (LocalReduceMotion.current) return@composed this
+    val navScope = currentNavScopeKey()
+    val shouldAnimate = remember(navScope, key) {
+        if (key == Unit) true else NavSessionState.tryMarkRevealed(navScope, "stagger::$key")
+    }
+    if (!shouldAnimate) return@composed this
+
+    val progress = remember(navScope, key) { Animatable(0f) }
+    LaunchedEffect(navScope, key) {
         val wait = (index * baseDelayMs).coerceAtMost(maxDelayMs).toLong()
         if (wait > 0L) delay(wait)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 390f
-            )
+            animationSpec = AppSprings.spatialPush
         )
     }
     this.graphicsLayer {
         val p = progress.value
-        alpha = (0.70f + 0.30f * p).coerceIn(0f, 1f)
-        val s = 0.968f + 0.032f * p
+        alpha = (0.76f + 0.24f * p).coerceIn(0f, 1f)
+        val s = 0.972f + 0.028f * p
         scaleX = s
         scaleY = s
         translationY = (1f - p) * translationDp * density
@@ -311,33 +445,9 @@ private fun depthSmoothstep(edge0: Float, edge1: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-private object DepthBlurBucketCache {
-    private const val BUCKET_COUNT = 8
-    private val cache = HashMap<Int, List<androidx.compose.ui.graphics.RenderEffect>>()
-
-    fun getBuckets(maxBlurPx: Float): List<androidx.compose.ui.graphics.RenderEffect>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || maxBlurPx <= 0.35f) return null
-        val quantizedMaxPx = (maxBlurPx * 2f).roundToInt().coerceAtLeast(1)
-        synchronized(cache) {
-            cache[quantizedMaxPx]?.let { return it }
-            val actualMax = quantizedMaxPx / 2f
-            val list = ArrayList<androidx.compose.ui.graphics.RenderEffect>(BUCKET_COUNT)
-            for (i in 1..BUCKET_COUNT) {
-                val r = (actualMax * i / BUCKET_COUNT).coerceAtLeast(0.5f)
-                list.add(
-                    RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL).asComposeRenderEffect()
-                )
-            }
-            cache[quantizedMaxPx] = list
-            return list
-        }
-    }
-}
-
 internal data class DepthScrollMetrics(
     val scale: Float,
-    val alpha: Float,
-    val blurFraction: Float
+    val alpha: Float
 )
 
 internal fun computeDepthScrollMetrics(
@@ -356,7 +466,7 @@ internal fun computeDepthScrollMetrics(
     centerOffsetFraction: Float = 0.46f
 ): DepthScrollMetrics {
     if (viewportHeight <= 1f) {
-        return DepthScrollMetrics(scale = 1f, alpha = 1f, blurFraction = 0f)
+        return DepthScrollMetrics(scale = 1f, alpha = 1f)
     }
 
     val focalCenterY = viewportHeight * centerOffsetFraction
@@ -389,22 +499,20 @@ internal fun computeDepthScrollMetrics(
     val activeMaxScale = 1f + (maxScale - 1f) * (topDepthStrength * bottomDepthStrength)
     val scale = minScale + (activeMaxScale - minScale) * focus
     val alpha = (minAlpha + (1f - minAlpha) * focus).coerceIn(0f, 1f)
-    val blurFraction = depthSmoothstep(0.20f, 1.0f, distRatio)
 
     return DepthScrollMetrics(
         scale = scale,
-        alpha = alpha,
-        blurFraction = blurFraction
+        alpha = alpha
     )
 }
 
 /**
  * Lightweight, zero-recomposition Depth Scroll Effect for LazyColumn items.
  *
- * Cards closest to the focal center appear slightly larger, sharper, and at full opacity,
- * while cards farther away gently scale down, soften with subtle optical blur (API 31+),
- * and fade slightly in prominence without altering layout bounds.
- * Top items stay completely crisp, full-size, and unblurred until the user scrolls down.
+ * Cards closest to the focal center appear slightly larger and at full opacity,
+ * while cards farther away gently scale down and soften in prominence without
+ * blurring or altering layout bounds.
+ * Top items stay completely full-size and full-opacity until the user scrolls down.
  */
 fun Modifier.depthScrollEffect(
     listState: LazyListState,
@@ -412,49 +520,37 @@ fun Modifier.depthScrollEffect(
     minScale: Float = 0.946f,
     maxScale: Float = 1.022f,
     minAlpha: Float = 0.75f,
-    maxBlurDp: Float = 1.8f,
     centerOffsetFraction: Float = 0.46f
-): Modifier = composed {
-    val maxBlurPx = with(LocalDensity.current) { maxBlurDp.dp.toPx() }
-    val blurBuckets = remember(maxBlurPx) {
-        DepthBlurBucketCache.getBuckets(maxBlurPx)
+): Modifier = this.graphicsLayer {
+    val info = listState.layoutInfo
+    val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+    val itemInfo = if (viewportHeight > 1f) {
+        info.visibleItemsInfo.firstOrNull { it.key == itemKey }
+    } else {
+        null
     }
-    this.graphicsLayer {
-        val info = listState.layoutInfo
-        val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-        val itemInfo = if (viewportHeight > 1f) {
-            info.visibleItemsInfo.firstOrNull { it.key == itemKey }
-        } else {
-            null
-        }
-        if (itemInfo != null && viewportHeight > 1f) {
-            val itemCenterY = (itemInfo.offset - info.viewportStartOffset) + itemInfo.size * 0.5f
-            val lastVisible = info.visibleItemsInfo.lastOrNull()
-            val metrics = computeDepthScrollMetrics(
-                itemCenterY = itemCenterY,
-                viewportHeight = viewportHeight,
-                firstVisibleItemIndex = listState.firstVisibleItemIndex,
-                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
-                canScrollForward = listState.canScrollForward,
-                lastVisibleItemIndex = lastVisible?.index,
-                lastVisibleItemBottom = lastVisible?.let { it.offset + it.size },
-                totalItemsCount = info.totalItemsCount,
-                maxContentBottom = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
-                minScale = minScale,
-                maxScale = maxScale,
-                minAlpha = minAlpha,
-                centerOffsetFraction = centerOffsetFraction
-            )
+    if (itemInfo != null && viewportHeight > 1f) {
+        val itemCenterY = (itemInfo.offset - info.viewportStartOffset) + itemInfo.size * 0.5f
+        val lastVisible = info.visibleItemsInfo.lastOrNull()
+        val metrics = computeDepthScrollMetrics(
+            itemCenterY = itemCenterY,
+            viewportHeight = viewportHeight,
+            firstVisibleItemIndex = listState.firstVisibleItemIndex,
+            firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+            canScrollForward = listState.canScrollForward,
+            lastVisibleItemIndex = lastVisible?.index,
+            lastVisibleItemBottom = lastVisible?.let { it.offset + it.size },
+            totalItemsCount = info.totalItemsCount,
+            maxContentBottom = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
+            minScale = minScale,
+            maxScale = maxScale,
+            minAlpha = minAlpha,
+            centerOffsetFraction = centerOffsetFraction
+        )
 
-            scaleX = metrics.scale
-            scaleY = metrics.scale
-            alpha = metrics.alpha
-
-            if (blurBuckets != null) {
-                val bucketIndex = (metrics.blurFraction * blurBuckets.size).roundToInt().coerceIn(0, blurBuckets.size)
-                renderEffect = if (bucketIndex == 0) null else blurBuckets[bucketIndex - 1]
-            }
-        }
+        scaleX = metrics.scale
+        scaleY = metrics.scale
+        alpha = metrics.alpha
     }
 }
 
@@ -465,7 +561,18 @@ fun Modifier.auroraShimmerOverlay(
     alpha: Float = 0.16f,
     durationMs: Int = 4600
 ): Modifier = composed {
-    if (com.example.ui.theme.LocalExtendedColors.current.disableGradients) return@composed this
+    if (LocalReduceMotion.current || com.example.ui.theme.LocalExtendedColors.current.disableGradients) {
+        return@composed this
+    }
+    val shimmerColors = remember(alpha) {
+        listOf(
+            Color.Transparent,
+            AuroraPalette.Indigo.copy(alpha = alpha * 0.7f),
+            AuroraPalette.Cyan.copy(alpha = alpha),
+            AuroraPalette.Violet.copy(alpha = alpha * 0.75f),
+            Color.Transparent
+        )
+    }
     val transition = rememberInfiniteTransition(label = "aurora_shimmer")
     val shift by transition.animateFloat(
         initialValue = -0.6f,
@@ -481,13 +588,7 @@ fun Modifier.auroraShimmerOverlay(
         val w = size.width
         val h = size.height
         val brush = Brush.linearGradient(
-            colors = listOf(
-                Color.Transparent,
-                AuroraPalette.Indigo.copy(alpha = alpha * 0.7f),
-                AuroraPalette.Cyan.copy(alpha = alpha),
-                AuroraPalette.Violet.copy(alpha = alpha * 0.75f),
-                Color.Transparent
-            ),
+            colors = shimmerColors,
             start = Offset((shift - 0.55f) * w, 0f),
             end = Offset((shift + 0.15f) * w, h)
         )
@@ -503,7 +604,23 @@ fun Modifier.auroraGlowHalo(
     scaleMultiplier: Float = 1.38f,
     durationMs: Int = 3400
 ): Modifier = composed {
-    if (com.example.ui.theme.LocalExtendedColors.current.disableGradients) return@composed this
+    if (LocalReduceMotion.current || com.example.ui.theme.LocalExtendedColors.current.disableGradients) {
+        return@composed this
+    }
+    val primaryColors = remember(alpha) {
+        listOf(
+            AuroraPalette.Indigo.copy(alpha = alpha),
+            AuroraPalette.Cyan.copy(alpha = alpha * 0.55f),
+            Color.Transparent
+        )
+    }
+    val secondaryColors = remember(alpha) {
+        listOf(
+            AuroraPalette.Violet.copy(alpha = alpha * 0.9f),
+            AuroraPalette.Rose.copy(alpha = alpha * 0.45f),
+            Color.Transparent
+        )
+    }
     val transition = rememberInfiniteTransition(label = "aurora_fab_halo")
     val angle by transition.animateFloat(
         initialValue = 0f,
@@ -529,11 +646,7 @@ fun Modifier.auroraGlowHalo(
         rotate(degrees = angle, pivot = center) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        AuroraPalette.Indigo.copy(alpha = alpha),
-                        AuroraPalette.Cyan.copy(alpha = alpha * 0.55f),
-                        Color.Transparent
-                    ),
+                    colors = primaryColors,
                     center = Offset(center.x - size.minDimension * 0.12f, center.y - size.minDimension * 0.08f),
                     radius = baseRadius
                 ),
@@ -542,11 +655,7 @@ fun Modifier.auroraGlowHalo(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        AuroraPalette.Violet.copy(alpha = alpha * 0.9f),
-                        AuroraPalette.Rose.copy(alpha = alpha * 0.45f),
-                        Color.Transparent
-                    ),
+                    colors = secondaryColors,
                     center = Offset(center.x + size.minDimension * 0.12f, center.y + size.minDimension * 0.08f),
                     radius = baseRadius * 0.92f
                 ),
@@ -559,7 +668,7 @@ fun Modifier.auroraGlowHalo(
 
 /**
  * Fluid liquid color-merge orb loader: 4 luminous droplets orbit, breathe, and blend together
- * inside a sleek glowing arc ring.
+ * inside a sleek glowing arc ring. Automatically rests cleanly when reduced motion is enabled.
  */
 @Composable
 fun LiquidColorMergeLoader(
@@ -567,29 +676,38 @@ fun LiquidColorMergeLoader(
     size: Dp = 54.dp,
     isDarkSurface: Boolean = true
 ) {
-    val transition = rememberInfiniteTransition(label = "liquid_merge_loader")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "orb_phase"
-    )
-    val arcRotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring_rotation"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val phase: Float
+    val arcRotation: Float
+    if (reduceMotion) {
+        phase = 0.8f
+        arcRotation = 45f
+    } else {
+        val transition = rememberInfiniteTransition(label = "liquid_merge_loader")
+        phase = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "orb_phase"
+        ).value
+        arcRotation = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "ring_rotation"
+        ).value
+    }
 
-    val disableGradients = com.example.ui.theme.LocalExtendedColors.current.disableGradients
     val extColors = com.example.ui.theme.LocalExtendedColors.current
+    val disableGradients = extColors.disableGradients
     val blendMode = if (isDarkSurface) BlendMode.Screen else BlendMode.SrcOver
+    val orbAlpha = if (isDarkSurface) 0.78f else 0.62f
     val dropletColors = remember(disableGradients, extColors.accentPalette) {
         if (disableGradients && extColors.accentPalette.size >= 4) {
             extColors.accentPalette.take(4)
@@ -602,6 +720,31 @@ fun LiquidColorMergeLoader(
             )
         }
     }
+    val orbColorStops = remember(dropletColors, orbAlpha) {
+        dropletColors.map { color ->
+            listOf(
+                color.copy(alpha = orbAlpha),
+                color.copy(alpha = orbAlpha * 0.35f),
+                Color.Transparent
+            )
+        }
+    }
+    val sweepColors = remember {
+        listOf(
+            Color.Transparent,
+            AuroraPalette.Indigo.copy(alpha = 0.35f),
+            AuroraPalette.Cyan,
+            AuroraPalette.Violet,
+            AuroraPalette.Rose.copy(alpha = 0.85f),
+            Color.Transparent
+        )
+    }
+    val coreHighlightColors = remember(isDarkSurface) {
+        listOf(
+            Color.White.copy(alpha = if (isDarkSurface) 0.75f else 0.4f),
+            Color.Transparent
+        )
+    }
 
     Canvas(modifier = modifier.size(size)) {
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
@@ -610,7 +753,6 @@ fun LiquidColorMergeLoader(
         val strokeW = this.size.minDimension * 0.055f
 
         if (disableGradients) {
-            // Flat solid rotating outer arc (zero gradients)
             rotate(degrees = arcRotation, pivot = center) {
                 drawArc(
                     color = dropletColors.first(),
@@ -635,20 +777,9 @@ fun LiquidColorMergeLoader(
             return@Canvas
         }
 
-        // Soft rotating color-merge outer arc
         rotate(degrees = arcRotation, pivot = center) {
             drawArc(
-                brush = Brush.sweepGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        AuroraPalette.Indigo.copy(alpha = 0.35f),
-                        AuroraPalette.Cyan,
-                        AuroraPalette.Violet,
-                        AuroraPalette.Rose.copy(alpha = 0.85f),
-                        Color.Transparent
-                    ),
-                    center = center
-                ),
+                brush = Brush.sweepGradient(colors = sweepColors, center = center),
                 startAngle = 0f,
                 sweepAngle = 290f,
                 useCenter = false,
@@ -658,23 +789,17 @@ fun LiquidColorMergeLoader(
             )
         }
 
-        // 4 drifting merging color orbs
-        dropletColors.forEachIndexed { index, color ->
+        orbColorStops.forEachIndexed { index, colors ->
             val offsetAngle = phase + (index * (PI / 2.0)).toFloat()
             val wobble = 0.65f + 0.35f * sin(phase * 2f + index * 1.4f)
             val dx = cos(offsetAngle) * orbitR * wobble
             val dy = sin(offsetAngle * 1.0f + sin(phase + index) * 0.5f) * orbitR * wobble
             val orbCenter = Offset(center.x + dx, center.y + dy)
             val orbRadius = this.size.minDimension * (0.21f + 0.04f * sin(phase * 3f + index))
-            val orbAlpha = if (isDarkSurface) 0.78f else 0.62f
 
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        color.copy(alpha = orbAlpha),
-                        color.copy(alpha = orbAlpha * 0.35f),
-                        Color.Transparent
-                    ),
+                    colors = colors,
                     center = orbCenter,
                     radius = orbRadius
                 ),
@@ -684,13 +809,9 @@ fun LiquidColorMergeLoader(
             )
         }
 
-        // Crisp luminous core highlight
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (isDarkSurface) 0.75f else 0.4f),
-                    Color.Transparent
-                ),
+                colors = coreHighlightColors,
                 center = center,
                 radius = this.size.minDimension * 0.14f
             ),

@@ -2,8 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +69,8 @@ import com.example.data.VocabSortMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.MinimalWordItem
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.navigation.SavedItemNavigator
 import com.example.ui.theme.MinimalBorderSubtle
@@ -96,6 +101,7 @@ fun WordListScreen(
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    val appHaptics = rememberAppHaptics()
 
     var sortMode by remember { mutableStateOf(SmartSortStore.getVocabSort(context)) }
 
@@ -367,13 +373,21 @@ fun WordListScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Flashcard Mode Card with proper card icon
-            item {
+            item(key = "word_list_flashcard_header", contentType = "flashcard_header") {
+                val cardInteraction = remember { MutableInteractionSource() }
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .pressScale(cardInteraction, pressedScale = 0.978f)
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable { onNavigateToFlashcards(categoryId) }
+                        .clickable(
+                            interactionSource = cardInteraction,
+                            indication = LocalIndication.current
+                        ) {
+                            appHaptics(HapticFeedbackType.TextHandleMove)
+                            onNavigateToFlashcards(categoryId)
+                        }
                         .testTag("start_flashcards_btn"),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -435,7 +449,7 @@ fun WordListScreen(
             }
 
             if (categoryWords.isEmpty()) {
-                item {
+                item(key = "word_list_empty", contentType = "empty") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

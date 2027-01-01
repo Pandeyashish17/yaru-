@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,10 @@ import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.ChapterAudioBottomSheet
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.StickyAudioPlayerBar
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -414,7 +418,11 @@ fun BooksPdfListScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(chapters, key = { it.chapterNumber }) { ch ->
+                    items(
+                        items = chapters,
+                        key = { it.chapterNumber },
+                        contentType = { "pdf_chapter" }
+                    ) { ch ->
                         val isDownloaded = downloadedPdfs.contains(ch.chapterNumber)
                         val isDownloadingThis = downloadingChapterId == ch.chapterNumber
 
@@ -449,10 +457,11 @@ fun BooksPdfListScreen(
         }
 
         // Sticky Bottom Audio Player
+        val reduceMotion = LocalReduceMotion.current
         AnimatedVisibility(
             visible = audioPlayerState.currentTrack != null,
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
+            enter = if (reduceMotion) fadeIn(androidx.compose.animation.core.snap()) else fadeIn() + slideInVertically(animationSpec = com.example.ui.components.AppSprings.sheetOffset) { it },
+            exit = if (reduceMotion) fadeOut(androidx.compose.animation.core.snap()) else fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             StickyAudioPlayerBar(
@@ -626,12 +635,21 @@ private fun PdfChapterCard(
     onDownload: () -> Unit
 ) {
         val extColors = LocalExtendedColors.current
+        val haptics = rememberAppHaptics()
+        val interaction = remember { MutableInteractionSource() }
         val colorIdx = (chapter.chapterNumber - 1).coerceAtLeast(0)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .pressScale(interaction, pressedScale = 0.98f)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onOpen)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = androidx.compose.foundation.LocalIndication.current
+                ) {
+                    haptics.tap()
+                    onOpen()
+                }
                 .testTag("pdf_chapter_card_${chapter.chapterNumber}"),
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(

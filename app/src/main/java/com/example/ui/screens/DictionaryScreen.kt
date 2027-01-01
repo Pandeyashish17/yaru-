@@ -4,8 +4,10 @@ import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,8 @@ import com.example.data.UniversalSavedItem
 import com.example.data.UniversalSavedStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -89,6 +93,7 @@ fun DictionaryScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appHaptics = rememberAppHaptics()
     val ext = LocalExtendedColors.current
 
     val indexState by LiterateDictionaryRepository.indexState.collectAsStateWithLifecycle()
@@ -293,7 +298,7 @@ fun DictionaryScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        item(key = "random_words_header") {
+                        item(key = "random_words_header", contentType = "section_header") {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -309,6 +314,7 @@ fun DictionaryScreen(
                                 )
                                 IconButton(
                                     onClick = {
+                                        appHaptics.tap()
                                         val currentIds = randomEntries.mapTo(HashSet()) { it.id }
                                         scope.launch {
                                             val refreshed = LiterateDictionaryRepository.getRandomEntries(
@@ -337,15 +343,22 @@ fun DictionaryScreen(
 
                         itemsIndexed(
                             items = randomEntries,
-                            key = { _, item -> "rnd_${item.id}" }
+                            key = { _, item -> "rnd_${item.id}" },
+                            contentType = { _, _ -> "dictionary_entry" }
                         ) { idx, entry ->
                             DictionaryResultRow(
                                 entry = entry,
                                 colorIndex = idx,
                                 isSaved = "dict:${entry.id}" in savedIds,
                                 onSpeak = { viewModel.speakKorean(entry.speakText) },
-                                onToggleSave = { toggleBookmark(entry) },
-                                onClick = { selectedEntry = entry }
+                                onToggleSave = {
+                                    appHaptics.tick()
+                                    toggleBookmark(entry)
+                                },
+                                onClick = {
+                                    appHaptics.tap()
+                                    selectedEntry = entry
+                                }
                             )
                         }
                     }
@@ -388,14 +401,20 @@ private fun DictionaryResultRow(
     onClick: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val rowInteraction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = ext.cardSurfaceFor(colorIndex, MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ext.cardBorderFor(colorIndex, MinimalBorderSubtle)),
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(rowInteraction, pressedScale = 0.985f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .testTag("dictionary_result_${entry.id}")
     ) {
         Row(

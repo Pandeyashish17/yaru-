@@ -65,8 +65,10 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
+import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.LongPressSaveTip
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -97,6 +99,8 @@ fun ExpressionsHubScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
     val bundle by produceState<ExpressionsBundle?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) {
             ExpressionsBundle(
@@ -210,8 +214,8 @@ fun ExpressionsHubScreen(
 
         AnimatedVisibility(
             visible = showSearch,
-            enter = AppMotionSpecs.expandFadeIn,
-            exit = AppMotionSpecs.shrinkFadeOut
+            enter = AppMotionSpecs.expandFadeIn(reduceMotion),
+            exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
         ) {
             Box(
                 modifier = Modifier
@@ -283,7 +287,11 @@ fun ExpressionsHubScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(ExpressionHubTab.entries, key = { it.name }) { tab ->
+                items(
+                    items = ExpressionHubTab.entries,
+                    key = { it.name },
+                    contentType = { "expression_tab" }
+                ) { tab ->
                     val count = when (tab) {
                         ExpressionHubTab.ALL -> totalCount
                         ExpressionHubTab.MIMETIC -> filteredMimetic.size
@@ -316,7 +324,10 @@ fun ExpressionsHubScreen(
                             .clickable(
                                 interactionSource = tabInteraction,
                                 indication = LocalIndication.current
-                            ) { selectedTab = tab }
+                            ) {
+                                appHaptics.tap()
+                                selectedTab = tab
+                            }
                             .testTag("expressions_tab_${tab.testTagSuffix}")
                     ) {
                         Box(
@@ -380,7 +391,7 @@ fun ExpressionsHubScreen(
                         selectedTab == ExpressionHubTab.PROVERBS ||
                         selectedTab == ExpressionHubTab.FOUR_CHAR_IDIOMS
                     ) {
-                        item(key = "expressions_tip") {
+                        item(key = "expressions_tip", contentType = "tip") {
                             LongPressSaveTip(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                             )
@@ -388,7 +399,7 @@ fun ExpressionsHubScreen(
                     }
 
                     if (activeCount == 0) {
-                        item(key = "expressions_empty") {
+                        item(key = "expressions_empty", contentType = "empty") {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()

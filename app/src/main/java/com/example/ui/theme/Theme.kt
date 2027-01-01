@@ -57,7 +57,12 @@ fun KoreanGrammarTheme(
         }
     }
 
-    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+    val reduceMotion = com.example.ui.components.rememberSystemReduceMotion()
+
+    CompositionLocalProvider(
+        LocalExtendedColors provides extendedColors,
+        com.example.ui.components.LocalReduceMotion provides reduceMotion
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

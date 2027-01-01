@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,13 +109,25 @@ fun SearchFilterPill(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val appHaptics = rememberAppHaptics()
     val pillInteraction = remember { MutableInteractionSource() }
+    val bgColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = AppSprings.colorDetent(reduceMotion),
+        label = "search_pill_bg"
+    )
+    val borderColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle,
+        animationSpec = AppSprings.colorDetent(reduceMotion),
+        label = "search_pill_border"
+    )
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        color = bgColor,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MinimalBorderSubtle
+            color = borderColor
         ),
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -122,9 +135,11 @@ fun SearchFilterPill(
             .clip(RoundedCornerShape(50))
             .clickable(
                 interactionSource = pillInteraction,
-                indication = LocalIndication.current,
-                onClick = onClick
-            )
+                indication = LocalIndication.current
+            ) {
+                appHaptics.tap()
+                onClick()
+            }
     ) {
         Text(
             text = label,
@@ -163,7 +178,6 @@ fun CleanResultCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .subtleScrollSpring(translationDp = 9f)
             .then(clickMod)
     ) {
         Column(

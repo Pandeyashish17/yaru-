@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -57,16 +56,21 @@ fun CuteSearchLoader(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalExtendedColors.current.isDark
-    val infiniteTransition = rememberInfiniteTransition(label = "search_loader_pulse")
-    val textAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "text_pulse"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val textAlpha = if (reduceMotion) {
+        0.85f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "search_loader_pulse")
+        infiniteTransition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "text_pulse"
+        ).value
+    }
 
     Box(
         modifier = modifier
@@ -86,7 +90,7 @@ fun CuteSearchLoader(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MinimalTextMuted,
-                modifier = Modifier.alpha(textAlpha)
+                modifier = Modifier.graphicsLayer { alpha = textAlpha }
             )
         }
     }
@@ -101,19 +105,24 @@ fun ThreeDotWaveLoader(
     modifier: Modifier = Modifier
 ) {
     val dotColor = MaterialTheme.colorScheme.primary
-    val transition = rememberInfiniteTransition(label = "three_dot_wave")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 900,
-                easing = androidx.compose.animation.core.LinearEasing
+    val reduceMotion = LocalReduceMotion.current
+    val phase = if (reduceMotion) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "three_dot_wave")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * Math.PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = 900,
+                    easing = androidx.compose.animation.core.LinearEasing
+                ),
+                repeatMode = RepeatMode.Restart
             ),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave_phase"
-    )
+            label = "wave_phase"
+        ).value
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val amplitudePx = with(density) { 4.dp.toPx() }
 
@@ -128,13 +137,13 @@ fun ThreeDotWaveLoader(
         ) {
             repeat(3) { index ->
                 val offset = index * 0.9f
-                val wave = kotlin.math.sin((phase - offset).toDouble()).toFloat()
+                val wave = if (reduceMotion) 0f else kotlin.math.sin((phase - offset).toDouble()).toFloat()
                 Box(
                     modifier = Modifier
                         .size(7.dp)
                         .graphicsLayer {
                             translationY = -wave * amplitudePx
-                            alpha = 0.45f + 0.55f * ((wave + 1f) * 0.5f)
+                            alpha = if (reduceMotion) 0.72f else 0.45f + 0.55f * ((wave + 1f) * 0.5f)
                         }
                         .clip(CircleShape)
                         .background(dotColor)
@@ -151,21 +160,24 @@ fun SearchEmptyResultsView(
     onClearQuery: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val revealAlpha = remember { Animatable(0f) }
-    val revealScale = remember { Animatable(0.9f) }
+    val reduceMotion = LocalReduceMotion.current
+    val revealAlpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val revealScale = remember { Animatable(if (reduceMotion) 1f else 0.94f) }
 
-    LaunchedEffect(query) {
-        launch {
-            revealAlpha.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
-        }
-        launch {
-            revealScale.animateTo(
-                1f,
-                spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+    LaunchedEffect(query, reduceMotion) {
+        if (reduceMotion) {
+            revealAlpha.snapTo(1f)
+            revealScale.snapTo(1f)
+        } else {
+            launch {
+                revealAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+            }
+            launch {
+                revealScale.animateTo(
+                    1f,
+                    AppSprings.sheetSettle
                 )
-            )
+            }
         }
     }
 

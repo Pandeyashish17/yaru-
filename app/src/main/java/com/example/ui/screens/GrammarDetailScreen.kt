@@ -120,7 +120,7 @@ fun GrammarDetailScreen(
                     IconButton(
                         onClick = {
                             val cleanKo = item.koreanWord
-                                .replace(Regex("^(V/A|N/V/A|V|A|N)\\s*\\+\\s*"), "")
+                                .replace(GRAMMAR_POS_PREFIX_REGEX, "")
                                 .trim()
                             viewModel.speakKorean(cleanKo.ifBlank { item.koreanWord })
                         },
@@ -397,3 +397,5 @@ fun GrammarDetailScreen(
         }
     }
 }
+
+private val GRAMMAR_POS_PREFIX_REGEX = Regex("^(V/A|N/V/A|V|A|N)\\s*\\+\\s*")
