@@ -86,6 +86,7 @@ import com.example.model.BookChapter
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberNavState
@@ -487,19 +488,21 @@ fun ListeningPracticeScreen(
                         }
                     }
 
-                    if (isWideFilterBar) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            searchField(Modifier.weight(1f))
-                            rangeChips()
-                        }
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            searchField(Modifier.fillMaxWidth())
-                            rangeChips()
+                    Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "filter_header")) {
+                        if (isWideFilterBar) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                searchField(Modifier.weight(1f))
+                                rangeChips()
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                searchField(Modifier.fillMaxWidth())
+                                rangeChips()
+                            }
                         }
                     }
                 }
@@ -509,6 +512,7 @@ fun ListeningPracticeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(listState, "empty_state")
                                 .padding(vertical = 48.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -533,7 +537,9 @@ fun ListeningPracticeScreen(
                         contentType = { "lesson_conv_row" }
                     ) { rowChapters ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "row_${rowChapters.first().chapterNumber}"),
                             horizontalArrangement = Arrangement.spacedBy(20.dp),
                             verticalAlignment = Alignment.Top
                         ) {
@@ -565,6 +571,7 @@ fun ListeningPracticeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(listState, "tts_conversations_header")
                                 .padding(top = 8.dp)
                                 .testTag("listening_tts_conversations_section"),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -673,7 +680,9 @@ fun ListeningPracticeScreen(
                                 text = "No matching conversations for the current filter.",
                                 fontSize = 13.sp,
                                 color = MinimalTextSecondary,
-                                modifier = Modifier.padding(vertical = 12.dp)
+                                modifier = Modifier
+                                    .depthScrollEffect(listState, "tts_conversations_empty")
+                                    .padding(vertical = 12.dp)
                             )
                         }
                     } else {
@@ -683,7 +692,9 @@ fun ListeningPracticeScreen(
                             contentType = { "tts_conv_row" }
                         ) { rowEntries ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "tts_conv_row_${rowEntries.first().id}"),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.Top
                             ) {

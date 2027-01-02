@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +63,7 @@ import com.example.data.ShadowingCategory
 import com.example.data.ShadowingPassage
 import com.example.data.ShadowingPassagesRepository
 import com.example.ui.components.AppSheetDragHandle
+import com.example.ui.components.depthScrollEffect
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -264,7 +266,9 @@ internal fun ShadowingBrowseSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val browseListState = rememberLazyListState()
             LazyColumn(
+                state = browseListState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -283,6 +287,7 @@ internal fun ShadowingBrowseSheet(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollEffect(browseListState, passage.id)
                             .clickable { onSelectPassage(passage) }
                             .testTag("shadow_browse_item_${passage.id}")
                     ) {
@@ -353,10 +358,11 @@ internal fun ShadowingBrowseSheet(
                     }
                 }
                 if (totalMatches > 120) {
-                    item {
+                    item(key = "shadow_browse_more_hint") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(browseListState, "shadow_browse_more_hint")
                                 .padding(vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {

@@ -64,6 +64,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -291,7 +292,9 @@ fun QuestionsDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MinimalBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "questions_header_${currentChapter.index}")
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
@@ -316,15 +319,18 @@ fun QuestionsDetailScreen(
                     itemsIndexed(
                         items = currentChapter.blocks,
                         key = { idx, _ -> "qch_${currentChapter.index}_blk_$idx" }
-                    ) { _, block ->
-                        TenseBlockRenderer(
-                            block = block,
-                            onSpeak = { text -> viewModel.speakKorean(text) }
-                        )
+                    ) { idx, block ->
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "qch_${currentChapter.index}_blk_$idx")) {
+                            TenseBlockRenderer(
+                                block = block,
+                                onSpeak = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
 
                     // Bottom Part Navigation
                     item(key = "questions_nav_${currentChapter.index}") {
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "questions_nav_${currentChapter.index}")) {
                         Spacer(modifier = Modifier.height(6.dp))
                         HorizontalDivider(color = MinimalBorderSubtle)
                         Spacer(modifier = Modifier.height(12.dp))
@@ -401,6 +407,7 @@ fun QuestionsDetailScreen(
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
+                        }
                         }
                     }
                 }

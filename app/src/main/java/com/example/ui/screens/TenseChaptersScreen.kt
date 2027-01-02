@@ -60,6 +60,7 @@ import com.example.data.TenseChapter
 import com.example.data.TenseDataLoader
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -249,6 +250,7 @@ fun TenseChaptersScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "tense_resume")
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable { onSelectChapter(resumeChapter.index) }
                                     .testTag("tense_resume_btn")
@@ -290,7 +292,9 @@ fun TenseChaptersScreen(
                     // Hero Intro Card
                     item(key = "tense_hero") {
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "tense_hero"),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -334,9 +338,11 @@ fun TenseChaptersScreen(
 
                     // Quick Reference Card (6 Core Tenses)
                     item(key = "tense_quick_ref") {
-                        QuickTenseReferenceCard(
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "tense_quick_ref")) {
+                            QuickTenseReferenceCard(
+                                onSpeak = { viewModel.speakKorean(it) }
+                            )
+                        }
                     }
 
                     item(key = "chapters_section_label") {
@@ -345,15 +351,19 @@ fun TenseChaptersScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            modifier = Modifier
+                                .depthScrollEffect(listState, "chapters_section_label")
+                                .padding(top = 6.dp, bottom = 2.dp)
                         )
                     }
 
                     items(loadedGuide.chapters, key = { it.index }) { chapter ->
-                        TenseChapterCard(
-                            chapter = chapter,
-                            onClick = { onSelectChapter(chapter.index) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, chapter.index)) {
+                            TenseChapterCard(
+                                chapter = chapter,
+                                onClick = { onSelectChapter(chapter.index) }
+                            )
+                        }
                     }
                 }
             }

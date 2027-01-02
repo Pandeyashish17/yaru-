@@ -67,6 +67,7 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -292,20 +293,26 @@ fun ConnectorsScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "connectors_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "दुईवटा वाक्य वा विचारलाई जोड्न ('र', 'त्यसैले', 'तर', 'त्यो भए पनि', 'अथवा') वाक्यको सुरुमा आउने शब्दहरूलाई Connectors (접속사 — संयोजक शब्द) भनिन्छ। एउटै नेपाली अर्थ दिने कोरियाली संयोजकहरू एकै लाइनमा राखिएका छन्; कुनै लाइनमा थिचेर अलग पेजमा सबैको सूक्ष्म फरक, नेपाली व्याख्या र उदाहरण पढ्नुहोस्।",
-                                examples = listOf(
-                                    SectionIntroExample("그리고 · 그래서", "अनि / र (थप कुरा जोड्दा) · त्यसैले (परिणाम बताउँदा)।"),
-                                    SectionIntroExample("근데 · 그런데 · 하지만", "तर / अनि नि (विपरीत कुरा वा विषय बदल्दा)।"),
-                                    SectionIntroExample("그래도 · 그렇지만", "त्यो भए पनि / तैपनि (Even so / Nevertheless)।"),
-                                    SectionIntroExample("그러면 · 그럼 · 그러니까", "त्यसो भए / त्यसो हुनाले (Then / So)।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "connectors_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "दुईवटा वाक्य वा विचारलाई जोड्न ('र', 'त्यसैले', 'तर', 'त्यो भए पनि', 'अथवा') वाक्यको सुरुमा आउने शब्दहरूलाई Connectors (접속사 — संयोजक शब्द) भनिन्छ। एउटै नेपाली अर्थ दिने कोरियाली संयोजकहरू एकै लाइनमा राखिएका छन्; कुनै लाइनमा थिचेर अलग पेजमा सबैको सूक्ष्म फरक, नेपाली व्याख्या र उदाहरण पढ्नुहोस्।",
+                                    examples = listOf(
+                                        SectionIntroExample("그리고 · 그래서", "अनि / र (थप कुरा जोड्दा) · त्यसैले (परिणाम बताउँदा)।"),
+                                        SectionIntroExample("근데 · 그런데 · 하지만", "तर / अनि नि (विपरीत कुरा वा विषय बदल्दा)।"),
+                                        SectionIntroExample("그래도 · 그렇지만", "त्यो भए पनि / तैपनि (Even so / Nevertheless)।"),
+                                        SectionIntroExample("그러면 · 그럼 · 그러니까", "त्यसो भए / त्यसो हुनाले (Then / So)।")
+                                    ),
+                                    testTag = "connectors_intro_card"
                                 ),
-                                testTag = "connectors_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     if (filteredGroups.isEmpty()) {
@@ -314,16 +321,25 @@ fun ConnectorsScreen(
                                 text = "कुनै शब्द भेटिएन।",
                                 fontSize = 15.sp,
                                 color = MinimalTextSecondary,
-                                modifier = Modifier.padding(24.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "connectors_empty")
+                                    .padding(24.dp)
                             )
                         }
                     } else {
                         items(filteredGroups, key = { it.id }) { group ->
-                            ConnectorGroupRow(
-                                group = group,
-                                onClick = { onOpenGroup(group.id) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, group.id)
+                            ) {
+                                ConnectorGroupRow(
+                                    group = group,
+                                    onClick = { onOpenGroup(group.id) }
+                                )
+                                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            }
                         }
                     }
                 }
@@ -597,10 +613,16 @@ private fun WordStudyAccordionScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "${studyType}_intro") {
-                        SectionIntroCard(
-                            spec = intro.copy(testTag = "${studyType}_intro_card"),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "${studyType}_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = intro.copy(testTag = "${studyType}_intro_card"),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
 
                     if (filteredItems.isEmpty()) {
@@ -609,24 +631,33 @@ private fun WordStudyAccordionScreen(
                                 text = "कुनै शब्द भेटिएन।",
                                 fontSize = 15.sp,
                                 color = MinimalTextSecondary,
-                                modifier = Modifier.padding(24.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "${studyType}_empty")
+                                    .padding(24.dp)
                             )
                         }
                     } else {
                         items(filteredItems, key = { it.id }) { item ->
                             val isExpanded = expandedId == item.id
-                            WordStudyAccordionItem(
-                                studyType = studyType,
-                                item = item,
-                                isExpanded = isExpanded,
-                                onToggle = {
-                                    val nextId = if (isExpanded) "" else item.id
-                                    expandedId = nextId
-                                    StudyProgressStore.putString(context, "${studyType}_expanded_id", nextId)
-                                },
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, item.id)
+                            ) {
+                                WordStudyAccordionItem(
+                                    studyType = studyType,
+                                    item = item,
+                                    isExpanded = isExpanded,
+                                    onToggle = {
+                                        val nextId = if (isExpanded) "" else item.id
+                                        expandedId = nextId
+                                        StudyProgressStore.putString(context, "${studyType}_expanded_id", nextId)
+                                    },
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            }
                         }
                     }
                 }

@@ -62,6 +62,7 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
 import com.example.ui.components.pressScale
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
@@ -239,20 +240,22 @@ fun LoanwordsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "loanwords_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "अंग्रेजी वा अन्य विदेशी भाषाबाट कोरियाली उच्चारणमा भित्रिएका शब्दहरूलाई Loanwords (외래어) भनिन्छ। कतिपय शब्द अंग्रेजी जस्तै सुनिन्छन्, तर कतिपय शब्द कोरियालीमै अलग अर्थमा प्रयोग हुन्छन् — त्यसलाई Konglish (कोरियाली अंग्रेजी) भनिन्छ। यी चिन्नाले कोरियामा पसल, अफिस र रेस्टुरेन्टमा एकदमै छिटो बुझ्न सकिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("커피 · 버스 · 택시", "कफी (Coffee) · बस (Bus) · ट्याक्सी (Taxi)।"),
-                                    SectionIntroExample("노트북 (Notebook)", "कपि होइन! कोरियामा 'ल्यापटप (Laptop)' लाई 노트북 भनिन्छ।"),
-                                    SectionIntroExample("아르바이트 / 알바", "जर्मन शब्दबाट आएको: पार्ट-टाइम काम (Part-time job)।"),
-                                    SectionIntroExample("에어컨 · 핸드폰 · 와이파이", "एसी (AC) · मोबाइल फोन (Mobile) · वाइफाइ (Wi-Fi)।")
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "loanwords_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "अंग्रेजी वा अन्य विदेशी भाषाबाट कोरियाली उच्चारणमा भित्रिएका शब्दहरूलाई Loanwords (외래어) भनिन्छ। कतिपय शब्द अंग्रेजी जस्तै सुनिन्छन्, तर कतिपय शब्द कोरियालीमै अलग अर्थमा प्रयोग हुन्छन् — त्यसलाई Konglish (कोरियाली अंग्रेजी) भनिन्छ। यी चिन्नाले कोरियामा पसल, अफिस र रेस्टुरेन्टमा एकदमै छिटो बुझ्न सकिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("커피 · 버스 · 택시", "कफी (Coffee) · बस (Bus) · ट्याक्सी (Taxi)।"),
+                                        SectionIntroExample("노트북 (Notebook)", "कपि होइन! कोरियामा 'ल्यापटप (Laptop)' लाई 노트북 भनिन्छ।"),
+                                        SectionIntroExample("아르바이트 / 알바", "जर्मन शब्दबाट आएको: पार्ट-टाइम काम (Part-time job)।"),
+                                        SectionIntroExample("에어컨 · 핸드폰 · 와이파이", "एसी (AC) · मोबाइल फोन (Mobile) · वाइफाइ (Wi-Fi)।")
+                                    ),
+                                    testTag = "loanwords_intro_card"
                                 ),
-                                testTag = "loanwords_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     items(displayedItems, key = { (catId, item) -> "${catId}_${item.korean}" }) { (catId, item) ->
@@ -262,6 +265,7 @@ fun LoanwordsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(listState, rowKey)
                                 .subtleScrollSpring(key = "loan_$rowKey")
                                 .background(MaterialTheme.colorScheme.surface)
                                 .quickSaveClickable(

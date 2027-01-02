@@ -70,6 +70,7 @@ import com.example.data.UniversalSavedItem
 import com.example.model.IrregularException
 import com.example.model.IrregularVerbCategory
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberQuickSaveHandler
@@ -332,15 +333,20 @@ fun IrregularVerbDetailScreen(
             ) {
                 // 1. Compact markdown rule document
                 item(key = "md_rule_${category.id}") {
-                    IrregularMarkdownRuleSection(
-                        category = category,
-                        onSpeak = { tts.speak(it) }
-                    )
+                    Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "md_rule_${category.id}")) {
+                        IrregularMarkdownRuleSection(
+                            category = category,
+                            onSpeak = { tts.speak(it) }
+                        )
+                    }
                 }
 
                 // 2. Conjugation markdown table with horizontal scrollbar
                 item(key = "verb_table_${category.id}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "verb_table_${category.id}"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -377,7 +383,10 @@ fun IrregularVerbDetailScreen(
                 // 3. Exceptions markdown table
                 if (category.exceptions.isNotEmpty()) {
                     item(key = "exceptions_${category.id}") {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "exceptions_${category.id}"),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
                                 text = "Exceptions (${category.exceptions.size})",
                                 fontSize = 13.5.sp,

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.pressScale
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -235,22 +236,22 @@ fun BasicMeaningsScreen(
             ) {
                 when (selectedTab) {
                     BasicTab.DAYS -> {
-                        item { DaysOfWeekSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_days") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_days")) { DaysOfWeekSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     BasicTab.NUMBERS_TABLE -> {
-                        item { Numbers1To100TableSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_numbers") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_numbers")) { Numbers1To100TableSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     BasicTab.MONTHS -> {
-                        item { MonthsSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_months") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_months")) { MonthsSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     BasicTab.DAYS_OF_MONTH -> {
-                        item { DaysOfMonthSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_dom") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_dom")) { DaysOfMonthSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     BasicTab.LARGE_NUMBERS -> {
-                        item { LargeNumbersCountingSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_large") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_large")) { LargeNumbersCountingSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     BasicTab.TIME -> {
-                        item { HowToTellTimeSection(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bm_time") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bm_time")) { HowToTellTimeSection(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                 }
             }

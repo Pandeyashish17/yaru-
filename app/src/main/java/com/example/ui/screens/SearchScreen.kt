@@ -104,6 +104,7 @@ import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SharedMotionKeys
 import com.example.ui.components.ThreeDotWaveLoader
 import com.example.ui.components.appSharedBounds
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.SearchAddressTermsChapterCard
 import com.example.ui.components.SearchAntonymCard
@@ -402,7 +403,7 @@ fun SearchScreen(
     val dictGenerationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Short debounce before running full progressive deep search (dictionary stays instant & independent)
+    // 1.5s debounce before running full progressive deep search while typing
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -420,10 +421,10 @@ fun SearchScreen(
             viewModel.setSearchWaitingDebounce(false)
         } else {
             // Do NOT bump searchGeneration before the debounce completes: Korean handwriting/composing
-            // IMEs frequently flicker back to committedQuery within 280ms, which would cancel this
+            // IMEs frequently flicker back to committedQuery within 1500ms, which would cancel this
             // debounce and leave the still-running search orphaned with a stale generation forever.
             viewModel.setSearchWaitingDebounce(true)
-            delay(280L)
+            delay(1500L)
             viewModel.commitSearchQuery(trimmed)
             viewModel.recordSearchQuery(trimmed)
         }
@@ -561,7 +562,7 @@ fun SearchScreen(
     // Independent, non-blocking offline dictionary search (does not modify, wait on, or delay DeepSearchEngine)
     var dictionaryMatches by remember { mutableStateOf<List<LiterateDictEntry>>(emptyList()) }
     var dictionaryQueryResolved by remember { mutableStateOf("") }
-    LaunchedEffect(query, dictIndexState is LiterateDictionaryRepository.IndexState.Ready) {
+    LaunchedEffect(query, committedQuery, dictIndexState is LiterateDictionaryRepository.IndexState.Ready) {
         val myDictGen = dictGenerationRef.incrementAndGet()
         val trimmedDict = query.trim()
         if (trimmedDict.isEmpty()) {
@@ -569,9 +570,10 @@ fun SearchScreen(
             dictionaryQueryResolved = ""
             return@LaunchedEffect
         }
-        // Instant in-memory hit if index is already open; otherwise opens cached DB without waiting for cold build
-        val debounceMs = if (LiterateDictionaryRepository.isReadyInMemory()) 60L else 120L
-        delay(debounceMs)
+        // Respect 1.5s typing debounce; run immediately once committed (e.g. IME Search or chip tap).
+        if (!trimmedDict.equals(committedQuery.trim(), ignoreCase = true)) {
+            delay(1500L)
+        }
         val hits = LiterateDictionaryRepository.searchIfCachedOrReady(context, trimmedDict, limit = 25)
         if (isActive && dictGenerationRef.get() == myDictGen && query.trim().equals(trimmedDict, ignoreCase = true)) {
             dictionaryMatches = hits
@@ -1123,15 +1125,17 @@ fun SearchScreen(
                                     key = { _, entry -> "dict_top_${entry.id}" },
                                     contentType = { _, _ -> "dictionary_entry" }
                                 ) { idx, entry ->
-                                    SearchDictionaryCard(
-                                        entry = entry,
-                                        colorIndex = idx,
-                                        onSpeak = { viewModel.speakKorean(it) },
-                                        onClick = {
-                                            keyboardController?.hide()
-                                            selectedDictionaryEntry = entry
-                                        }
-                                    )
+                                    Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "dict_top_${entry.id}")) {
+                                        SearchDictionaryCard(
+                                            entry = entry,
+                                            colorIndex = idx,
+                                            onSpeak = { viewModel.speakKorean(it) },
+                                            onClick = {
+                                                keyboardController?.hide()
+                                                selectedDictionaryEntry = entry
+                                            }
+                                        )
+                                    }
                                 }
                             }
                             if (selectedTab == DeepFilterTab.ALL && !deepSearchReady && indexSnapshot.isIndexing && trimmedQuery.isNotEmpty()) {
@@ -1143,6 +1147,7 @@ fun SearchScreen(
                                         color = MinimalTextSecondary,
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .depthScrollEffect(resultsListState, "deep_search_preparing_item")
                                             .padding(horizontal = 20.dp, vertical = 10.dp)
                                             .testTag("search_preparing_inline_text")
                                     )
@@ -1153,6 +1158,7 @@ fun SearchScreen(
                                 key = { it.stableKey },
                                 contentType = { it.sectionTag }
                             ) { res ->
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, res.stableKey)) {
                                 when (res) {
                                     is UnifiedSearchResult.Vocab -> {
                                         val liveWord = latestWordMap[res.word.id] ?: res.word
@@ -1482,17 +1488,20 @@ fun SearchScreen(
                                         )
                                     }
                                 }
+                                }
                             }
                             if (selectedTab == DeepFilterTab.ALL && (isLoading || hasMoreUnifiedPages)) {
                                 item(key = "deep_search_footer_loader", contentType = "wave_loader") {
-                                    if (isLoading) {
-                                        ThreeDotWaveLoader(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 12.dp)
-                                        )
-                                    } else {
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                    Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "deep_search_footer_loader")) {
+                                        if (isLoading) {
+                                            ThreeDotWaveLoader(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 12.dp)
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                        }
                                     }
                                 }
                             }
@@ -1501,28 +1510,34 @@ fun SearchScreen(
 
                         if (showSection(DeepFilterTab.DICTIONARY) && activeDictMatches.isNotEmpty()) {
                             item(key = "hdr_dictionary_tab", contentType = "section_header") {
-                                SearchSectionHeader("Dictionary", activeDictMatches.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_dictionary_tab")) {
+                                    SearchSectionHeader("Dictionary", activeDictMatches.size)
+                                }
                             }
                             itemsIndexed(
                                 items = activeDictMatches,
                                 key = { _, entry -> "dict_tab_${entry.id}" },
                                 contentType = { _, _ -> "dictionary_entry" }
                             ) { idx, entry ->
-                                SearchDictionaryCard(
-                                    entry = entry,
-                                    colorIndex = idx,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onClick = {
-                                        keyboardController?.hide()
-                                        selectedDictionaryEntry = entry
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "dict_tab_${entry.id}")) {
+                                    SearchDictionaryCard(
+                                        entry = entry,
+                                        colorIndex = idx,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            selectedDictionaryEntry = entry
+                                        }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.VOCAB) && results.vocabularyWords.isNotEmpty()) {
                             item(key = "hdr_vocab", contentType = "section_header") {
-                                SearchSectionHeader("Words", results.vocabularyWords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_vocab")) {
+                                    SearchSectionHeader("Words", results.vocabularyWords.size)
+                                }
                             }
                             items(
                                 items = results.vocabularyWords,
@@ -1530,20 +1545,24 @@ fun SearchScreen(
                                 contentType = { "vocab_word" }
                             ) { word ->
                                 val liveWord = latestWordMap[word.id] ?: word
-                                SearchWordCard(
-                                    word = liveWord,
-                                    query = effectiveQuery,
-                                    categoryName = categoryNameMap[liveWord.categoryId] ?: liveWord.categoryId,
-                                    matchSnippet = results.vocabMatchSnippets[liveWord.id],
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onToggleBookmark = { viewModel.toggleWordBookmark(liveWord) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "voc_${word.id}")) {
+                                    SearchWordCard(
+                                        word = liveWord,
+                                        query = effectiveQuery,
+                                        categoryName = categoryNameMap[liveWord.categoryId] ?: liveWord.categoryId,
+                                        matchSnippet = results.vocabMatchSnippets[liveWord.id],
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onToggleBookmark = { viewModel.toggleWordBookmark(liveWord) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.GRAMMAR) && results.grammarItems.isNotEmpty()) {
                             item(key = "hdr_grammar", contentType = "section_header") {
-                                SearchSectionHeader("Grammar", results.grammarItems.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_grammar")) {
+                                    SearchSectionHeader("Grammar", results.grammarItems.size)
+                                }
                             }
                             items(
                                 items = results.grammarItems,
@@ -1551,191 +1570,235 @@ fun SearchScreen(
                                 contentType = { "grammar_item" }
                             ) { item ->
                                 val liveItem = latestGrammarMap[item.id] ?: item
-                                SearchGrammarCard(
-                                    item = liveItem,
-                                    query = effectiveQuery,
-                                    matchSnippet = results.grammarMatchSnippets[liveItem.id],
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onNavigateToDetail = {
-                                        SearchUsageStore.recordOpen(context, "grammar:${liveItem.id}")
-                                        viewModel.selectItemForDetail(liveItem)
-                                        onNavigateToGrammarDetail(liveItem)
-                                    },
-                                    onToggleBookmark = { viewModel.toggleBookmark(liveItem) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "grm_${item.id}")) {
+                                    SearchGrammarCard(
+                                        item = liveItem,
+                                        query = effectiveQuery,
+                                        matchSnippet = results.grammarMatchSnippets[liveItem.id],
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onNavigateToDetail = {
+                                            SearchUsageStore.recordOpen(context, "grammar:${liveItem.id}")
+                                            viewModel.selectItemForDetail(liveItem)
+                                            onNavigateToGrammarDetail(liveItem)
+                                        },
+                                        onToggleBookmark = { viewModel.toggleBookmark(liveItem) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.BOOK_WORDS) && results.bookWords.isNotEmpty()) {
                             item(key = "hdr_book_words", contentType = "section_header") {
-                                SearchSectionHeader("Book Words", results.bookWords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_book_words")) {
+                                    SearchSectionHeader("Book Words", results.bookWords.size)
+                                }
                             }
                             items(
                                 items = results.bookWords,
                                 key = { "bw_${it.chapterNumber ?: 0}_${it.word.id}_${it.word.korean}_${it.word.english}" },
                                 contentType = { "book_word" }
                             ) { hit ->
-                                SearchBookWordCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpenChapter = onNavigateToChapterMeanings
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "bw_${hit.chapterNumber ?: 0}_${hit.word.id}_${hit.word.korean}_${hit.word.english}")) {
+                                    SearchBookWordCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenChapter = onNavigateToChapterMeanings
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.BOOK_PDFS) && results.bookPdfs.isNotEmpty()) {
                             item(key = "hdr_book_pdfs", contentType = "section_header") {
-                                SearchSectionHeader("Book", results.bookPdfs.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_book_pdfs")) {
+                                    SearchSectionHeader("Book", results.bookPdfs.size)
+                                }
                             }
                             itemsIndexed(
                                 items = results.bookPdfs,
                                 key = { idx, hit -> "pdf_${hit.chapter.chapterNumber}_${hit.pageNumber ?: 0}_${hit.paragraphIndex}_$idx" },
                                 contentType = { _, _ -> "book_pdf" }
-                            ) { _, hit ->
-                                SearchBookPdfCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onOpenPdf = onNavigateToPdfViewer,
-                                    onOpenChapterMeanings = onNavigateToChapterMeanings,
-                                    onOpenPdfPage = onNavigateToPdfViewerPage
-                                )
+                            ) { idx, hit ->
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "pdf_${hit.chapter.chapterNumber}_${hit.pageNumber ?: 0}_${hit.paragraphIndex}_$idx")) {
+                                    SearchBookPdfCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onOpenPdf = onNavigateToPdfViewer,
+                                        onOpenChapterMeanings = onNavigateToChapterMeanings,
+                                        onOpenPdfPage = onNavigateToPdfViewerPage
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.PHRASES) && results.phrases.isNotEmpty()) {
                             item(key = "hdr_phrases", contentType = "section_header") {
-                                SearchSectionHeader("Phrases", results.phrases.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_phrases")) {
+                                    SearchSectionHeader("Phrases", results.phrases.size)
+                                }
                             }
                             items(
                                 items = results.phrases,
                                 key = { "phr_${it.categoryFilename}_${it.phrase.id}" },
                                 contentType = { "phrase_card" }
                             ) { hit ->
-                                SearchPhraseCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "phr_${hit.categoryFilename}_${hit.phrase.id}")) {
+                                    SearchPhraseCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.IRREGULAR) && results.irregularVerbs.isNotEmpty()) {
                             item(key = "hdr_irregular", contentType = "section_header") {
-                                SearchSectionHeader("Irregular Verbs", results.irregularVerbs.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_irregular")) {
+                                    SearchSectionHeader("Irregular Verbs", results.irregularVerbs.size)
+                                }
                             }
                             items(
                                 count = results.irregularVerbs.size,
                                 key = { "irr_$it" },
                                 contentType = { "irregular_verb" }
                             ) { idx ->
-                                SearchIrregularCard(
-                                    hit = results.irregularVerbs[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpenDetail = onNavigateToIrregularDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "irr_$idx")) {
+                                    SearchIrregularCard(
+                                        hit = results.irregularVerbs[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenDetail = onNavigateToIrregularDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.COUNTERS) && results.counters.isNotEmpty()) {
                             item(key = "hdr_counters", contentType = "section_header") {
-                                SearchSectionHeader("Counters", results.counters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_counters")) {
+                                    SearchSectionHeader("Counters", results.counters.size)
+                                }
                             }
                             items(
                                 count = results.counters.size,
                                 key = { "cnt_$it" },
                                 contentType = { "counter_card" }
                             ) { idx ->
-                                SearchCounterCard(
-                                    hit = results.counters[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpenCounters = onNavigateToCounters
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "cnt_$idx")) {
+                                    SearchCounterCard(
+                                        hit = results.counters[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenCounters = onNavigateToCounters
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.EVERYDAY) && results.everydayWords.isNotEmpty()) {
                             item(key = "hdr_everyday", contentType = "section_header") {
-                                SearchSectionHeader("Everyday Words", results.everydayWords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_everyday")) {
+                                    SearchSectionHeader("Everyday Words", results.everydayWords.size)
+                                }
                             }
                             items(
                                 items = results.everydayWords,
                                 key = { "ev_${it.id}_${it.korean}" },
                                 contentType = { "everyday_word" }
                             ) { w ->
-                                SearchEverydayWordCard(
-                                    word = w,
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "ev_${w.id}_${w.korean}")) {
+                                    SearchEverydayWordCard(
+                                        word = w,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.ANTONYMS) && results.antonyms.isNotEmpty()) {
                             item(key = "hdr_antonyms", contentType = "section_header") {
-                                SearchSectionHeader("Antonyms", results.antonyms.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_antonyms")) {
+                                    SearchSectionHeader("Antonyms", results.antonyms.size)
+                                }
                             }
                             items(
                                 items = results.antonyms,
                                 key = { "ant_${it.id}_${it.firstWord}" },
                                 contentType = { "antonym_card" }
                             ) { pair ->
-                                SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "ant_${pair.id}_${pair.firstWord}")) {
+                                    SearchAntonymCard(pair = pair, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SYNONYMS) && results.synonyms.isNotEmpty()) {
                             item(key = "hdr_synonyms", contentType = "section_header") {
-                                SearchSectionHeader("Synonyms", results.synonyms.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_synonyms")) {
+                                    SearchSectionHeader("Synonyms", results.synonyms.size)
+                                }
                             }
                             items(
                                 items = results.synonyms,
                                 key = { "syn_${it.id}_${it.english}" },
                                 contentType = { "synonym_card" }
                             ) { group ->
-                                SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "syn_${group.id}_${group.english}")) {
+                                    SearchSynonymCard(group = group, query = effectiveQuery, onSpeak = { viewModel.speakKorean(it) })
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.HOMONYMS) && results.homonyms.isNotEmpty()) {
                             item(key = "hdr_homonyms", contentType = "section_header") {
-                                SearchSectionHeader("Homonyms", results.homonyms.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_homonyms")) {
+                                    SearchSectionHeader("Homonyms", results.homonyms.size)
+                                }
                             }
                             items(
                                 count = results.homonyms.size,
                                 key = { "hom_$it" },
                                 contentType = { "homonym_card" }
                             ) { idx ->
-                                SearchHomonymCard(
-                                    group = results.homonyms[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hom_$idx")) {
+                                    SearchHomonymCard(
+                                        group = results.homonyms[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.MULTI_MEANINGS) && results.multiMeanings.isNotEmpty()) {
                             item(key = "hdr_multi", contentType = "section_header") {
-                                SearchSectionHeader("Multi-Meaning", results.multiMeanings.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_multi")) {
+                                    SearchSectionHeader("Multi-Meaning", results.multiMeanings.size)
+                                }
                             }
                             items(
                                 count = results.multiMeanings.size,
                                 key = { "mul_$it" },
                                 contentType = { "multi_meaning" }
                             ) { idx ->
-                                SearchMultiMeaningCard(
-                                    item = results.multiMeanings[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "mul_$idx")) {
+                                    SearchMultiMeaningCard(
+                                        item = results.multiMeanings[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.EXT_VERBS) && results.extendedVerbs.isNotEmpty()) {
                             item(key = "hdr_ext_verbs", contentType = "section_header") {
-                                SearchSectionHeader("Verbs", results.extendedVerbs.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_ext_verbs")) {
+                                    SearchSectionHeader("Verbs", results.extendedVerbs.size)
+                                }
                             }
                             items(
                                 count = results.extendedVerbs.size,
@@ -1743,661 +1806,808 @@ fun SearchScreen(
                                 contentType = { "ext_verb" }
                             ) { idx ->
                                 val verb = results.extendedVerbs[idx]
-                                SearchExtendedVerbCard(
-                                    verb = verb,
-                                    query = effectiveQuery,
-                                    matchSnippet = results.extendedVerbMatchSnippets["${verb.korean}|${verb.english}"],
-                                    onSpeak = { viewModel.speakKorean(it) }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "evb_$idx")) {
+                                    SearchExtendedVerbCard(
+                                        verb = verb,
+                                        query = effectiveQuery,
+                                        matchSnippet = results.extendedVerbMatchSnippets["${verb.korean}|${verb.english}"],
+                                        onSpeak = { viewModel.speakKorean(it) }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.BASIC) && results.basicMeanings.isNotEmpty()) {
                             item(key = "hdr_basic", contentType = "section_header") {
-                                SearchSectionHeader("Basics", results.basicMeanings.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_basic")) {
+                                    SearchSectionHeader("Basics", results.basicMeanings.size)
+                                }
                             }
                             items(
                                 count = results.basicMeanings.size,
                                 key = { "bas_$it" },
                                 contentType = { "basic_meaning" }
                             ) { idx ->
-                                SearchBasicMeaningCard(
-                                    hit = results.basicMeanings[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpenDetail = onNavigateToBasicMeaningDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "bas_$idx")) {
+                                    SearchBasicMeaningCard(
+                                        hit = results.basicMeanings[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpenDetail = onNavigateToBasicMeaningDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.CONFUSING) && results.confusingGrammar.isNotEmpty()) {
                             item(key = "hdr_confusing", contentType = "section_header") {
-                                SearchSectionHeader("Confusing Grammar Guide", results.confusingGrammar.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_confusing")) {
+                                    SearchSectionHeader("Confusing Grammar Guide", results.confusingGrammar.size)
+                                }
                             }
                             items(
                                 count = results.confusingGrammar.size,
                                 key = { "cfg_$it" },
                                 contentType = { "confusing_grammar" }
                             ) { idx ->
-                                SearchConfusingGrammarCard(
-                                    hit = results.confusingGrammar[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToConfusingDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "cfg_$idx")) {
+                                    SearchConfusingGrammarCard(
+                                        hit = results.confusingGrammar[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToConfusingDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.TENSE) && results.tenseChapters.isNotEmpty()) {
                             item(key = "hdr_tense", contentType = "section_header") {
-                                SearchSectionHeader("Tense", results.tenseChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_tense")) {
+                                    SearchSectionHeader("Tense", results.tenseChapters.size)
+                                }
                             }
                             items(
                                 count = results.tenseChapters.size,
                                 key = { "tns_$it" },
                                 contentType = { "tense_chapter" }
                             ) { idx ->
-                                SearchTenseChapterCard(
-                                    hit = results.tenseChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToTenseDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "tns_$idx")) {
+                                    SearchTenseChapterCard(
+                                        hit = results.tenseChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToTenseDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.QUESTIONS) && results.questionChapters.isNotEmpty()) {
                             item(key = "hdr_questions", contentType = "section_header") {
-                                SearchSectionHeader("Questions", results.questionChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_questions")) {
+                                    SearchSectionHeader("Questions", results.questionChapters.size)
+                                }
                             }
                             items(
                                 count = results.questionChapters.size,
                                 key = { "qst_$it" },
                                 contentType = { "question_chapter" }
                             ) { idx ->
-                                SearchQuestionChapterCard(
-                                    hit = results.questionChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToQuestionsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "qst_$idx")) {
+                                    SearchQuestionChapterCard(
+                                        hit = results.questionChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToQuestionsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.PARTICLES) && results.particleChapters.isNotEmpty()) {
                             item(key = "hdr_particles", contentType = "section_header") {
-                                SearchSectionHeader("Particles", results.particleChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_particles")) {
+                                    SearchSectionHeader("Particles", results.particleChapters.size)
+                                }
                             }
                             items(
                                 count = results.particleChapters.size,
                                 key = { "prt_$it" },
                                 contentType = { "particle_chapter" }
                             ) { idx ->
-                                SearchParticleChapterCard(
-                                    hit = results.particleChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToParticlesDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "prt_$idx")) {
+                                    SearchParticleChapterCard(
+                                        hit = results.particleChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToParticlesDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.NEGATION) && results.negationChapters.isNotEmpty()) {
                             item(key = "hdr_negation", contentType = "section_header") {
-                                SearchSectionHeader("Negation", results.negationChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_negation")) {
+                                    SearchSectionHeader("Negation", results.negationChapters.size)
+                                }
                             }
                             items(
                                 count = results.negationChapters.size,
                                 key = { "neg_$it" },
                                 contentType = { "negation_chapter" }
                             ) { idx ->
-                                SearchNegationChapterCard(
-                                    hit = results.negationChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToNegationDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "neg_$idx")) {
+                                    SearchNegationChapterCard(
+                                        hit = results.negationChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToNegationDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.HONORIFICS) && results.honorificChapters.isNotEmpty()) {
                             item(key = "hdr_honorifics", contentType = "section_header") {
-                                SearchSectionHeader("Honorifics", results.honorificChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_honorifics")) {
+                                    SearchSectionHeader("Honorifics", results.honorificChapters.size)
+                                }
                             }
                             items(
                                 count = results.honorificChapters.size,
                                 key = { "hon_$it" },
                                 contentType = { "honorific_chapter" }
                             ) { idx ->
-                                SearchHonorificChapterCard(
-                                    hit = results.honorificChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToHonorificsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hon_$idx")) {
+                                    SearchHonorificChapterCard(
+                                        hit = results.honorificChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToHonorificsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.FILLERS) && results.spokenFillersChapters.isNotEmpty()) {
                             item(key = "hdr_spoken_fillers", contentType = "section_header") {
-                                SearchSectionHeader("Fillers", results.spokenFillersChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_spoken_fillers")) {
+                                    SearchSectionHeader("Fillers", results.spokenFillersChapters.size)
+                                }
                             }
                             items(
                                 count = results.spokenFillersChapters.size,
                                 key = { "spk_$it" },
                                 contentType = { "spoken_filler" }
                             ) { idx ->
-                                SearchSpokenFillersChapterCard(
-                                    hit = results.spokenFillersChapters[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSpokenFillersDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "spk_$idx")) {
+                                    SearchSpokenFillersChapterCard(
+                                        hit = results.spokenFillersChapters[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpokenFillersDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.MIMETIC) && results.mimeticIdiomsChapters.isNotEmpty()) {
                             item(key = "hdr_mimetic_idioms", contentType = "section_header") {
-                                SearchSectionHeader("Mimetic & Idioms", results.mimeticIdiomsChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_mimetic_idioms")) {
+                                    SearchSectionHeader("Mimetic & Idioms", results.mimeticIdiomsChapters.size)
+                                }
                             }
                             items(
                                 count = results.mimeticIdiomsChapters.size,
                                 key = { "mim_$it" },
                                 contentType = { "mimetic_idiom" }
                             ) { idx ->
-                                SearchMimeticIdiomsChapterCard(
-                                    hit = results.mimeticIdiomsChapters[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToMimeticIdiomsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "mim_$idx")) {
+                                    SearchMimeticIdiomsChapterCard(
+                                        hit = results.mimeticIdiomsChapters[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToMimeticIdiomsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.INDIRECT_SPEECH) && results.indirectSpeechChapters.isNotEmpty()) {
                             item(key = "hdr_indirect_speech", contentType = "section_header") {
-                                SearchSectionHeader("Indirect Speech", results.indirectSpeechChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_indirect_speech")) {
+                                    SearchSectionHeader("Indirect Speech", results.indirectSpeechChapters.size)
+                                }
                             }
                             items(
                                 count = results.indirectSpeechChapters.size,
                                 key = { "ind_$it" },
                                 contentType = { "indirect_speech" }
                             ) { idx ->
-                                SearchIndirectSpeechChapterCard(
-                                    hit = results.indirectSpeechChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToIndirectSpeechDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "ind_$idx")) {
+                                    SearchIndirectSpeechChapterCard(
+                                        hit = results.indirectSpeechChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToIndirectSpeechDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.NUANCE_ENDINGS) && results.nuanceEndingsChapters.isNotEmpty()) {
                             item(key = "hdr_nuance_endings", contentType = "section_header") {
-                                SearchSectionHeader("Nuance Endings", results.nuanceEndingsChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_nuance_endings")) {
+                                    SearchSectionHeader("Nuance Endings", results.nuanceEndingsChapters.size)
+                                }
                             }
                             items(
                                 count = results.nuanceEndingsChapters.size,
                                 key = { "nue_$it" },
                                 contentType = { "nuance_ending" }
                             ) { idx ->
-                                SearchNuanceEndingsChapterCard(
-                                    hit = results.nuanceEndingsChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToNuanceEndingsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "nue_$idx")) {
+                                    SearchNuanceEndingsChapterCard(
+                                        hit = results.nuanceEndingsChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToNuanceEndingsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.AUXILIARY_VERBS) && results.auxiliaryVerbsChapters.isNotEmpty()) {
                             item(key = "hdr_auxiliary_verbs", contentType = "section_header") {
-                                SearchSectionHeader("Auxiliary Verbs", results.auxiliaryVerbsChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_auxiliary_verbs")) {
+                                    SearchSectionHeader("Auxiliary Verbs", results.auxiliaryVerbsChapters.size)
+                                }
                             }
                             items(
                                 count = results.auxiliaryVerbsChapters.size,
                                 key = { "aux_$it" },
                                 contentType = { "auxiliary_verb" }
                             ) { idx ->
-                                SearchAuxiliaryVerbsChapterCard(
-                                    hit = results.auxiliaryVerbsChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToAuxiliaryVerbsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "aux_$idx")) {
+                                    SearchAuxiliaryVerbsChapterCard(
+                                        hit = results.auxiliaryVerbsChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToAuxiliaryVerbsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.ADDRESS_TERMS) && results.addressTermsChapters.isNotEmpty()) {
                             item(key = "hdr_address_terms", contentType = "section_header") {
-                                SearchSectionHeader("Address Terms", results.addressTermsChapters.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_address_terms")) {
+                                    SearchSectionHeader("Address Terms", results.addressTermsChapters.size)
+                                }
                             }
                             items(
                                 count = results.addressTermsChapters.size,
                                 key = { "adr_$it" },
                                 contentType = { "address_term" }
                             ) { idx ->
-                                SearchAddressTermsChapterCard(
-                                    hit = results.addressTermsChapters[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToAddressTermsDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "adr_$idx")) {
+                                    SearchAddressTermsChapterCard(
+                                        hit = results.addressTermsChapters[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToAddressTermsDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.PASSIVE_CAUSATIVE) && results.passiveCausativeItems.isNotEmpty()) {
                             item(key = "hdr_passive_causative", contentType = "section_header") {
-                                SearchSectionHeader("Passive & Causative", results.passiveCausativeItems.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_passive_causative")) {
+                                    SearchSectionHeader("Passive & Causative", results.passiveCausativeItems.size)
+                                }
                             }
                             items(
                                 count = results.passiveCausativeItems.size,
                                 key = { "pc_$it" },
                                 contentType = { "passive_causative" }
                             ) { idx ->
-                                SearchPassiveCausativeCard(
-                                    hit = results.passiveCausativeItems[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToPassiveCausativeDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "pc_$idx")) {
+                                    SearchPassiveCausativeCard(
+                                        hit = results.passiveCausativeItems[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToPassiveCausativeDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SURVIVAL) && results.survivalGuides.isNotEmpty()) {
                             item(key = "hdr_survival", contentType = "section_header") {
-                                SearchSectionHeader("Situations", results.survivalGuides.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_survival")) {
+                                    SearchSectionHeader("Situations", results.survivalGuides.size)
+                                }
                             }
                             items(
                                 count = results.survivalGuides.size,
                                 key = { "sv_$it" },
                                 contentType = { "survival_guide" }
                             ) { idx ->
-                                SearchSurvivalGuideCard(
-                                    hit = results.survivalGuides[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSurvivalGuideDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "sv_$idx")) {
+                                    SearchSurvivalGuideCard(
+                                        hit = results.survivalGuides[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSurvivalGuideDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.TEXTING_SHORTHAND) && results.textingShorthand.isNotEmpty()) {
                             item(key = "hdr_texting_shorthand", contentType = "section_header") {
-                                SearchSectionHeader("Texting", results.textingShorthand.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_texting_shorthand")) {
+                                    SearchSectionHeader("Texting", results.textingShorthand.size)
+                                }
                             }
                             items(
                                 count = results.textingShorthand.size,
                                 key = { "ts_$it" },
                                 contentType = { "texting_shorthand" }
                             ) { idx ->
-                                SearchTextingShorthandCard(
-                                    hit = results.textingShorthand[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToTextingShorthand
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "ts_$idx")) {
+                                    SearchTextingShorthandCard(
+                                        hit = results.textingShorthand[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToTextingShorthand
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.PROVERBS) && results.proverbs.isNotEmpty()) {
                             item(key = "hdr_proverbs", contentType = "section_header") {
-                                SearchSectionHeader("Proverbs", results.proverbs.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_proverbs")) {
+                                    SearchSectionHeader("Proverbs", results.proverbs.size)
+                                }
                             }
                             items(
                                 count = results.proverbs.size,
                                 key = { "prv_$it" },
                                 contentType = { "proverb_card" }
                             ) { idx ->
-                                SearchProverbCard(
-                                    hit = results.proverbs[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToProverb
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "prv_$idx")) {
+                                    SearchProverbCard(
+                                        hit = results.proverbs[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToProverb
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.ADVERBS) && results.adverbs.isNotEmpty()) {
                             item(key = "hdr_adverbs", contentType = "section_header") {
-                                SearchSectionHeader("Adverbs", results.adverbs.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_adverbs")) {
+                                    SearchSectionHeader("Adverbs", results.adverbs.size)
+                                }
                             }
                             items(
                                 count = results.adverbs.size,
                                 key = { "adv_$it" },
                                 contentType = { "study_word" }
                             ) { idx ->
-                                SearchStudyWordCard(
-                                    hit = results.adverbs[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToAdverbDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "adv_$idx")) {
+                                    SearchStudyWordCard(
+                                        hit = results.adverbs[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToAdverbDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.CONNECTORS) && results.connectors.isNotEmpty()) {
                             item(key = "hdr_connectors", contentType = "section_header") {
-                                SearchSectionHeader("Connectors", results.connectors.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_connectors")) {
+                                    SearchSectionHeader("Connectors", results.connectors.size)
+                                }
                             }
                             items(
                                 count = results.connectors.size,
                                 key = { "con_$it" },
                                 contentType = { "study_word" }
                             ) { idx ->
-                                SearchStudyWordCard(
-                                    hit = results.connectors[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToConnectorDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "con_$idx")) {
+                                    SearchStudyWordCard(
+                                        hit = results.connectors[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToConnectorDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SPEECH_LEVELS) && results.speechLevels.isNotEmpty()) {
                             item(key = "hdr_speech_levels", contentType = "section_header") {
-                                SearchSectionHeader("Speech Levels", results.speechLevels.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_speech_levels")) {
+                                    SearchSectionHeader("Speech Levels", results.speechLevels.size)
+                                }
                             }
                             items(
                                 count = results.speechLevels.size,
                                 key = { "spl_$it" },
                                 contentType = { "speech_level" }
                             ) { idx ->
-                                SearchSpeechLevelCard(
-                                    hit = results.speechLevels[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSpeechLevelDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "spl_$idx")) {
+                                    SearchSpeechLevelCard(
+                                        hit = results.speechLevels[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpeechLevelDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SHORTENED) && results.shortenedWords.isNotEmpty()) {
                             item(key = "hdr_shortened", contentType = "section_header") {
-                                SearchSectionHeader("Shortened", results.shortenedWords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_shortened")) {
+                                    SearchSectionHeader("Shortened", results.shortenedWords.size)
+                                }
                             }
                             items(
                                 count = results.shortenedWords.size,
                                 key = { "shr_$it" },
                                 contentType = { "shortened_word" }
                             ) { idx ->
-                                SearchShortenedWordCard(
-                                    hit = results.shortenedWords[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToShortenedDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "shr_$idx")) {
+                                    SearchShortenedWordCard(
+                                        hit = results.shortenedWords[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToShortenedDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.HANJA) && results.hanjaRoots.isNotEmpty()) {
                             item(key = "hdr_hanja", contentType = "section_header") {
-                                SearchSectionHeader("Hanja", results.hanjaRoots.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_hanja")) {
+                                    SearchSectionHeader("Hanja", results.hanjaRoots.size)
+                                }
                             }
                             items(
                                 count = results.hanjaRoots.size,
                                 key = { "hnj_$it" },
                                 contentType = { "hanja_root" }
                             ) { idx ->
-                                SearchHanjaRootCard(
-                                    hit = results.hanjaRoots[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToHanjaDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hnj_$idx")) {
+                                    SearchHanjaRootCard(
+                                        hit = results.hanjaRoots[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToHanjaDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SPACING) && results.spacingRules.isNotEmpty()) {
                             item(key = "hdr_spacing", contentType = "section_header") {
-                                SearchSectionHeader("Spacing Rules", results.spacingRules.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_spacing")) {
+                                    SearchSectionHeader("Spacing Rules", results.spacingRules.size)
+                                }
                             }
                             items(
                                 count = results.spacingRules.size,
                                 key = { "spc_$it" },
                                 contentType = { "spacing_rule" }
                             ) { idx ->
-                                SearchSpacingRuleCard(
-                                    hit = results.spacingRules[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSpacingRule
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "spc_$idx")) {
+                                    SearchSpacingRuleCard(
+                                        hit = results.spacingRules[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSpacingRule
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.NOUN_MOD) && results.nounModifying.isNotEmpty()) {
                             item(key = "hdr_noun_mod", contentType = "section_header") {
-                                SearchSectionHeader("Noun Modifiers", results.nounModifying.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_noun_mod")) {
+                                    SearchSectionHeader("Noun Modifiers", results.nounModifying.size)
+                                }
                             }
                             items(
                                 count = results.nounModifying.size,
                                 key = { "nmd_$it" },
                                 contentType = { "noun_mod" }
                             ) { idx ->
-                                SearchNounModifyingCard(
-                                    hit = results.nounModifying[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToNounModifying
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "nmd_$idx")) {
+                                    SearchNounModifyingCard(
+                                        hit = results.nounModifying[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToNounModifying
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.DEMONSTRATIVES) && results.demonstratives.isNotEmpty()) {
                             item(key = "hdr_demonstratives", contentType = "section_header") {
-                                SearchSectionHeader("Demonstratives", results.demonstratives.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_demonstratives")) {
+                                    SearchSectionHeader("Demonstratives", results.demonstratives.size)
+                                }
                             }
                             items(
                                 count = results.demonstratives.size,
                                 key = { "dem_$it" },
                                 contentType = { "demonstrative_card" }
                             ) { idx ->
-                                SearchDemonstrativeCard(
-                                    hit = results.demonstratives[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToDemonstratives
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "dem_$idx")) {
+                                    SearchDemonstrativeCard(
+                                        hit = results.demonstratives[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToDemonstratives
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.LOANWORDS) && results.loanwords.isNotEmpty()) {
                             item(key = "hdr_loanwords", contentType = "section_header") {
-                                SearchSectionHeader("Loanwords", results.loanwords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_loanwords")) {
+                                    SearchSectionHeader("Loanwords", results.loanwords.size)
+                                }
                             }
                             items(
                                 count = results.loanwords.size,
                                 key = { "lnw_$it" },
                                 contentType = { "loanword_card" }
                             ) { idx ->
-                                SearchLoanwordCard(
-                                    hit = results.loanwords[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToLoanwords
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "lnw_$idx")) {
+                                    SearchLoanwordCard(
+                                        hit = results.loanwords[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToLoanwords
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.DIALOGUES) && results.dialoguesPassages.isNotEmpty()) {
                             item(key = "hdr_dialogues", contentType = "section_header") {
-                                SearchSectionHeader("Dialogues", results.dialoguesPassages.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_dialogues")) {
+                                    SearchSectionHeader("Dialogues", results.dialoguesPassages.size)
+                                }
                             }
                             items(
                                 count = results.dialoguesPassages.size,
                                 key = { "dlg_$it" },
                                 contentType = { "dialogue_card" }
                             ) { idx ->
-                                SearchDialogueCard(
-                                    hit = results.dialoguesPassages[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToDialogueDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "dlg_$idx")) {
+                                    SearchDialogueCard(
+                                        hit = results.dialoguesPassages[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToDialogueDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SAFETY_SIGNS) && results.safetySigns.isNotEmpty()) {
                             item(key = "hdr_safety_signs", contentType = "section_header") {
-                                SearchSectionHeader("Safety Signs", results.safetySigns.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_safety_signs")) {
+                                    SearchSectionHeader("Safety Signs", results.safetySigns.size)
+                                }
                             }
                             items(
                                 count = results.safetySigns.size,
                                 key = { "sign_${results.safetySigns[it].sign.id}" },
                                 contentType = { "safety_sign" }
                             ) { idx ->
-                                SearchSafetySignCard(
-                                    hit = results.safetySigns[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToSafetySign
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "sign_${results.safetySigns[idx].sign.id}")) {
+                                    SearchSafetySignCard(
+                                        hit = results.safetySigns[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToSafetySign
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.VERB_TRANSFORMER) && results.verbTransformer.isNotEmpty()) {
                             item(key = "hdr_verb_transformer", contentType = "section_header") {
-                                SearchSectionHeader("Conjugation", results.verbTransformer.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_verb_transformer")) {
+                                    SearchSectionHeader("Conjugation", results.verbTransformer.size)
+                                }
                             }
                             items(
                                 count = results.verbTransformer.size,
                                 key = { "vtr_${results.verbTransformer[it].verb.id}" },
                                 contentType = { "verb_transformer" }
                             ) { idx ->
-                                SearchVerbTransformerCard(
-                                    hit = results.verbTransformer[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToVerbTransformer
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "vtr_${results.verbTransformer[idx].verb.id}")) {
+                                    SearchVerbTransformerCard(
+                                        hit = results.verbTransformer[idx],
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToVerbTransformer
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.PRONOUN_USAGE) && results.pronounUsage.isNotEmpty()) {
                             item(key = "hdr_pronoun_usage", contentType = "section_header") {
-                                SearchSectionHeader("Pronouns", results.pronounUsage.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_pronoun_usage")) {
+                                    SearchSectionHeader("Pronouns", results.pronounUsage.size)
+                                }
                             }
                             items(
                                 count = results.pronounUsage.size,
                                 key = { "prn_${results.pronounUsage[it].chapter.number}" },
                                 contentType = { "pronoun_usage" }
                             ) { idx ->
-                                SearchPronounUsageCard(
-                                    hit = results.pronounUsage[idx],
-                                    query = effectiveQuery,
-                                    onOpen = onNavigateToPronounUsageDetail
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "prn_${results.pronounUsage[idx].chapter.number}")) {
+                                    SearchPronounUsageCard(
+                                        hit = results.pronounUsage[idx],
+                                        query = effectiveQuery,
+                                        onOpen = onNavigateToPronounUsageDetail
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.LISTENING) && results.listeningConversations.isNotEmpty()) {
                             item(key = "hdr_listening_convs", contentType = "section_header") {
-                                SearchSectionHeader("Listening", results.listeningConversations.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_listening_convs")) {
+                                    SearchSectionHeader("Listening", results.listeningConversations.size)
+                                }
                             }
                             items(
                                 count = results.listeningConversations.size,
                                 key = { "lst_${results.listeningConversations[it].chapterNumber}_${results.listeningConversations[it].pageNumber}" },
                                 contentType = { "listening_conv" }
                             ) { idx ->
-                                SearchListeningConversationCard(
-                                    hit = results.listeningConversations[idx],
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = onNavigateToListeningConversation
-                                )
+                                val lstHit = results.listeningConversations[idx]
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "lst_${lstHit.chapterNumber}_${lstHit.pageNumber}")) {
+                                    SearchListeningConversationCard(
+                                        hit = lstHit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = onNavigateToListeningConversation
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.CULTURE_INFO) && results.cultureInfo.isNotEmpty()) {
                             item(key = "hdr_culture_info", contentType = "section_header") {
-                                SearchSectionHeader("Culture & Information", results.cultureInfo.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_culture_info")) {
+                                    SearchSectionHeader("Culture & Information", results.cultureInfo.size)
+                                }
                             }
                             items(
                                 items = results.cultureInfo,
                                 key = { "cult_${it.chapterNumber}" },
                                 contentType = { "culture_info" }
                             ) { hit ->
-                                SearchCultureInfoCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onOpen = { chNum ->
-                                        SearchUsageStore.recordOpen(context, "culture:$chNum")
-                                        onNavigateToCultureChapter(chNum)
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "cult_${hit.chapterNumber}")) {
+                                    SearchCultureInfoCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onOpen = { chNum ->
+                                            SearchUsageStore.recordOpen(context, "culture:$chNum")
+                                            onNavigateToCultureChapter(chNum)
+                                        }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.SENTENCE_LIB) && results.sentenceLibrary.isNotEmpty()) {
                             item(key = "hdr_sentence_lib", contentType = "section_header") {
-                                SearchSectionHeader("Sentence Library", results.sentenceLibrary.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_sentence_lib")) {
+                                    SearchSectionHeader("Sentence Library", results.sentenceLibrary.size)
+                                }
                             }
                             items(
                                 items = results.sentenceLibrary,
                                 key = { "slib_${it.id}" },
                                 contentType = { "sentence_library" }
                             ) { hit ->
-                                SearchSentenceLibraryCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onOpen = { sid ->
-                                        SearchUsageStore.recordOpen(context, "sentence:$sid")
-                                        onNavigateToSentenceDetail(sid)
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "slib_${hit.id}")) {
+                                    SearchSentenceLibraryCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onOpen = { sid ->
+                                            SearchUsageStore.recordOpen(context, "sentence:$sid")
+                                            onNavigateToSentenceDetail(sid)
+                                        }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.CONVERSATIONS) && results.conversations.isNotEmpty()) {
                             item(key = "hdr_conversations", contentType = "section_header") {
-                                SearchSectionHeader("Conversations", results.conversations.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_conversations")) {
+                                    SearchSectionHeader("Conversations", results.conversations.size)
+                                }
                             }
                             items(
                                 items = results.conversations,
                                 key = { "conv_${it.id}" },
                                 contentType = { "conversation_card" }
                             ) { hit ->
-                                SearchConversationCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onOpen = { cid ->
-                                        SearchUsageStore.recordOpen(context, "conv:$cid")
-                                        onNavigateToConversationDetail(cid)
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "conv_${hit.id}")) {
+                                    SearchConversationCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onOpen = { cid ->
+                                            SearchUsageStore.recordOpen(context, "conv:$cid")
+                                            onNavigateToConversationDetail(cid)
+                                        }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.VERB_COMBINATIONS) && results.verbCombinations.isNotEmpty()) {
                             item(key = "hdr_verb_combinations", contentType = "section_header") {
-                                SearchSectionHeader("Verb Combinations", results.verbCombinations.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_verb_combinations")) {
+                                    SearchSectionHeader("Verb Combinations", results.verbCombinations.size)
+                                }
                             }
                             items(
                                 items = results.verbCombinations,
                                 key = { "vc_${it.verbId}_g${it.grammarIndex}" },
                                 contentType = { "verb_combination" }
                             ) { hit ->
-                                SearchVerbCombinationCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = { verbId, gIdx ->
-                                        SearchUsageStore.recordOpen(context, "vcombo:${verbId}_$gIdx")
-                                        onNavigateToVerbCombination(verbId, gIdx)
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "vc_${hit.verbId}_g${hit.grammarIndex}")) {
+                                    SearchVerbCombinationCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = { verbId, gIdx ->
+                                            SearchUsageStore.recordOpen(context, "vcombo:${verbId}_$gIdx")
+                                            onNavigateToVerbCombination(verbId, gIdx)
+                                        }
+                                    )
+                                }
                             }
                         }
 
                         if (showSection(DeepFilterTab.RELATED_WORDS) && results.relatedWords.isNotEmpty()) {
                             item(key = "hdr_related_words", contentType = "section_header") {
-                                SearchSectionHeader("Related Words (관계 있는)", results.relatedWords.size)
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "hdr_related_words")) {
+                                    SearchSectionHeader("Related Words (관계 있는)", results.relatedWords.size)
+                                }
                             }
                             items(
                                 items = results.relatedWords,
                                 key = { "rel_${it.entry.number}" },
                                 contentType = { "related_word" }
                             ) { hit ->
-                                SearchRelatedWordCard(
-                                    hit = hit,
-                                    query = effectiveQuery,
-                                    onSpeak = { viewModel.speakKorean(it) },
-                                    onOpen = { entryNumber ->
-                                        SearchUsageStore.recordOpen(context, "related:$entryNumber")
-                                        onNavigateToRelatedWords(entryNumber)
-                                    }
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(resultsListState, "rel_${hit.entry.number}")) {
+                                    SearchRelatedWordCard(
+                                        hit = hit,
+                                        query = effectiveQuery,
+                                        onSpeak = { viewModel.speakKorean(it) },
+                                        onOpen = { entryNumber ->
+                                            SearchUsageStore.recordOpen(context, "related:$entryNumber")
+                                            onNavigateToRelatedWords(entryNumber)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

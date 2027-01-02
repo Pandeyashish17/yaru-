@@ -67,6 +67,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -304,23 +305,25 @@ fun HangulAlphabetsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             item(key = "hangul_intro") {
-                SectionIntroCard(
-                    spec = SectionIntroSpec(
-                        summaryNepali = "कोरियाली अक्षर (Hangul — 한글) पढ्न र लेख्न सिक्ने पहिलो आधारभूत पाइला। यहाँ १९ व्यञ्जन (१४ आधारभूत + ५ संयुक्त Consonants), १० आधारभूत स्वर (Basic Vowels) र ११ मिश्रित स्वर (Combined Vowels) को सही आकार, नेपाली उच्चारण र आवाज सुन्दै अभ्यास गर्न सकिन्छ।",
-                        examples = listOf(
-                            SectionIntroExample("ㄱ + ㅏ = 가 (गा/का)", "व्यञ्जन (Consonant) + स्वर (Vowel) मिलेर एउटा अक्षर बन्छ।"),
-                            SectionIntroExample("ㄴ + ㅏ + ㅁ = 남 (नाम)", "अक्षरको तल झुन्डिएर आउने व्यञ्जनलाई Batchim (받침) भनिन्छ।"),
-                            SectionIntroExample("ㄲ · ㄸ · ㅃ · ㅆ · ㅉ", "५ वटा कडा/संयुक्त व्यञ्जन (Double/Tense Consonants)।"),
-                            SectionIntroExample("ㅐ · ㅔ · ㅘ · ㅝ", "दुईवटा स्वर मिलेर बनेका संयुक्त स्वर (Combined Vowels)।")
-                        ),
-                        testTag = "hangul_intro_card"
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "hangul_intro")) {
+                    SectionIntroCard(
+                        spec = SectionIntroSpec(
+                            summaryNepali = "कोरियाली अक्षर (Hangul — 한글) पढ्न र लेख्न सिक्ने पहिलो आधारभूत पाइला। यहाँ १९ व्यञ्जन (१४ आधारभूत + ५ संयुक्त Consonants), १० आधारभूत स्वर (Basic Vowels) र ११ मिश्रित स्वर (Combined Vowels) को सही आकार, नेपाली उच्चारण र आवाज सुन्दै अभ्यास गर्न सकिन्छ।",
+                            examples = listOf(
+                                SectionIntroExample("ㄱ + ㅏ = 가 (गा/का)", "व्यञ्जन (Consonant) + स्वर (Vowel) मिलेर एउटा अक्षर बन्छ।"),
+                                SectionIntroExample("ㄴ + ㅏ + ㅁ = 남 (नाम)", "अक्षरको तल झुन्डिएर आउने व्यञ्जनलाई Batchim (받침) भनिन्छ।"),
+                                SectionIntroExample("ㄲ · ㄸ · ㅃ · ㅆ · ㅉ", "५ वटा कडा/संयुक्त व्यञ्जन (Double/Tense Consonants)।"),
+                                SectionIntroExample("ㅐ · ㅔ · ㅘ · ㅝ", "दुईवटा स्वर मिलेर बनेका संयुक्त स्वर (Combined Vowels)।")
+                            ),
+                            testTag = "hangul_intro_card"
+                        )
                     )
-                )
+                }
             }
 
             // Item 1: 19 Korean Consonants Table
             item(key = "consonants_section") {
-                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_consonants")) {
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "consonants_section").subtleScrollSpring(key = "hangul_consonants")) {
                     ConsonantsUnifiedCard(
                         consonants = consonants,
                         onSpeak = { viewModel.speakKorean(it) }
@@ -330,7 +333,7 @@ fun HangulAlphabetsScreen(
 
             // Item 1: 10 Basic Vowels Table
             item(key = "basic_vowels_section") {
-                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_basic_vowels")) {
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "basic_vowels_section").subtleScrollSpring(key = "hangul_basic_vowels")) {
                     BasicVowelsUnifiedCard(
                         basicVowels = basicVowels,
                         onSpeak = { viewModel.speakKorean(it) }
@@ -340,7 +343,7 @@ fun HangulAlphabetsScreen(
 
             // Item 2: 11 Combined Vowels Table
             item(key = "combined_vowels_section") {
-                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_combined_vowels")) {
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "combined_vowels_section").subtleScrollSpring(key = "hangul_combined_vowels")) {
                     CombinedVowelsUnifiedCard(
                         combinedVowels = combinedVowels,
                         onSpeak = { viewModel.speakKorean(it) }
@@ -350,7 +353,7 @@ fun HangulAlphabetsScreen(
 
             // Item 3: Interactive Table (19 Consonants x 10 Basic Vowels)
             item(key = "table_basic_section") {
-                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_table_basic")) {
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "table_basic_section").subtleScrollSpring(key = "hangul_table_basic")) {
                     HangulTableCard(
                         title = "10 Basic Vowels Table",
                         subtitle = "Tap any cell to listen · Scroll horizontally",
@@ -364,7 +367,7 @@ fun HangulAlphabetsScreen(
 
             // Item 4: Interactive Table (19 Consonants x 11 Combined Vowels)
             item(key = "table_combined_section") {
-                Box(modifier = Modifier.subtleScrollSpring(key = "hangul_table_combined")) {
+                Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "table_combined_section").subtleScrollSpring(key = "hangul_table_combined")) {
                     HangulTableCard(
                         title = "11 Combined Vowels Table",
                         subtitle = "Tap any cell to listen · Scroll horizontally",

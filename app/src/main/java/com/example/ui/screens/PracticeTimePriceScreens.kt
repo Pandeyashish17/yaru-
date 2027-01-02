@@ -63,7 +63,10 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -173,6 +176,7 @@ fun PracticeTimeScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         val timeScrollState = rememberPersistentScrollState("practice_time", isReady = true)
+        val timeDepthHost = rememberDepthScrollViewport(timeScrollState)
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
@@ -181,6 +185,7 @@ fun PracticeTimeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
+                    .depthScrollViewport(timeDepthHost)
                     .verticalScroll(timeScrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -190,7 +195,9 @@ fun PracticeTimeScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(timeDepthHost)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -230,12 +237,15 @@ fun PracticeTimeScreen(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollItem(timeDepthHost)
                         .testTag("practice_time_input")
                 )
 
                 // Action Row
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(timeDepthHost),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -313,7 +323,9 @@ fun PracticeTimeScreen(
                             1.dp,
                             if (isOk) MasteredGreen else MaterialTheme.colorScheme.outline
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(timeDepthHost)
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -355,7 +367,9 @@ fun PracticeTimeScreen(
 
                 // Quick-Tap Hangul Builder Chips
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(timeDepthHost),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -409,7 +423,9 @@ fun PracticeTimeScreen(
                         showHintRule = next
                         StudyProgressStore.putBoolean(context, "pt_hint", next)
                     },
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier
+                        .depthScrollItem(timeDepthHost)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Time Rule (नेपाली)")
                 }
@@ -417,7 +433,8 @@ fun PracticeTimeScreen(
                 AnimatedVisibility(
                     visible = showHintRule,
                     enter = AppMotionSpecs.expandFadeIn(reduceMotion),
-                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion),
+                    modifier = Modifier.depthScrollItem(timeDepthHost)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -505,6 +522,7 @@ fun PracticePriceScreen(
         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
         val priceScrollState = rememberPersistentScrollState("practice_price", isReady = true)
+        val priceDepthHost = rememberDepthScrollViewport(priceScrollState)
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
@@ -513,12 +531,14 @@ fun PracticePriceScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
+                    .depthScrollViewport(priceDepthHost)
                     .verticalScroll(priceScrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Range Selector Chips
                 FlowRow(
+                    modifier = Modifier.depthScrollItem(priceDepthHost),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -563,7 +583,9 @@ fun PracticePriceScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(priceDepthHost)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -596,12 +618,15 @@ fun PracticePriceScreen(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollItem(priceDepthHost)
                         .testTag("practice_price_input")
                 )
 
                 // Action Row
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(priceDepthHost),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -679,7 +704,9 @@ fun PracticePriceScreen(
                             1.dp,
                             if (isOk) MasteredGreen else MaterialTheme.colorScheme.outline
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(priceDepthHost)
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -721,7 +748,9 @@ fun PracticePriceScreen(
 
                 // Quick-Tap Chips
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(priceDepthHost),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -778,7 +807,9 @@ fun PracticePriceScreen(
                         showHintRule = next
                         StudyProgressStore.putBoolean(context, "pp_hint", next)
                     },
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier
+                        .depthScrollItem(priceDepthHost)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(if (showHintRule) "Hide Rule" else "Show Price Rule (नेपाली)")
                 }
@@ -786,7 +817,8 @@ fun PracticePriceScreen(
                 AnimatedVisibility(
                     visible = showHintRule,
                     enter = AppMotionSpecs.expandFadeIn(reduceMotion),
-                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                    exit = AppMotionSpecs.shrinkFadeOut(reduceMotion),
+                    modifier = Modifier.depthScrollItem(priceDepthHost)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),

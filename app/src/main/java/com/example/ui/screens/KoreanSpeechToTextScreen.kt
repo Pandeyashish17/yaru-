@@ -73,6 +73,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.data.HomeWorkspaceStore
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.util.KoreanVoiceRuntime
 
 /**
@@ -355,6 +358,8 @@ fun KoreanSpeechToTextScreen(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
+        val sttScrollState = rememberScrollState()
+        val depthHost = rememberDepthScrollViewport(sttScrollState)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -365,7 +370,8 @@ fun KoreanSpeechToTextScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
-                    .verticalScroll(rememberScrollState())
+                    .depthScrollViewport(depthHost)
+                    .verticalScroll(sttScrollState)
                     .padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -381,7 +387,9 @@ fun KoreanSpeechToTextScreen(
                         text = if (isListening) "Listening..." else "Tap the microphone and speak Korean.",
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(top = 12.dp)
+                        modifier = Modifier
+                            .depthScrollItem(depthHost)
+                            .padding(top = 12.dp)
                     )
                 } else {
                     Text(
@@ -390,7 +398,9 @@ fun KoreanSpeechToTextScreen(
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.testTag("stt_output_text")
+                        modifier = Modifier
+                            .depthScrollItem(depthHost)
+                            .testTag("stt_output_text")
                     )
                 }
             }

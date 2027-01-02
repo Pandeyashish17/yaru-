@@ -60,6 +60,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -252,6 +253,7 @@ fun QuestionsChaptersScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "questions_resume")
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable { onSelectChapter(resumeChapter.index) }
                                     .testTag("questions_resume_btn")
@@ -294,7 +296,9 @@ fun QuestionsChaptersScreen(
                     // Hero Intro Card
                     item(key = "questions_hero") {
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "questions_hero"),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -338,9 +342,11 @@ fun QuestionsChaptersScreen(
 
                     // Quick Reference Card (Core Question Words)
                     item(key = "questions_quick_ref") {
-                        QuickQuestionsReferenceCard(
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "questions_quick_ref")) {
+                            QuickQuestionsReferenceCard(
+                                onSpeak = { viewModel.speakKorean(it) }
+                            )
+                        }
                     }
 
                     item(key = "questions_parts_label") {
@@ -349,15 +355,19 @@ fun QuestionsChaptersScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            modifier = Modifier
+                                .depthScrollEffect(listState, "questions_parts_label")
+                                .padding(top = 6.dp, bottom = 2.dp)
                         )
                     }
 
                     items(loadedGuide.chapters, key = { it.index }) { chapter ->
-                        QuestionsChapterCard(
-                            chapter = chapter,
-                            onClick = { onSelectChapter(chapter.index) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, chapter.index)) {
+                            QuestionsChapterCard(
+                                chapter = chapter,
+                                onClick = { onSelectChapter(chapter.index) }
+                            )
+                        }
                     }
                 }
             }

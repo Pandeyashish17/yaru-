@@ -100,6 +100,7 @@ import androidx.compose.foundation.LocalIndication
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LiquidColorMergeLoader
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyGridState
 import com.example.ui.components.subtleScrollSpring
@@ -373,6 +374,7 @@ fun LibraryBooksScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(gridState, "questions_practice_header")
                                     .padding(top = 4.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -396,23 +398,29 @@ fun LibraryBooksScreen(
                             key = "questions_practice_card",
                             span = { GridItemSpan(maxLineSpan) }
                         ) {
-                            QuestionsPracticeLinksCard(
-                                links = filteredPracticeLinks,
-                                onLinkClick = { link ->
-                                    try {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).apply {
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(gridState, "questions_practice_card")
+                            ) {
+                                QuestionsPracticeLinksCard(
+                                    links = filteredPracticeLinks,
+                                    onLinkClick = { link ->
+                                        try {
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).apply {
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(
+                                                context,
+                                                "No app available to open link.",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
                                         }
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        Toast.makeText(
-                                            context,
-                                            "No app available to open link.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
 
@@ -438,6 +446,7 @@ fun LibraryBooksScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .depthScrollEffect(gridState, "downloaded_section_header")
                                         .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
                                         .testTag("library_downloaded_section_header"),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -489,7 +498,9 @@ fun LibraryBooksScreen(
                                         if (progress == null) onOpenBookPdf(book.id)
                                     },
                                     onDownloadClick = { startDownload(book) },
-                                    modifier = Modifier.animateItem()
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .depthScrollEffect(gridState, book.id)
                                 )
                             }
                         }
@@ -504,6 +515,7 @@ fun LibraryBooksScreen(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .depthScrollEffect(gridState, "not_downloaded_section_header")
                                             .padding(top = 10.dp)
                                             .testTag("library_not_downloaded_section_header")
                                     ) {
@@ -555,6 +567,7 @@ fun LibraryBooksScreen(
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .depthScrollEffect(gridState, "cat_$category")
                                             .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp)
                                     )
                                 }
@@ -569,7 +582,9 @@ fun LibraryBooksScreen(
                                             if (progress == null) promptDownloadBook = book
                                         },
                                         onDownloadClick = { startDownload(book) },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .depthScrollEffect(gridState, book.id)
                                     )
                                 }
                             }

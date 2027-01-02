@@ -67,6 +67,10 @@ import com.example.data.MimeticIdiomsGuideLoader
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
@@ -208,20 +212,26 @@ fun MimeticIdiomsListScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "mimetic_idioms_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली बोलीलाई रसिलो र स्वाभाविक बनाउन दोहोरिएर आउने आवाज/चाल/भावना जनाउने शब्द (Mimetic Words — 의성어/의태어, नेपालीको 'ढुकढुक, टिलिक्क, झिलिमिली' जस्तै) र शरीरका अङ्ग प्रयोग गरेर अलग भाव दिने मुहावराहरू (Body Idioms — 관용어) यहाँ उदाहरणसहित राखिएका छन्।",
-                                examples = listOf(
-                                    SectionIntroExample("두근두근", "ढुकढुक (मुटु छिटो धड्किनु — डर वा उत्साह हुँदा)।"),
-                                    SectionIntroExample("반짝반짝", "झिलिमिली / टिलिक्क (तारा वा बत्ती चम्किनु)।"),
-                                    SectionIntroExample("발이 넓다", "चिनजान धेरै हुनु (अक्षरशः 'खुट्टा फराकिलो हुनु' — Body Idiom)।"),
-                                    SectionIntroExample("눈이 높다", "छनोट एकदम उच्च/महँगो हुनु (अक्षरशः 'आँखा अग्लो हुनु')।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "mimetic_idioms_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली बोलीलाई रसिलो र स्वाभाविक बनाउन दोहोरिएर आउने आवाज/चाल/भावना जनाउने शब्द (Mimetic Words — 의성어/의태어, नेपालीको 'ढुकढुक, टिलिक्क, झिलिमिली' जस्तै) र शरीरका अङ्ग प्रयोग गरेर अलग भाव दिने मुहावराहरू (Body Idioms — 관용어) यहाँ उदाहरणसहित राखिएका छन्।",
+                                    examples = listOf(
+                                        SectionIntroExample("두근두근", "ढुकढुक (मुटु छिटो धड्किनु — डर वा उत्साह हुँदा)।"),
+                                        SectionIntroExample("반짝반짝", "झिलिमिली / टिलिक्क (तारा वा बत्ती चम्किनु)।"),
+                                        SectionIntroExample("발이 넓다", "चिनजान धेरै हुनु (अक्षरशः 'खुट्टा फराकिलो हुनु' — Body Idiom)।"),
+                                        SectionIntroExample("눈이 높다", "छनोट एकदम उच्च/महँगो हुनु (अक्षरशः 'आँखा अग्लो हुनु')।")
+                                    ),
+                                    testTag = "mimetic_idioms_intro_card"
                                 ),
-                                testTag = "mimetic_idioms_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
 
                     if (resumeItem != null) {
@@ -232,6 +242,7 @@ fun MimeticIdiomsListScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "mimetic_idioms_resume")
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { onSelectItem(resumeItem.index) }
@@ -272,15 +283,21 @@ fun MimeticIdiomsListScreen(
                     }
 
                     items(filteredItems, key = { it.id }) { item ->
-                        MimeticIdiomRow(
-                            item = item,
-                            onSpeak = {
-                                val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
-                                if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
-                            },
-                            onClick = { onSelectItem(item.index) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, item.id)
+                        ) {
+                            MimeticIdiomRow(
+                                item = item,
+                                onSpeak = {
+                                    val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
+                                    if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
+                                },
+                                onClick = { onSelectItem(item.index) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             }
@@ -448,6 +465,7 @@ fun MimeticIdiomDetailScreen(
                 key = "mimetic_idiom_detail_${currentItem.id}",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(scrollState)
 
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -457,6 +475,7 @@ fun MimeticIdiomDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -465,7 +484,7 @@ fun MimeticIdiomDetailScreen(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MinimalBorder),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -549,7 +568,7 @@ fun MimeticIdiomDetailScreen(
                             shape = RoundedCornerShape(12.dp),
                             color = ext.noteBannerBg,
                             border = BorderStroke(1.dp, ext.noteBannerBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -580,18 +599,20 @@ fun MimeticIdiomDetailScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier.padding(top = 4.dp).depthScrollItem(depthHost)
                         )
 
                         currentItem.examples.forEachIndexed { idx, ex ->
-                            MimeticExampleCard(
-                                number = idx + 1,
-                                example = ex,
-                                onSpeak = {
-                                    val speakable = TenseDataLoader.extractSpeakableKorean(ex.korean)
-                                    if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
-                                }
-                            )
+                            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                                MimeticExampleCard(
+                                    number = idx + 1,
+                                    example = ex,
+                                    onSpeak = {
+                                        val speakable = TenseDataLoader.extractSpeakableKorean(ex.korean)
+                                        if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
+                                    }
+                                )
+                            }
                         }
                     }
 

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.LocalExtendedColors
@@ -395,54 +396,60 @@ fun GrammarCheatSheetScreen(
                                     MaterialTheme.colorScheme.surface
                                 }
 
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 44.dp)
-                                        .height(IntrinsicSize.Min)
-                                        .background(rowBg)
-                                        .clickable {
-                                            viewModel.selectItemForDetail(item)
-                                            onNavigateToDetail(item)
-                                        }
-                                        .testTag("cheatsheet_row_${item.id}"),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .depthScrollEffect(listState, item.id)
                                 ) {
-                                    Text(
-                                        text = item.koreanWord,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 17.sp,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
+                                    Row(
                                         modifier = Modifier
-                                            .weight(0.42f)
-                                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                                    )
-                                    VerticalDivider(
-                                        color = MinimalBorderSubtle.copy(alpha = 0.7f),
-                                        thickness = 1.dp,
-                                        modifier = Modifier.fillMaxHeight()
-                                    )
-                                    Text(
-                                        text = meaningText,
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 17.sp,
-                                        color = MinimalTextSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(0.58f)
-                                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                                    )
-                                }
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 44.dp)
+                                            .height(IntrinsicSize.Min)
+                                            .background(rowBg)
+                                            .clickable {
+                                                viewModel.selectItemForDetail(item)
+                                                onNavigateToDetail(item)
+                                            }
+                                            .testTag("cheatsheet_row_${item.id}"),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = item.koreanWord,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 17.sp,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(0.42f)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        )
+                                        VerticalDivider(
+                                            color = MinimalBorderSubtle.copy(alpha = 0.7f),
+                                            thickness = 1.dp,
+                                            modifier = Modifier.fillMaxHeight()
+                                        )
+                                        Text(
+                                            text = meaningText,
+                                            fontSize = 12.5.sp,
+                                            lineHeight = 17.sp,
+                                            color = MinimalTextSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(0.58f)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        )
+                                    }
 
-                                if (idx < activeItems.lastIndex) {
-                                    HorizontalDivider(
-                                        color = MinimalBorderSubtle.copy(alpha = 0.7f),
-                                        thickness = 1.dp
-                                    )
+                                    if (idx < activeItems.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MinimalBorderSubtle.copy(alpha = 0.7f),
+                                            thickness = 1.dp
+                                        )
+                                    }
                                 }
                             }
                         }

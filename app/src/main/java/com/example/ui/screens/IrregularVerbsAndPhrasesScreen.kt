@@ -75,6 +75,7 @@ import com.example.model.IrregularVerbCategory
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
@@ -235,7 +236,10 @@ private fun IrregularVerbsTabContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "irr_tab_intro") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "irr_tab_intro"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = IrregularVerbsData.OVERVIEW_PART1_DESC,
                     fontSize = 13.sp,
@@ -253,7 +257,10 @@ private fun IrregularVerbsTabContent(
         }
 
         item(key = "irr_tab_table") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "irr_tab_table"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = "7대 불규칙 유형 (7 Irregular Patterns)",
                     fontSize = 13.sp,
@@ -300,11 +307,12 @@ private fun PhrasesTabContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Flashcard Mode Button
-        item {
+        item(key = "phrases_flashcard_btn") {
             Button(
                 onClick = onStartAllFlashcards,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .depthScrollEffect(listState, "phrases_flashcard_btn")
                     .height(48.dp)
                     .testTag("phrases_all_flashcard_btn"),
                 shape = RoundedCornerShape(12.dp),
@@ -327,29 +335,33 @@ private fun PhrasesTabContent(
         }
 
         // Single Search Trigger -> Navigate to Deep Search Page
-        item {
-            GlobalSearchBarTrigger(
-                onClick = onNavigateToSearch,
-                placeholder = "Search phrases & irregular verbs...",
-                testTag = "phrases_search_input"
-            )
+        item(key = "phrases_search_trigger") {
+            Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "phrases_search_trigger")) {
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search phrases & irregular verbs...",
+                    testTag = "phrases_search_input"
+                )
+            }
         }
 
         // Categories List
         items(categories, key = { it.filename }) { cat ->
-            PhraseCategoryCard(
-                category = cat,
-                onClick = {
-                    if (cat.isBadWords) {
-                        passwordDialogCategory = cat
-                        passwordInput = ""
-                        passwordError = false
-                        passwordVisible = false
-                    } else {
-                        onSelectCategory(cat.filename)
+            Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, cat.filename)) {
+                PhraseCategoryCard(
+                    category = cat,
+                    onClick = {
+                        if (cat.isBadWords) {
+                            passwordDialogCategory = cat
+                            passwordInput = ""
+                            passwordError = false
+                            passwordVisible = false
+                        } else {
+                            onSelectCategory(cat.filename)
+                        }
                     }
-                }
-            )
+                )
+            }
         }
 
         item {

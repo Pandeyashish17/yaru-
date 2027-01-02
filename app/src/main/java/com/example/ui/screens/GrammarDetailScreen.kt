@@ -51,6 +51,7 @@ import com.example.ui.components.ExampleSentenceCard
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.InteractiveChipGroup
 import com.example.ui.components.PersonalNoteSection
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -171,57 +172,63 @@ fun GrammarDetailScreen(
             ) {
                 // Clean open Header block
                 item(key = "header_${item.id}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = item.koreanWord,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 28.sp,
-                            lineHeight = 36.sp,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        if (item.primaryNepaliMeaning.isNotBlank()) {
+                    Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "header_${item.id}")) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = item.primaryNepaliMeaning,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 18.sp,
-                                lineHeight = 26.sp,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
+                                text = item.koreanWord,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 28.sp,
+                                lineHeight = 36.sp,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
+                            if (item.primaryNepaliMeaning.isNotBlank()) {
+                                Text(
+                                    text = item.primaryNepaliMeaning,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 18.sp,
+                                    lineHeight = 26.sp,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
+                                )
+                            }
+                            if (item.primaryEnglishMeaning.isNotBlank()) {
+                                Text(
+                                    text = item.primaryEnglishMeaning,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 19.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
                         }
-                        if (item.primaryEnglishMeaning.isNotBlank()) {
-                            Text(
-                                text = item.primaryEnglishMeaning,
-                                fontSize = 13.5.sp,
-                                lineHeight = 19.sp,
-                                color = MinimalTextSecondary
-                            )
-                        }
+                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                     }
-                    Spacer(modifier = Modifier.height(18.dp))
-                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
 
                 // Rendered Markdown: Nepali Definition & Rule Guide
                 if (item.primaryNepaliDefinition.isNotBlank()) {
                     item(key = "primary_def_${item.id}") {
-                        Spacer(modifier = Modifier.height(18.dp))
-                        GrammarMarkdownView(
-                            markdown = item.primaryNepaliDefinition,
-                            onSpeakKorean = { text -> viewModel.speakKorean(text) }
-                        )
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "primary_def_${item.id}")) {
+                            Spacer(modifier = Modifier.height(18.dp))
+                            GrammarMarkdownView(
+                                markdown = item.primaryNepaliDefinition,
+                                onSpeakKorean = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
                 }
 
                 // Rendered Markdown: Full Detailed Explanation
                 if (item.explanation.isNotBlank() && item.explanation != item.primaryNepaliDefinition) {
                     item(key = "explanation_${item.id}") {
-                        Spacer(modifier = Modifier.height(18.dp))
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
-                        Spacer(modifier = Modifier.height(18.dp))
-                        GrammarMarkdownView(
-                            markdown = item.explanation,
-                            onSpeakKorean = { text -> viewModel.speakKorean(text) }
-                        )
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "explanation_${item.id}")) {
+                            Spacer(modifier = Modifier.height(18.dp))
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                            Spacer(modifier = Modifier.height(18.dp))
+                            GrammarMarkdownView(
+                                markdown = item.explanation,
+                                onSpeakKorean = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
                 }
 
@@ -243,7 +250,10 @@ fun GrammarDetailScreen(
                         key = { idx, _ -> "extra_meaning_${item.id}_$idx" }
                     ) { idx, extra ->
                         Column(
-                            modifier = Modifier.padding(top = 14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "extra_meaning_${item.id}_$idx")
+                                .padding(top = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
@@ -272,6 +282,7 @@ fun GrammarDetailScreen(
                 // Synonyms / Antonyms / Related Chips
                 if (item.synonyms.isNotEmpty() || item.antonyms.isNotEmpty() || item.allRelatedWords.isNotEmpty()) {
                     item(key = "related_${item.id}") {
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "related_${item.id}")) {
                         Spacer(modifier = Modifier.height(18.dp))
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         Spacer(modifier = Modifier.height(18.dp))
@@ -350,6 +361,7 @@ fun GrammarDetailScreen(
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -372,22 +384,34 @@ fun GrammarDetailScreen(
                         key = { idx, _ -> "example_${item.id}_$idx" },
                         contentType = { _, _ -> "grammar_example_row" }
                     ) { idx, ex ->
-                        ExampleSentenceCard(
-                            example = ex,
-                            onSpeak = { viewModel.speakKorean(ex.korean) }
-                        )
-                        if (idx < item.examples.lastIndex) {
-                            HorizontalDivider(
-                                color = MinimalBorderSubtle.copy(alpha = 0.6f),
-                                thickness = 0.75.dp
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "example_${item.id}_$idx")
+                        ) {
+                            ExampleSentenceCard(
+                                example = ex,
+                                onSpeak = { viewModel.speakKorean(ex.korean) }
                             )
+                            if (idx < item.examples.lastIndex) {
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle.copy(alpha = 0.6f),
+                                    thickness = 0.75.dp
+                                )
+                            }
                         }
                     }
                 }
 
                 item(key = "personal_note_${item.id}") {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    PersonalNoteSection(noteKey = "grammar:${item.id}")
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "personal_note_${item.id}")
+                    ) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        PersonalNoteSection(noteKey = "grammar:${item.id}")
+                    }
                 }
 
                 item(key = "bottom_spacer_${item.id}") {

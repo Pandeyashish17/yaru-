@@ -56,7 +56,11 @@ import com.example.data.SpacingRuleEntry
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
@@ -120,33 +124,41 @@ fun SpacingRulesScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "spacing_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली लेख्दा शब्दहरूबीच कहाँ खाली ठाउँ (Space — 띄어쓰기) छोड्ने र कहाँ जोडेर लेख्ने भन्ने नियम यहाँ तुलना गरेर देखाइएको छ। नेपाली र अंग्रेजीमा जस्तै सही ठाउँमा space नछोडेमा वाक्य पढ्न गाह्रो हुन्छ वा अर्थ नै बदलिन्छ। सामान्यतया कणहरू (Particles) नामसँग जोडिन्छन् तर '안/못' र सहायक नाम (수, 것, 때) अगाडि space छोडिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("학교에 가요 (O) · 학교 에 가요 (X)", "कण (Particles) सधैँ अगाडिको नामसँग जोडेर लेखिन्छ।"),
-                                    SectionIntroExample("안 가요 (O) · 안가요 (X)", "नकारात्मक '안' र '못' पछि space छोड्नुपर्छ।"),
-                                    SectionIntroExample("할 수 있어요 (O) · 할수있어요 (X)", "'-(으)ㄹ 수 있다' मा बीचमा space राखिन्छ।"),
-                                    SectionIntroExample("밥을 먹은 것 같아요", "सहायक नाम '것', '때', '중' को अगाडि space छोडिन्छ।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "spacing_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली लेख्दा शब्दहरूबीच कहाँ खाली ठाउँ (Space — 띄어쓰기) छोड्ने र कहाँ जोडेर लेख्ने भन्ने नियम यहाँ तुलना गरेर देखाइएको छ। नेपाली र अंग्रेजीमा जस्तै सही ठाउँमा space नछोडेमा वाक्य पढ्न गाह्रो हुन्छ वा अर्थ नै बदलिन्छ। सामान्यतया कणहरू (Particles) नामसँग जोडिन्छन् तर '안/못' र सहायक नाम (수, 것, 때) अगाडि space छोडिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("학교에 가요 (O) · 학교 에 가요 (X)", "कण (Particles) सधैँ अगाडिको नामसँग जोडेर लेखिन्छ।"),
+                                        SectionIntroExample("안 가요 (O) · 안가요 (X)", "नकारात्मक '안' र '못' पछि space छोड्नुपर्छ।"),
+                                        SectionIntroExample("할 수 있어요 (O) · 할수있어요 (X)", "'-(으)ㄹ 수 있다' मा बीचमा space राखिन्छ।"),
+                                        SectionIntroExample("밥을 먹은 것 같아요", "सहायक नाम '것', '때', '중' को अगाडि space छोडिन्छ।")
+                                    ),
+                                    testTag = "spacing_intro_card"
                                 ),
-                                testTag = "spacing_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(rules!!, key = { _, r -> r.id }) { idx, rule ->
                         val preview = rule.pairs.firstOrNull()?.right ?: ""
-                        MinimalListNavigationRow(
-                            title = rule.title,
-                            secondary = preview,
-                            testTag = "spacing_rule_row_${rule.id}",
-                            colorIndex = idx,
-                            onClick = {
-                                updateSelectedIdx(idx)
-                            }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, rule.id)) {
+                            MinimalListNavigationRow(
+                                title = rule.title,
+                                secondary = preview,
+                                testTag = "spacing_rule_row_${rule.id}",
+                                colorIndex = idx,
+                                onClick = {
+                                    updateSelectedIdx(idx)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -156,12 +168,14 @@ fun SpacingRulesScreen(
                 key = "spacing_detail_$idx",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(detailScrollState)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -170,7 +184,8 @@ fun SpacingRulesScreen(
                         text = currentRule.ruleNepali,
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.depthScrollItem(depthHost)
                     )
 
                     if (currentRule.pairs.isNotEmpty()) {
@@ -178,13 +193,14 @@ fun SpacingRulesScreen(
                             text = "Wrong vs Right (${currentRule.pairs.size})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.depthScrollItem(depthHost)
                         )
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                         ) {
                             Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 val onQuickSave = rememberQuickSaveHandler()
@@ -260,13 +276,14 @@ fun SpacingRulesScreen(
                             text = "Examples (${currentRule.examples.size})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.depthScrollItem(depthHost)
                         )
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                         ) {
                             Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 currentRule.examples.forEachIndexed { eIdx, ex ->
@@ -340,32 +357,40 @@ fun NounModifyingScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "nounmod_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "नाम (Noun) को अगाडि क्रिया वा विशेषण जोडेर त्यो नामको विशेषता खुलाउने तरिकालाई Noun-Modifying Form (관형형) भनिन्छ — जस्तै नेपालीमा 'खाएको खाना', 'पढिरहेको किताब', 'जाने मान्छे' वा 'ठूलो घर'। काल (Past, Present, Future) अनुसार '-(으)ㄴ, -는, -(으)ㄹ' प्रत्यय बदलिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("어제 먹은 음식 (Past)", "हिजो खाएको खाना (क्रिया + '-(으)ㄴ' = भूतकाल)।"),
-                                    SectionIntroExample("지금 읽는 책 (Present)", "अहिले पढिरहेको किताब (क्रिया + '-는' = वर्तमानकाल)।"),
-                                    SectionIntroExample("내일 갈 곳 (Future)", "भोलि जाने ठाउँ (क्रिया + '-(으)ㄹ' = भविष्यकाल)।"),
-                                    SectionIntroExample("맛있는 사과 / 큰 집", "मीठो स्याउ / ठूलो घर (विशेषण + '-(으)ㄴ' वा '-는')।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "nounmod_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "नाम (Noun) को अगाडि क्रिया वा विशेषण जोडेर त्यो नामको विशेषता खुलाउने तरिकालाई Noun-Modifying Form (관형형) भनिन्छ — जस्तै नेपालीमा 'खाएको खाना', 'पढिरहेको किताब', 'जाने मान्छे' वा 'ठूलो घर'। काल (Past, Present, Future) अनुसार '-(으)ㄴ, -는, -(으)ㄹ' प्रत्यय बदलिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("어제 먹은 음식 (Past)", "हिजो खाएको खाना (क्रिया + '-(으)ㄴ' = भूतकाल)।"),
+                                        SectionIntroExample("지금 읽는 책 (Present)", "अहिले पढिरहेको किताब (क्रिया + '-는' = वर्तमानकाल)।"),
+                                        SectionIntroExample("내일 갈 곳 (Future)", "भोलि जाने ठाउँ (क्रिया + '-(으)ㄹ' = भविष्यकाल)।"),
+                                        SectionIntroExample("맛있는 사과 / 큰 집", "मीठो स्याउ / ठूलो घर (विशेषण + '-(으)ㄴ' वा '-는')।")
+                                    ),
+                                    testTag = "noun_modifying_intro_card"
                                 ),
-                                testTag = "noun_modifying_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(patterns!!, key = { _, p -> p.id }) { idx, pattern ->
-                        MinimalListNavigationRow(
-                            title = pattern.title,
-                            secondary = pattern.subtitle,
-                            testTag = "nm_row_${pattern.id}",
-                            colorIndex = idx,
-                            onClick = {
-                                updateSelectedIdx(idx)
-                            }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, pattern.id)) {
+                            MinimalListNavigationRow(
+                                title = pattern.title,
+                                secondary = pattern.subtitle,
+                                testTag = "nm_row_${pattern.id}",
+                                colorIndex = idx,
+                                onClick = {
+                                    updateSelectedIdx(idx)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -375,12 +400,14 @@ fun NounModifyingScreen(
                 key = "nounmod_detail_$idx",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(detailScrollState)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -389,13 +416,15 @@ fun NounModifyingScreen(
                         text = current.title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.depthScrollItem(depthHost)
                     )
                     Text(
                         text = current.ruleNepali,
                         fontSize = 14.5.sp,
                         lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.depthScrollItem(depthHost)
                     )
 
                     if (current.transforms.isNotEmpty()) {
@@ -403,13 +432,14 @@ fun NounModifyingScreen(
                             text = "Transforms (${current.transforms.size})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.depthScrollItem(depthHost)
                         )
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                         ) {
                             Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 current.transforms.forEachIndexed { tIdx, tr ->
@@ -431,13 +461,14 @@ fun NounModifyingScreen(
                             text = "Sentences (${current.examples.size})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.depthScrollItem(depthHost)
                         )
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                         ) {
                             Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                                 current.examples.forEachIndexed { eIdx, ex ->
@@ -515,31 +546,39 @@ fun DemonstrativesQuestionsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "dem_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कुनै वस्तु वा ठाउँ देखाएर 'यो, त्यो, ऊ परको' (This / That — 이, 그, 저) र 'यहाँ, त्यहाँ, ऊ पर, कहाँ' जस्ता संकेत तथा प्रश्नवाचक शब्दहरू (Demonstratives & Question Words) कसरी ठीक ठाउँमा प्रयोग गर्ने भन्ने पूरा नियम यहाँ छ। बोल्ने मान्छेको नजिक भए '이', सुन्नेको नजिक भए '그', र दुवैबाट टाढा भए '저' लाग्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("이것 · 그것 · 저것", "यो चिज (मेरो नजिक) · त्यो चिज (तपाईंको नजिक) · ऊ परको चिज (टाढा)।"),
-                                    SectionIntroExample("여기 · 거기 · 저기 · 어디", "यहाँ · त्यहाँ · ऊ पर · कहाँ।"),
-                                    SectionIntroExample("이 사람 · 그분 · 저 사람", "यो मान्छे · त्यो व्यक्ति (नम्र) · ऊ परको मान्छे।"),
-                                    SectionIntroExample("언제 · 누구 · 무엇 · 왜", "कहिले · को · के · किन (मुख्य प्रश्नवाचक शब्दहरू)।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "dem_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कुनै वस्तु वा ठाउँ देखाएर 'यो, त्यो, ऊ परको' (This / That — 이, 그, 저) र 'यहाँ, त्यहाँ, ऊ पर, कहाँ' जस्ता संकेत तथा प्रश्नवाचक शब्दहरू (Demonstratives & Question Words) कसरी ठीक ठाउँमा प्रयोग गर्ने भन्ने पूरा नियम यहाँ छ। बोल्ने मान्छेको नजिक भए '이', सुन्नेको नजिक भए '그', र दुवैबाट टाढा भए '저' लाग्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("이것 · 그것 · 저것", "यो चिज (मेरो नजिक) · त्यो चिज (तपाईंको नजिक) · ऊ परको चिज (टाढा)।"),
+                                        SectionIntroExample("여기 · 거기 · 저기 · 어디", "यहाँ · त्यहाँ · ऊ पर · कहाँ।"),
+                                        SectionIntroExample("이 사람 · 그분 · 저 사람", "यो मान्छे · त्यो व्यक्ति (नम्र) · ऊ परको मान्छे।"),
+                                        SectionIntroExample("언제 · 누구 · 무엇 · 왜", "कहिले · को · के · किन (मुख्य प्रश्नवाचक शब्दहरू)।")
+                                    ),
+                                    testTag = "demonstratives_intro_card"
                                 ),
-                                testTag = "demonstratives_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(groups!!, key = { _, g -> g.id }) { idx, group ->
                         val preview = group.items.take(3).joinToString(" · ") { it.korean }
-                        MinimalListNavigationRow(
-                            title = group.title,
-                            secondary = preview,
-                            testTag = "dq_row_${group.id}",
-                            colorIndex = idx,
-                            onClick = { updateSelectedIdx(idx) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, group.id)) {
+                            MinimalListNavigationRow(
+                                title = group.title,
+                                secondary = preview,
+                                testTag = "dq_row_${group.id}",
+                                colorIndex = idx,
+                                onClick = { updateSelectedIdx(idx) }
+                            )
+                        }
                     }
                 }
             }
@@ -549,12 +588,14 @@ fun DemonstrativesQuestionsScreen(
                 key = "dem_detail_$idx",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(detailScrollState)
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 700.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(detailScrollState)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -563,14 +604,15 @@ fun DemonstrativesQuestionsScreen(
                         text = current.ruleNepali,
                         fontSize = 14.5.sp,
                         lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.depthScrollItem(depthHost)
                     )
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                     ) {
                         Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
                             current.items.forEachIndexed { itemIdx, item ->

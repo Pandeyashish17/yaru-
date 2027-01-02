@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [34])
 class SearchHangRegressionTest {
 
     @get:Rule
@@ -108,7 +108,7 @@ class SearchHangRegressionTest {
         }
         val genBeforeFlicker = vm.currentSearchGeneration()
 
-        // Simulate Samsung Korean handwriting IME flicker: "달력" -> "달력ㅇ" -> "달력" within <280ms
+        // Simulate Samsung Korean handwriting IME flicker: "달력" -> "달력ㅇ" -> "달력" within <1500ms
         composeTestRule.runOnUiThread { vm.updateSearchQuery("달력ㅇ") }
         composeTestRule.mainClock.advanceTimeBy(100L)
         composeTestRule.runOnUiThread { vm.updateSearchQuery("달력") }
@@ -130,6 +130,42 @@ class SearchHangRegressionTest {
 
         assertFalse(vm.searchSession.value.isSearching)
         assertFalse(vm.searchSession.value.isWaitingDebounce)
+        assertTrue(vm.searchSession.value.results.totalCount > 0)
+    }
+
+    @Test
+    fun searchScreen_typingWaits1500msDebounceBeforeSearching() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = GrammarViewModel(app)
+        PersistentSearchIndex.forceRebuildingForTest = true
+
+        composeTestRule.setContent {
+            KoreanGrammarTheme {
+                SearchScreen(
+                    viewModel = vm,
+                    onNavigateToGrammarDetail = {},
+                    onBackClick = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnUiThread { vm.updateSearchQuery("달력") }
+        composeTestRule.mainClock.advanceTimeBy(1000L)
+        composeTestRule.waitForIdle()
+
+        assertTrue("Expected search to still wait on 1.5s debounce at 1000ms", vm.searchSession.value.isWaitingDebounce)
+        assertEquals("", vm.searchSession.value.committedQuery)
+
+        composeTestRule.mainClock.advanceTimeBy(600L)
+        composeTestRule.waitUntil(timeoutMillis = 10_000L) {
+            vm.searchSession.value.committedQuery == "달력" &&
+                !vm.searchSession.value.isWaitingDebounce &&
+                !vm.searchSession.value.isSearching &&
+                vm.searchSession.value.results.totalCount > 0
+        }
+
+        assertEquals("달력", vm.searchSession.value.committedQuery)
         assertTrue(vm.searchSession.value.results.totalCount > 0)
     }
 }

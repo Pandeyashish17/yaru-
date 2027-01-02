@@ -73,6 +73,7 @@ import com.example.data.TenseDataLoader
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.CleanStudyTable
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -304,7 +305,9 @@ fun TenseDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MinimalBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "chapter_header_${currentChapter.index}")
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
@@ -329,15 +332,26 @@ fun TenseDetailScreen(
                     itemsIndexed(
                         items = currentChapter.blocks,
                         key = { idx, _ -> "ch_${currentChapter.index}_blk_$idx" }
-                    ) { _, block ->
-                        TenseBlockRenderer(
-                            block = block,
-                            onSpeak = { text -> viewModel.speakKorean(text) }
-                        )
+                    ) { idx, block ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "ch_${currentChapter.index}_blk_$idx")
+                        ) {
+                            TenseBlockRenderer(
+                                block = block,
+                                onSpeak = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
 
                     // Bottom Chapter Navigation
                     item(key = "chapter_nav_${currentChapter.index}") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "chapter_nav_${currentChapter.index}")
+                        ) {
                         Spacer(modifier = Modifier.height(6.dp))
                         HorizontalDivider(color = MinimalBorderSubtle)
                         Spacer(modifier = Modifier.height(12.dp))
@@ -414,6 +428,7 @@ fun TenseDetailScreen(
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
+                        }
                         }
                     }
                 }

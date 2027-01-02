@@ -78,8 +78,11 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.PersonalNoteSection
 import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
@@ -496,6 +499,8 @@ fun ConversationDetailScreen(
             val isSpeakingAll = activeSpeechTag == allTag
             val onQuickSave = rememberQuickSaveHandler()
 
+            val detailScrollState = rememberNavScrollState("conv_detail_scroll_${item.id}")
+            val detailDepthHost = rememberDepthScrollViewport(detailScrollState)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -506,13 +511,15 @@ fun ConversationDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
-                        .verticalScroll(rememberNavScrollState("conv_detail_scroll_${item.id}"))
+                        .depthScrollViewport(detailDepthHost)
+                        .verticalScroll(detailScrollState)
                         .padding(bottom = 28.dp)
                 ) {
                     // Header overview
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(detailDepthHost)
                             .padding(horizontal = 18.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -558,6 +565,7 @@ fun ConversationDetailScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(detailDepthHost)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -643,7 +651,10 @@ fun ConversationDetailScreen(
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.6.sp,
                         color = MinimalTextMuted,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(detailDepthHost)
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
                     )
 
                     item.exchanges.forEachIndexed { idx, ex ->
@@ -652,6 +663,7 @@ fun ConversationDetailScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(detailDepthHost)
                                 .quickSaveClickable(
                                     onClick = {
                                         KoreanVoiceRuntime.speakAtSpeed(
@@ -784,6 +796,8 @@ fun ConversationDetailScreen(
                             letterSpacing = 0.6.sp,
                             color = MinimalTextMuted,
                             modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(detailDepthHost)
                                 .padding(horizontal = 18.dp, vertical = 8.dp)
                                 .testTag("conv_vocab_section")
                         )
@@ -791,6 +805,7 @@ fun ConversationDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(detailDepthHost)
                                     .quickSaveClickable(
                                         onClick = { viewModel.speakKorean(v.korean) },
                                         onLongClick = {
@@ -862,6 +877,8 @@ fun ConversationDetailScreen(
                             letterSpacing = 0.6.sp,
                             color = MinimalTextMuted,
                             modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(detailDepthHost)
                                 .padding(horizontal = 18.dp, vertical = 8.dp)
                                 .testTag("conv_grammar_section")
                         )
@@ -869,6 +886,7 @@ fun ConversationDetailScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(detailDepthHost)
                                     .padding(horizontal = 18.dp, vertical = 10.dp)
                                     .testTag("conv_grammar_item_$gIdx"),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -951,7 +969,10 @@ fun ConversationDetailScreen(
 
                     PersonalNoteSection(
                         noteKey = "conversation:${item.id}",
-                        modifier = Modifier.padding(horizontal = 18.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(detailDepthHost)
+                            .padding(horizontal = 18.dp)
                     )
                 }
             }

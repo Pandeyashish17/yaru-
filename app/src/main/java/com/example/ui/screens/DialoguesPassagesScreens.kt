@@ -64,6 +64,10 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -171,30 +175,34 @@ fun DialoguesPassagesListScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "dp_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "वास्तविक जीवनमा कोरियाली मान्छेहरू कसरी कुराकानी गर्छन् (Dialogues — 대화) र EPS-TOPIK परीक्षामा आउने लामा अनुच्छेदहरू (Reading Passages — 지문) कसरी पढेर बुझ्ने भन्ने अभ्यास यहाँ छ। हरेक लाइनमा थिचेर आवाज सुन्न र नेपाली अनुवाद मिलाएर बुझ्न सकिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("대화 (Dialogue — संवाद)", "पसल, रेस्टुरेन्ट, अस्पताल वा कम्पनीमा दुईजनाबीचको स्वाभाविक कुराकानी।"),
-                                    SectionIntroExample("지문 (Reading Passage)", "EPS-TOPIK परीक्षामा जस्तै छोटो र लामो अनुच्छेद पढ्ने अभ्यास।"),
-                                    SectionIntroExample("Tap line → अडियो सुन्नुहोस्", "उच्चारण, गति र बोल्ने लय राम्ररी सुन्दै सँगै दोहोर्‍याउनुहोस्।"),
-                                    SectionIntroExample("नेपाली अनुवाद हेर्नुहोस्", "अप्ठ्यारा वाक्य र Grammar को पूरा अर्थ नेपालीमा मिलाएर बुझ्नुहोस्।")
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "dp_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "वास्तविक जीवनमा कोरियाली मान्छेहरू कसरी कुराकानी गर्छन् (Dialogues — 대화) र EPS-TOPIK परीक्षामा आउने लामा अनुच्छेदहरू (Reading Passages — 지문) कसरी पढेर बुझ्ने भन्ने अभ्यास यहाँ छ। हरेक लाइनमा थिचेर आवाज सुन्न र नेपाली अनुवाद मिलाएर बुझ्न सकिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("대화 (Dialogue — संवाद)", "पसल, रेस्टुरेन्ट, अस्पताल वा कम्पनीमा दुईजनाबीचको स्वाभाविक कुराकानी।"),
+                                        SectionIntroExample("지문 (Reading Passage)", "EPS-TOPIK परीक्षामा जस्तै छोटो र लामो अनुच्छेद पढ्ने अभ्यास।"),
+                                        SectionIntroExample("Tap line → अडियो सुन्नुहोस्", "उच्चारण, गति र बोल्ने लय राम्ररी सुन्दै सँगै दोहोर्‍याउनुहोस्।"),
+                                        SectionIntroExample("नेपाली अनुवाद हेर्नुहोस्", "अप्ठ्यारा वाक्य र Grammar को पूरा अर्थ नेपालीमा मिलाएर बुझ्नुहोस्।")
+                                    ),
+                                    testTag = "dialogues_passages_intro_card"
                                 ),
-                                testTag = "dialogues_passages_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(filtered, key = { _, item -> item.id }) { index, item ->
-                        MinimalListNavigationRow(
-                            title = "${index + 1}. ${item.title}",
-                            secondary = item.titleNepali,
-                            testTag = "dp_item_${item.id}",
-                            colorIndex = index,
-                            onClick = { onOpenItem(item.id) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, item.id)) {
+                            MinimalListNavigationRow(
+                                title = "${index + 1}. ${item.title}",
+                                secondary = item.titleNepali,
+                                testTag = "dp_item_${item.id}",
+                                colorIndex = index,
+                                onClick = { onOpenItem(item.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -249,6 +257,7 @@ fun DialogueDetailScreen(
                 key = "dp_detail_$itemId",
                 isReady = entry != null
             )
+            val depthHost = rememberDepthScrollViewport(detailScroll)
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
@@ -257,12 +266,14 @@ fun DialogueDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(detailScroll)
                         .padding(bottom = 28.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .background(MaterialTheme.colorScheme.surface)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -312,6 +323,7 @@ fun DialogueDetailScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                                 .background(MaterialTheme.colorScheme.surface)
                                 .quickSaveClickable(
                                     onClick = { viewModel.speakKorean(line.korean) },
@@ -384,13 +396,16 @@ fun DialogueDetailScreen(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MinimalTextMuted,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            modifier = Modifier
+                                .depthScrollItem(depthHost)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         entry.keyVocab.forEach { v ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                                     .background(MaterialTheme.colorScheme.surface)
                                     .quickSaveClickable(
                                         onClick = { viewModel.speakKorean(v.korean) },
@@ -439,7 +454,9 @@ fun DialogueDetailScreen(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MinimalTextMuted,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            modifier = Modifier
+                                .depthScrollItem(depthHost)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         entry.questions.forEachIndexed { qIdx, q ->
@@ -447,6 +464,7 @@ fun DialogueDetailScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                                     .background(MaterialTheme.colorScheme.surface)
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)

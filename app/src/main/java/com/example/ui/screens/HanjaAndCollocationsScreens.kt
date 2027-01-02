@@ -59,6 +59,7 @@ import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
@@ -169,30 +170,34 @@ fun HanjaRootsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "hanja_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "धेरै कोरियाली शब्दहरू चिनियाँ मूलका अक्षर (Hanja Roots — 한자어) बाट बनेका हुन्छन्। नेपालीमा संस्कृत मूलका शब्द (जस्तै 'विद्या' → विद्यार्थी, विद्यालय) जस्तै, एउटा Hanja Root को अर्थ थाहा पाएपछि त्यसैबाट बनेका १०-२० वटा कोरियाली शब्द अनुमान गरेर सजिलै याद गर्न सकिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("학 (學 — पढाइ/अध्ययन)", "학교 (स्कूल) · 학생 (विद्यार्थी) · 학원 (कोचिङ/एकेडेमी)।"),
-                                    SectionIntroExample("실 (室 — कोठा)", "교실 (कक्षाकोठा) · 화장실 (ट्वाइलेट) · 사무실 (अफिस)।"),
-                                    SectionIntroExample("장 (場 — ठाउँ/मैदान)", "시장 (बजार) · 공장 (कारखाना) · 운동장 (खेलमैदान)।"),
-                                    SectionIntroExample("원 (院 — संस्था/घर)", "병원 (अस्पताल) · 미용원 (ब्यूटी पार्लर) · 대학원 (स्नातकोत्तर)।")
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "hanja_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "धेरै कोरियाली शब्दहरू चिनियाँ मूलका अक्षर (Hanja Roots — 한자어) बाट बनेका हुन्छन्। नेपालीमा संस्कृत मूलका शब्द (जस्तै 'विद्या' → विद्यार्थी, विद्यालय) जस्तै, एउटा Hanja Root को अर्थ थाहा पाएपछि त्यसैबाट बनेका १०-२० वटा कोरियाली शब्द अनुमान गरेर सजिलै याद गर्न सकिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("학 (學 — पढाइ/अध्ययन)", "학교 (स्कूल) · 학생 (विद्यार्थी) · 학원 (कोचिङ/एकेडेमी)।"),
+                                        SectionIntroExample("실 (室 — कोठा)", "교실 (कक्षाकोठा) · 화장실 (ट्वाइलेट) · 사무실 (अफिस)।"),
+                                        SectionIntroExample("장 (場 — ठाउँ/मैदान)", "시장 (बजार) · 공장 (कारखाना) · 운동장 (खेलमैदान)।"),
+                                        SectionIntroExample("원 (院 — संस्था/घर)", "병원 (अस्पताल) · 미용원 (ब्यूटी पार्लर) · 대학원 (स्नातकोत्तर)।")
+                                    ),
+                                    testTag = "hanja_roots_intro_card"
                                 ),
-                                testTag = "hanja_roots_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(filtered, key = { _, it -> it.id }) { index, root ->
-                        MinimalListNavigationRow(
-                            title = "${root.syllable} (${root.hanja}) — ${root.meaningEnglish}",
-                            secondary = "${root.words.size} words · ${root.meaningNepali}",
-                            testTag = "hanja_row_${root.id}",
-                            colorIndex = index,
-                            onClick = { onOpenRoot(root.id) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, root.id)) {
+                            MinimalListNavigationRow(
+                                title = "${root.syllable} (${root.hanja}) — ${root.meaningEnglish}",
+                                secondary = "${root.words.size} words · ${root.meaningNepali}",
+                                testTag = "hanja_row_${root.id}",
+                                colorIndex = index,
+                                onClick = { onOpenRoot(root.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -252,32 +257,35 @@ fun HanjaRootDetailScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "hanja_header_${root.id}") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(16.dp)
-                        ) {
-                            Text(
-                                text = "${root.syllable}  ${root.hanja}",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "${root.meaningNepali} · ${root.meaningEnglish}",
-                                fontSize = 15.5.sp,
-                                color = MinimalTextSecondary
-                            )
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(detailListState, "hanja_header_${root.id}")) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(16.dp)
+                            ) {
+                                Text(
+                                    text = "${root.syllable}  ${root.hanja}",
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "${root.meaningNepali} · ${root.meaningEnglish}",
+                                    fontSize = 15.5.sp,
+                                    color = MinimalTextSecondary
+                                )
+                            }
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                         }
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                     }
 
                     items(root.words, key = { "${root.id}_${it.korean}" }) { w ->
                         val onQuickSave = rememberQuickSaveHandler()
                         Row(
                             modifier = Modifier
+                                .depthScrollEffect(detailListState, "${root.id}_${w.korean}")
                                 .fillMaxWidth()
                                 .subtleScrollSpring(key = "hanja_w_${root.id}_${w.korean}")
                                 .background(MaterialTheme.colorScheme.surface)

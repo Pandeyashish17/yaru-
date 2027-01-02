@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.BookWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -228,17 +229,21 @@ fun ChapterMeaningsScreen(
                     ) {
                         // Table Header Row with column borders
                         item(key = "table_header") {
-                            TableRowHeader()
+                            Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "table_header")) {
+                                TableRowHeader()
+                            }
                         }
 
                         // Data rows with row and column borders
                         itemsIndexed(allWords, key = { _, item -> item.id }) { index, item ->
-                            TableDataRow(
-                                item = item,
-                                searchQuery = "",
-                                isEven = index % 2 == 0,
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
+                            Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, item.id)) {
+                                TableDataRow(
+                                    item = item,
+                                    searchQuery = "",
+                                    isEven = index % 2 == 0,
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                            }
                         }
                     }
                 }

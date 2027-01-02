@@ -89,8 +89,11 @@ import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.KoreanDictationDiffView
 import com.example.ui.components.PersonalNoteSection
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.isDictationExactMatch
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.theme.MinimalBorderSubtle
@@ -453,10 +456,12 @@ fun ListeningTtsConversationScreen(
                     }
                 }
 
+                val depthHost = rememberDepthScrollViewport(scrollState)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -466,7 +471,9 @@ fun ListeningTtsConversationScreen(
                         val targetEx = item.exchanges[safeIdx]
 
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
@@ -616,7 +623,9 @@ fun ListeningTtsConversationScreen(
                         // Optional context header
                         if (item.contextNoteNepali.isNotBlank() || item.contextNoteEnglish.isNotBlank()) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollItem(depthHost),
                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 if (item.contextNoteNepali.isNotBlank() && showNepali) {
@@ -650,6 +659,7 @@ fun ListeningTtsConversationScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                                     .onGloballyPositioned { coords ->
                                         linePositions[index] = coords.positionInParent().y
                                     }
@@ -801,12 +811,15 @@ fun ListeningTtsConversationScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.6.sp,
                                 color = MinimalTextMuted,
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier
+                                    .depthScrollItem(depthHost)
+                                    .padding(top = 4.dp)
                             )
                             item.vocabulary.forEach { v ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .depthScrollItem(depthHost)
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable {
                                             stopTtsPlayback()
@@ -870,12 +883,15 @@ fun ListeningTtsConversationScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.6.sp,
                                 color = MinimalTextMuted,
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier
+                                    .depthScrollItem(depthHost)
+                                    .padding(top = 4.dp)
                             )
                             item.grammarNotes.forEach { g ->
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .depthScrollItem(depthHost)
                                         .padding(vertical = 4.dp),
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
@@ -906,7 +922,9 @@ fun ListeningTtsConversationScreen(
                             }
                         }
 
-                        PersonalNoteSection(noteKey = "conversation:${item.id}")
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                            PersonalNoteSection(noteKey = "conversation:${item.id}")
+                        }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }

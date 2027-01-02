@@ -51,6 +51,7 @@ import com.example.data.DailyVerbCatalog
 import com.example.data.DailyVerbCombinationsRepository
 import com.example.data.DailyVerbEntry
 import com.example.data.VerbIrregularType
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberNavLazyGridState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.LocalExtendedColors
@@ -228,12 +229,18 @@ fun DailyVerbCombinationsListScreen(
                             .testTag("daily_verbs_grid")
                     ) {
                         itemsIndexed(filteredVerbs, key = { _, verb -> verb.id }) { idx, verb ->
-                            DailyVerbCard(
-                                verb = verb,
-                                combinationCount = comboCounts[verb.id],
-                                colorIndex = idx,
-                                onClick = { onVerbClick(verb.id) }
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(gridState, verb.id)
+                            ) {
+                                DailyVerbCard(
+                                    verb = verb,
+                                    combinationCount = comboCounts[verb.id],
+                                    colorIndex = idx,
+                                    onClick = { onVerbClick(verb.id) }
+                                )
+                            }
                         }
                     }
                 }

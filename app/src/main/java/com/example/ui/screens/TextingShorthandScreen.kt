@@ -65,6 +65,7 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
@@ -250,19 +251,25 @@ fun TextingShorthandScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "texting_shorthand_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली मान्छेहरू KakaoTalk, SMS वा Social Media मा च्याट गर्दा पूरै शब्द नलेखी छिटो टाइप गर्न शब्दका सुरुका व्यञ्जन (Consonants — 초성) वा छोटकरी रूप (Texting Shorthand) प्रयोग गर्छन्। साथी वा सहकर्मीले म्यासेज पठाउँदा यस्ता अक्षर आए अर्थ नबुझिने समस्या हटाउन यहाँ सबै मुख्य रूप उदाहरणसहित राखिएका छन्।",
-                                examples = listOf(
-                                    SectionIntroExample("ㅋㅋㅋ / ㅎㅎ", "हाहाहा (हाँस्दा — lol / hehe, धेरै हल्का र मैत्रीपूर्ण)।"),
-                                    SectionIntroExample("ㅠㅠ / ㅜㅜ", "रुनु / दुःखी हुनु (आँखाबाट आँसु बगेजस्तो चिह्न)।"),
-                                    SectionIntroExample("ㄱㅅ (감사) · ㅈㅅ (죄송)", "धन्यवाद (Thanks) · माफ गर्नुहोस् (Sorry)।"),
-                                    SectionIntroExample("ㅇㅇ (응) · ㅇㅈ (인정) · ㄴㄴ (노노)", "अँ/हुन्छ (Yeah) · सही हो (Agreed) · होइन/नाइँ (No)।")
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "texting_shorthand_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली मान्छेहरू KakaoTalk, SMS वा Social Media मा च्याट गर्दा पूरै शब्द नलेखी छिटो टाइप गर्न शब्दका सुरुका व्यञ्जन (Consonants — 초성) वा छोटकरी रूप (Texting Shorthand) प्रयोग गर्छन्। साथी वा सहकर्मीले म्यासेज पठाउँदा यस्ता अक्षर आए अर्थ नबुझिने समस्या हटाउन यहाँ सबै मुख्य रूप उदाहरणसहित राखिएका छन्।",
+                                    examples = listOf(
+                                        SectionIntroExample("ㅋㅋㅋ / ㅎㅎ", "हाहाहा (हाँस्दा — lol / hehe, धेरै हल्का र मैत्रीपूर्ण)।"),
+                                        SectionIntroExample("ㅠㅠ / ㅜㅜ", "रुनु / दुःखी हुनु (आँखाबाट आँसु बगेजस्तो चिह्न)।"),
+                                        SectionIntroExample("ㄱㅅ (감사) · ㅈㅅ (죄송)", "धन्यवाद (Thanks) · माफ गर्नुहोस् (Sorry)।"),
+                                        SectionIntroExample("ㅇㅇ (응) · ㅇㅈ (인정) · ㄴㄴ (노노)", "अँ/हुन्छ (Yeah) · सही हो (Agreed) · होइन/नाइँ (No)।")
+                                    ),
+                                    testTag = "texting_shorthand_intro_card"
                                 ),
-                                testTag = "texting_shorthand_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
 
                     if (filteredItems.isEmpty()) {
@@ -271,23 +278,32 @@ fun TextingShorthandScreen(
                                 text = "No matching shorthand found.",
                                 fontSize = 14.5.sp,
                                 color = MinimalTextSecondary,
-                                modifier = Modifier.padding(24.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "texting_shorthand_empty")
+                                    .padding(24.dp)
                             )
                         }
                     } else {
                         items(filteredItems, key = { it.id }) { item ->
                             val isExpanded = expandedId == item.id
-                            TextingShorthandAccordionItem(
-                                item = item,
-                                isExpanded = isExpanded,
-                                onToggle = {
-                                    val nextId = if (isExpanded) "" else item.id
-                                    expandedId = nextId
-                                    StudyProgressStore.putString(context, "texting_shorthand_expanded_id", nextId)
-                                },
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, item.id)
+                            ) {
+                                TextingShorthandAccordionItem(
+                                    item = item,
+                                    isExpanded = isExpanded,
+                                    onToggle = {
+                                        val nextId = if (isExpanded) "" else item.id
+                                        expandedId = nextId
+                                        StudyProgressStore.putString(context, "texting_shorthand_expanded_id", nextId)
+                                    },
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                                HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                            }
                         }
                     }
                 }

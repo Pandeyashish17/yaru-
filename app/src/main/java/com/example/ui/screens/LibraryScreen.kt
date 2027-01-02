@@ -67,6 +67,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.pressScale
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorderSubtle
@@ -220,23 +221,25 @@ fun LibraryScreen(
                 } else {
                     items(items, key = { it.id }) { item ->
                         val isExpanded = expandedItemId == item.id
-                        MinimalGrammarItem(
-                            item = item,
-                            isExpanded = false,
-                            onToggleExpand = {
-                                viewModel.selectItemForDetail(item)
-                                onNavigateToDetail(item)
-                            },
-                            onNavigateToDetail = {
-                                viewModel.selectItemForDetail(item)
-                                onNavigateToDetail(item)
-                            },
-                            onToggleBookmark = { viewModel.toggleBookmark(item) }
-                        )
-                        HorizontalDivider(
-                            color = MinimalBorderSubtle,
-                            thickness = 1.dp
-                        )
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, item.id)) {
+                            MinimalGrammarItem(
+                                item = item,
+                                isExpanded = false,
+                                onToggleExpand = {
+                                    viewModel.selectItemForDetail(item)
+                                    onNavigateToDetail(item)
+                                },
+                                onNavigateToDetail = {
+                                    viewModel.selectItemForDetail(item)
+                                    onNavigateToDetail(item)
+                                },
+                                onToggleBookmark = { viewModel.toggleBookmark(item) }
+                            )
+                            HorizontalDivider(
+                                color = MinimalBorderSubtle,
+                                thickness = 1.dp
+                            )
+                        }
                     }
                 }
             }

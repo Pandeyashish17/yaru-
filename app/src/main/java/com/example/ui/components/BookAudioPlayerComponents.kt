@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -202,7 +203,9 @@ fun ChapterAudioBottomSheet(
                     )
                 }
             } else {
+                val tracksListState = rememberLazyListState()
                 LazyColumn(
+                    state = tracksListState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 380.dp),
@@ -218,6 +221,7 @@ fun ChapterAudioBottomSheet(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(tracksListState, track.trackNumber)
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable { onPlayTrack(track) }
                                 .testTag("audio_track_row_${track.trackNumber}"),

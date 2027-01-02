@@ -51,6 +51,7 @@ import com.example.data.StudyProgressStore
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorderSubtle
@@ -234,33 +235,39 @@ fun GrammarListScreen(
                     contentType = "intro_header"
                 ) {
                     val isNoun = grammarType.equals("Noun", ignoreCase = true)
-                    SectionIntroCard(
-                        spec = if (isNoun) {
-                            SectionIntroSpec(
-                                summaryNepali = "नाम (Noun — व्यक्ति, ठाउँ, समय वा वस्तु) को तुरुन्तै पछाडि जोडिएर 'मा, बाट, लाई, को, र, मात्र, पनि' जस्ता अर्थ दिने व्याकरण (Noun Grammar / Particles) यहाँ छन्। कोरियाली वाक्यमा कुन नामको काम के हो भन्ने यही कणले छुट्याउँछ।",
-                                examples = listOf(
-                                    SectionIntroExample("집 + 에서 공부해요.", "घरमा पढ्छु ('에서' = काम गर्ने ठाउँ)।"),
-                                    SectionIntroExample("물 + 만 마셔요.", "पानी मात्र पिउँछु ('만' = मात्र)।"),
-                                    SectionIntroExample("친구 + 하고 밥을 먹어요.", "साथीसँग भात खान्छु ('하고' = सँग/र)।"),
-                                    SectionIntroExample("저 + 도 한국어를 배워요.", "म पनि कोरियाली सिक्छु ('도' = पनि)।")
-                                ),
-                                testTag = "grammar_list_intro_card"
-                            )
-                        } else {
-                            SectionIntroSpec(
-                                summaryNepali = "क्रिया (Verb) वा विशेषण (Adjective) को अन्त्यको '다' हटाएर वाक्यको भाव बदल्ने र दुईवटा वाक्यलाई जोड्ने व्याकरण (Verb Endings) यहाँ छन्। कारण, इच्छा, भविष्य, अनुरोध, अनुमति र तुलना व्यक्त गर्न यी Pattern हरू अनिवार्य चाहिन्छन्।",
-                                examples = listOf(
-                                    SectionIntroExample("먹 + 기 때문에", "खाएको हुनाले ('-기 때문에' = कारण)।"),
-                                    SectionIntroExample("자 + 고 싶어요.", "सुत्न चाहन्छु ('-고 싶다' = इच्छा)।"),
-                                    SectionIntroExample("보 + ㄹ 수 있어요.", "हेर्न सक्छु ('-(으)ㄹ 수 있다' = क्षमता)।"),
-                                    SectionIntroExample("오 + 면 전화하세요.", "आउनुभयो भने फोन गर्नुहोस् ('-(으)면' = यदि/भने)।")
-                                ),
-                                testTag = "grammar_list_intro_card"
-                            )
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                    )
-                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "grammar_list_intro_${grammarType.lowercase()}")
+                    ) {
+                        SectionIntroCard(
+                            spec = if (isNoun) {
+                                SectionIntroSpec(
+                                    summaryNepali = "नाम (Noun — व्यक्ति, ठाउँ, समय वा वस्तु) को तुरुन्तै पछाडि जोडिएर 'मा, बाट, लाई, को, र, मात्र, पनि' जस्ता अर्थ दिने व्याकरण (Noun Grammar / Particles) यहाँ छन्। कोरियाली वाक्यमा कुन नामको काम के हो भन्ने यही कणले छुट्याउँछ।",
+                                    examples = listOf(
+                                        SectionIntroExample("집 + 에서 공부해요.", "घरमा पढ्छु ('에서' = काम गर्ने ठाउँ)।"),
+                                        SectionIntroExample("물 + 만 마셔요.", "पानी मात्र पिउँछु ('만' = मात्र)।"),
+                                        SectionIntroExample("친구 + 하고 밥을 먹어요.", "साथीसँग भात खान्छु ('하고' = सँग/र)।"),
+                                        SectionIntroExample("저 + 도 한국어를 배워요.", "म पनि कोरियाली सिक्छु ('도' = पनि)।")
+                                    ),
+                                    testTag = "grammar_list_intro_card"
+                                )
+                            } else {
+                                SectionIntroSpec(
+                                    summaryNepali = "क्रिया (Verb) वा विशेषण (Adjective) को अन्त्यको '다' हटाएर वाक्यको भाव बदल्ने र दुईवटा वाक्यलाई जोड्ने व्याकरण (Verb Endings) यहाँ छन्। कारण, इच्छा, भविष्य, अनुरोध, अनुमति र तुलना व्यक्त गर्न यी Pattern हरू अनिवार्य चाहिन्छन्।",
+                                    examples = listOf(
+                                        SectionIntroExample("먹 + 기 때문에", "खाएको हुनाले ('-기 때문에' = कारण)।"),
+                                        SectionIntroExample("자 + 고 싶어요.", "सुत्न चाहन्छु ('-고 싶다' = इच्छा)।"),
+                                        SectionIntroExample("보 + ㄹ 수 있어요.", "हेर्न सक्छु ('-(으)ㄹ 수 있다' = क्षमता)।"),
+                                        SectionIntroExample("오 + 면 전화하세요.", "आउनुभयो भने फोन गर्नुहोस् ('-(으)면' = यदि/भने)।")
+                                    ),
+                                    testTag = "grammar_list_intro_card"
+                                )
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    }
                 }
 
                 itemsIndexed(
@@ -268,25 +275,31 @@ fun GrammarListScreen(
                     key = { _, item -> item.id },
                     contentType = { _, _ -> "grammar_item" }
                 ) { index, item ->
-                    MinimalGrammarItem(
-                        item = item,
-                        isExpanded = false,
-                        onToggleExpand = {
-                            viewModel.selectItemForDetail(item)
-                            onNavigateToDetail(item)
-                        },
-                        onNavigateToDetail = {
-                            viewModel.selectItemForDetail(item)
-                            onNavigateToDetail(item)
-                        },
-                        onToggleBookmark = { viewModel.toggleBookmark(item) },
-                        colorIndex = index
-                    )
-                    if (!(ext.solidColorfulButtons && ext.isMulticolor)) {
-                        HorizontalDivider(
-                            color = ext.cardBorderFor(index, MinimalBorderSubtle),
-                            thickness = 1.dp
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, item.id)
+                    ) {
+                        MinimalGrammarItem(
+                            item = item,
+                            isExpanded = false,
+                            onToggleExpand = {
+                                viewModel.selectItemForDetail(item)
+                                onNavigateToDetail(item)
+                            },
+                            onNavigateToDetail = {
+                                viewModel.selectItemForDetail(item)
+                                onNavigateToDetail(item)
+                            },
+                            onToggleBookmark = { viewModel.toggleBookmark(item) },
+                            colorIndex = index
                         )
+                        if (!(ext.solidColorfulButtons && ext.isMulticolor)) {
+                            HorizontalDivider(
+                                color = ext.cardBorderFor(index, MinimalBorderSubtle),
+                                thickness = 1.dp
+                            )
+                        }
                     }
                 }
             }

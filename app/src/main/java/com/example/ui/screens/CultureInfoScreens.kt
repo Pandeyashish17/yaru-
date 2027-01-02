@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -58,6 +59,7 @@ import com.example.data.CultureSentence
 import com.example.data.CultureWordBreakdown
 import com.example.data.HomeWorkspaceStore
 import com.example.ui.components.GrammarMarkdownView
+import com.example.ui.components.depthScrollEffect
 import com.example.util.KoreanVoiceRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -144,7 +146,9 @@ fun CultureInfoListScreen(
             }
             else -> {
                 val chapterList = chapters!!
+                val listState = rememberLazyListState()
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = 8.dp)
                 ) {
@@ -163,6 +167,7 @@ fun CultureInfoListScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(listState, "ch_${chapter.chapterNumber}")
                                 .widthIn(max = 720.dp)
                                 .clickable { onSelectChapter(chapter.chapterNumber) }
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -324,11 +329,13 @@ fun CultureInfoDetailScreen(
                 }
             }
 
+            val detailListState = rememberLazyListState()
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 LazyColumn(
+                    state = detailListState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp),
@@ -342,6 +349,7 @@ fun CultureInfoDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(detailListState, "passage_header")
                                 .testTag("culture_info_passage_card")
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -403,6 +411,7 @@ fun CultureInfoDetailScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(detailListState, "wbw_nepali")
                                     .testTag("culture_info_wbw_card")
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
@@ -426,14 +435,16 @@ fun CultureInfoDetailScreen(
 
                     // 3. Heading for sentence-by-sentence breakdown
                     item(key = "breakdown_heading") {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "शब्द विश्लेषण · Word-by-Word Breakdown",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(detailListState, "breakdown_heading")) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "शब्द विश्लेषण · Word-by-Word Breakdown",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
 
                     items(
@@ -451,31 +462,37 @@ fun CultureInfoDetailScreen(
                             }
                         }
                     ) { entry ->
-                        when (entry) {
-                            is CultureListEntry.SentenceHeader -> {
-                                val sentTag = "culture_sent_${item.chapterNumber}_${entry.sentence.index}"
-                                CultureSentenceHeaderCard(
-                                    sentence = entry.sentence,
-                                    isSpeaking = activeSpeechTag == sentTag,
-                                    onToggleSpeak = {
-                                        if (activeSpeechTag == sentTag) {
-                                            KoreanVoiceRuntime.stopAudio()
-                                        } else {
-                                            KoreanVoiceRuntime.speakAtSpeed(
-                                                context = context,
-                                                text = entry.sentence.korean,
-                                                highlightTag = sentTag
-                                            )
+                        val entryKey = when (entry) {
+                            is CultureListEntry.SentenceHeader -> "sent_${entry.sentence.index}"
+                            is CultureListEntry.WordItem -> "word_${entry.wordIndex}_${entry.entry.word}"
+                        }
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(detailListState, entryKey)) {
+                            when (entry) {
+                                is CultureListEntry.SentenceHeader -> {
+                                    val sentTag = "culture_sent_${item.chapterNumber}_${entry.sentence.index}"
+                                    CultureSentenceHeaderCard(
+                                        sentence = entry.sentence,
+                                        isSpeaking = activeSpeechTag == sentTag,
+                                        onToggleSpeak = {
+                                            if (activeSpeechTag == sentTag) {
+                                                KoreanVoiceRuntime.stopAudio()
+                                            } else {
+                                                KoreanVoiceRuntime.speakAtSpeed(
+                                                    context = context,
+                                                    text = entry.sentence.korean,
+                                                    highlightTag = sentTag
+                                                )
+                                            }
                                         }
-                                    }
-                                )
-                            }
-                            is CultureListEntry.WordItem -> {
-                                CultureWordBreakdownCard(
-                                    index = entry.wordIndex,
-                                    entry = entry.entry,
-                                    onOpenGrammarDetail = onOpenGrammarDetail
-                                )
+                                    )
+                                }
+                                is CultureListEntry.WordItem -> {
+                                    CultureWordBreakdownCard(
+                                        index = entry.wordIndex,
+                                        entry = entry.entry,
+                                        onOpenGrammarDetail = onOpenGrammarDetail
+                                    )
+                                }
                             }
                         }
                     }
@@ -488,6 +505,7 @@ fun CultureInfoDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(detailListState, "nepali_translation")
                                 .testTag("culture_info_translation_card")
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {

@@ -53,11 +53,11 @@ class DepthScrollEffectTest {
             maxContentBottom = 1900f
         )
 
-        assertTrue(center.scale > 1.015f)
+        assertTrue(center.scale > 1.005f && center.scale <= 1.02f)
         assertEquals(1f, center.alpha, 0.0001f)
 
-        assertTrue(topEdge.scale < 0.97f)
-        assertTrue(topEdge.alpha < 0.85f)
+        assertTrue(topEdge.scale < 0.98f && topEdge.scale >= 0.95f)
+        assertTrue(topEdge.alpha < 0.90f && topEdge.alpha >= 0.78f)
     }
 
     @Test

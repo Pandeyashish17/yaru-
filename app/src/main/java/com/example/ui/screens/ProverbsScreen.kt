@@ -72,6 +72,7 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
@@ -356,19 +357,21 @@ fun ProverbsScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "proverbs_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली समाजमा पुर्खौँदेखि बोलिने उखान-टुक्का (Proverbs — 속담) र परम्परागत मुहावरा (Idioms — 관용어) नेपालीमा वास्तविक अर्थ र उदाहरण वाक्यसहित यहाँ राखिएका छन्। यस्ता भनाइको शब्दशः अर्थ भन्दा भित्री भाव अलग हुन्छ; यी जान्नाले कोरियाली संस्कृति र बोलचाल अझ गहिराइमा बुझिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("가는 말이 고와야 오는 말이 곱다", "राम्रो बोले मात्र राम्रो जवाफ पाइन्छ (जस्तो व्यवहार, त्यस्तै फल)।"),
-                                    SectionIntroExample("식은 죽 먹기", "धेरै सजिलो काम (अक्षरशः 'चिसो जाउलो खानु')।"),
-                                    SectionIntroExample("티끌 모아 태산", "थोरै-थोरै जम्मा गरे ठूलो पहाड बन्छ (थोपा-थोपाले समुद्र)।"),
-                                    SectionIntroExample("백지장도 맞들면 낫다", "साधारण कागज पनि मिलेर उठाए हल्का हुन्छ (मिलेर काम गर्दा सजिलो)।")
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "proverbs_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली समाजमा पुर्खौँदेखि बोलिने उखान-टुक्का (Proverbs — 속담) र परम्परागत मुहावरा (Idioms — 관용어) नेपालीमा वास्तविक अर्थ र उदाहरण वाक्यसहित यहाँ राखिएका छन्। यस्ता भनाइको शब्दशः अर्थ भन्दा भित्री भाव अलग हुन्छ; यी जान्नाले कोरियाली संस्कृति र बोलचाल अझ गहिराइमा बुझिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("가는 말이 고와야 오는 말이 곱다", "राम्रो बोले मात्र राम्रो जवाफ पाइन्छ (जस्तो व्यवहार, त्यस्तै फल)।"),
+                                        SectionIntroExample("식은 죽 먹기", "धेरै सजिलो काम (अक्षरशः 'चिसो जाउलो खानु')।"),
+                                        SectionIntroExample("티끌 모아 태산", "थोरै-थोरै जम्मा गरे ठूलो पहाड बन्छ (थोपा-थोपाले समुद्र)।"),
+                                        SectionIntroExample("백지장도 맞들면 낫다", "साधारण कागज पनि मिलेर उठाए हल्का हुन्छ (मिलेर काम गर्दा सजिलो)।")
+                                    ),
+                                    testTag = "proverbs_intro_card"
                                 ),
-                                testTag = "proverbs_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
 
                     if (filteredItems.isEmpty()) {
@@ -377,23 +380,32 @@ fun ProverbsScreen(
                                 text = "No matching proverbs or idioms found.",
                                 fontSize = 14.5.sp,
                                 color = MinimalTextSecondary,
-                                modifier = Modifier.padding(24.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "proverbs_empty")
+                                    .padding(24.dp)
                             )
                         }
                     } else {
                         items(filteredItems, key = { it.id }) { item ->
                             val isExpanded = expandedId == item.id
-                            ProverbAccordionItem(
-                                item = item,
-                                isExpanded = isExpanded,
-                                onToggle = {
-                                    val nextId = if (isExpanded) "" else item.id
-                                    expandedId = nextId
-                                    StudyProgressStore.putString(context, "proverbs_expanded_id", nextId)
-                                },
-                                onSpeak = { viewModel.speakKorean(it) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, item.id)
+                            ) {
+                                ProverbAccordionItem(
+                                    item = item,
+                                    isExpanded = isExpanded,
+                                    onToggle = {
+                                        val nextId = if (isExpanded) "" else item.id
+                                        expandedId = nextId
+                                        StudyProgressStore.putString(context, "proverbs_expanded_id", nextId)
+                                    },
+                                    onSpeak = { viewModel.speakKorean(it) }
+                                )
+                                HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                            }
                         }
                     }
                 }

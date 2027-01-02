@@ -53,6 +53,7 @@ import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.MinimalWordItem
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextSecondary
@@ -246,25 +247,31 @@ fun VocabularyScreen(
             } else {
                 items(words, key = { it.id }) { word ->
                     val isExpanded = showAllMeanings || expandedItemIds.contains(word.id)
-                    MinimalWordItem(
-                        word = word,
-                        isExpanded = isExpanded,
-                        onToggleExpand = {
-                            val updated = if (expandedItemIds.contains(word.id)) {
-                                expandedItemIds - word.id
-                            } else {
-                                expandedItemIds + word.id
-                            }
-                            expandedItemIds = updated
-                            StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updated)
-                        },
-                        onSpeak = { viewModel.speakKorean(it) },
-                        onToggleBookmark = { viewModel.toggleWordBookmark(it) }
-                    )
-                    HorizontalDivider(
-                        color = MinimalBorderSubtle,
-                        thickness = 1.dp
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, word.id)
+                    ) {
+                        MinimalWordItem(
+                            word = word,
+                            isExpanded = isExpanded,
+                            onToggleExpand = {
+                                val updated = if (expandedItemIds.contains(word.id)) {
+                                    expandedItemIds - word.id
+                                } else {
+                                    expandedItemIds + word.id
+                                }
+                                expandedItemIds = updated
+                                StudyProgressStore.putStringSet(context, "vocab_screen_expanded_$activeCat", updated)
+                            },
+                            onSpeak = { viewModel.speakKorean(it) },
+                            onToggleBookmark = { viewModel.toggleWordBookmark(it) }
+                        )
+                        HorizontalDivider(
+                            color = MinimalBorderSubtle,
+                            thickness = 1.dp
+                        )
+                    }
                 }
             }
         }

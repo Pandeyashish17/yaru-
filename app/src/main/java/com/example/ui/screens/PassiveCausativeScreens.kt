@@ -66,6 +66,10 @@ import com.example.data.PassiveCausativeItem
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
@@ -207,8 +211,14 @@ fun PassiveCausativeListScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "passive_causative_intro") {
-                        PassiveCausativeIntroCard()
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "passive_causative_intro")
+                        ) {
+                            PassiveCausativeIntroCard()
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
 
                     if (resumeItem != null) {
@@ -219,6 +229,7 @@ fun PassiveCausativeListScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "passive_causative_resume")
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { onSelectItem(resumeItem.index) }
@@ -259,15 +270,21 @@ fun PassiveCausativeListScreen(
                     }
 
                     items(filteredItems, key = { it.id }) { item ->
-                        PassiveCausativeRow(
-                            item = item,
-                            onSpeak = {
-                                val speakable = TenseDataLoader.extractSpeakableKorean(item.derivedVerb)
-                                if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
-                            },
-                            onClick = { onSelectItem(item.index) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, item.id)
+                        ) {
+                            PassiveCausativeRow(
+                                item = item,
+                                onSpeak = {
+                                    val speakable = TenseDataLoader.extractSpeakableKorean(item.derivedVerb)
+                                    if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
+                                },
+                                onClick = { onSelectItem(item.index) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             }
@@ -470,6 +487,7 @@ fun PassiveCausativeDetailScreen(
                 key = "passive_causative_detail_${currentItem.id}",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(scrollState)
 
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -479,6 +497,7 @@ fun PassiveCausativeDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -487,7 +506,7 @@ fun PassiveCausativeDetailScreen(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MinimalBorder),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -539,17 +558,19 @@ fun PassiveCausativeDetailScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier.padding(top = 4.dp).depthScrollItem(depthHost)
                         )
 
                         currentItem.examples.forEach { ex ->
-                            PassiveCausativeExampleCard(
-                                example = ex,
-                                onSpeak = {
-                                    val s = TenseDataLoader.extractSpeakableKorean(ex.korean)
-                                    if (s.isNotEmpty()) viewModel.speakKorean(s)
-                                }
-                            )
+                            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                                PassiveCausativeExampleCard(
+                                    example = ex,
+                                    onSpeak = {
+                                        val s = TenseDataLoader.extractSpeakableKorean(ex.korean)
+                                        if (s.isNotEmpty()) viewModel.speakKorean(s)
+                                    }
+                                )
+                            }
                         }
                     }
 

@@ -64,6 +64,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberNavState
@@ -203,6 +204,7 @@ fun KoreanCountersScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(listState, "tip_$selectedTab")
                                 .background(MaterialTheme.colorScheme.surface)
                         ) {
                             SectionIntroCard(
@@ -233,16 +235,22 @@ fun KoreanCountersScreen(
 
                     items(currentList, key = { it.id }) { item ->
                         val isExpanded = expandedId == item.id
-                        CleanCounterRow(
-                            item = item,
-                            isExpanded = isExpanded,
-                            onToggle = {
-                                val next = if (isExpanded) null else item.id
-                                expandedId = next
-                            },
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, item.id)
+                        ) {
+                            CleanCounterRow(
+                                item = item,
+                                isExpanded = isExpanded,
+                                onToggle = {
+                                    val next = if (isExpanded) null else item.id
+                                    expandedId = next
+                                },
+                                onSpeak = { viewModel.speakKorean(it) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
                 }
             }
@@ -446,80 +454,86 @@ private fun QuickMapAndRulesSection(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "time_rule") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "समय (Hours & Minutes)",
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "घण्टा (시) = Native (한, 두, 세...)  ·  मिनेट (분) = Sino (일, 이, 삼...)",
-                        fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    CleanExampleRow(
-                        korean = "세 시 삼십 분 · 세 시 반",
-                        nepali = "साढे ३ बजे (3:30)",
-                        onSpeak = { onSpeak("세 시 반") }
-                    )
+                Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(rulesListState, "time_rule")) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "समय (Hours & Minutes)",
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "घण्टा (시) = Native (한, 두, 세...)  ·  मिनेट (분) = Sino (일, 이, 삼...)",
+                            fontSize = 13.5.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        CleanExampleRow(
+                            korean = "세 시 삼십 분 · 세 시 반",
+                            nepali = "साढे ३ बजे (3:30)",
+                            onSpeak = { onSpeak("세 시 반") }
+                        )
+                    }
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
-                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
             }
 
             item(key = "age_rule") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "उमेर (Age: 살 vs 세)",
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "दैनिक: Native + 살 (스무 살)  ·  औपचारिक: Sino + 세 (이십 세)",
-                        fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(rulesListState, "age_rule")) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "उमेर (Age: 살 vs 세)",
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "दैनिक: Native + 살 (스무 살)  ·  औपचारिक: Sino + 세 (이십 세)",
+                            fontSize = 13.5.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
-                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
             }
 
             items(CountersData.quickMapRules, key = { it.first }) { (cat, counter) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .subtleScrollSpring(key = "counter_rule_$cat")
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Text(
-                        text = cat,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = counter,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(rulesListState, cat)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .subtleScrollSpring(key = "counter_rule_$cat")
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Text(
+                            text = cat,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = counter,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
                 }
-                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
             }
         }
     }

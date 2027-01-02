@@ -60,6 +60,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.MinimalBorder
@@ -252,6 +253,7 @@ fun ParticlesChaptersScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "particles_resume")
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable { onSelectChapter(resumeChapter.index) }
                                     .testTag("particles_resume_btn")
@@ -293,7 +295,9 @@ fun ParticlesChaptersScreen(
 
                     item(key = "particles_hero") {
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "particles_hero"),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -336,7 +340,9 @@ fun ParticlesChaptersScreen(
                     }
 
                     item(key = "particles_quick_ref") {
-                        QuickParticlesReferenceCard(onSpeak = { viewModel.speakKorean(it) })
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "particles_quick_ref")) {
+                            QuickParticlesReferenceCard(onSpeak = { viewModel.speakKorean(it) })
+                        }
                     }
 
                     item(key = "particles_parts_label") {
@@ -345,15 +351,19 @@ fun ParticlesChaptersScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            modifier = Modifier
+                                .depthScrollEffect(listState, "particles_parts_label")
+                                .padding(top = 6.dp, bottom = 2.dp)
                         )
                     }
 
                     items(loadedGuide.chapters, key = { it.index }) { chapter ->
-                        ParticlesChapterCard(
-                            chapter = chapter,
-                            onClick = { onSelectChapter(chapter.index) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, chapter.index)) {
+                            ParticlesChapterCard(
+                                chapter = chapter,
+                                onClick = { onSelectChapter(chapter.index) }
+                            )
+                        }
                     }
                 }
             }

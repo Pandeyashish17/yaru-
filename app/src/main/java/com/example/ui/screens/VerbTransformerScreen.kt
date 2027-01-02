@@ -67,6 +67,9 @@ import com.example.data.StudyProgressStore
 import com.example.data.VerbEndingType
 import com.example.data.VerbPracticeQuestion
 import com.example.data.VerbTransformerRepository
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MasteredGreen
@@ -263,16 +266,20 @@ fun VerbTransformerScreen(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val depthHost = rememberDepthScrollViewport(scrollState)
                 Column(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
                         .fillMaxSize()
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(depthHost),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -300,18 +307,20 @@ fun VerbTransformerScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            VerbPromptCard(
-                                card = card,
-                                hasAnswered = selectedAnswers.containsKey(card.id),
-                                onSpeakClick = {
-                                    val text = if (selectedAnswers.containsKey(card.id)) {
-                                        card.answerKo
-                                    } else {
-                                        card.verb.dictionary
+                            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                                VerbPromptCard(
+                                    card = card,
+                                    hasAnswered = selectedAnswers.containsKey(card.id),
+                                    onSpeakClick = {
+                                        val text = if (selectedAnswers.containsKey(card.id)) {
+                                            card.answerKo
+                                        } else {
+                                            card.verb.dictionary
+                                        }
+                                        tts.speak(text)
                                     }
-                                    tts.speak(text)
-                                }
-                            )
+                                )
+                            }
 
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -332,7 +341,9 @@ fun VerbTransformerScreen(
                                                 tts.speak(card.answerKo)
                                             }
                                         },
-                                        modifier = Modifier.testTag("verb_option_$index")
+                                        modifier = Modifier
+                                            .depthScrollItem(depthHost)
+                                            .testTag("verb_option_$index")
                                     )
                                 }
                             }
@@ -340,7 +351,8 @@ fun VerbTransformerScreen(
                             AnimatedVisibility(
                                 visible = selectedAnswers.containsKey(card.id),
                                 enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                                exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+                                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+                                modifier = Modifier.depthScrollItem(depthHost)
                             ) {
                                 val isRight = selectedAnswers[card.id] == card.correctIndex
                                 VerbFeedbackCard(

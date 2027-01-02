@@ -69,6 +69,10 @@ import com.example.data.SpokenFillersGuideLoader
 import com.example.data.StudyProgressStore
 import com.example.data.TenseDataLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
@@ -213,79 +217,97 @@ fun SpokenFillersListScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "spoken_fillers_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली मान्छेहरू आपसमा कुराकानी गर्दा सोच्न समय लिँदा, वाक्य सुरु गर्दा वा अगाडिको कुरामा प्रतिक्रिया दिँदा ('उम्...', 'खै त...', 'अँ साँच्ची!', 'त्यसो भए') प्रयोग गर्ने शब्दहरूलाई Spoken Fillers & Reactions (추임새) भनिन्छ। किताबमा नभए पनि वास्तविक कोरियाली बोलीमा यी एकदमै धेरै सुनिन्छन्।",
-                                examples = listOf(
-                                    SectionIntroExample("음... / 그...", "उम्... / त्यो... (अर्को शब्द सोच्दै गर्दा समय लिन)।"),
-                                    SectionIntroExample("글쎄요...", "खै, भन्न गाह्रो छ (पक्का थाहा नभएको वा अलमलिएको बेला)।"),
-                                    SectionIntroExample("아, 맞다!", "अँ, हो त नि! (एक्कासि केही कुरा सम्झिएको बेला)।"),
-                                    SectionIntroExample("진짜요? / 대박!", "साँच्चै हो? / गजब / वाउ! (आश्चर्य वा प्रतिक्रिया दिँदा)।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "spoken_fillers_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली मान्छेहरू आपसमा कुराकानी गर्दा सोच्न समय लिँदा, वाक्य सुरु गर्दा वा अगाडिको कुरामा प्रतिक्रिया दिँदा ('उम्...', 'खै त...', 'अँ साँच्ची!', 'त्यसो भए') प्रयोग गर्ने शब्दहरूलाई Spoken Fillers & Reactions (추임새) भनिन्छ। किताबमा नभए पनि वास्तविक कोरियाली बोलीमा यी एकदमै धेरै सुनिन्छन्।",
+                                    examples = listOf(
+                                        SectionIntroExample("음... / 그...", "उम्... / त्यो... (अर्को शब्द सोच्दै गर्दा समय लिन)।"),
+                                        SectionIntroExample("글쎄요...", "खै, भन्न गाह्रो छ (पक्का थाहा नभएको वा अलमलिएको बेला)।"),
+                                        SectionIntroExample("아, 맞다!", "अँ, हो त नि! (एक्कासि केही कुरा सम्झिएको बेला)।"),
+                                        SectionIntroExample("진짜요? / 대박!", "साँच्चै हो? / गजब / वाउ! (आश्चर्य वा प्रतिक्रिया दिँदा)।")
+                                    ),
+                                    testTag = "spoken_fillers_intro_card"
                                 ),
-                                testTag = "spoken_fillers_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
 
                     if (resumeItem != null) {
                         item(key = "spoken_fillers_resume") {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onSelectItem(resumeItem.index) }
-                                    .testTag("spoken_fillers_resume_btn")
+                                    .depthScrollEffect(listState, "spoken_fillers_resume")
                             ) {
-                                Row(
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onSelectItem(resumeItem.index) }
+                                        .testTag("spoken_fillers_resume_btn")
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Continue",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            text = resumeItem.expression,
-                                            fontSize = 14.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Continue",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = resumeItem.expression,
+                                                fontSize = 14.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = "Continue reading",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Continue reading",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
                                 }
                             }
                         }
                     }
 
                     items(filteredItems, key = { it.id }) { item ->
-                        SpokenFillerRow(
-                            item = item,
-                            onSpeak = {
-                                val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
-                                if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
-                            },
-                            onClick = { onSelectItem(item.index) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, item.id)
+                        ) {
+                            SpokenFillerRow(
+                                item = item,
+                                onSpeak = {
+                                    val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
+                                    if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
+                                },
+                                onClick = { onSelectItem(item.index) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             }
@@ -453,6 +475,7 @@ fun SpokenFillerDetailScreen(
                 key = "spoken_filler_detail_${currentItem.id}",
                 isReady = true
             )
+            val depthHost = rememberDepthScrollViewport(scrollState)
 
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -462,6 +485,7 @@ fun SpokenFillerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -471,7 +495,9 @@ fun SpokenFillerDetailScreen(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MinimalBorder),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -556,7 +582,9 @@ fun SpokenFillerDetailScreen(
                             shape = RoundedCornerShape(12.dp),
                             color = ext.noteBannerBg,
                             border = BorderStroke(1.dp, ext.noteBannerBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -592,14 +620,22 @@ fun SpokenFillerDetailScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .depthScrollItem(depthHost)
                         )
 
                         currentItem.conversations.forEach { conv ->
-                            SpokenConversationCard(
-                                conversation = conv,
-                                onSpeak = { text -> viewModel.speakKorean(text) }
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
+                            ) {
+                                SpokenConversationCard(
+                                    conversation = conv,
+                                    onSpeak = { text -> viewModel.speakKorean(text) }
+                                )
+                            }
                         }
                     }
 

@@ -76,8 +76,12 @@ import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.VoiceSpeedTopButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -222,7 +226,9 @@ fun HomeworkScreen(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter
                     ) {
+                        val studyListState = rememberLazyListState()
                         LazyColumn(
+                            state = studyListState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .widthIn(max = 760.dp),
@@ -236,34 +242,40 @@ fun HomeworkScreen(
                                 val isStudied = item.id in currentState.studiedIds
                                 val isExpanded = expandedItemId == item.id
 
-                                HomeworkStudyRow(
-                                    number = idx + 1,
-                                    item = item,
-                                    isStudied = isStudied,
-                                    isExpanded = isExpanded,
-                                    onToggleExpand = {
-                                        expandedItemId = if (isExpanded) null else item.id
-                                    },
-                                    onToggleStudied = {
-                                        scope.launch {
-                                            homeworkState = withContext(Dispatchers.IO) {
-                                                DailyHomeworkRepository.setItemStudied(
-                                                    context = context,
-                                                    itemId = item.id,
-                                                    studied = !isStudied
-                                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .depthScrollEffect(studyListState, item.id)
+                                ) {
+                                    HomeworkStudyRow(
+                                        number = idx + 1,
+                                        item = item,
+                                        isStudied = isStudied,
+                                        isExpanded = isExpanded,
+                                        onToggleExpand = {
+                                            expandedItemId = if (isExpanded) null else item.id
+                                        },
+                                        onToggleStudied = {
+                                            scope.launch {
+                                                homeworkState = withContext(Dispatchers.IO) {
+                                                    DailyHomeworkRepository.setItemStudied(
+                                                        context = context,
+                                                        itemId = item.id,
+                                                        studied = !isStudied
+                                                    )
+                                                }
                                             }
-                                        }
-                                    },
-                                    onSpeak = { text -> tts.speak(text) },
-                                    onOpenGrammarDetail = onOpenGrammarDetail
-                                )
-                                if (idx < currentState.items.lastIndex) {
-                                    HorizontalDivider(
-                                        color = MinimalBorderSubtle,
-                                        thickness = 1.dp,
-                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                        },
+                                        onSpeak = { text -> tts.speak(text) },
+                                        onOpenGrammarDetail = onOpenGrammarDetail
                                     )
+                                    if (idx < currentState.items.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MinimalBorderSubtle,
+                                            thickness = 1.dp,
+                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -680,16 +692,21 @@ private fun HomeworkTestQuestionView(
                 .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val qScrollState = rememberScrollState()
+            val qDepthHost = rememberDepthScrollViewport(qScrollState)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
-                    .verticalScroll(rememberScrollState())
+                    .depthScrollViewport(qDepthHost)
+                    .verticalScroll(qScrollState)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(qDepthHost),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -710,7 +727,9 @@ private fun HomeworkTestQuestionView(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(qDepthHost),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -774,6 +793,7 @@ private fun HomeworkTestQuestionView(
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(qDepthHost)
                             .defaultMinSize(minHeight = 48.dp)
                             .pressScale(optInteraction, pressedScale = 0.955f)
                             .testTag("homework_test_option_$optIdx")
@@ -913,7 +933,9 @@ private fun HomeworkTestResultsView(
                 .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val resultsListState = rememberLazyListState()
             LazyColumn(
+                state = resultsListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp),
@@ -923,27 +945,33 @@ private fun HomeworkTestResultsView(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                            .testTag("homework_result_summary"),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                            .depthScrollEffect(resultsListState, "hw_result_summary")
                     ) {
-                        Text(
-                            text = "$correctCount / $total  ($percent%)",
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (missedItems.isEmpty()) "All remembered." else "${missedItems.size} missed",
-                            fontSize = 13.5.sp,
-                            color = MinimalTextSecondary
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .testTag("homework_result_summary"),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "$correctCount / $total  ($percent%)",
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (missedItems.isEmpty()) "All remembered." else "${missedItems.size} missed",
+                                fontSize = 13.5.sp,
+                                color = MinimalTextSecondary
+                            )
+                        }
+                        HorizontalDivider(
+                            color = MinimalBorderSubtle,
+                            thickness = 1.dp,
+                            modifier = Modifier.padding(top = 6.dp)
                         )
                     }
-                    HorizontalDivider(
-                        color = MinimalBorderSubtle,
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
                 }
 
                 if (missedItems.isNotEmpty()) {
@@ -953,17 +981,26 @@ private fun HomeworkTestResultsView(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(resultsListState, "hw_missed_hdr")
+                                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
                         )
                     }
                     itemsIndexed(missedItems, key = { _, item -> "missed_${item.id}" }) { idx, item ->
-                        HomeworkReviewRow(item = item, remembered = false, onSpeak = onSpeak)
-                        if (idx < missedItems.lastIndex) {
-                            HorizontalDivider(
-                                color = MinimalBorderSubtle,
-                                thickness = 1.dp,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(resultsListState, "missed_${item.id}")
+                        ) {
+                            HomeworkReviewRow(item = item, remembered = false, onSpeak = onSpeak)
+                            if (idx < missedItems.lastIndex) {
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -975,17 +1012,26 @@ private fun HomeworkTestResultsView(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MasteredGreen,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(resultsListState, "hw_remembered_hdr")
+                                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
                         )
                     }
                     itemsIndexed(rememberedItems, key = { _, item -> "ok_${item.id}" }) { idx, item ->
-                        HomeworkReviewRow(item = item, remembered = true, onSpeak = onSpeak)
-                        if (idx < rememberedItems.lastIndex) {
-                            HorizontalDivider(
-                                color = MinimalBorderSubtle,
-                                thickness = 1.dp,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(resultsListState, "ok_${item.id}")
+                        ) {
+                            HomeworkReviewRow(item = item, remembered = true, onSpeak = onSpeak)
+                            if (idx < rememberedItems.lastIndex) {
+                                HorizontalDivider(
+                                    color = MinimalBorderSubtle,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
                         }
                     }
                 }

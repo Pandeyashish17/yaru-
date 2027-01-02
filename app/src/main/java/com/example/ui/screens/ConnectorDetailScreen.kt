@@ -50,7 +50,10 @@ import com.example.data.UniversalSavedItem
 import com.example.data.WordStudyLoader
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberQuickSaveHandler
@@ -152,6 +155,7 @@ fun ConnectorDetailScreen(
         } else {
             HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
 
+            val depthHost = rememberDepthScrollViewport(scrollState)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -162,6 +166,7 @@ fun ConnectorDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -169,6 +174,7 @@ fun ConnectorDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .padding(horizontal = 2.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -190,10 +196,16 @@ fun ConnectorDetailScreen(
                     }
 
                     currentGroup.items.forEach { entry ->
-                        ConnectorEntryDetailCard(
-                            entry = entry,
-                            onSpeak = { viewModel.speakKorean(it) }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost)
+                        ) {
+                            ConnectorEntryDetailCard(
+                                entry = entry,
+                                onSpeak = { viewModel.speakKorean(it) }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))

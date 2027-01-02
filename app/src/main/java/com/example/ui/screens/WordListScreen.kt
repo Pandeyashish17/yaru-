@@ -69,6 +69,7 @@ import com.example.data.VocabSortMode
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.MinimalWordItem
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberPersistentLazyListState
@@ -378,6 +379,7 @@ fun WordListScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollEffect(listState, "word_list_flashcard_header")
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .pressScale(cardInteraction, pressedScale = 0.978f)
                         .clip(RoundedCornerShape(14.dp))
@@ -475,29 +477,35 @@ fun WordListScreen(
                         collapsedItemIds.contains(word.id)
                     }
 
-                    MinimalWordItem(
-                        word = word,
-                        isExpanded = isExpanded,
-                        isHighlighted = (highlightedWordId == word.id),
-                        onToggleExpand = {
-                            if (highlightedWordId == word.id || highlightedWordId != null) {
-                                highlightedWordId = null
-                            }
-                            val updated = if (collapsedItemIds.contains(word.id)) {
-                                collapsedItemIds - word.id
-                            } else {
-                                collapsedItemIds + word.id
-                            }
-                            collapsedItemIds = updated
-                            StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", updated)
-                        },
-                        onSpeak = { viewModel.speakKorean(it) },
-                        onToggleBookmark = { viewModel.toggleWordBookmark(it) }
-                    )
-                    HorizontalDivider(
-                        color = MinimalBorderSubtle,
-                        thickness = 1.dp
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, word.id)
+                    ) {
+                        MinimalWordItem(
+                            word = word,
+                            isExpanded = isExpanded,
+                            isHighlighted = (highlightedWordId == word.id),
+                            onToggleExpand = {
+                                if (highlightedWordId == word.id || highlightedWordId != null) {
+                                    highlightedWordId = null
+                                }
+                                val updated = if (collapsedItemIds.contains(word.id)) {
+                                    collapsedItemIds - word.id
+                                } else {
+                                    collapsedItemIds + word.id
+                                }
+                                collapsedItemIds = updated
+                                StudyProgressStore.putStringSet(context, "word_collapsed_$categoryId", updated)
+                            },
+                            onSpeak = { viewModel.speakKorean(it) },
+                            onToggleBookmark = { viewModel.toggleWordBookmark(it) }
+                        )
+                        HorizontalDivider(
+                            color = MinimalBorderSubtle,
+                            thickness = 1.dp
+                        )
+                    }
                 }
             }
         }

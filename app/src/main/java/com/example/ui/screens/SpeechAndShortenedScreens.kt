@@ -55,6 +55,7 @@ import com.example.data.SpeechLevelSection
 import com.example.data.StudyProgressStore
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GrammarMarkdownView
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.looksLikeMarkdown
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
@@ -103,30 +104,42 @@ fun SpeechLevelsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "speech_levels_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियन भाषामा हामीले कसलाई बोलिरहेका छौँ, सम्बन्ध कस्तो छ र कस्तो अवस्थामा छौँ भन्ने कुराले बोल्ने शैली परिवर्तन हुन्छ। यस पाठमा चारवटा मुख्य समूह — 해요체, 하십시오체, 해체 / 반말 र 높임말 — नियम, तुलना, संवाद र अभ्याससहित छन्।",
-                                examples = listOf(
-                                    SectionIntroExample("해요체 (Haeyo-che)", "सामान्य आदरपूर्ण शैली — दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने।"),
-                                    SectionIntroExample("하십시오체 (Hasipsio-che)", "औपचारिक आदरपूर्ण शैली — भाषण, समाचार, कार्यालय र घोषणामा।"),
-                                    SectionIntroExample("해체 / 반말 (Hae-che / Banmal)", "अनौपचारिक शैली — नजिकको साथी वा आफूभन्दा सानो व्यक्तिसँग।"),
-                                    SectionIntroExample("높임말 (Nopimmal)", "आदर देखाउने भाषा — -시- र विशेष आदरपूर्ण शब्दहरू।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "speech_levels_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियन भाषामा हामीले कसलाई बोलिरहेका छौँ, सम्बन्ध कस्तो छ र कस्तो अवस्थामा छौँ भन्ने कुराले बोल्ने शैली परिवर्तन हुन्छ। यस पाठमा चारवटा मुख्य समूह — 해요체, 하십시오체, 해체 / 반말 र 높임말 — नियम, तुलना, संवाद र अभ्याससहित छन्।",
+                                    examples = listOf(
+                                        SectionIntroExample("해요체 (Haeyo-che)", "सामान्य आदरपूर्ण शैली — दैनिक बोलचालमा सबभन्दा धेरै प्रयोग हुने।"),
+                                        SectionIntroExample("하십시오체 (Hasipsio-che)", "औपचारिक आदरपूर्ण शैली — भाषण, समाचार, कार्यालय र घोषणामा।"),
+                                        SectionIntroExample("해체 / 반말 (Hae-che / Banmal)", "अनौपचारिक शैली — नजिकको साथी वा आफूभन्दा सानो व्यक्तिसँग।"),
+                                        SectionIntroExample("높임말 (Nopimmal)", "आदर देखाउने भाषा — -시- र विशेष आदरपूर्ण शब्दहरू।")
+                                    ),
+                                    testTag = "speech_levels_intro_card"
                                 ),
-                                testTag = "speech_levels_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(sections!!, key = { _, sec -> sec.id }) { index, sec ->
-                        MinimalListNavigationRow(
-                            title = sec.title,
-                            secondary = sec.nepaliTitle,
-                            testTag = "speech_level_row_${sec.id}",
-                            colorIndex = index,
-                            onClick = { onOpenSection(sec.id) }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, sec.id)
+                        ) {
+                            MinimalListNavigationRow(
+                                title = sec.title,
+                                secondary = sec.nepaliTitle,
+                                testTag = "speech_level_row_${sec.id}",
+                                colorIndex = index,
+                                onClick = { onOpenSection(sec.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -183,7 +196,10 @@ fun SpeechLevelDetailScreen(
                     if (section.nepaliTitle.isNotBlank() || section.ruleNepali.isNotBlank()) {
                         item(key = "speech_section_intro") {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "speech_section_intro")
+                                    .padding(bottom = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 if (section.nepaliTitle.isNotBlank()) {
@@ -223,7 +239,9 @@ fun SpeechLevelDetailScreen(
                         val subNumber = "${sectionIndex + 1}.${idx + 1}"
 
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "${idx}_${item.label}"),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
@@ -371,30 +389,42 @@ fun ShortenedWordsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item(key = "shortened_words_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियाली मान्छेहरू बोल्दा छिटो र सहज बनाउन लामा शब्द वा नाम + कणलाई जोडेर छोटो बनाउँछन् — यसलाई Shortened Words / Contractions (줄임말) भनिन्छ। किताबमा पूरा रूप देखिए पनि वास्तविक बोलचाल, नाटक र टिभीमा यही छोटो रूप धेरै सुनिन्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("이것을 → 이걸", "यो कुरालाई ('이것은 → 이건', '그것을 → 그걸')।"),
-                                    SectionIntroExample("나는 → 난 · 너는 → 넌", "म त / तिमी त (दैनिक बोलचालको छोटो रूप)।"),
-                                    SectionIntroExample("무엇 → 뭐 · 어떻게 → 어떡해", "के / अब के गर्ने (बोल्दा सधैँ छोटो प्रयोग हुन्छ)।"),
-                                    SectionIntroExample("아르바이트 → 알바 · 편의점 → 편돌이", "पार्ट-टाइम काम / कन्भिनियन्स स्टोरसँग जोडिएका छोटकरी शब्द।")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "shortened_words_intro")
+                        ) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियाली मान्छेहरू बोल्दा छिटो र सहज बनाउन लामा शब्द वा नाम + कणलाई जोडेर छोटो बनाउँछन् — यसलाई Shortened Words / Contractions (줄임말) भनिन्छ। किताबमा पूरा रूप देखिए पनि वास्तविक बोलचाल, नाटक र टिभीमा यही छोटो रूप धेरै सुनिन्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("이것을 → 이걸", "यो कुरालाई ('이것은 → 이건', '그것을 → 그걸')।"),
+                                        SectionIntroExample("나는 → 난 · 너는 → 넌", "म त / तिमी त (दैनिक बोलचालको छोटो रूप)।"),
+                                        SectionIntroExample("무엇 → 뭐 · 어떻게 → 어떡해", "के / अब के गर्ने (बोल्दा सधैँ छोटो प्रयोग हुन्छ)।"),
+                                        SectionIntroExample("아르바이트 → 알바 · 편의점 → 편돌이", "पार्ट-टाइम काम / कन्भिनियन्स स्टोरसँग जोडिएका छोटकरी शब्द।")
+                                    ),
+                                    testTag = "shortened_words_intro_card"
                                 ),
-                                testTag = "shortened_words_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                        }
                     }
 
                     itemsIndexed(categories!!, key = { _, cat -> cat.id }) { index, cat ->
-                        MinimalListNavigationRow(
-                            title = cat.title,
-                            secondary = "${cat.items.size} contractions · ${cat.nepaliTitle}",
-                            testTag = "shortened_cat_${cat.id}",
-                            colorIndex = index,
-                            onClick = { onOpenCategory(cat.id) }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, cat.id)
+                        ) {
+                            MinimalListNavigationRow(
+                                title = cat.title,
+                                secondary = "${cat.items.size} contractions · ${cat.nepaliTitle}",
+                                testTag = "shortened_cat_${cat.id}",
+                                colorIndex = index,
+                                onClick = { onOpenCategory(cat.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -455,7 +485,9 @@ fun ShortenedWordsDetailScreen(
                         }
 
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "${idx}_${item.shortForm}"),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(

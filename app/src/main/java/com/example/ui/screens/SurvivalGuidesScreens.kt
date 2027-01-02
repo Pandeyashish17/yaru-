@@ -68,6 +68,7 @@ import com.example.data.SurvivalGuidesRepository
 import com.example.data.SurvivalPhrase
 import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
@@ -138,61 +139,73 @@ fun SurvivalGuidesListScreen(
             ) {
                 if (resumeCategory != null) {
                     item(key = "survival_resume") {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                            ),
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onSelectCategory(resumeCategory.index) }
-                                .testTag("survival_resume_btn")
+                                .depthScrollEffect(listState, "survival_resume")
                         ) {
-                            Row(
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onSelectCategory(resumeCategory.index) }
+                                    .testTag("survival_resume_btn")
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Continue · ${resumeCategory.badge}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = resumeCategory.title,
-                                        fontSize = 14.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 20.sp,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Continue · ${resumeCategory.badge}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = resumeCategory.title,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 20.sp,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "Continue reading",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = "Continue reading",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
                             }
                         }
                     }
                 }
 
                 items(categories, key = { it.id }) { category ->
-                    SurvivalCategoryRow(
-                        category = category,
-                        onClick = { onSelectCategory(category.index) }
-                    )
-                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, category.id)
+                    ) {
+                        SurvivalCategoryRow(
+                            category = category,
+                            onClick = { onSelectCategory(category.index) }
+                        )
+                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                    }
                 }
             }
         }
@@ -488,6 +501,7 @@ fun SurvivalGuideDetailScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "hdr_${scenario.id}")
                                     .padding(top = 6.dp, bottom = 2.dp)
                             ) {
                                 Text(
@@ -507,16 +521,22 @@ fun SurvivalGuideDetailScreen(
                         }
 
                         items(scenario.items, key = { it.id }) { phrase ->
-                            SurvivalPhraseCard(
-                                phrase = phrase,
-                                onSpeak = { viewModel.speakKorean(phrase.korean) },
-                                onCopy = {
-                                    clipboardManager.setText(
-                                        AnnotatedString("${phrase.korean}\n${phrase.nepali} (${phrase.english})")
-                                    )
-                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
-                                }
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, phrase.id)
+                            ) {
+                                SurvivalPhraseCard(
+                                    phrase = phrase,
+                                    onSpeak = { viewModel.speakKorean(phrase.korean) },
+                                    onCopy = {
+                                        clipboardManager.setText(
+                                            AnnotatedString("${phrase.korean}\n${phrase.nepali} (${phrase.english})")
+                                        )
+                                        Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            }
                         }
                     }
                     item(key = "bottom_spacer") {

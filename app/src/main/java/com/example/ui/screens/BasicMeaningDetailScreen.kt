@@ -59,6 +59,7 @@ import com.example.data.UniversalSavedItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -199,19 +200,19 @@ fun BasicMeaningDetailScreen(
             ) {
                 when (currentCategory.id) {
                     "days" -> {
-                        item { DaysCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bmd_days") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bmd_days")) { DaysCategoryContent(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     "numbers" -> {
-                        item { NumbersCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bmd_numbers") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bmd_numbers")) { NumbersCategoryContent(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     "months" -> {
-                        item { MonthsCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bmd_months") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bmd_months")) { MonthsCategoryContent(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     "dates" -> {
-                        item { DatesCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bmd_dates") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bmd_dates")) { DatesCategoryContent(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                     "time" -> {
-                        item { TimeCategoryContent(onSpeak = { viewModel.speakKorean(it) }) }
+                        item(key = "bmd_time") { Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "bmd_time")) { TimeCategoryContent(onSpeak = { viewModel.speakKorean(it) }) } }
                     }
                 }
             }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.HonorificPairItem
 import com.example.data.HonorificsGuideLoader
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.theme.MinimalBorderSubtle
 import com.example.ui.theme.MinimalTextMuted
 import com.example.ui.theme.MinimalTextSecondary
@@ -91,7 +93,9 @@ fun SpecialHonorificsListScreen(
                 .weight(1f),
             contentAlignment = Alignment.TopCenter
         ) {
+            val listState = rememberLazyListState()
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp)
@@ -102,16 +106,22 @@ fun SpecialHonorificsListScreen(
                     items = items,
                     key = { _, item -> "hon_pair_${item.number}" }
                 ) { index, item ->
-                    HonorificFlatRow(
-                        item = item,
-                        onSpeak = { viewModel.speakKorean(it) }
-                    )
-                    if (index < items.lastIndex) {
-                        HorizontalDivider(
-                            color = MinimalBorderSubtle.copy(alpha = 0.6f),
-                            thickness = 0.75.dp,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "hon_pair_${item.number}")
+                    ) {
+                        HonorificFlatRow(
+                            item = item,
+                            onSpeak = { viewModel.speakKorean(it) }
                         )
+                        if (index < items.lastIndex) {
+                            HorizontalDivider(
+                                color = MinimalBorderSubtle.copy(alpha = 0.6f),
+                                thickness = 0.75.dp,
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
+                        }
                     }
                 }
             }

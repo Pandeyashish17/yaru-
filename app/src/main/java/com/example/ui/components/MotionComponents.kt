@@ -36,6 +36,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -73,6 +75,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
@@ -481,9 +485,9 @@ internal fun computeDepthScrollMetrics(
     lastVisibleItemBottom: Int?,
     totalItemsCount: Int,
     maxContentBottom: Float,
-    minScale: Float = 0.90f,
-    maxScale: Float = 1.028f,
-    minAlpha: Float = 0.64f,
+    minScale: Float = 0.955f,
+    maxScale: Float = 1.012f,
+    minAlpha: Float = 0.80f,
     centerOffsetFraction: Float = 0.45f,
     activity: Float = 1f
 ): DepthScrollMetrics {
@@ -538,9 +542,9 @@ internal fun computeDepthScrollMetrics(
 fun Modifier.depthScrollEffect(
     listState: LazyListState,
     itemKey: Any,
-    minScale: Float = 0.90f,
-    maxScale: Float = 1.028f,
-    minAlpha: Float = 0.64f,
+    minScale: Float = 0.955f,
+    maxScale: Float = 1.012f,
+    minAlpha: Float = 0.80f,
     centerOffsetFraction: Float = 0.45f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
@@ -607,6 +611,198 @@ fun Modifier.depthScrollEffect(
             alpha = 1f
         }
     }
+}
+
+/**
+ * Companion Depth Scroll Effect for LazyVerticalGrid items.
+ * Reuses the exact same [computeDepthScrollMetrics] and scroll-activity fade as LazyColumn.
+ */
+fun Modifier.depthScrollEffect(
+    gridState: LazyGridState,
+    itemKey: Any,
+    minScale: Float = 0.955f,
+    maxScale: Float = 1.012f,
+    minAlpha: Float = 0.80f,
+    centerOffsetFraction: Float = 0.45f
+): Modifier = composed {
+    if (LocalReduceMotion.current) return@composed this
+    val isScrolling by remember(gridState) {
+        derivedStateOf { gridState.isScrollInProgress }
+    }
+    val depthActivity = remember(gridState) {
+        Animatable(if (gridState.isScrollInProgress) 1f else 0f)
+    }
+    LaunchedEffect(depthActivity, isScrolling) {
+        if (isScrolling) {
+            depthActivity.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            )
+        } else {
+            depthActivity.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+    this.graphicsLayer {
+        val activity = depthActivity.value
+        if (activity <= 0.001f) {
+            scaleX = 1f
+            scaleY = 1f
+            alpha = 1f
+            return@graphicsLayer
+        }
+        val info = gridState.layoutInfo
+        val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+        val itemInfo = if (viewportHeight > 1f) {
+            info.visibleItemsInfo.firstOrNull { it.key == itemKey }
+        } else {
+            null
+        }
+        if (itemInfo != null && viewportHeight > 1f) {
+            val itemCenterY = (itemInfo.offset.y - info.viewportStartOffset) + itemInfo.size.height * 0.5f
+            val lastVisible = info.visibleItemsInfo.lastOrNull()
+            val metrics = computeDepthScrollMetrics(
+                itemCenterY = itemCenterY,
+                viewportHeight = viewportHeight,
+                firstVisibleItemIndex = gridState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = gridState.firstVisibleItemScrollOffset,
+                canScrollForward = gridState.canScrollForward,
+                lastVisibleItemIndex = lastVisible?.index,
+                lastVisibleItemBottom = lastVisible?.let { it.offset.y + it.size.height },
+                totalItemsCount = info.totalItemsCount,
+                maxContentBottom = (info.viewportEndOffset - info.afterContentPadding).toFloat(),
+                minScale = minScale,
+                maxScale = maxScale,
+                minAlpha = minAlpha,
+                centerOffsetFraction = centerOffsetFraction,
+                activity = activity
+            )
+
+            scaleX = metrics.scale
+            scaleY = metrics.scale
+            alpha = metrics.alpha
+        } else {
+            scaleX = 1f
+            scaleY = 1f
+            alpha = 1f
+        }
+    }
+}
+
+/**
+ * Coordinates holder for applying the exact same depth scroll effect inside `verticalScroll(scrollState)` containers.
+ */
+class DepthScrollViewportState(val scrollState: ScrollState) {
+    internal var viewportCoords: LayoutCoordinates? = null
+    internal var viewportHeightPx: Float = 0f
+}
+
+@Composable
+fun rememberDepthScrollViewport(scrollState: ScrollState): DepthScrollViewportState =
+    remember(scrollState) { DepthScrollViewportState(scrollState) }
+
+/**
+ * Place right BEFORE `.verticalScroll(scrollState)` on the scrolling container.
+ */
+fun Modifier.depthScrollViewport(host: DepthScrollViewportState): Modifier =
+    this.onGloballyPositioned { coords ->
+        host.viewportCoords = coords
+        host.viewportHeightPx = coords.size.height.toFloat()
+    }
+
+private class DepthScrollItemBounds {
+    var coords: LayoutCoordinates? = null
+    var baseTopPx: Float = Float.NaN
+    var heightPx: Float = 0f
+}
+
+/**
+ * Applies the exact same scroll-only depth effect to children inside a [depthScrollViewport] container.
+ */
+fun Modifier.depthScrollItem(
+    host: DepthScrollViewportState,
+    minScale: Float = 0.955f,
+    maxScale: Float = 1.012f,
+    minAlpha: Float = 0.80f,
+    centerOffsetFraction: Float = 0.45f
+): Modifier = composed {
+    if (LocalReduceMotion.current) return@composed this
+    val scrollState = host.scrollState
+    val isScrolling by remember(scrollState) {
+        derivedStateOf { scrollState.isScrollInProgress }
+    }
+    val depthActivity = remember(scrollState) {
+        Animatable(if (scrollState.isScrollInProgress) 1f else 0f)
+    }
+    LaunchedEffect(depthActivity, isScrolling) {
+        if (isScrolling) {
+            depthActivity.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            )
+        } else {
+            depthActivity.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+    val bounds = remember { DepthScrollItemBounds() }
+    this
+        .onGloballyPositioned { coords ->
+            bounds.coords = coords
+            bounds.heightPx = coords.size.height.toFloat()
+            val vp = host.viewportCoords
+            if (vp != null && vp.isAttached && coords.isAttached) {
+                bounds.baseTopPx = vp.localPositionOf(coords, Offset.Zero).y + scrollState.value
+            }
+        }
+        .graphicsLayer {
+            val activity = depthActivity.value
+            if (activity <= 0.001f) {
+                scaleX = 1f
+                scaleY = 1f
+                alpha = 1f
+                return@graphicsLayer
+            }
+            val viewportHeight = host.viewportHeightPx
+            if (bounds.baseTopPx.isNaN()) {
+                val vp = host.viewportCoords
+                val c = bounds.coords
+                if (vp != null && c != null && vp.isAttached && c.isAttached) {
+                    bounds.baseTopPx = vp.localPositionOf(c, Offset.Zero).y + scrollState.value
+                }
+            }
+            if (!bounds.baseTopPx.isNaN() && bounds.heightPx > 1f && viewportHeight > 1f) {
+                val scrollY = scrollState.value
+                val itemCenterY = (bounds.baseTopPx - scrollY) + bounds.heightPx * 0.5f
+                val metrics = computeDepthScrollMetrics(
+                    itemCenterY = itemCenterY,
+                    viewportHeight = viewportHeight,
+                    firstVisibleItemIndex = 0,
+                    firstVisibleItemScrollOffset = scrollY,
+                    canScrollForward = scrollState.canScrollForward,
+                    lastVisibleItemIndex = 0,
+                    lastVisibleItemBottom = scrollState.maxValue,
+                    totalItemsCount = 1,
+                    maxContentBottom = scrollY.toFloat(),
+                    minScale = minScale,
+                    maxScale = maxScale,
+                    minAlpha = minAlpha,
+                    centerOffsetFraction = centerOffsetFraction,
+                    activity = activity
+                )
+                scaleX = metrics.scale
+                scaleY = metrics.scale
+                alpha = metrics.alpha
+            } else {
+                scaleX = 1f
+                scaleY = 1f
+                alpha = 1f
+            }
+        }
 }
 
 /**

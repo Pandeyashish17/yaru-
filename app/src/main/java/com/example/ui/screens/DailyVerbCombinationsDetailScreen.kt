@@ -59,6 +59,10 @@ import com.example.data.DailyVerbCombinationsRepository
 import com.example.data.VerbCombinationExample
 import com.example.data.VerbGrammarCombination
 import com.example.model.GrammarItem
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
@@ -324,11 +328,17 @@ fun DailyVerbCombinationsDetailScreen(
                             .testTag("daily_verb_combo_table")
                     ) {
                         items(filtered, key = { it.id }) { combo ->
-                            CombinationTableRow(
-                                combo = combo,
-                                onClick = { onCombinationClick(verb.id, combo.grammarIndex) }
-                            )
-                            HorizontalDivider(color = MinimalBorderSubtle.copy(alpha = 0.7f), thickness = 1.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, combo.id)
+                            ) {
+                                CombinationTableRow(
+                                    combo = combo,
+                                    onClick = { onCombinationClick(verb.id, combo.grammarIndex) }
+                                )
+                                HorizontalDivider(color = MinimalBorderSubtle.copy(alpha = 0.7f), thickness = 1.dp)
+                            }
                         }
                     }
                 }
@@ -447,6 +457,7 @@ fun DailyVerbCombinationExplainScreen(
     }
 
     val scrollState = rememberNavScrollState("daily_verb_explain_${verbId}_$grammarIndex")
+    val depthHost = rememberDepthScrollViewport(scrollState)
 
     Column(
         modifier = modifier
@@ -486,6 +497,7 @@ fun DailyVerbCombinationExplainScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 680.dp)
+                    .depthScrollViewport(depthHost)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -497,6 +509,7 @@ fun DailyVerbCombinationExplainScreen(
                     border = BorderStroke(1.dp, MinimalBorderSubtle),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollItem(depthHost)
                         .testTag("daily_verb_explain_hero")
                 ) {
                     Column(
@@ -568,81 +581,89 @@ fun DailyVerbCombinationExplainScreen(
                 }
 
                 // Meaning card
-                ExplainSectionCard(title = "Meaning (अर्थ)") {
-                    Text(
-                        text = current.nepaliMeaning,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = current.englishMeaning,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MinimalTextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = current.detailedExplanationNe,
-                        fontSize = 13.5.sp,
-                        lineHeight = 21.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
+                Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                    ExplainSectionCard(title = "Meaning (अर्थ)") {
+                        Text(
+                            text = current.nepaliMeaning,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = current.englishMeaning,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MinimalTextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = current.detailedExplanationNe,
+                            fontSize = 13.5.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                        )
+                    }
                 }
 
                 // Step-by-step transformation card
-                ExplainSectionCard(title = "How It Changes (रूपान्तरण चरण)") {
-                    current.transformationSteps.forEachIndexed { idx, step ->
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                    ExplainSectionCard(title = "How It Changes (रूपान्तरण चरण)") {
+                        current.transformationSteps.forEachIndexed { idx, step ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "${idx + 1}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.size(22.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = "${idx + 1}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
+                                Text(
+                                    text = step,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 20.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                            Text(
-                                text = step,
-                                fontSize = 13.5.sp,
-                                lineHeight = 20.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
                         }
                     }
                 }
 
                 // Why this form is used
-                ExplainSectionCard(title = "Why This Form? (यो रूप किन प्रयोग हुन्छ?)") {
-                    Text(
-                        text = current.whyRuleNe,
-                        fontSize = 13.5.sp,
-                        lineHeight = 21.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
+                Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                    ExplainSectionCard(title = "Why This Form? (यो रूप किन प्रयोग हुन्छ?)") {
+                        Text(
+                            text = current.whyRuleNe,
+                            fontSize = 13.5.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                        )
+                    }
                 }
 
                 // Natural example sentences
                 if (current.examples.isNotEmpty()) {
-                    ExplainSectionCard(title = "Examples (उदाहरणहरू)") {
-                        current.examples.forEachIndexed { idx, ex ->
-                            if (idx > 0) {
-                                HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                    Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                        ExplainSectionCard(title = "Examples (उदाहरणहरू)") {
+                            current.examples.forEachIndexed { idx, ex ->
+                                if (idx > 0) {
+                                    HorizontalDivider(color = MinimalBorderSubtle, thickness = 1.dp)
+                                }
+                                ExampleSentenceBlock(
+                                    example = ex,
+                                    onSpeak = { tts.speak(ex.korean) }
+                                )
                             }
-                            ExampleSentenceBlock(
-                                example = ex,
-                                onSpeak = { tts.speak(ex.korean) }
-                            )
                         }
                     }
                 }
@@ -656,6 +677,7 @@ fun DailyVerbCombinationExplainScreen(
                         border = BorderStroke(1.dp, MinimalBorderSubtle),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("daily_verb_open_source_grammar_btn")
                     ) {

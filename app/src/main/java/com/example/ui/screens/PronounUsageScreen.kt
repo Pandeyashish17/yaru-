@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +57,10 @@ import com.example.data.PronounLessonChapter
 import com.example.data.PronounUsageRepository
 import com.example.data.TenseDataLoader
 import com.example.ui.components.CleanStudyTable
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MinimalBorderSubtle
@@ -114,7 +119,9 @@ fun PronounUsageScreen(
 
         val idx = activeChapterIndex
         if (idx == null) {
+            val listState = rememberLazyListState()
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -126,13 +133,19 @@ fun PronounUsageScreen(
                     items = chapters,
                     key = { _, item -> item.number }
                 ) { index, chapter ->
-                    MinimalListNavigationRow(
-                        title = chapter.titleNe,
-                        secondary = chapter.subtitleNe,
-                        testTag = "pronoun_chapter_row_${chapter.number}",
-                        colorIndex = index,
-                        onClick = { activeChapterIndex = index }
-                    )
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, chapter.number)
+                    ) {
+                        MinimalListNavigationRow(
+                            title = chapter.titleNe,
+                            secondary = chapter.subtitleNe,
+                            testTag = "pronoun_chapter_row_${chapter.number}",
+                            colorIndex = index,
+                            onClick = { activeChapterIndex = index }
+                        )
+                    }
                 }
             }
         } else {
@@ -160,6 +173,7 @@ private fun PronounChapterReaderContent(
 ) {
     val chapter = chapters[currentIndex]
     val scrollState = rememberNavScrollState("pronoun_chapter_scroll_$currentIndex")
+    val depthHost = rememberDepthScrollViewport(scrollState)
     var lastChapterIndex by rememberNavState("pronoun_last_chapter_index") { currentIndex }
 
     LaunchedEffect(currentIndex) {
@@ -176,6 +190,7 @@ private fun PronounChapterReaderContent(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .depthScrollViewport(depthHost)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -184,10 +199,14 @@ private fun PronounChapterReaderContent(
                 text = chapter.subtitleNe,
                 fontSize = 13.5.sp,
                 color = MinimalTextMuted,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.depthScrollItem(depthHost)
             )
 
             chapter.blocks.forEach { block ->
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)
+                ) {
                 when (block) {
                     is PronounContentBlock.Paragraph -> {
                         Text(
@@ -356,6 +375,7 @@ private fun PronounChapterReaderContent(
                             }
                         )
                     }
+                }
                 }
             }
 

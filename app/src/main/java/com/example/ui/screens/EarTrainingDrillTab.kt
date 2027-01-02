@@ -72,6 +72,9 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
 import com.example.ui.theme.MinimalBorder
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MinimalBorderSubtle
@@ -177,6 +180,8 @@ internal fun EarTrainingDrillTab(
             return
         }
 
+        val drillScrollState = rememberNavScrollState("ear_drill_scroll")
+        val depthHost = rememberDepthScrollViewport(drillScrollState)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -187,13 +192,16 @@ internal fun EarTrainingDrillTab(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 560.dp)
-                    .verticalScroll(rememberNavScrollState("ear_drill_scroll"))
+                    .depthScrollViewport(depthHost)
+                    .verticalScroll(drillScrollState)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Quiet progress line
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(depthHost),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -246,6 +254,7 @@ internal fun EarTrainingDrillTab(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
+                        .depthScrollItem(depthHost)
                         .size(84.dp)
                         .clip(CircleShape)
                         .clickable(
@@ -269,6 +278,7 @@ internal fun EarTrainingDrillTab(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .depthScrollItem(depthHost)
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(10.dp))
                         .clickable(onClick = {
@@ -319,6 +329,7 @@ internal fun EarTrainingDrillTab(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                                     .clip(RoundedCornerShape(16.dp))
                                     .clickable {
                                         if (!isAnswered) {
@@ -387,7 +398,9 @@ internal fun EarTrainingDrillTab(
                     }
                 } else {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(depthHost),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -481,6 +494,7 @@ internal fun EarTrainingDrillTab(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .defaultMinSize(minHeight = 52.dp)
                             .testTag("ear_next_btn")
                     ) {

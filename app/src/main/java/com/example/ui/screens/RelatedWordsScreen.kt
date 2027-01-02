@@ -87,6 +87,10 @@ import com.example.data.RelatedWordsRepository
 import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.ui.components.SavedBookmarkIconButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavLazyListState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.MinimalBorderSubtle
@@ -472,25 +476,31 @@ fun RelatedWordsScreen(
                         ) { idx, entry ->
                             val isExpanded = expandedNumber == entry.number
                             val isAnswerVisible = !blindAnswerMode || entry.number in revealedInBlindMode
-                            RelatedWordStudyRow(
-                                entry = entry,
-                                isExpanded = isExpanded,
-                                isAnswerVisible = isAnswerVisible,
-                                onRowClick = {
-                                    if (blindAnswerMode && entry.number !in revealedInBlindMode) {
-                                        revealedInBlindMode = revealedInBlindMode + entry.number
-                                    } else {
-                                        expandedNumber = if (isExpanded) null else entry.number
-                                    }
-                                },
-                                onSpeak = { text -> KoreanVoiceRuntime.speak(context, text) }
-                            )
-                            if (idx < entries.lastIndex) {
-                                HorizontalDivider(
-                                    color = MinimalBorderSubtle.copy(alpha = 0.5f),
-                                    thickness = 0.6.dp,
-                                    modifier = Modifier.padding(horizontal = 20.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(listState, "${idx}_${entry.number}")
+                            ) {
+                                RelatedWordStudyRow(
+                                    entry = entry,
+                                    isExpanded = isExpanded,
+                                    isAnswerVisible = isAnswerVisible,
+                                    onRowClick = {
+                                        if (blindAnswerMode && entry.number !in revealedInBlindMode) {
+                                            revealedInBlindMode = revealedInBlindMode + entry.number
+                                        } else {
+                                            expandedNumber = if (isExpanded) null else entry.number
+                                        }
+                                    },
+                                    onSpeak = { text -> KoreanVoiceRuntime.speak(context, text) }
                                 )
+                                if (idx < entries.lastIndex) {
+                                    HorizontalDivider(
+                                        color = MinimalBorderSubtle.copy(alpha = 0.5f),
+                                        thickness = 0.6.dp,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -758,6 +768,9 @@ private fun RelatedWordsQuizPane(
         )
     }
 
+    val quizScrollState = rememberScrollState()
+    val depthHost = rememberDepthScrollViewport(quizScrollState)
+
     Box(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter
@@ -766,12 +779,13 @@ private fun RelatedWordsQuizPane(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .verticalScroll(rememberScrollState())
+                .depthScrollViewport(depthHost)
+                .verticalScroll(quizScrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             // One quiet status row
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -925,6 +939,7 @@ private fun RelatedWordsQuizPane(
                         border = BorderStroke(if (isAnswered && (isThisCorrect || isThisSelected)) 1.5.dp else 1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .defaultMinSize(minHeight = 52.dp)
                             .testTag("related_quiz_option_$oIdx")
                     ) {
@@ -1015,6 +1030,7 @@ private fun RelatedWordsQuizPane(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollItem(depthHost)
                         .defaultMinSize(minHeight = 52.dp)
                         .testTag("related_quiz_next_btn")
                 ) {

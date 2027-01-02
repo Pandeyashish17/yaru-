@@ -72,6 +72,7 @@ import com.example.data.StudyProgressStore
 import com.example.data.TenseChapter
 import com.example.data.TenseGuide
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
 import com.example.ui.theme.MinimalBorderSubtle
@@ -502,9 +503,11 @@ private fun MarkdownGuideChaptersScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item(key = "${testTagPrefix}_intro") {
-                        SectionIntroCard(
-                            spec = intro.copy(testTag = "${testTagPrefix}_intro_card")
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "${testTagPrefix}_intro")) {
+                            SectionIntroCard(
+                                spec = intro.copy(testTag = "${testTagPrefix}_intro_card")
+                            )
+                        }
                     }
 
                     if (resumeChapter != null) {
@@ -515,6 +518,7 @@ private fun MarkdownGuideChaptersScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(listState, "${testTagPrefix}_resume")
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable { onSelectChapter(resumeChapter.index) }
                                     .testTag("${testTagPrefix}_resume_btn")
@@ -560,16 +564,20 @@ private fun MarkdownGuideChaptersScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MinimalTextSecondary,
-                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                            modifier = Modifier
+                                .depthScrollEffect(listState, "${testTagPrefix}_parts_label")
+                                .padding(top = 2.dp, bottom = 2.dp)
                         )
                     }
 
                     items(loadedGuide.chapters, key = { it.index }) { chapter ->
-                        GuideChapterCard(
-                            chapter = chapter,
-                            testTag = "${testTagPrefix}_chapter_card_${chapter.index}",
-                            onClick = { onSelectChapter(chapter.index) }
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, chapter.index)) {
+                            GuideChapterCard(
+                                chapter = chapter,
+                                testTag = "${testTagPrefix}_chapter_card_${chapter.index}",
+                                onClick = { onSelectChapter(chapter.index) }
+                            )
+                        }
                     }
                 }
             }
@@ -884,7 +892,9 @@ private fun MarkdownGuideDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MinimalBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "${testTagPrefix}_header_${currentChapter.index}")
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
@@ -908,14 +918,17 @@ private fun MarkdownGuideDetailScreen(
                     itemsIndexed(
                         items = currentChapter.blocks,
                         key = { idx, _ -> "${testTagPrefix}_ch_${currentChapter.index}_blk_$idx" }
-                    ) { _, block ->
-                        TenseBlockRenderer(
-                            block = block,
-                            onSpeak = { text -> viewModel.speakKorean(text) }
-                        )
+                    ) { idx, block ->
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "${testTagPrefix}_ch_${currentChapter.index}_blk_$idx")) {
+                            TenseBlockRenderer(
+                                block = block,
+                                onSpeak = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
 
                     item(key = "${testTagPrefix}_nav_${currentChapter.index}") {
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "${testTagPrefix}_nav_${currentChapter.index}")) {
                         Spacer(modifier = Modifier.height(6.dp))
                         HorizontalDivider(color = MinimalBorderSubtle)
                         Spacer(modifier = Modifier.height(12.dp))
@@ -988,6 +1001,7 @@ private fun MarkdownGuideDetailScreen(
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
+                        }
                         }
                     }
                 }

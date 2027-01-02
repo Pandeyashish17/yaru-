@@ -65,7 +65,10 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -221,16 +224,19 @@ fun SentenceBuildingScreen(
                     key = "sentence_building_${selectedLevel.lowercase()}_${currentExercise?.id ?: "none"}",
                     isReady = allExercises != null
                 )
+                val depthHost = rememberDepthScrollViewport(scrollState)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Level Selector
                     FlowRow(
+                        modifier = Modifier.depthScrollItem(depthHost),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -277,7 +283,9 @@ fun SentenceBuildingScreen(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MinimalBorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
@@ -335,6 +343,7 @@ fun SentenceBuildingScreen(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                                 .defaultMinSize(minHeight = 76.dp)
                         ) {
                             Box(
@@ -392,7 +401,9 @@ fun SentenceBuildingScreen(
 
                         // Available Token Pool
                         FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -440,7 +451,9 @@ fun SentenceBuildingScreen(
 
                         // Action Buttons
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -522,7 +535,9 @@ fun SentenceBuildingScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 color = if (isOk) MasteredGreenBg else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, if (isOk) MasteredGreen else MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(14.dp),
@@ -564,7 +579,9 @@ fun SentenceBuildingScreen(
 
                         // Prev / Next Navigation
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost),
                             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
                         ) {
                             OutlinedButton(

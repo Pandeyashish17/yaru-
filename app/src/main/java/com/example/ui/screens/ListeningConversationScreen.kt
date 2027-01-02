@@ -84,7 +84,10 @@ import com.example.data.ListeningConversationRepository
 import com.example.data.ListeningPracticeRepository
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.KoreanDictationDiffView
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.isDictationExactMatch
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.ui.theme.LocalExtendedColors
@@ -388,10 +391,12 @@ fun ListeningConversationScreen(
                     conversationLines.any { it.speaker.isNotBlank() }
                 }
 
+                val depthHost = rememberDepthScrollViewport(scrollState)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(scrollState)
                         .padding(horizontal = 20.dp, vertical = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -403,7 +408,9 @@ fun ListeningConversationScreen(
                         val targetLine = conversationLines[targetIdx]
 
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
@@ -552,6 +559,7 @@ fun ListeningConversationScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
                                     .onGloballyPositioned { coords ->
                                         linePositions[index] = coords.positionInParent().y
                                     }

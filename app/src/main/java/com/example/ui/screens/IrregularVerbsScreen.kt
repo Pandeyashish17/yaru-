@@ -61,6 +61,7 @@ import com.example.data.StudyProgressStore
 import com.example.model.IrregularVerbCategory
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.components.subtleScrollSpring
@@ -159,7 +160,10 @@ fun IrregularVerbsScreen(
                 // Concise markdown-style overview & collapsible basics
                 item(key = "irr_intro") {
                     Column(
-                        modifier = Modifier.subtleScrollSpring(key = "irr_intro"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "irr_intro")
+                            .subtleScrollSpring(key = "irr_intro"),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
@@ -182,7 +186,10 @@ fun IrregularVerbsScreen(
                 // Single clean table of all 7 irregular patterns (no duplication!)
                 item(key = "irr_types_table") {
                     Column(
-                        modifier = Modifier.subtleScrollSpring(key = "irr_types_table"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "irr_types_table")
+                            .subtleScrollSpring(key = "irr_types_table"),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
@@ -212,7 +219,12 @@ fun IrregularVerbsScreen(
 
                 // Quick-glance trigger cheat sheet (markdown comparison matrix)
                 item(key = "irr_cheat_sheet") {
-                    Box(modifier = Modifier.subtleScrollSpring(key = "irr_cheat_sheet")) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollEffect(listState, "irr_cheat_sheet")
+                            .subtleScrollSpring(key = "irr_cheat_sheet")
+                    ) {
                         IrregularQuickCheatSheet(onSelectCategory = onSelectCategory)
                     }
                 }

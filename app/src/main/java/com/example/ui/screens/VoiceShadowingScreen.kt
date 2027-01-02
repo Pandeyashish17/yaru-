@@ -86,7 +86,10 @@ import com.example.data.HomeWorkspaceStore
 import com.example.data.ShadowingCategory
 import com.example.data.ShadowingPassage
 import com.example.data.ShadowingPassagesRepository
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberNavState
 import com.example.util.KoreanVoiceRuntime
@@ -385,6 +388,7 @@ fun VoiceShadowingScreen(
             }
         }
 
+        val passageDepthHost = rememberDepthScrollViewport(passageScrollState)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -395,6 +399,7 @@ fun VoiceShadowingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 700.dp)
+                    .depthScrollViewport(passageDepthHost)
                     .verticalScroll(passageScrollState)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
@@ -403,7 +408,8 @@ fun VoiceShadowingScreen(
                         spec = SectionIntroSpec(
                             summaryNepali = "कोरियाली आवाज सुन्दै सँगसँगै दोहोर्‍याएर बोल्ने अभ्यास हो। पहिले सुन्नुहोस्, त्यसपछि प्ले गरेर सँगै बोल्नुहोस् र आफ्नो आवाज रेकर्ड गरी तुलना गर्नुहोस्।",
                             testTag = "voice_shadowing_intro_card"
-                        )
+                        ),
+                        modifier = Modifier.depthScrollItem(passageDepthHost)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -420,7 +426,9 @@ fun VoiceShadowingScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(passageDepthHost),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -465,7 +473,8 @@ fun VoiceShadowingScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
-                            lineHeight = 25.sp
+                            lineHeight = 25.sp,
+                            modifier = Modifier.depthScrollItem(passageDepthHost)
                         )
 
                         Text(
@@ -476,6 +485,7 @@ fun VoiceShadowingScreen(
                             lineHeight = 34.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(passageDepthHost)
                                 .padding(vertical = 6.dp)
                         )
                     }
@@ -756,14 +766,20 @@ fun VoiceShadowingScreen(
                 }
             },
             text = {
+                val transScroll = rememberScrollState()
+                val transDepthHost = rememberDepthScrollViewport(transScroll)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .depthScrollViewport(transDepthHost)
+                        .verticalScroll(transScroll),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(
+                        modifier = Modifier.depthScrollItem(transDepthHost),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             text = "ENGLISH",
                             fontSize = 11.sp,
@@ -781,7 +797,10 @@ fun VoiceShadowingScreen(
                     }
                     if (currentPassage.nepali.isNotBlank()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(
+                            modifier = Modifier.depthScrollItem(transDepthHost),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
                                 text = "नेपाली (NEPALI)",
                                 fontSize = 11.sp,

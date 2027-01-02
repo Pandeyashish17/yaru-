@@ -677,7 +677,9 @@ fun ConfusingGrammarDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MinimalBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "cg_header_${currentChapter.index}")
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
@@ -701,18 +703,35 @@ fun ConfusingGrammarDetailScreen(
                     itemsIndexed(
                         items = currentChapter.blocks,
                         key = { idx, _ -> "cgch_${currentChapter.index}_blk_$idx" }
-                    ) { _, block ->
-                        TenseBlockRenderer(
-                            block = block,
-                            onSpeak = { text -> viewModel.speakKorean(text) }
-                        )
+                    ) { idx, block ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "cgch_${currentChapter.index}_blk_$idx")
+                        ) {
+                            TenseBlockRenderer(
+                                block = block,
+                                onSpeak = { text -> viewModel.speakKorean(text) }
+                            )
+                        }
                     }
 
                     item(key = "cg_note_${currentChapter.index}") {
-                        PersonalNoteSection(noteKey = "confusing:${currentChapter.index}")
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "cg_note_${currentChapter.index}")
+                        ) {
+                            PersonalNoteSection(noteKey = "confusing:${currentChapter.index}")
+                        }
                     }
 
                     item(key = "cg_nav_${currentChapter.index}") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "cg_nav_${currentChapter.index}")
+                        ) {
                         Spacer(modifier = Modifier.height(6.dp))
                         HorizontalDivider(color = MinimalBorderSubtle)
                         Spacer(modifier = Modifier.height(12.dp))
@@ -785,6 +804,7 @@ fun ConfusingGrammarDetailScreen(
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
+                        }
                         }
                     }
                 }

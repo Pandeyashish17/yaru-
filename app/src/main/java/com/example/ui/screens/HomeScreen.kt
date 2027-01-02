@@ -1117,9 +1117,9 @@ fun HomeScreen(
                                             .depthScrollEffect(
                                                 listState = listState,
                                                 itemKey = "hdr_$categoryTitle",
-                                                minScale = 0.94f,
+                                                minScale = 0.97f,
                                                 maxScale = 1.0f,
-                                                minAlpha = 0.68f
+                                                minAlpha = 0.82f
                                             )
                                             .subtleScrollSpring(key = "hdr_$categoryTitle", translationDp = 16f)
                                             .animateItem(

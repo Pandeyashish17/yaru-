@@ -65,6 +65,10 @@ import com.example.data.SmartSortStore
 import com.example.ui.components.GrammarMarkdownView
 import com.example.ui.components.PersonalNoteSection
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.util.KoreanVoiceRuntime
@@ -258,31 +262,37 @@ fun SentenceLibraryScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onOpenSentence(item.id) }
-                                .padding(horizontal = 18.dp, vertical = 14.dp)
-                                .testTag("sentence_lib_item_${item.id}")
+                                .depthScrollEffect(listState, item.id)
                         ) {
-                            Text(
-                                text = item.korean,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                lineHeight = 23.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = item.nepali,
-                                fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 19.sp
-                            )
-                        }
-                        if (idx < entries.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                                thickness = 0.7.dp,
-                                modifier = Modifier.padding(horizontal = 18.dp)
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenSentence(item.id) }
+                                    .padding(horizontal = 18.dp, vertical = 14.dp)
+                                    .testTag("sentence_lib_item_${item.id}")
+                            ) {
+                                Text(
+                                    text = item.korean,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    lineHeight = 23.sp
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = item.nepali,
+                                    fontSize = 13.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 19.sp
+                                )
+                            }
+                            if (idx < entries.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                    thickness = 0.7.dp,
+                                    modifier = Modifier.padding(horizontal = 18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -382,6 +392,9 @@ fun SentenceDetailScreen(
             val tag = "sent_${item.id}"
             val isSpeakingThis = activeSpeechTag == tag
 
+            val detailScrollState = rememberNavScrollState("sentence_detail_scroll_${item.id}")
+            val depthHost = rememberDepthScrollViewport(detailScrollState)
+
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -392,13 +405,15 @@ fun SentenceDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
-                        .verticalScroll(rememberNavScrollState("sentence_detail_scroll_${item.id}"))
+                        .depthScrollViewport(depthHost)
+                        .verticalScroll(detailScrollState)
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.Top
                     ) {
@@ -445,12 +460,16 @@ fun SentenceDetailScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.8.dp)
 
-                    GrammarMarkdownView(
-                        markdown = item.markdown,
-                        onSpeakKorean = { text -> KoreanVoiceRuntime.speak(context, text) }
-                    )
+                    Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                        GrammarMarkdownView(
+                            markdown = item.markdown,
+                            onSpeakKorean = { text -> KoreanVoiceRuntime.speak(context, text) }
+                        )
+                    }
 
-                    PersonalNoteSection(noteKey = "sentence:${item.id}")
+                    Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                        PersonalNoteSection(noteKey = "sentence:${item.id}")
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }

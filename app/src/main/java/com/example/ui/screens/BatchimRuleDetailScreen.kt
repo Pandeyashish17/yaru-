@@ -53,7 +53,10 @@ import com.example.data.StudyProgressStore
 import com.example.data.UniversalSavedItem
 import com.example.model.BatchimWord
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.quickSaveClickable
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MinimalBorder
@@ -136,6 +139,7 @@ fun BatchimRuleDetailScreen(
             key = "batchim_detail_${currentRule.id}",
             isReady = true
         )
+        val depthHost = rememberDepthScrollViewport(scrollState)
 
         Box(
             modifier = Modifier
@@ -147,6 +151,7 @@ fun BatchimRuleDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
+                    .depthScrollViewport(depthHost)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -156,7 +161,9 @@ fun BatchimRuleDetailScreen(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MinimalBorder),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollItem(depthHost)
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -241,19 +248,28 @@ fun BatchimRuleDetailScreen(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .depthScrollItem(depthHost)
                     )
                     currentRule.consonantGroups.first().words.forEach { word ->
-                        BatchimExampleCard(
-                            word = word,
-                            onSpeak = { viewModel.speakKorean(word.korean) }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollItem(depthHost)
+                        ) {
+                            BatchimExampleCard(
+                                word = word,
+                                onSpeak = { viewModel.speakKorean(word.korean) }
+                            )
+                        }
                     }
                 } else {
                     currentRule.consonantGroups.forEach { group ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                                 .padding(top = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
@@ -285,10 +301,16 @@ fun BatchimRuleDetailScreen(
                             }
                         }
                         group.words.forEach { word ->
-                            BatchimExampleCard(
-                                word = word,
-                                onSpeak = { viewModel.speakKorean(word.korean) }
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollItem(depthHost)
+                            ) {
+                                BatchimExampleCard(
+                                    word = word,
+                                    onSpeak = { viewModel.speakKorean(word.korean) }
+                                )
+                            }
                         }
                     }
                 }

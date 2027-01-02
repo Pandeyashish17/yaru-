@@ -62,6 +62,7 @@ import com.example.data.SurvivalGuideCategory
 import com.example.data.SurvivalGuidesRepository
 import com.example.model.PhraseCategory
 import com.example.ui.GrammarViewModel
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.rememberNavState
 import com.example.ui.components.rememberPersistentLazyListState
 import com.example.ui.theme.MinimalBorder
@@ -222,36 +223,40 @@ fun PhrasesCategoriesScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "phrases_topics_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "अभिवादन, यात्रा, काम, स्वास्थ्य, किनमेल, भावना र दैनिक कुराकानीका विषयअनुसार (Topics) छानिएका अति उपयोगी कोरियाली वाक्यांशहरू यहाँ छन्। कुनै वाक्यमा थिचेर सही कोरियाली उच्चारण सुन्न सक्नुहुन्छ, र लामो समय थिचेर Saved मा राख्न मिल्छ।",
-                                examples = listOf(
-                                    SectionIntroExample("안녕하세요 / 감사합니다", "नमस्ते / धन्यवाद (दैनिक अभिवादन — Greetings)।"),
-                                    SectionIntroExample("수고하셨습니다", "धेरै मिहिनेत गर्नुभयो (काम सकेपछि सहकर्मीलाई भनिने)।"),
-                                    SectionIntroExample("괜찮아요, 걱정하지 마세요.", "ठीक छ, चिन्ता नगर्नुहोस् (Reassurance)।"),
-                                    SectionIntroExample("다시 한번 말씀해 주세요.", "कृपया फेरि एकपटक भन्नुहोस् (Asking to repeat)।")
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(topicsListState, "phrases_topics_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "अभिवादन, यात्रा, काम, स्वास्थ्य, किनमेल, भावना र दैनिक कुराकानीका विषयअनुसार (Topics) छानिएका अति उपयोगी कोरियाली वाक्यांशहरू यहाँ छन्। कुनै वाक्यमा थिचेर सही कोरियाली उच्चारण सुन्न सक्नुहुन्छ, र लामो समय थिचेर Saved मा राख्न मिल्छ।",
+                                    examples = listOf(
+                                        SectionIntroExample("안녕하세요 / 감사합니다", "नमस्ते / धन्यवाद (दैनिक अभिवादन — Greetings)।"),
+                                        SectionIntroExample("수고하셨습니다", "धेरै मिहिनेत गर्नुभयो (काम सकेपछि सहकर्मीलाई भनिने)।"),
+                                        SectionIntroExample("괜찮아요, 걱정하지 마세요.", "ठीक छ, चिन्ता नगर्नुहोस् (Reassurance)।"),
+                                        SectionIntroExample("다시 한번 말씀해 주세요.", "कृपया फेरि एकपटक भन्नुहोस् (Asking to repeat)।")
+                                    ),
+                                    testTag = "phrases_topics_intro_card"
                                 ),
-                                testTag = "phrases_topics_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
 
                     items(topicCategories, key = { it.filename }) { cat ->
-                        TopicCategoryRow(
-                            category = cat,
-                            onClick = {
-                                if (cat.isBadWords) {
-                                    passwordDialogCategory = cat
-                                    passwordInput = ""
-                                    passwordError = false
-                                } else {
-                                    onSelectCategory(cat.filename)
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(topicsListState, cat.filename)) {
+                            TopicCategoryRow(
+                                category = cat,
+                                onClick = {
+                                    if (cat.isBadWords) {
+                                        passwordDialogCategory = cat
+                                        passwordInput = ""
+                                        passwordError = false
+                                    } else {
+                                        onSelectCategory(cat.filename)
+                                    }
                                 }
-                            }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             } else {
@@ -263,20 +268,22 @@ fun PhrasesCategoriesScreen(
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     item(key = "phrases_situations_intro") {
-                        SectionIntroCard(
-                            spec = SectionIntroSpec(
-                                summaryNepali = "कोरियामा बस्दा वा घुम्दा पसल, रेस्टुरेन्ट, अस्पताल, बैंक, फ्याक्ट्री, ट्याक्सी वा आपत्कालीन अवस्था (Real-life Situations) मा तुरुन्तै बोल्न मिल्ने तयार कोरियाली वाक्यहरू यहाँ छन्। कुन ठाउँमा के बोल्ने भनेर परिस्थितिअनुसार खोजेर प्रयोग गर्नुहोस्।",
-                                examples = listOf(
-                                    SectionIntroExample("이거 얼마예요?", "यो कति पर्छ? (पसल / किनमेल — Shopping)।"),
-                                    SectionIntroExample("여기 주문할게요.", "यहाँ अर्डर दिन्छु (रेस्टुरेन्ट — Ordering food)।"),
-                                    SectionIntroExample("배가 아파요. 약을 주세요.", "पेट दुखेको छ, औषधि दिनुहोस् (अस्पताल/फार्मेसी)।"),
-                                    SectionIntroExample("도와주세요! 경찰 불러 주세요.", "मद्दत गर्नुहोस्! प्रहरी बोलाउनुहोस् (आकस्मिक अवस्था)।")
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(situationsListState, "phrases_situations_intro")) {
+                            SectionIntroCard(
+                                spec = SectionIntroSpec(
+                                    summaryNepali = "कोरियामा बस्दा वा घुम्दा पसल, रेस्टुरेन्ट, अस्पताल, बैंक, फ्याक्ट्री, ट्याक्सी वा आपत्कालीन अवस्था (Real-life Situations) मा तुरुन्तै बोल्न मिल्ने तयार कोरियाली वाक्यहरू यहाँ छन्। कुन ठाउँमा के बोल्ने भनेर परिस्थितिअनुसार खोजेर प्रयोग गर्नुहोस्।",
+                                    examples = listOf(
+                                        SectionIntroExample("이거 얼마예요?", "यो कति पर्छ? (पसल / किनमेल — Shopping)।"),
+                                        SectionIntroExample("여기 주문할게요.", "यहाँ अर्डर दिन्छु (रेस्टुरेन्ट — Ordering food)।"),
+                                        SectionIntroExample("배가 아파요. 약을 주세요.", "पेट दुखेको छ, औषधि दिनुहोस् (अस्पताल/फार्मेसी)।"),
+                                        SectionIntroExample("도와주세요! 경찰 불러 주세요.", "मद्दत गर्नुहोस्! प्रहरी बोलाउनुहोस् (आकस्मिक अवस्था)।")
+                                    ),
+                                    testTag = "phrases_situations_intro_card"
                                 ),
-                                testTag = "phrases_situations_intro_card"
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
 
                     if (resumeCategory != null) {
@@ -290,6 +297,7 @@ fun PhrasesCategoriesScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .depthScrollEffect(situationsListState, "survival_resume")
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { onSelectSurvivalCategory(resumeCategory.index) }
@@ -331,11 +339,13 @@ fun PhrasesCategoriesScreen(
                     }
 
                     items(survivalCategories, key = { it.id }) { category ->
-                        SituationCategoryRow(
-                            category = category,
-                            onClick = { onSelectSurvivalCategory(category.index) }
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(situationsListState, category.id)) {
+                            SituationCategoryRow(
+                                category = category,
+                                onClick = { onSelectSurvivalCategory(category.index) }
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             }

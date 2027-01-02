@@ -57,6 +57,7 @@ import com.example.data.EarTrainingCategory
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.subtleScrollSpring
 import com.example.ui.theme.MinimalBorder
@@ -168,20 +169,29 @@ internal fun EarTrainingLibraryTab(
                             text = "No matching sound pairs found.",
                             fontSize = 14.5.sp,
                             color = MinimalTextSecondary,
-                            modifier = Modifier.padding(24.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, "ear_lib_empty")
+                                .padding(24.dp)
                         )
                     }
                 } else {
                     items(filteredGroups, key = { it.id }) { group ->
                         val isExpanded = expandedId == group.id
-                        EarGroupAccordionItem(
-                            group = group,
-                            isExpanded = isExpanded,
-                            onToggle = { onToggleExpand(group.id) },
-                            onSpeak = onSpeakWord,
-                            onSpeakSlow = onSpeakSlow
-                        )
-                        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(listState, group.id)
+                        ) {
+                            EarGroupAccordionItem(
+                                group = group,
+                                isExpanded = isExpanded,
+                                onToggle = { onToggleExpand(group.id) },
+                                onSpeak = onSpeakWord,
+                                onSpeakSlow = onSpeakSlow
+                            )
+                            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+                        }
                     }
                 }
             }

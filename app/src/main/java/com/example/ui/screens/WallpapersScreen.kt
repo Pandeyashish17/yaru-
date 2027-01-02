@@ -95,6 +95,7 @@ import com.example.data.WallpaperWordEntry
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.WallpaperBackground
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.englishHandwritingFontFamily
 import com.example.ui.components.nepaliHandwritingFontFamily
 import com.example.ui.components.pressScale
@@ -437,6 +438,7 @@ fun WallpapersScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollEffect(gridState, "wp_preview_section")
                                 .padding(bottom = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -473,7 +475,12 @@ fun WallpapersScreen(
                         span = { GridItemSpan(maxLineSpan) },
                         contentType = "section_header"
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .depthScrollEffect(gridState, "wp_backgrounds_header"),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -573,7 +580,9 @@ fun WallpapersScreen(
                             GridTile.UploadGallery -> UploadGalleryGridCard(
                                 isLoading = isImportingPhoto,
                                 onClick = { launchGalleryPicker() },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(gridState, "wp_tile_upload")
                             )
                             is GridTile.ThemeTile -> ThemeGridCard(
                                 theme = tile.theme,
@@ -584,7 +593,9 @@ fun WallpapersScreen(
                                     selectedTheme = tile.theme
                                     WallpaperRepository.setSelectedTheme(context, tile.theme.id)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .depthScrollEffect(gridState, "wp_tile_${tile.theme.id}")
                             )
                         }
                     }

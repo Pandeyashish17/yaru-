@@ -121,18 +121,25 @@ fun SearchDiscoveryContent(
         // 1. Simple Previous Searches (horizontal scrollable pills, persistent, deduplicated, unlimited)
         if (recentSearches.isNotEmpty()) {
             item(key = "previous_searches_header") {
-                SectionTitleRow(
-                    title = "Previous Searches",
-                    count = recentSearches.size,
-                    actionLabel = "Clear",
-                    onActionClick = onClearRecent,
-                    actionTestTag = "clear_previous_searches"
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .depthScrollEffect(discoveryListState, "previous_searches_header")
+                ) {
+                    SectionTitleRow(
+                        title = "Previous Searches",
+                        count = recentSearches.size,
+                        actionLabel = "Clear",
+                        onActionClick = onClearRecent,
+                        actionTestTag = "clear_previous_searches"
+                    )
+                }
             }
             item(key = "previous_searches_pills_row") {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollEffect(discoveryListState, "previous_searches_pills_row")
                         .testTag("previous_searches_row"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(vertical = 2.dp)
@@ -156,7 +163,9 @@ fun SearchDiscoveryContent(
         // 3. Suggestions Header + Shuffle
         item(key = "suggestions_header") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .depthScrollEffect(discoveryListState, "suggestions_header"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -212,6 +221,7 @@ fun SearchDiscoveryContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .depthScrollEffect(discoveryListState, "suggestions_bento_pair")
                         .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -237,11 +247,17 @@ fun SearchDiscoveryContent(
             listSuggestions,
             key = { item -> "dyn_${item.source.name}_${item.query}" }
         ) { suggestion ->
-            CleanSuggestionCard(
-                suggestion = suggestion,
-                onSelect = { onQuickSelect(suggestion.query) },
-                onSpeak = { onSpeak(suggestion.query) }
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .depthScrollEffect(discoveryListState, "dyn_${suggestion.source.name}_${suggestion.query}")
+            ) {
+                CleanSuggestionCard(
+                    suggestion = suggestion,
+                    onSelect = { onQuickSelect(suggestion.query) },
+                    onSpeak = { onSpeak(suggestion.query) }
+                )
+            }
         }
     }
 }

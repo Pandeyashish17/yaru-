@@ -71,8 +71,11 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.AppSprings
 import com.example.ui.components.LocalReduceMotion
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberPersistentScrollState
 import com.example.ui.theme.MasteredGreen
 import com.example.ui.theme.MasteredGreenBg
@@ -178,10 +181,12 @@ fun GrammarQuizScreen(
                     key = "grammar_quiz_$currentIndex",
                     isReady = true
                 )
+                val depthHost = rememberDepthScrollViewport(quizScroll)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
+                        .depthScrollViewport(depthHost)
                         .verticalScroll(quizScroll)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -197,7 +202,8 @@ fun GrammarQuizScreen(
                                     SectionIntroExample("어제 영화를 ___. → 봤어요", "भूतकाल (Past Tense) जनाउने शब्द '어제 (हिजो)' भएकाले '봤어요 (हेरेँ)' हुन्छ।")
                                 ),
                                 testTag = "grammar_quiz_intro_card"
-                            )
+                            ),
+                            modifier = Modifier.depthScrollItem(depthHost)
                         )
                     }
 
@@ -206,7 +212,9 @@ fun GrammarQuizScreen(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .depthScrollItem(depthHost)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -305,6 +313,7 @@ fun GrammarQuizScreen(
                             border = BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .depthScrollItem(depthHost)
                                 .defaultMinSize(minHeight = 52.dp)
                                 .then(
                                     if (chosenOption == null) {
@@ -364,7 +373,8 @@ fun GrammarQuizScreen(
                     AnimatedVisibility(
                         visible = chosenOption != null,
                         enter = AppMotionSpecs.expandFadeIn(reduceMotion),
-                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion)
+                        exit = AppMotionSpecs.shrinkFadeOut(reduceMotion),
+                        modifier = Modifier.depthScrollItem(depthHost)
                     ) {
                         val isCorrect = chosenOption == currentQuestion.correctIndex
                         val answerText = currentQuestion.options.getOrNull(currentQuestion.correctIndex).orEmpty()

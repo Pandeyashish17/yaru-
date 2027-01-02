@@ -76,6 +76,7 @@ import com.example.model.VocabularyWord
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.SortMenuButton
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.rememberNavState
@@ -402,49 +403,55 @@ fun SavedScreen(
                         key = { _, it -> it.key },
                         contentType = { _, _ -> "saved_row" }
                     ) { index, row ->
-                        SavedListItemRow(
-                            row = row,
-                            colorIndex = index,
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = if (reduceMotion) snap() else tween(200),
-                                fadeOutSpec = if (reduceMotion) snap() else tween(160),
-                                placementSpec = if (reduceMotion) {
-                                    snap()
-                                } else {
-                                    spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                }
-                            ),
-                            onOpen = {
-                                when (row) {
-                                    is UnifiedSavedRow.WordRow -> {
-                                        SearchUsageStore.recordOpen(context, "vocab:${row.word.id}")
-                                        SavedItemNavigator.prepareWordNavigation(context, row.word.id)
-                                        onNavigateToWordCategory(row.word.categoryId)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    fadeInSpec = if (reduceMotion) snap() else tween(200),
+                                    fadeOutSpec = if (reduceMotion) snap() else tween(160),
+                                    placementSpec = if (reduceMotion) {
+                                        snap()
+                                    } else {
+                                        spring(
+                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
                                     }
-                                    is UnifiedSavedRow.GrammarRow -> {
-                                        SearchUsageStore.recordOpen(context, "grammar:${row.item.id}")
-                                        viewModel.selectItemForDetail(row.item)
-                                        onNavigateToGrammarDetail(row.item)
+                                )
+                                .depthScrollEffect(listState, row.key)
+                        ) {
+                            SavedListItemRow(
+                                row = row,
+                                colorIndex = index,
+                                onOpen = {
+                                    when (row) {
+                                        is UnifiedSavedRow.WordRow -> {
+                                            SearchUsageStore.recordOpen(context, "vocab:${row.word.id}")
+                                            SavedItemNavigator.prepareWordNavigation(context, row.word.id)
+                                            onNavigateToWordCategory(row.word.categoryId)
+                                        }
+                                        is UnifiedSavedRow.GrammarRow -> {
+                                            SearchUsageStore.recordOpen(context, "grammar:${row.item.id}")
+                                            viewModel.selectItemForDetail(row.item)
+                                            onNavigateToGrammarDetail(row.item)
+                                        }
+                                        is UnifiedSavedRow.OtherRow -> {
+                                            onOpenUniversalSaved(row.saved)
+                                        }
                                     }
-                                    is UnifiedSavedRow.OtherRow -> {
-                                        onOpenUniversalSaved(row.saved)
+                                },
+                                onSpeak = { viewModel.speakKorean(row.speakText) },
+                                onRemove = {
+                                    appHaptics(HapticFeedbackType.TextHandleMove)
+                                    when (row) {
+                                        is UnifiedSavedRow.WordRow -> viewModel.toggleWordBookmark(row.word)
+                                        is UnifiedSavedRow.GrammarRow -> viewModel.toggleBookmark(row.item)
+                                        is UnifiedSavedRow.OtherRow -> UniversalSavedStore.removeById(context, row.saved.id)
                                     }
                                 }
-                            },
-                            onSpeak = { viewModel.speakKorean(row.speakText) },
-                            onRemove = {
-                                appHaptics(HapticFeedbackType.TextHandleMove)
-                                when (row) {
-                                    is UnifiedSavedRow.WordRow -> viewModel.toggleWordBookmark(row.word)
-                                    is UnifiedSavedRow.GrammarRow -> viewModel.toggleBookmark(row.item)
-                                    is UnifiedSavedRow.OtherRow -> UniversalSavedStore.removeById(context, row.saved.id)
-                                }
-                            }
-                        )
-                        HorizontalDivider(color = ext.cardBorderFor(index, MinimalBorderSubtle), thickness = 0.7.dp)
+                            )
+                            HorizontalDivider(color = ext.cardBorderFor(index, MinimalBorderSubtle), thickness = 0.7.dp)
+                        }
                     }
                 }
             }

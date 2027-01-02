@@ -58,7 +58,10 @@ import com.example.data.DailyVerbCatalog
 import com.example.model.GrammarItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.GlobalSearchBarTrigger
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.rememberNavScrollState
 import com.example.ui.components.staggeredReveal
 import com.example.ui.theme.LocalExtendedColors
@@ -172,6 +175,8 @@ fun GrammarHubScreen(
         )
 
         // Main Content Area: Search trigger + Noun, Particles, and Verb cards
+        val hubScrollState = rememberNavScrollState("grammar_hub_scroll")
+        val depthHost = rememberDepthScrollViewport(hubScrollState)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -182,66 +187,77 @@ fun GrammarHubScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp)
-                    .verticalScroll(rememberNavScrollState("grammar_hub_scroll"))
+                    .depthScrollViewport(depthHost)
+                    .verticalScroll(hubScrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
             // Full-width, clean Search Trigger -> goes to SearchScreen
-            GlobalSearchBarTrigger(
-                onClick = onNavigateToSearch,
-                placeholder = "Search all patterns (은/는, 이/가, 기 때문에)...",
-                testTag = "grammar_hub_search_trigger"
-            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                GlobalSearchBarTrigger(
+                    onClick = onNavigateToSearch,
+                    placeholder = "Search all patterns (은/는, 이/가, 기 때문에)...",
+                    testTag = "grammar_hub_search_trigger"
+                )
+            }
 
             // Noun Card
             val nounSaved = nounItems.count { it.isBookmarked }
-            GrammarCategoryCard(
-                title = "Noun",
-                subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
-                countText = when {
-                    !isGrammarLoaded -> "Loading..."
-                    nounSaved > 0 -> "${nounItems.size} patterns · $nounSaved saved"
-                    else -> "${nounItems.size} patterns"
-                },
-                accentIndex = 0,
-                onClick = onNavigateToNounList,
-                testTag = "grammar_card_noun"
-            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                GrammarCategoryCard(
+                    title = "Noun",
+                    subtitle = "नामसँग जोडिने कणहरू (N + 이/가, N + 은/는...)",
+                    countText = when {
+                        !isGrammarLoaded -> "Loading..."
+                        nounSaved > 0 -> "${nounItems.size} patterns · $nounSaved saved"
+                        else -> "${nounItems.size} patterns"
+                    },
+                    accentIndex = 0,
+                    onClick = onNavigateToNounList,
+                    testTag = "grammar_card_noun"
+                )
+            }
 
             // Particles Card (directly after Noun)
-            GrammarCategoryCard(
-                title = "Particles",
-                subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
-                countText = "41 parts",
-                accentIndex = 1,
-                onClick = onNavigateToParticles,
-                testTag = "grammar_card_particles"
-            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                GrammarCategoryCard(
+                    title = "Particles",
+                    subtitle = "पूर्ण कण मार्गदर्शिका (은/는, 이/가, 을/를, 에, 에서...)",
+                    countText = "41 parts",
+                    accentIndex = 1,
+                    onClick = onNavigateToParticles,
+                    testTag = "grammar_card_particles"
+                )
+            }
 
             // Verb Card
             val verbSaved = verbItems.count { it.isBookmarked }
-            GrammarCategoryCard(
-                title = "Verb",
-                subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
-                countText = when {
-                    !isGrammarLoaded -> "Loading..."
-                    verbSaved > 0 -> "${verbItems.size} patterns · $verbSaved saved"
-                    else -> "${verbItems.size} patterns"
-                },
-                accentIndex = 2,
-                onClick = onNavigateToVerbList,
-                testTag = "grammar_card_verb"
-            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                GrammarCategoryCard(
+                    title = "Verb",
+                    subtitle = "क्रियासँग जोडिने रूपहरू (V + 아/어/여요, 기 때문에...)",
+                    countText = when {
+                        !isGrammarLoaded -> "Loading..."
+                        verbSaved > 0 -> "${verbItems.size} patterns · $verbSaved saved"
+                        else -> "${verbItems.size} patterns"
+                    },
+                    accentIndex = 2,
+                    onClick = onNavigateToVerbList,
+                    testTag = "grammar_card_verb"
+                )
+            }
 
             // Verb Combinations Card (directly below Verb)
-            GrammarCategoryCard(
-                title = "Verb Combinations",
-                subtitle = "१०० दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
-                countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "185"} patterns",
-                accentIndex = 3,
-                onClick = onNavigateToDailyVerbCombinations,
-                testTag = "grammar_card_daily_verbs"
-            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                GrammarCategoryCard(
+                    title = "Verb Combinations",
+                    subtitle = "१०० दैनिक क्रिया × सबै मिल्ने व्याकरण रूप र उदाहरण (규칙 · 불규칙)",
+                    countText = "${DailyVerbCatalog.verbs.size} verbs · ${if (isGrammarLoaded) "${verbItems.size}" else "185"} patterns",
+                    accentIndex = 3,
+                    onClick = onNavigateToDailyVerbCombinations,
+                    testTag = "grammar_card_daily_verbs"
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
             }

@@ -55,6 +55,7 @@ import com.example.data.UniversalSavedItem
 import com.example.model.PhraseItem
 import com.example.ui.GrammarViewModel
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.quickSaveClickable
 import com.example.ui.components.rememberQuickSaveHandler
 import com.example.ui.components.rememberPersistentLazyListState
@@ -213,17 +214,19 @@ fun PhrasesDetailScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    itemsIndexed(visiblePhrases, key = { idx, item -> "${item.id}_$idx" }) { _, item ->
-                        CleanTopicPhraseCard(
-                            item = item,
-                            onSpeak = { viewModel.speakKorean(item.korean) },
-                            onCopy = {
-                                clipboardManager.setText(
-                                    AnnotatedString("${item.korean}\n${item.english}")
-                                )
-                                Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
-                            }
-                        )
+                    itemsIndexed(visiblePhrases, key = { idx, item -> "${item.id}_$idx" }) { idx, item ->
+                        Box(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "${item.id}_$idx")) {
+                            CleanTopicPhraseCard(
+                                item = item,
+                                onSpeak = { viewModel.speakKorean(item.korean) },
+                                onCopy = {
+                                    clipboardManager.setText(
+                                        AnnotatedString("${item.korean}\n${item.english}")
+                                    )
+                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
                     }
 
                     item(key = "bottom_spacer") {

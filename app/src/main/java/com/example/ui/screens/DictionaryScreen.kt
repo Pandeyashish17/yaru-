@@ -76,8 +76,11 @@ import com.example.ui.components.GlobalSearchBarTrigger
 import com.example.ui.components.SharedMotionKeys
 import com.example.ui.components.appSharedBounds
 import com.example.ui.components.depthScrollEffect
+import com.example.ui.components.depthScrollItem
+import com.example.ui.components.depthScrollViewport
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.rememberDepthScrollViewport
 import com.example.ui.components.subtleScrollSpring
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.LocalExtendedColors
@@ -570,17 +573,22 @@ internal fun DictionaryDetailSheetContent(
     onClose: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val sheetScroll = rememberScrollState()
+    val depthHost = rememberDepthScrollViewport(sheetScroll)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .depthScrollViewport(depthHost)
+            .verticalScroll(sheetScroll)
             .padding(horizontal = 20.dp)
             .padding(bottom = 28.dp)
             .testTag("dictionary_detail_sheet"),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .depthScrollItem(depthHost),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
@@ -642,6 +650,7 @@ internal fun DictionaryDetailSheetContent(
         }
 
         FlowRow(
+            modifier = Modifier.depthScrollItem(depthHost),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -658,48 +667,54 @@ internal fun DictionaryDetailSheetContent(
 
         HorizontalDivider(color = MinimalBorderSubtle)
 
-        DetailBlock(title = "Meaning") {
-            Text(
-                text = entry.definition.ifBlank { entry.krdictDefinition },
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 24.sp
-            )
-        }
-
-        if (entry.krdictDefinition.isNotBlank() && entry.krdictDefinition != entry.definition) {
-            DetailBlock(title = "Full Dictionary Definition") {
+        Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+            DetailBlock(title = "Meaning") {
                 Text(
-                    text = entry.krdictDefinition,
-                    fontSize = 14.sp,
-                    color = MinimalTextSecondary,
-                    lineHeight = 21.sp
+                    text = entry.definition.ifBlank { entry.krdictDefinition },
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 24.sp
                 )
             }
         }
 
+        if (entry.krdictDefinition.isNotBlank() && entry.krdictDefinition != entry.definition) {
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                DetailBlock(title = "Full Dictionary Definition") {
+                    Text(
+                        text = entry.krdictDefinition,
+                        fontSize = 14.sp,
+                        color = MinimalTextSecondary,
+                        lineHeight = 21.sp
+                    )
+                }
+            }
+        }
+
         if (entry.formsList.isNotEmpty()) {
-            DetailBlock(title = "Forms & Variations") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    entry.formsList.forEachIndexed { i, form ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = ext.cardSurfaceFor(i, MaterialTheme.colorScheme.surfaceVariant),
-                            border = BorderStroke(1.dp, ext.cardBorderFor(i, MinimalBorderSubtle)),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onSearchTerm(form) }
-                        ) {
-                            Text(
-                                text = form,
-                                fontSize = 13.sp,
-                                fontWeight = if (ext.solidColorfulButtons) FontWeight.SemiBold else FontWeight.Normal,
-                                color = ext.cardContentFor(i, MaterialTheme.colorScheme.onSurface),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                DetailBlock(title = "Forms & Variations") {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        entry.formsList.forEachIndexed { i, form ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = ext.cardSurfaceFor(i, MaterialTheme.colorScheme.surfaceVariant),
+                                border = BorderStroke(1.dp, ext.cardBorderFor(i, MinimalBorderSubtle)),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onSearchTerm(form) }
+                            ) {
+                                Text(
+                                    text = form,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (ext.solidColorfulButtons) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = ext.cardContentFor(i, MaterialTheme.colorScheme.onSurface),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -707,25 +722,29 @@ internal fun DictionaryDetailSheetContent(
         }
 
         if (entry.grammarPoint.isNotBlank()) {
-            DetailBlock(title = "Grammar Note") {
-                Text(
-                    text = entry.grammarPoint,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 20.sp
-                )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                DetailBlock(title = "Grammar Note") {
+                    Text(
+                        text = entry.grammarPoint,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = 20.sp
+                    )
+                }
             }
         }
 
         if (entry.see.isNotBlank()) {
-            DetailBlock(title = "See Also") {
-                Text(
-                    text = entry.see,
-                    fontSize = 14.sp,
-                    color = ext.iconAccentFor(0, MaterialTheme.colorScheme.primary),
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable { onSearchTerm(entry.see.substringBefore(',').trim()) }
-                )
+            Box(modifier = Modifier.fillMaxWidth().depthScrollItem(depthHost)) {
+                DetailBlock(title = "See Also") {
+                    Text(
+                        text = entry.see,
+                        fontSize = 14.sp,
+                        color = ext.iconAccentFor(0, MaterialTheme.colorScheme.primary),
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clickable { onSearchTerm(entry.see.substringBefore(',').trim()) }
+                    )
+                }
             }
         }
 
@@ -735,6 +754,7 @@ internal fun DictionaryDetailSheetContent(
             onClick = onClose,
             modifier = Modifier
                 .fillMaxWidth()
+                .depthScrollItem(depthHost)
                 .height(48.dp)
         ) {
             Text("Close")

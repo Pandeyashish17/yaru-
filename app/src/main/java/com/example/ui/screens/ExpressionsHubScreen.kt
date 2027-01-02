@@ -67,6 +67,7 @@ import com.example.ui.GrammarViewModel
 import com.example.ui.components.AppMotionSpecs
 import com.example.ui.components.LocalReduceMotion
 import com.example.ui.components.LongPressSaveTip
+import com.example.ui.components.depthScrollEffect
 import com.example.ui.components.pressScale
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.theme.MinimalBorder
@@ -427,9 +428,10 @@ fun ExpressionsHubScreen(
                             filteredMimetic.isNotEmpty()
                         ) {
                             if (showHeaders) {
-                                expressionSectionHeader("header_mimetic", "Mimetic · 의성어 · 의태어", filteredMimetic.size)
+                                expressionSectionHeader(listState, "header_mimetic", "Mimetic · 의성어 · 의태어", filteredMimetic.size)
                             }
                             mimeticItemsBlock(
+                                listState = listState,
                                 items = filteredMimetic,
                                 viewModel = viewModel,
                                 onSelectMimeticItem = onSelectMimeticItem
@@ -440,9 +442,10 @@ fun ExpressionsHubScreen(
                             filteredBodyIdioms.isNotEmpty()
                         ) {
                             if (showHeaders) {
-                                expressionSectionHeader("header_body_idioms", "Body Idioms · 신체 관용어", filteredBodyIdioms.size)
+                                expressionSectionHeader(listState, "header_body_idioms", "Body Idioms · 신체 관용어", filteredBodyIdioms.size)
                             }
                             mimeticItemsBlock(
+                                listState = listState,
                                 items = filteredBodyIdioms,
                                 viewModel = viewModel,
                                 onSelectMimeticItem = onSelectMimeticItem
@@ -453,9 +456,10 @@ fun ExpressionsHubScreen(
                             filteredProverbs.isNotEmpty()
                         ) {
                             if (showHeaders) {
-                                expressionSectionHeader("header_proverbs", "Proverbs · 속담", filteredProverbs.size)
+                                expressionSectionHeader(listState, "header_proverbs", "Proverbs · 속담", filteredProverbs.size)
                             }
                             proverbItemsBlock(
+                                listState = listState,
                                 items = filteredProverbs,
                                 expandedId = expandedProverbId,
                                 onToggle = { id ->
@@ -471,9 +475,10 @@ fun ExpressionsHubScreen(
                             filteredFourChar.isNotEmpty()
                         ) {
                             if (showHeaders) {
-                                expressionSectionHeader("header_four_char", "4-Char Idioms · 사자성어", filteredFourChar.size)
+                                expressionSectionHeader(listState, "header_four_char", "4-Char Idioms · 사자성어", filteredFourChar.size)
                             }
                             proverbItemsBlock(
+                                listState = listState,
                                 items = filteredFourChar,
                                 expandedId = expandedProverbId,
                                 onToggle = { id ->
@@ -496,68 +501,77 @@ fun ExpressionsHubScreen(
 }
 
 private fun LazyListScope.expressionSectionHeader(
+    listState: androidx.compose.foundation.lazy.LazyListState,
     key: String,
     title: String,
     count: Int
 ) {
     item(key = key) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(horizontal = 16.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "$count",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = MinimalTextMuted
-            )
+        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, key)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "$count",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MinimalTextMuted
+                )
+            }
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
         }
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
     }
 }
 
 private fun LazyListScope.mimeticItemsBlock(
+    listState: androidx.compose.foundation.lazy.LazyListState,
     items: List<MimeticIdiomItem>,
     viewModel: GrammarViewModel,
     onSelectMimeticItem: (Int) -> Unit
 ) {
     items(items = items, key = { "mimetic_${it.id}" }) { item ->
-        MimeticIdiomRow(
-            item = item,
-            onSpeak = {
-                val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
-                if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
-            },
-            onClick = { onSelectMimeticItem(item.index) }
-        )
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "mimetic_${item.id}")) {
+            MimeticIdiomRow(
+                item = item,
+                onSpeak = {
+                    val speakable = TenseDataLoader.extractSpeakableKorean(item.expression)
+                    if (speakable.isNotEmpty()) viewModel.speakKorean(speakable)
+                },
+                onClick = { onSelectMimeticItem(item.index) }
+            )
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+        }
     }
 }
 
 private fun LazyListScope.proverbItemsBlock(
+    listState: androidx.compose.foundation.lazy.LazyListState,
     items: List<ProverbEntry>,
     expandedId: String,
     onToggle: (String) -> Unit,
     onSpeak: (String) -> Unit
 ) {
     items(items = items, key = { "proverb_${it.id}" }) { item ->
-        ProverbAccordionItem(
-            item = item,
-            isExpanded = expandedId == item.id,
-            onToggle = { onToggle(item.id) },
-            onSpeak = onSpeak
-        )
-        HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+        Column(modifier = Modifier.fillMaxWidth().depthScrollEffect(listState, "proverb_${item.id}")) {
+            ProverbAccordionItem(
+                item = item,
+                isExpanded = expandedId == item.id,
+                onToggle = { onToggle(item.id) },
+                onSpeak = onSpeak
+            )
+            HorizontalDivider(color = MinimalBorderSubtle, thickness = 0.8.dp)
+        }
     }
 }
 
