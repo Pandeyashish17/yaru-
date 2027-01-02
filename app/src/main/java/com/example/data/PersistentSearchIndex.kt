@@ -66,7 +66,7 @@ object PersistentSearchIndex {
 
     private const val DB_NAME = "global_search_index.db"
     private const val DB_VERSION = 5
-    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_7"
+    const val INDEX_SCHEMA_VERSION = "INDEX_SCHEMA_VERSION_9"
 
     const val SRC_PDF = "pdf"
     const val SRC_CULTURE = "culture"
@@ -108,9 +108,6 @@ object PersistentSearchIndex {
 
     internal val EXTRA_PERSISTED_SOURCES: List<String> = listOf(
         SRC_GRAMMAR,
-        SRC_SURVIVAL,
-        SRC_LISTENING,
-        SRC_CONVERSATION,
         SRC_RELATED_WORDS,
         SRC_PROVERB,
         SRC_EVERYDAY,
@@ -122,14 +119,9 @@ object PersistentSearchIndex {
         SRC_ADVERB,
         SRC_CONNECTOR,
         SRC_TEXTING,
-        SRC_SPEECH_LEVEL,
         SRC_SHORTENED,
         SRC_HANJA,
-        SRC_SPACING,
-        SRC_NOUN_MOD,
-        SRC_DEMONSTRATIVE,
         SRC_LOANWORD,
-        SRC_DIALOGUE,
         SRC_GUIDES,
         SRC_BUILTIN_CATALOGS
     )
@@ -137,18 +129,12 @@ object PersistentSearchIndex {
     private val SEARCHABLE_ASSET_DIRS = arrayOf(
         "culture",
         "grammar",
-        "phrases",
-        "survival",
         "words",
         "book_meanings"
     )
 
     private val SEARCHABLE_ROOT_FILES = arrayOf(
-        "epstopik_index.json",
         "culture_info_index.json",
-        "sentence_library.json",
-        "listening_conversations.json",
-        "conversation_collections.json",
         "gwange_related_words.json"
     )
 
@@ -1014,15 +1000,7 @@ object PersistentSearchIndex {
             }
             SRC_CULTURE -> sources.streamCultureChapters { ch ->
                 if (ch.chapterNumber <= 0) return@streamCultureChapters
-                val wordTerms = buildString(ch.words.size * 24 + ch.sentences.size * 32) {
-                    append(ch.koreanPassage)
-                    if (ch.nepaliTranslation.isNotBlank()) append('\n').append(ch.nepaliTranslation)
-                    if (ch.englishTranslation.isNotBlank()) append('\n').append(ch.englishTranslation)
-                    for (s in ch.sentences) {
-                        if (s.korean.isNotBlank()) append(' ').append(s.korean)
-                        if (s.nepali.isNotBlank()) append(' ').append(s.nepali)
-                        if (s.english.isNotBlank()) append(' ').append(s.english)
-                    }
+                val wordTerms = buildString(ch.words.size * 24) {
                     for (w in ch.words) {
                         if (w.word.isNotBlank()) append(' ').append(w.word)
                         if (w.base.isNotBlank() && w.base != w.word) append(' ').append(w.base)
@@ -1030,13 +1008,6 @@ object PersistentSearchIndex {
                         if (w.english.isNotBlank()) append(' ').append(w.english)
                         if (w.baseNepali.isNotBlank()) append(' ').append(w.baseNepali)
                         if (w.baseEnglish.isNotBlank()) append(' ').append(w.baseEnglish)
-                        if (w.grammar.isNotBlank()) append(' ').append(w.grammar)
-                        if (w.particleNote.isNotBlank()) append(' ').append(w.particleNote)
-                        for (m in w.morphemes) {
-                            if (m.token.isNotBlank()) append(' ').append(m.token)
-                            if (m.meaning.isNotBlank()) append(' ').append(m.meaning)
-                            if (m.explanation.isNotBlank()) append(' ').append(m.explanation)
-                        }
                     }
                 }
                 val sub = listOf(ch.titleNepali, ch.titleEnglish).filter { it.isNotBlank() }.joinToString(" • ")
@@ -1046,12 +1017,12 @@ object PersistentSearchIndex {
                     title = ch.title.ifBlank { "Chapter ${ch.chapterNumber}" },
                     subtitle = sub,
                     body = wordTerms,
-                    choseong = MultilingualTextNormalizer.extractChoseong("${ch.title} ${ch.koreanPassage}").take(160),
+                    choseong = MultilingualTextNormalizer.extractChoseong(ch.title).take(120),
                     importance = 76,
                     extraIntA = ch.chapterNumber,
                     extraIntB = ch.wordCount,
                     extraIntC = 0,
-                    extraText = ch.koreanPassage.take(220),
+                    extraText = "",
                     maxNgrams = 24
                 )
             }
@@ -1270,10 +1241,9 @@ object PersistentSearchIndex {
             }
         }
 
-        val pdfCount = counts[SRC_PDF] ?: 0
         val cultureCount = counts[SRC_CULTURE] ?: 0
-        val sentenceCount = counts[SRC_SENTENCE] ?: 0
-        val coreOk = pdfCount > 0 && cultureCount > 0 && sentenceCount > 0
+        val bookWordCount = counts[SRC_BOOK_WORD] ?: 0
+        val coreOk = cultureCount > 0 && bookWordCount > 0
 
         synchronized(dbLock) {
             var txStarted = false
@@ -1347,11 +1317,10 @@ object PersistentSearchIndex {
             }
         }
 
-        val pdfCount = stagedBySrc[SRC_PDF]?.first?.docCount ?: 0
         val cultureCount = stagedBySrc[SRC_CULTURE]?.first?.docCount ?: 0
-        val sentenceCount = stagedBySrc[SRC_SENTENCE]?.first?.docCount ?: 0
+        val bookWordCount = stagedBySrc[SRC_BOOK_WORD]?.first?.docCount ?: 0
         // Refuse to commit an incomplete/empty rebuild of core sources so previous valid index is preserved.
-        if (pdfCount <= 0 || cultureCount <= 0 || sentenceCount <= 0) {
+        if (cultureCount <= 0 || bookWordCount <= 0) {
             return false
         }
 

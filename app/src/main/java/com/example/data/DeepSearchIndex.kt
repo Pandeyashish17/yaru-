@@ -935,20 +935,15 @@ internal object DeepSearchIndex {
                     }
                 }
             }
-            val extraRaw = buildString(256) {
+            val extraRaw = buildString(128) {
                 if (item.topic.isNotEmpty()) append(item.topic)
-                if (item.primaryNepaliDefinition.isNotEmpty()) append('\n').append(item.primaryNepaliDefinition)
-                if (item.explanation.isNotEmpty()) append('\n').append(item.explanation)
+                if (item.category.isNotEmpty()) append('\n').append(item.category)
                 for (syn in item.synonyms) append('\n').append(syn)
                 for (ant in item.antonyms) append('\n').append(ant)
                 for (rel in item.allRelatedWords) append('\n').append(rel)
                 for (m in item.meanings) {
                     if (m.englishMeaning.isNotEmpty()) append('\n').append(m.englishMeaning)
                     if (m.nepaliMeaning.isNotEmpty()) append('\n').append(m.nepaliMeaning)
-                    if (m.nepaliDefinition.isNotEmpty()) append('\n').append(m.nepaliDefinition)
-                }
-                for (ex in item.examples) {
-                    append('\n').append(ex.korean).append(' ').append(ex.nepali)
                 }
             }
             out.add(

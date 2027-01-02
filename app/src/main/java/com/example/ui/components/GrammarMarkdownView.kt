@@ -17,10 +17,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -143,7 +148,8 @@ fun GrammarMarkdownView(
     markdown: String,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
-    onSpeakKorean: ((String) -> Unit)? = null
+    onSpeakKorean: ((String) -> Unit)? = null,
+    speakKoreanBlocks: Boolean = false
 ) {
     val primaryColor = MaterialTheme.colorScheme.onSurface
     val codeBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
@@ -216,20 +222,79 @@ fun GrammarMarkdownView(
                 }
 
                 is MdBlock.Paragraph -> {
-                    Text(
-                        text = block.text,
-                        fontSize = bodySize,
-                        lineHeight = bodyLineHeight,
-                        color = primaryColor.copy(alpha = 0.92f)
-                    )
+                    val speakable = if (speakKoreanBlocks && onSpeakKorean != null) {
+                        extractSpeakableBlockKorean(block.text.text)
+                    } else {
+                        null
+                    }
+                    if (speakable != null && onSpeakKorean != null) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MinimalBorderSubtle),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onSpeakKorean(speakable) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = block.text,
+                                    fontSize = bodySize,
+                                    lineHeight = bodyLineHeight,
+                                    color = primaryColor.copy(alpha = 0.94f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 4.dp)
+                                )
+                                IconButton(
+                                    onClick = { onSpeakKorean(speakable) },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = "Speak Korean",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = block.text,
+                            fontSize = bodySize,
+                            lineHeight = bodyLineHeight,
+                            color = primaryColor.copy(alpha = 0.92f)
+                        )
+                    }
                 }
 
                 is MdBlock.Bullet -> {
+                    val speakable = if (speakKoreanBlocks && onSpeakKorean != null) {
+                        extractSpeakableBlockKorean(block.text.text)
+                    } else {
+                        null
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = (block.indent * 12).dp),
-                        verticalAlignment = Alignment.Top
+                            .padding(start = (block.indent * 12).dp)
+                            .then(
+                                if (speakable != null && onSpeakKorean != null) {
+                                    Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { onSpeakKorean(speakable) }
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (block.indent > 0) "◦" else "•",
@@ -237,15 +302,33 @@ fun GrammarMarkdownView(
                             fontWeight = FontWeight.Bold,
                             lineHeight = listLineHeight,
                             color = MinimalTextSecondary,
-                            modifier = Modifier.width(15.dp)
+                            modifier = Modifier
+                                .width(15.dp)
+                                .align(Alignment.Top)
+                                .padding(top = if (speakable != null) 11.dp else 0.dp)
                         )
                         Text(
                             text = block.text,
                             fontSize = listSize,
                             lineHeight = listLineHeight,
                             color = primaryColor.copy(alpha = 0.92f),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = if (speakable != null) 8.dp else 0.dp)
                         )
+                        if (speakable != null && onSpeakKorean != null) {
+                            IconButton(
+                                onClick = { onSpeakKorean(speakable) },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = "Speak Korean",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -589,6 +672,29 @@ private fun extractKoreanPhrase(raw: String): String {
     val cleaned = raw.replace("**", "").replace("`", "").replace("*", "").trim()
     val match = HANGUL_EXTRACT_REGEX.find(cleaned) ?: return ""
     return match.value.trim().takeIf { it.any { ch -> ch in '\uAC00'..'\uD7A3' } }.orEmpty()
+}
+
+private val LEADING_ITEM_NUM_REGEX = Regex("^[०-९0-9]+[.)]\\s*")
+
+private fun extractSpeakableBlockKorean(plainText: String): String? {
+    val firstLine = plainText.lineSequence().firstOrNull()?.trim().orEmpty()
+    if (firstLine.isEmpty() || firstLine.contains("______")) return null
+    val body = LEADING_ITEM_NUM_REGEX.replaceFirst(firstLine, "").trim()
+    if (body.isEmpty()) return null
+    val firstChar = body.first()
+    val isHangulLead = firstChar in '\uAC00'..'\uD7A3' || firstChar in '\u3130'..'\u318F'
+    if (isHangulLead) {
+        val candidate = if (body.contains(" → ")) body.substringAfter(" → ").trim() else body
+        return extractKoreanPhrase(candidate).takeIf { it.isNotEmpty() }
+    }
+    if (body.contains(" = ")) {
+        val rhs = body.substringAfter(" = ").trim()
+        val rhsFirst = rhs.firstOrNull()
+        if (rhsFirst != null && (rhsFirst in '\uAC00'..'\uD7A3' || rhsFirst in '\u3130'..'\u318F')) {
+            return extractKoreanPhrase(rhs).takeIf { it.isNotEmpty() }
+        }
+    }
+    return null
 }
 
 private fun parseGrammarMarkdown(

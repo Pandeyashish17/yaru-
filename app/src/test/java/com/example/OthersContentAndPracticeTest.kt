@@ -36,15 +36,29 @@ class OthersContentAndPracticeTest {
     }
 
     @Test
-    fun nounModifying_loadsAllPatternsWithTransformsAndExamples() {
+    fun nounModifying_loadsAllTenNewPartsWithMarkdownAndCleanExamples() {
         val patterns = OthersContentLoader.parseNounModifying(
             assetFile("grammar/noun_modifying.json").readText(Charsets.UTF_8)
         )
-        assertEquals(12, patterns.size)
+        assertEquals(10, patterns.size)
+        val expectedIds = (1..10).map { "nm_part_$it" }
+        assertEquals(expectedIds, patterns.map { it.id })
+        assertTrue(patterns.none { it.id == "nm_adj_present" })
+        assertTrue(patterns.first().badge == "भाग १")
+        assertTrue(patterns.last().badge == "भाग १०")
+        assertTrue(patterns[8].markdown.contains("अभ्यास ३"))
+        assertTrue(patterns[6].markdown.contains("Descriptive Verb"))
+
         patterns.forEach { p ->
-            assertTrue(p.ruleNepali.isNotBlank())
-            assertTrue(p.transforms.isNotEmpty())
-            assertTrue(p.examples.isNotEmpty())
+            assertTrue("Missing badge for ${p.id}", p.badge.isNotBlank())
+            assertTrue("Missing ruleNepali for ${p.id}", p.ruleNepali.isNotBlank())
+            assertTrue("Missing markdown for ${p.id}", p.markdown.isNotBlank())
+            assertTrue(
+                "Expected markdown sections for ${p.id}",
+                com.example.ui.screens.splitNounModifyingMarkdownSections(p.markdown).isNotEmpty()
+            )
+            assertTrue("Missing transforms for ${p.id}", p.transforms.isNotEmpty())
+            assertTrue("Missing examples for ${p.id}", p.examples.isNotEmpty())
             p.examples.forEach { ex ->
                 assertFalse("Slash in noun modifying example: ${ex.korean}", ex.korean.contains("/"))
             }

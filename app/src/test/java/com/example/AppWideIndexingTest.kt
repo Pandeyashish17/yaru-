@@ -44,7 +44,7 @@ class AppWideIndexingTest {
         PersistentSearchIndex.datasetRebuildCounts.clear()
         PersistentSearchIndex.rebuildExecutionCount.set(0)
 
-        assertEquals("Expected 31 registered datasets (1 dict + 30 Deep Search)", 31, AppIndexManager.allDescriptors.size)
+        assertEquals("Expected 20 registered datasets (1 dict + 19 Deep Search)", 20, AppIndexManager.allDescriptors.size)
 
         val heapBeforeMb = usedHeapMb()
         val t0 = System.nanoTime()
@@ -59,9 +59,9 @@ class AppWideIndexingTest {
 
         // Verify every Deep Search dataset is recorded INDEXED in dataset_registry
         val records = PersistentSearchIndex.readAllDatasetRecords(context)
-        assertEquals("dataset_registry must contain exactly 30 persisted Deep Search datasets", 30, records.size)
-        for (removedId in listOf("sentence_build", "grammar_quiz", "ear_training", "book_audio_meta")) {
-            assertFalse("Removed dataset '$removedId' must NOT be in dataset_registry", records.containsKey(removedId))
+        assertEquals("dataset_registry must contain exactly 19 persisted Deep Search datasets", 19, records.size)
+        for (removedId in listOf("pdf", "phrase", "sentence_lib", "conversation", "speech_level", "spacing", "noun_mod", "demonstrative", "dialogue", "listening", "survival", "sentence_build", "grammar_quiz", "ear_training", "book_audio_meta")) {
+            assertFalse("Excluded dataset '$removedId' must NOT be in dataset_registry", records.containsKey(removedId))
         }
         for (desc in AppIndexManager.allDescriptors) {
             if (desc.id == AppIndexManager.DATASET_DICTIONARY) continue
@@ -73,7 +73,7 @@ class AppWideIndexingTest {
             }
         }
 
-        // Verify removed builtin catalog prefixes are absent and kept ones are present in search_docs
+        // Verify removed builtin catalog prefixes are absent and only basic + counter are present in search_docs
         val deepDb = android.database.sqlite.SQLiteDatabase.openDatabase(
             context.getDatabasePath("global_search_index.db").absolutePath,
             null,
@@ -85,14 +85,14 @@ class AppWideIndexingTest {
                     return if (c.moveToFirst()) c.getInt(0) else 0
                 }
             }
-            for (removedPrefix in listOf("cat:label:", "cat:help:", "cat:hangul_c:", "cat:hangul_v:", "cat:batchim:", "cat:shadow:")) {
+            for (removedPrefix in listOf("cat:label:", "cat:help:", "cat:hangul_c:", "cat:hangul_v:", "cat:batchim:", "cat:shadow:", "cat:sign:", "cat:irreg:", "cat:pronoun:", "cat:vtrans:")) {
                 assertEquals("Removed prefix '$removedPrefix' must have 0 indexed rows", 0, countPrefix(removedPrefix))
             }
-            for (keptPrefix in listOf("cat:sign:", "cat:irreg:", "cat:counter:", "cat:pronoun:", "cat:basic:", "cat:vtrans:")) {
+            for (keptPrefix in listOf("cat:counter:", "cat:basic:")) {
                 assertTrue("Kept prefix '$keptPrefix' must have indexed rows > 0", countPrefix(keptPrefix) > 0)
             }
             val unexpectedBuiltin = deepDb.rawQuery(
-                "SELECT COUNT(*) FROM search_docs WHERE source = ? AND source_key NOT LIKE 'cat:sign:%' AND source_key NOT LIKE 'cat:irreg:%' AND source_key NOT LIKE 'cat:counter:%' AND source_key NOT LIKE 'cat:pronoun:%' AND source_key NOT LIKE 'cat:basic:%' AND source_key NOT LIKE 'cat:vtrans:%'",
+                "SELECT COUNT(*) FROM search_docs WHERE source = ? AND source_key NOT LIKE 'cat:counter:%' AND source_key NOT LIKE 'cat:basic:%'",
                 arrayOf(PersistentSearchIndex.SRC_BUILTIN_CATALOGS)
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             assertEquals("No unexpected rows should exist in builtin_catalogs", 0, unexpectedBuiltin)
@@ -116,21 +116,21 @@ class AppWideIndexingTest {
             PersistentSearchIndex.rebuildExecutionCount.get()
         )
 
-        // Verify incremental single-dataset rebuild touches ONLY speech_level
+        // Verify incremental single-dataset rebuild touches ONLY adverb
         val beforeGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
-        val beforeSentence = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SENTENCE]?.get() ?: 0
-        val beforeSpeech = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SPEECH_LEVEL]?.get() ?: 0
+        val beforeBook = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BOOK_WORD]?.get() ?: 0
+        val beforeAdverb = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_ADVERB]?.get() ?: 0
 
-        val incOk = PersistentSearchIndex.rebuildSingleDataset(context, PersistentSearchIndex.SRC_SPEECH_LEVEL)
+        val incOk = PersistentSearchIndex.rebuildSingleDataset(context, PersistentSearchIndex.SRC_ADVERB)
         assertTrue("Single dataset incremental rebuild must succeed", incOk)
 
         val afterGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
-        val afterSentence = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SENTENCE]?.get() ?: 0
-        val afterSpeech = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SPEECH_LEVEL]?.get() ?: 0
+        val afterBook = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BOOK_WORD]?.get() ?: 0
+        val afterAdverb = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_ADVERB]?.get() ?: 0
 
-        assertEquals("Only speech_level should increment", beforeSpeech + 1, afterSpeech)
+        assertEquals("Only adverb should increment", beforeAdverb + 1, afterAdverb)
         assertEquals("Grammar must NOT rebuild", beforeGrammar, afterGrammar)
-        assertEquals("Sentence library must NOT rebuild", beforeSentence, afterSentence)
+        assertEquals("Book words must NOT rebuild", beforeBook, afterBook)
 
         // Verify Dictionary v2 Choseong B-tree search returns accurate Korean results
         val dictChoStart = System.nanoTime()
@@ -190,9 +190,19 @@ class AppWideIndexingTest {
             assertTrue("helplines must be empty", res.helplines.isEmpty())
             assertTrue("batchim must be empty", res.batchim.isEmpty())
             assertTrue("hangul must be empty", res.hangul.isEmpty())
+            assertTrue("bookPdfs must be empty", res.bookPdfs.isEmpty())
+            assertTrue("phrases must be empty", res.phrases.isEmpty())
+            assertTrue("sentenceLibrary must be empty", res.sentenceLibrary.isEmpty())
+            assertTrue("conversations must be empty", res.conversations.isEmpty())
+            assertTrue("irregularVerbs must be empty", res.irregularVerbs.isEmpty())
+            assertTrue("speechLevels must be empty", res.speechLevels.isEmpty())
+            assertTrue("safetySigns must be empty", res.safetySigns.isEmpty())
+            assertTrue("verbTransformer must be empty", res.verbTransformer.isEmpty())
+            assertTrue("verbCombinations must be empty", res.verbCombinations.isEmpty())
+            assertTrue("listeningConversations must be empty", res.listeningConversations.isEmpty())
         }
 
-        // Verify broad common query also emits zero hits from removed sections
+        // Verify broad common query also emits zero hits from removed/excluded sections
         val broad = DeepSearchEngine.search(
             context = context,
             rawQuery = "가",
@@ -214,6 +224,16 @@ class AppWideIndexingTest {
         assertTrue("helplines must be empty for '가'", broad.helplines.isEmpty())
         assertTrue("batchim must be empty for '가'", broad.batchim.isEmpty())
         assertTrue("hangul must be empty for '가'", broad.hangul.isEmpty())
+        assertTrue("bookPdfs must be empty for '가'", broad.bookPdfs.isEmpty())
+        assertTrue("phrases must be empty for '가'", broad.phrases.isEmpty())
+        assertTrue("sentenceLibrary must be empty for '가'", broad.sentenceLibrary.isEmpty())
+        assertTrue("conversations must be empty for '가'", broad.conversations.isEmpty())
+        assertTrue("irregularVerbs must be empty for '가'", broad.irregularVerbs.isEmpty())
+        assertTrue("speechLevels must be empty for '가'", broad.speechLevels.isEmpty())
+        assertTrue("safetySigns must be empty for '가'", broad.safetySigns.isEmpty())
+        assertTrue("verbTransformer must be empty for '가'", broad.verbTransformer.isEmpty())
+        assertTrue("verbCombinations must be empty for '가'", broad.verbCombinations.isEmpty())
+        assertTrue("listeningConversations must be empty for '가'", broad.listeningConversations.isEmpty())
 
         println(
             """

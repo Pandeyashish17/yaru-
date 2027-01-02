@@ -95,15 +95,13 @@ class DictionaryIndexWorker(
             }
             if (ready) {
                 Result.success()
-            } else if (runAttemptCount < MAX_RETRIES) {
-                Result.retry()
             } else {
-                Result.failure()
+                Result.retry()
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+            Result.retry()
         }
     }
 
@@ -181,7 +179,6 @@ class DictionaryIndexWorker(
         const val KEY_PERCENT = "progress_percent"
         const val KEY_PHASE = "progress_phase"
 
-        private const val MAX_RETRIES = 3
         private const val NOTIFY_THROTTLE_MS = 250L
 
         fun ensureNotificationChannel(context: Context) {
@@ -317,15 +314,13 @@ class AppIndexWorker(
             }
             if (allOk) {
                 Result.success()
-            } else if (runAttemptCount < MAX_RETRIES) {
-                Result.retry()
             } else {
-                Result.failure()
+                Result.retry()
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+            Result.retry()
         }
     }
 
@@ -384,7 +379,6 @@ class AppIndexWorker(
         const val KEY_LABEL = "app_idx_label"
         const val KEY_PROCESSED = "app_idx_processed"
         const val KEY_TOTAL = "app_idx_total"
-        private const val MAX_RETRIES = 3
         private const val NOTIFY_THROTTLE_MS = 250L
     }
 }

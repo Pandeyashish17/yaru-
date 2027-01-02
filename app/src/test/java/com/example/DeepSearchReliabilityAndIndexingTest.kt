@@ -59,7 +59,7 @@ class DeepSearchReliabilityAndIndexingTest {
     fun truthfulFailureStatusAndSelectiveRetryRecoverWithoutRebuildingHealthyDatasets() = runBlocking {
         assertTrue("Initial index build must succeed", AppIndexManager.ensureAllIndexed(context))
         val healthyRecords = PersistentSearchIndex.readAllDatasetRecords(context)
-        assertEquals(30, healthyRecords.size)
+        assertEquals(19, healthyRecords.size)
         assertEquals(0, AppIndexManager.state.value.failedDatasetsCount)
 
         // Simulate a single FAILED dataset row with doc_count = 0 in dataset_registry
@@ -68,7 +68,7 @@ class DeepSearchReliabilityAndIndexingTest {
         try {
             db.execSQL(
                 "UPDATE dataset_registry SET status = ?, doc_count = 0, last_error = ? WHERE dataset_id = ?",
-                arrayOf(DatasetIndexStatus.FAILED.name, "Simulated dataset failure", PersistentSearchIndex.SRC_SPEECH_LEVEL)
+                arrayOf(DatasetIndexStatus.FAILED.name, "Simulated dataset failure", PersistentSearchIndex.SRC_ADVERB)
             )
         } finally {
             db.close()
@@ -80,30 +80,30 @@ class DeepSearchReliabilityAndIndexingTest {
         val refreshed = AppIndexManager.state.value
         assertEquals("Failed dataset must be counted truthfully", 1, refreshed.failedDatasetsCount)
         assertFalse("Overall index must NOT report isAllReady when a dataset failed", refreshed.isAllReady)
-        assertEquals("Speech Levels: Simulated dataset failure", refreshed.lastError)
+        assertEquals("Adverbs: Simulated dataset failure", refreshed.lastError)
 
-        val beforeSpeech = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SPEECH_LEVEL]?.get() ?: 0
+        val beforeAdverb = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_ADVERB]?.get() ?: 0
         val beforeGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
-        val beforeSentence = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SENTENCE]?.get() ?: 0
+        val beforeBook = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BOOK_WORD]?.get() ?: 0
 
         val recovered = AppIndexManager.retryFailedDatasets(context)
         assertTrue("retryFailedDatasets must recover the failed dataset", recovered)
 
-        val afterSpeech = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SPEECH_LEVEL]?.get() ?: 0
+        val afterAdverb = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_ADVERB]?.get() ?: 0
         val afterGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
-        val afterSentence = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_SENTENCE]?.get() ?: 0
+        val afterBook = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BOOK_WORD]?.get() ?: 0
 
-        assertEquals("Failed dataset should rebuild exactly once", beforeSpeech + 1, afterSpeech)
+        assertEquals("Failed dataset should rebuild exactly once", beforeAdverb + 1, afterAdverb)
         assertEquals("Healthy grammar dataset must NOT rebuild", beforeGrammar, afterGrammar)
-        assertEquals("Healthy sentence_lib dataset must NOT rebuild", beforeSentence, afterSentence)
+        assertEquals("Healthy book_words dataset must NOT rebuild", beforeBook, afterBook)
         assertEquals(0, AppIndexManager.state.value.failedDatasetsCount)
-        val afterRecord = PersistentSearchIndex.readAllDatasetRecords(context)[PersistentSearchIndex.SRC_SPEECH_LEVEL]
+        val afterRecord = PersistentSearchIndex.readAllDatasetRecords(context)[PersistentSearchIndex.SRC_ADVERB]
         assertEquals(DatasetIndexStatus.INDEXED, afterRecord?.status)
         assertTrue("Recovered dataset must have docCount > 0", (afterRecord?.docCount ?: 0) > 0)
     }
 
     @Test
-    fun richEducationalContentIsIndexedInBuiltinCatalogs() = runBlocking {
+    fun meaningOnlyContentIsIndexedInBuiltinCatalogsAndCulture() = runBlocking {
         assertTrue(AppIndexManager.ensureAllIndexed(context))
         val db = SQLiteDatabase.openDatabase(
             context.getDatabasePath("global_search_index.db").absolutePath,
@@ -111,44 +111,30 @@ class DeepSearchReliabilityAndIndexingTest {
             SQLiteDatabase.OPEN_READONLY
         )
         try {
-            // Irregular verb exception & rule text must be present in cat:irreg: body
-            val sampleException = IrregularVerbsData.CATEGORIES.firstOrNull { it.exceptions.isNotEmpty() }?.exceptions?.first()
-            if (sampleException != null) {
-                val foundException = db.rawQuery(
-                    "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:irreg:%' AND body LIKE ?",
-                    arrayOf("%${sampleException.base}%")
-                ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-                assertTrue("Irregular verb exception '${sampleException.base}' must be indexed", foundException > 0)
-            }
-
-            // Pronoun chapters must have non-empty body extracted from PronounContentBlocks
-            val nonEmptyPronouns = db.rawQuery(
-                "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:pronoun:%' AND length(trim(body)) > 20",
+            val basicCount = db.rawQuery(
+                "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:basic:%'",
                 null
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            assertEquals(
-                "Every PronounUsageRepository chapter must have rich indexed body text",
-                PronounUsageRepository.chapters.size,
-                nonEmptyPronouns
-            )
+            assertTrue("Basic meanings must be indexed", basicCount > 0)
 
-            // Verb transformer must index conjugated forms from VerbEndingType
-            val sampleVerb = VerbTransformerRepository.verbs.first()
-            val pastForm = sampleVerb.formFor(VerbEndingType.PAST).fullForm
-            if (pastForm.isNotBlank()) {
-                val foundPast = db.rawQuery(
-                    "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:vtrans:%' AND body LIKE ?",
-                    arrayOf("%$pastForm%")
-                ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-                assertTrue("Verb transformer past form '$pastForm' must be indexed", foundPast > 0)
-            }
+            val counterCount = db.rawQuery(
+                "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:counter:%'",
+                null
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            assertTrue("Counters must be indexed", counterCount > 0)
 
-            // Culture chapters must have substantial indexed bodies including sentences/morphemes
-            val richCulture = db.rawQuery(
-                "SELECT COUNT(*) FROM search_docs WHERE source = ? AND length(trim(body)) > 40",
+            val excludedCatalogs = db.rawQuery(
+                "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:irreg:%' OR source_key LIKE 'cat:pronoun:%' OR source_key LIKE 'cat:vtrans:%' OR source_key LIKE 'cat:sign:%'",
+                null
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            assertEquals("Excluded builtin catalogs must have 0 rows", 0, excludedCatalogs)
+
+            // Culture chapters must index vocabulary meanings & titles (not empty)
+            val cultureCount = db.rawQuery(
+                "SELECT COUNT(*) FROM search_docs WHERE source = ? AND length(trim(body)) > 0",
                 arrayOf(PersistentSearchIndex.SRC_CULTURE)
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            assertTrue("Culture chapters must index detailed content", richCulture > 0)
+            assertTrue("Culture chapters must index word meanings", cultureCount > 0)
         } finally {
             db.close()
         }
@@ -181,7 +167,7 @@ class DeepSearchReliabilityAndIndexingTest {
     @Test
     fun failingSourceDoesNotCancelHealthySiblingSources() = runBlocking {
         DeepSearchEngine.testSourceHook = { sourceName ->
-            if (sourceName == "culture" || sourceName == "sentence_lib" || sourceName == "pdf") {
+            if (sourceName == "culture" || sourceName == "grammar" || sourceName == "book_words") {
                 throw IllegalStateException("Simulated failure in $sourceName")
             }
         }
@@ -203,7 +189,8 @@ class DeepSearchReliabilityAndIndexingTest {
         assertEquals("water", results.query)
         assertTrue("Healthy sources must still return results despite sibling failures", results.totalCount > 0)
         assertTrue("Failing culture source should yield empty list safely", results.cultureInfo.isEmpty())
-        assertTrue("Failing pdf source should yield empty list safely", results.bookPdfs.isEmpty())
+        assertTrue("Failing grammar source should yield empty list safely", results.grammarItems.isEmpty())
+        assertTrue("Failing book_words source should yield empty list safely", results.bookWords.isEmpty())
         assertTrue("Progressive accumulator must flush final results", partials.isNotEmpty())
         assertEquals(
             "Final flushed progressive snapshot must match final totalCount",
@@ -216,7 +203,7 @@ class DeepSearchReliabilityAndIndexingTest {
     fun hangingSourceTimesOutCleanlyAndSearchReachesTerminalState() = runBlocking {
         DeepSearchEngine.perSourceTimeoutMs = 150L
         DeepSearchEngine.testSourceHook = { sourceName ->
-            if (sourceName == "pdf") {
+            if (sourceName == "grammar") {
                 delay(5_000L)
             }
         }
@@ -282,6 +269,100 @@ class DeepSearchReliabilityAndIndexingTest {
         assertFalse("Deep search DB is still absent", PersistentSearchIndex.isIndexBuilt(context))
         assertTrue("Dictionary search must still work independently", hits.isNotEmpty())
         assertEquals("물", hits.first().word)
+    }
+
+    @Test
+    fun meaningOnlySearchSkipsExampleSentencesAndExcludedDatasets() = runBlocking {
+        assertTrue(AppIndexManager.ensureAllIndexed(context))
+        val results = DeepSearchEngine.search(
+            context = context,
+            rawQuery = "달력",
+            allVocabulary = emptyList(),
+            allGrammar = emptyList(),
+            everydayWordsInput = emptyList(),
+            antonymsInput = emptyList(),
+            synonymsInput = emptyList(),
+            homonymsInput = emptyList(),
+            multiMeaningsInput = emptyList(),
+            extendedVerbsInput = emptyList(),
+            sortMode = SearchSortMode.RELEVANCE
+        )
+        assertTrue("Book words must still match 달력", results.bookWords.isNotEmpty())
+        assertTrue("Related words must still match 달력", results.relatedWords.isNotEmpty())
+        assertTrue("Grammar must NOT match 달력 via example sentences", results.grammarItems.isEmpty())
+        assertTrue("Multi-meanings must NOT match 달력 via example sentences", results.multiMeanings.isEmpty())
+        assertTrue("Book PDFs must be excluded", results.bookPdfs.isEmpty())
+        assertTrue("Phrases must be excluded", results.phrases.isEmpty())
+        assertTrue("Sentence library must be excluded", results.sentenceLibrary.isEmpty())
+        assertTrue("Conversations must be excluded", results.conversations.isEmpty())
+        assertTrue("Irregular verbs must be excluded", results.irregularVerbs.isEmpty())
+        assertTrue("Speech levels must be excluded", results.speechLevels.isEmpty())
+
+        // Basic Meanings example sentences must also be excluded from both search and SQLite index
+        val db = SQLiteDatabase.openDatabase(
+            context.getDatabasePath("global_search_index.db").absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+        try {
+            val exampleBasicRows = db.rawQuery(
+                "SELECT COUNT(*) FROM search_docs WHERE source_key LIKE 'cat:basic:%' AND body LIKE '%Examples%'",
+                null
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            assertEquals("Basic Meanings must not index example sentence entries", 0, exampleBasicRows)
+        } finally {
+            db.close()
+        }
+        val basicSentenceResults = DeepSearchEngine.search(
+            context = context,
+            rawQuery = "오늘은 무슨 요일이에요",
+            allVocabulary = emptyList(),
+            allGrammar = emptyList(),
+            everydayWordsInput = emptyList(),
+            antonymsInput = emptyList(),
+            synonymsInput = emptyList(),
+            homonymsInput = emptyList(),
+            multiMeaningsInput = emptyList(),
+            extendedVerbsInput = emptyList(),
+            sortMode = SearchSortMode.RELEVANCE
+        )
+        assertTrue("Basic Meanings must NOT match example sentence queries", basicSentenceResults.basicMeanings.isEmpty())
+    }
+
+    @Test
+    fun ensureAllIndexedResumesIncompleteDatasetsWithoutRebuildingHealthyOnes() = runBlocking {
+        assertTrue(AppIndexManager.ensureAllIndexed(context))
+        assertTrue(AppIndexManager.isAllReadyFast(context))
+
+        // Simulate a non-required dataset failing while overall core DB stamp is still present
+        val dbFile = context.getDatabasePath("global_search_index.db")
+        val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
+        try {
+            db.execSQL(
+                "UPDATE dataset_registry SET status = ?, doc_count = 0, last_error = ? WHERE dataset_id = ?",
+                arrayOf(DatasetIndexStatus.FAILED.name, "Stopped mid-index", PersistentSearchIndex.SRC_BUILTIN_CATALOGS)
+            )
+        } finally {
+            db.close()
+        }
+
+        AppIndexManager.resetMemoryStateKeepDisk()
+        PersistentSearchIndex.resetMemoryStateKeepDisk()
+        assertFalse(
+            "isAllReadyFast must detect incomplete/failed datasets even when core stamp exists",
+            AppIndexManager.isAllReadyFast(context)
+        )
+
+        val beforeCatalogs = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BUILTIN_CATALOGS]?.get() ?: 0
+        val beforeGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
+
+        assertTrue(AppIndexManager.ensureAllIndexed(context))
+
+        val afterCatalogs = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_BUILTIN_CATALOGS]?.get() ?: 0
+        val afterGrammar = PersistentSearchIndex.datasetRebuildCounts[PersistentSearchIndex.SRC_GRAMMAR]?.get() ?: 0
+        assertEquals("Only incomplete dataset should rebuild on resume", beforeCatalogs + 1, afterCatalogs)
+        assertEquals("Already-indexed healthy dataset must NOT rebuild", beforeGrammar, afterGrammar)
+        assertTrue(AppIndexManager.isAllReadyFast(context))
     }
 
     private fun deleteDbFiles(name: String) {

@@ -208,6 +208,12 @@ class MainActivity : ComponentActivity() {
         com.example.data.AppIndexScheduler.enqueueIfNeeded(applicationContext)
     }
 
+    override fun onResume() {
+        super.onResume()
+        SearchPreparationCoordinator.startBackgroundWarmUp(applicationContext)
+        com.example.data.AppIndexScheduler.enqueueIfNeeded(applicationContext)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

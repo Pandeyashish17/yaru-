@@ -48,9 +48,6 @@ internal object PersistentSearchDatasetIndexers {
         writer: SearchDocWriter
     ): DatasetStreamResult = when (datasetId) {
         PersistentSearchIndex.SRC_GRAMMAR -> DatasetStreamResult(streamGrammar(appCtx, writer))
-        PersistentSearchIndex.SRC_SURVIVAL -> DatasetStreamResult(streamSurvival(appCtx, writer))
-        PersistentSearchIndex.SRC_LISTENING -> DatasetStreamResult(streamListening(appCtx, writer))
-        PersistentSearchIndex.SRC_CONVERSATION -> DatasetStreamResult(streamConversations(appCtx, writer))
         PersistentSearchIndex.SRC_RELATED_WORDS -> DatasetStreamResult(streamRelatedWords(appCtx, writer))
         PersistentSearchIndex.SRC_PROVERB -> DatasetStreamResult(streamProverbs(appCtx, writer))
         PersistentSearchIndex.SRC_EVERYDAY -> DatasetStreamResult(streamEveryday(appCtx, writer))
@@ -62,14 +59,9 @@ internal object PersistentSearchDatasetIndexers {
         PersistentSearchIndex.SRC_ADVERB -> DatasetStreamResult(streamAdverbs(appCtx, writer))
         PersistentSearchIndex.SRC_CONNECTOR -> DatasetStreamResult(streamConnectors(appCtx, writer))
         PersistentSearchIndex.SRC_TEXTING -> DatasetStreamResult(streamTexting(appCtx, writer))
-        PersistentSearchIndex.SRC_SPEECH_LEVEL -> DatasetStreamResult(streamSpeechLevels(appCtx, writer))
         PersistentSearchIndex.SRC_SHORTENED -> DatasetStreamResult(streamShortened(appCtx, writer))
         PersistentSearchIndex.SRC_HANJA -> DatasetStreamResult(streamHanja(appCtx, writer))
-        PersistentSearchIndex.SRC_SPACING -> DatasetStreamResult(streamSpacing(appCtx, writer))
-        PersistentSearchIndex.SRC_NOUN_MOD -> DatasetStreamResult(streamNounMod(appCtx, writer))
-        PersistentSearchIndex.SRC_DEMONSTRATIVE -> DatasetStreamResult(streamDemonstratives(appCtx, writer))
         PersistentSearchIndex.SRC_LOANWORD -> DatasetStreamResult(streamLoanwords(appCtx, writer))
-        PersistentSearchIndex.SRC_DIALOGUE -> DatasetStreamResult(streamDialogues(appCtx, writer))
         PersistentSearchIndex.SRC_GUIDES -> streamGuides(appCtx, writer)
         PersistentSearchIndex.SRC_BUILTIN_CATALOGS -> DatasetStreamResult(streamBuiltinCatalogs(writer))
         else -> DatasetStreamResult(0)
@@ -80,15 +72,12 @@ internal object PersistentSearchDatasetIndexers {
         var count = 0
         for (item in items) {
             if (item.id.isBlank() || item.koreanWord.isBlank()) continue
-            val meaningsText = item.meanings.joinToString(" ") { "${it.nepaliMeaning} ${it.englishMeaning} ${it.nepaliDefinition}" }
-            val exText = item.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
+            val meaningsText = item.meanings.joinToString(" ") { "${it.nepaliMeaning} ${it.englishMeaning}" }
             val synAnt = (item.synonyms + item.antonyms + item.allRelatedWords).distinct().joinToString(" ")
-            val body = buildString(256) {
+            val body = buildString(128) {
                 append(item.topic).append(' ')
                 append(item.category).append(' ')
-                append(item.explanation).append(' ')
-                if (synAnt.isNotBlank()) append(synAnt).append(' ')
-                append(exText)
+                if (synAnt.isNotBlank()) append(synAnt)
             }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_GRAMMAR,
@@ -96,7 +85,7 @@ internal object PersistentSearchDatasetIndexers {
                 title = item.koreanWord,
                 subtitle = meaningsText,
                 body = body,
-                choseong = MultilingualTextNormalizer.extractChoseong("${item.koreanWord} $exText").take(120),
+                choseong = MultilingualTextNormalizer.extractChoseong(item.koreanWord).take(120),
                 importance = 92,
                 extraIntA = 0,
                 extraIntB = 0,
@@ -219,7 +208,6 @@ internal object PersistentSearchDatasetIndexers {
             val allClues = buildString(128) {
                 for (w in e.words) {
                     append(w.korean).append(' ').append(w.english).append(' ').append(w.nepali).append(' ')
-                    w.phrase?.let { append(it.korean).append(' ').append(it.english).append(' ').append(it.nepali).append(' ') }
                 }
             }
             val allKo = "${e.correctAnswer.korean} ${e.words.joinToString(" ") { it.korean }}"
@@ -246,13 +234,13 @@ internal object PersistentSearchDatasetIndexers {
         val entries = ProverbsRepository.loadEntries(appCtx)
         var count = 0
         for (e in entries) {
-            val exText = e.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
+            if (e.category != ProverbCategory.IDIOM) continue
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_PROVERB,
                 sourceKey = "prv:${e.id}",
                 title = e.korean,
                 subtitle = "${e.englishMeaning} • ${e.nepaliMeaning}",
-                body = "${e.literalMeaning} ${e.nepaliMessage} $exText",
+                body = e.literalMeaning,
                 choseong = MultilingualTextNormalizer.extractChoseong(e.korean).take(100),
                 importance = 76,
                 extraIntA = e.number,
@@ -366,17 +354,12 @@ internal object PersistentSearchDatasetIndexers {
                     .filter { it.isNotBlank() }
                     .joinToString(" ")
             }
-            val body = w.meanings.joinToString(" ") { m ->
-                (listOfNotNull(m.note.takeIf { it.isNotBlank() }) +
-                    m.examples.map { "${it.korean} ${it.english} ${it.nepali}" })
-                    .joinToString(" ")
-            }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_MULTI_MEANING,
                 sourceKey = "mm:${w.word}",
                 title = w.word,
                 subtitle = meanings,
-                body = body,
+                body = w.initialConsonant,
                 choseong = MultilingualTextNormalizer.extractChoseong(w.word),
                 importance = 74,
                 extraIntA = 0,
@@ -428,13 +411,12 @@ internal object PersistentSearchDatasetIndexers {
         var count = 0
         for ((idx, e) in entries.withIndex()) {
             val key = if (e.id.isNotBlank()) "$prefix:${e.id}" else "$prefix:$idx"
-            val exText = e.examples.joinToString(" ") { "${it.korean} ${it.nepali}" }
             writer.writeDoc(
                 source = source,
                 sourceKey = key,
                 title = e.korean,
                 subtitle = e.nepaliMeaning,
-                body = "${e.explanationNepali} $exText",
+                body = "",
                 choseong = MultilingualTextNormalizer.extractChoseong(e.korean),
                 importance = 76,
                 extraIntA = idx,
@@ -451,13 +433,12 @@ internal object PersistentSearchDatasetIndexers {
     private fun streamTexting(appCtx: Context, writer: SearchDocWriter): Int {
         var count = 0
         for (e in TextingShorthandRepository.loadEntries(appCtx)) {
-            val exText = e.examples.joinToString(" ") { "${it.korean} ${it.english}" }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_TEXTING,
                 sourceKey = "txt:${e.id}",
                 title = "${e.shorthand} ${e.fullForm}",
                 subtitle = "${e.english} • ${e.nepali}",
-                body = "${e.note} $exText",
+                body = "",
                 choseong = MultilingualTextNormalizer.extractChoseong(e.fullForm),
                 importance = 72,
                 extraIntA = e.number,
@@ -501,7 +482,7 @@ internal object PersistentSearchDatasetIndexers {
         var count = 0
         for (cat in OthersContentLoader.loadShortenedWords(appCtx)) {
             val itemsBody = cat.items.joinToString(" ") {
-                "${it.fullForm} ${it.shortForm} ${it.nepali} ${it.exampleKorean} ${it.exampleNepali}"
+                "${it.fullForm} ${it.shortForm} ${it.nepali}"
             }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_SHORTENED,
@@ -625,7 +606,7 @@ internal object PersistentSearchDatasetIndexers {
                     sourceKey = "lw:$catIdx:$itemIdx",
                     title = "${item.korean} ${item.origin}",
                     subtitle = item.nepali,
-                    body = "${item.exampleKorean} ${item.exampleNepali} ${cat.title}",
+                    body = cat.title,
                     choseong = MultilingualTextNormalizer.extractChoseong(item.korean),
                     importance = 72,
                     extraIntA = catIdx,
@@ -667,45 +648,6 @@ internal object PersistentSearchDatasetIndexers {
     private fun streamGuides(appCtx: Context, writer: SearchDocWriter): DatasetStreamResult {
         var count = 0
         val failedTags = mutableListOf<String>()
-        val guideSources: List<Pair<String, () -> List<TenseChapter>>> = listOf(
-            "tense" to { TenseDataLoader.loadGuide(appCtx).chapters },
-            "confusing" to { ConfusingGrammarLoader.loadGuide(appCtx).chapters },
-            "questions" to { QuestionsGuideLoader.loadGuide(appCtx).chapters },
-            "particles" to { ParticlesGuideLoader.loadGuide(appCtx).chapters },
-            "negation" to { NegationGuideLoader.loadGuide(appCtx).chapters },
-            "honorifics" to { HonorificsGuideLoader.loadGuide(appCtx).chapters },
-            "indirect" to { IndirectSpeechGuideLoader.loadGuide(appCtx).chapters },
-            "nuance" to { NuanceEndingsGuideLoader.loadGuide(appCtx).chapters },
-            "auxiliary" to { AuxiliaryVerbsGuideLoader.loadGuide(appCtx).chapters },
-            "address" to { AddressTermsGuideLoader.loadGuide(appCtx).chapters }
-        )
-        for ((tag, loader) in guideSources) {
-            val chapters = try {
-                loader()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                failedTags.add("$tag(${t.javaClass.simpleName})")
-                emptyList()
-            }
-            for ((idx, ch) in chapters.withIndex()) {
-                writer.writeDoc(
-                    source = PersistentSearchIndex.SRC_GUIDES,
-                    sourceKey = "gd:$tag:$idx",
-                    title = ch.title,
-                    subtitle = ch.preview,
-                    body = "${ch.badge} ${ch.rawText}",
-                    choseong = MultilingualTextNormalizer.extractChoseong("${ch.title} ${ch.rawText}").take(140),
-                    importance = 76,
-                    extraIntA = idx,
-                    extraIntB = 0,
-                    extraIntC = 0,
-                    extraText = tag,
-                    maxNgrams = 24
-                )
-                count++
-            }
-        }
         val fillers = try {
             SpokenFillersGuideLoader.loadItems(appCtx)
         } catch (e: CancellationException) {
@@ -720,7 +662,7 @@ internal object PersistentSearchDatasetIndexers {
                 sourceKey = "gd:filler:${item.id}",
                 title = item.expression,
                 subtitle = "${item.nepali} • ${item.english}",
-                body = item.searchableText,
+                body = item.category,
                 choseong = MultilingualTextNormalizer.extractChoseong(item.expression),
                 importance = 72,
                 extraIntA = item.index,
@@ -740,45 +682,18 @@ internal object PersistentSearchDatasetIndexers {
             emptyList()
         }
         for (item in mimetics) {
-            val ex = item.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_GUIDES,
                 sourceKey = "gd:mimetic:${item.id}",
                 title = item.expression,
                 subtitle = "${item.nepali} • ${item.english}",
-                body = "${item.situation} $ex",
+                body = item.category,
                 choseong = MultilingualTextNormalizer.extractChoseong(item.expression),
                 importance = 72,
                 extraIntA = item.index,
                 extraIntB = 0,
                 extraIntC = 0,
                 extraText = "mimetic",
-                maxNgrams = 20
-            )
-            count++
-        }
-        val passives = try {
-            PassiveCausativeGuideLoader.loadItems(appCtx)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (t: Throwable) {
-            failedTags.add("passive(${t.javaClass.simpleName})")
-            emptyList()
-        }
-        for (item in passives) {
-            val ex = item.examples.joinToString(" ") { "${it.korean} ${it.english} ${it.nepali}" }
-            writer.writeDoc(
-                source = PersistentSearchIndex.SRC_GUIDES,
-                sourceKey = "gd:passive:${item.id}",
-                title = "${item.displayTitle} ${item.baseVerb} ${item.derivedVerb}",
-                subtitle = "${item.derivedNepali} • ${item.derivedEnglish}",
-                body = "${item.type} ${item.baseNepali} ${item.baseEnglish} $ex",
-                choseong = MultilingualTextNormalizer.extractChoseong(item.derivedVerb),
-                importance = 72,
-                extraIntA = item.index,
-                extraIntB = 0,
-                extraIntC = 0,
-                extraText = "passive",
                 maxNgrams = 20
             )
             count++
@@ -793,6 +708,7 @@ internal object PersistentSearchDatasetIndexers {
     private fun streamBuiltinCatalogs(writer: SearchDocWriter): Int {
         var count = 0
         for ((idx, entry) in BasicMeaningsData.allSearchEntries.withIndex()) {
+            if (entry.sectionTitle.endsWith("Examples")) continue
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
                 sourceKey = "cat:basic:$idx",
@@ -809,70 +725,10 @@ internal object PersistentSearchDatasetIndexers {
             )
             count++
         }
-        for (sign in SafetySignsRepository.getAllSigns()) {
-            writer.writeDoc(
-                source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
-                sourceKey = "cat:sign:${sign.id}",
-                title = sign.shortKo,
-                subtitle = "${sign.shortEn} • ${sign.shortNe}",
-                body = "${sign.category.name} ${sign.badgeText} ${sign.descKo} ${sign.descNe} ${sign.descEn}",
-                choseong = MultilingualTextNormalizer.extractChoseong(sign.shortKo),
-                importance = 68,
-                extraIntA = sign.number,
-                extraIntB = 0,
-                extraIntC = 0,
-                extraText = "sign",
-                maxNgrams = 16
-            )
-            count++
-        }
-        for (cat in IrregularVerbsData.CATEGORIES) {
-            val lessonBody = buildString(512) {
-                append(cat.shortExample).append(' ')
-                append(cat.fullRuleNepali).append(' ')
-                if (cat.whenChanges.isNotEmpty()) append(cat.whenChanges.joinToString(" ")).append(' ')
-                if (cat.whenNotChanges.isNotEmpty()) append(cat.whenNotChanges.joinToString(" ")).append(' ')
-                if (cat.steps.isNotEmpty()) append(cat.steps.joinToString(" ")).append(' ')
-                if (cat.examplesExplained.isNotEmpty()) append(cat.examplesExplained.joinToString(" ")).append(' ')
-                if (cat.notes.isNotEmpty()) append(cat.notes.joinToString(" ")).append(' ')
-                for (v in cat.verbs) {
-                    append(v.base).append(' ').append(v.meaning).append(' ')
-                    append(v.formal).append(' ').append(v.informal).append(' ')
-                    append(v.cause).append(' ').append(v.past).append(' ').append(v.future).append(' ')
-                }
-                for (ex in cat.exceptions) {
-                    append(ex.base).append(' ').append(ex.meaning).append(' ')
-                    append(ex.informal).append(' ').append(ex.note).append(' ')
-                }
-            }
-            val choseongSrc = buildString(128) {
-                append(cat.koreanTitle)
-                for (v in cat.verbs) append(' ').append(v.base)
-                for (ex in cat.exceptions) append(' ').append(ex.base)
-            }
-            writer.writeDoc(
-                source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
-                sourceKey = "cat:irreg:${cat.id}",
-                title = "${cat.koreanTitle} ${cat.nepaliTitle}",
-                subtitle = cat.summaryRule,
-                body = lessonBody,
-                choseong = MultilingualTextNormalizer.extractChoseong(choseongSrc).take(140),
-                importance = 76,
-                extraIntA = 0,
-                extraIntB = cat.verbs.size + cat.exceptions.size,
-                extraIntC = 0,
-                extraText = "irregular",
-                maxNgrams = 20
-            )
-            count++
-        }
         for ((idx, counter) in CountersData.allCounters.withIndex()) {
-            val exText = counter.examples.joinToString(" ") { "${it.first} ${it.second}" }
-            val body = buildString(192) {
+            val body = buildString(128) {
                 append(counter.category).append(' ')
-                append(counter.forms.joinToString(" ")).append(' ')
-                if (exText.isNotBlank()) append(exText).append(' ')
-                if (counter.specialNote.isNotBlank()) append(counter.specialNote)
+                append(counter.forms.joinToString(" "))
             }
             writer.writeDoc(
                 source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
@@ -886,76 +742,6 @@ internal object PersistentSearchDatasetIndexers {
                 extraIntB = 0,
                 extraIntC = 0,
                 extraText = "counter",
-                maxNgrams = 16
-            )
-            count++
-        }
-        for ((idx, ch) in PronounUsageRepository.chapters.withIndex()) {
-            val body = buildString(256) {
-                for (block in ch.blocks) {
-                    when (block) {
-                        is PronounContentBlock.Paragraph -> append(block.text).append(' ')
-                        is PronounContentBlock.SubHeading -> append(block.text).append(' ')
-                        is PronounContentBlock.HighlightNote -> append(block.title).append(' ').append(block.text).append(' ')
-                        is PronounContentBlock.ExamplePair -> {
-                            if (block.label.isNotBlank()) append(block.label).append(' ')
-                            append(block.korean).append(' ').append(block.nepali).append(' ')
-                        }
-                        is PronounContentBlock.DialogueTurn -> {
-                            append(block.speaker).append(' ').append(block.korean).append(' ').append(block.nepali).append(' ')
-                        }
-                        is PronounContentBlock.TableBlock -> {
-                            append(block.headers.joinToString(" ")).append(' ')
-                            for (row in block.rows) append(row.joinToString(" ")).append(' ')
-                        }
-                    }
-                }
-            }
-            writer.writeDoc(
-                source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
-                sourceKey = "cat:pronoun:$idx",
-                title = ch.titleNe,
-                subtitle = ch.subtitleNe,
-                body = body,
-                choseong = MultilingualTextNormalizer.extractChoseong("${ch.titleNe} $body").take(140),
-                importance = 68,
-                extraIntA = idx,
-                extraIntB = 0,
-                extraIntC = 0,
-                extraText = "pronoun",
-                maxNgrams = 16
-            )
-            count++
-        }
-        val endings = listOf(
-            VerbEndingType.PRESENT, VerbEndingType.PAST, VerbEndingType.FUTURE, VerbEndingType.WANT,
-            VerbEndingType.PLEASE, VerbEndingType.DONT, VerbEndingType.CAN, VerbEndingType.CANT,
-            VerbEndingType.SHALL_WE, VerbEndingType.BASE
-        )
-        for ((idx, v) in VerbTransformerRepository.verbs.withIndex()) {
-            val body = buildString(384) {
-                append(v.contextObjectKo).append(' ').append(v.contextObjectNe).append(' ')
-                if (v.specialNoteNe.isNotBlank()) append(v.specialNoteNe).append(' ')
-                for (ending in endings) {
-                    val f = v.formFor(ending)
-                    append(f.fullForm).append(' ').append(f.nepali).append(' ')
-                    append(f.exampleKo).append(' ').append(f.exampleNe).append(' ')
-                    if (f.grammarNoteNe.isNotBlank()) append(f.grammarNoteNe).append(' ')
-                    append(ending.pattern).append(' ')
-                }
-            }
-            writer.writeDoc(
-                source = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
-                sourceKey = "cat:vtrans:$idx",
-                title = "${v.dictionary} ${v.stem}",
-                subtitle = v.baseMeaningNe,
-                body = body,
-                choseong = MultilingualTextNormalizer.extractChoseong("${v.dictionary} $body").take(140),
-                importance = 68,
-                extraIntA = idx,
-                extraIntB = 0,
-                extraIntC = 0,
-                extraText = "verb_transformer",
                 maxNgrams = 16
             )
             count++

@@ -1164,18 +1164,6 @@ fun HomeScreen(
             }
         }
 
-        HomeQuickMenuFab(
-            expanded = fabMenuExpanded,
-            onClick = {
-                appHaptics.tap()
-                fabMenuExpanded = !fabMenuExpanded
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 18.dp, bottom = 18.dp)
-        )
-
         HomeQuickMenuOverlay(
             expanded = fabMenuExpanded,
             onDismiss = { fabMenuExpanded = false },
@@ -1191,6 +1179,18 @@ fun HomeScreen(
                 showRemindersDialog = true
             },
             modifier = Modifier.fillMaxSize()
+        )
+
+        HomeQuickMenuFab(
+            expanded = fabMenuExpanded,
+            onClick = {
+                appHaptics.tap()
+                fabMenuExpanded = !fabMenuExpanded
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = 18.dp)
         )
 
         if (showRemindersDialog) {
@@ -1702,29 +1702,20 @@ private fun HomeQuickMenuOverlay(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val appHaptics = rememberAppHaptics()
-    val overlayScope = rememberCoroutineScope()
-    val density = LocalDensity.current
-
-    val dockDragOffsetY = remember { Animatable(0f) }
-
-    LaunchedEffect(expanded) {
-        if (expanded) {
-            dockDragOffsetY.snapTo(0f)
-        }
-    }
 
     BackHandler(enabled = expanded) {
         onDismiss()
     }
 
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val dismissDock: () -> Unit = remember(appHaptics) {
+    val dismissMenu: () -> Unit = remember(appHaptics) {
         {
             appHaptics.tick()
             currentOnDismiss()
         }
     }
-    val dockOptions = remember(
+
+    val quickLinks = remember(
         totalSaved,
         remindersEnabled,
         hasNotificationPermission,
@@ -1737,7 +1728,6 @@ private fun HomeQuickMenuOverlay(
         listOf(
             QuickDockOption(
                 label = "Logo & Splash",
-                icon = Icons.Outlined.AutoAwesome,
                 accentIndex = 2,
                 testTag = "home_fab_option_logo_splash",
                 onClick = {
@@ -1747,7 +1737,6 @@ private fun HomeQuickMenuOverlay(
             ),
             QuickDockOption(
                 label = "Themes",
-                icon = Icons.Outlined.Palette,
                 accentIndex = 1,
                 testTag = "home_fab_option_themes",
                 onClick = {
@@ -1757,7 +1746,6 @@ private fun HomeQuickMenuOverlay(
             ),
             QuickDockOption(
                 label = "Wallpapers",
-                icon = Icons.Outlined.Wallpaper,
                 accentIndex = 4,
                 testTag = "home_fab_option_wallpapers",
                 onClick = {
@@ -1767,7 +1755,6 @@ private fun HomeQuickMenuOverlay(
             ),
             QuickDockOption(
                 label = if (totalSaved > 0) "Saved (${if (totalSaved > 99) "99+" else totalSaved})" else "Saved",
-                icon = if (totalSaved > 0) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                 accentIndex = 0,
                 testTag = "home_fab_option_saved",
                 onClick = {
@@ -1777,11 +1764,6 @@ private fun HomeQuickMenuOverlay(
             ),
             QuickDockOption(
                 label = if (remindersEnabled && hasNotificationPermission) "Alerts · On" else "Notifications",
-                icon = if (remindersEnabled && hasNotificationPermission) {
-                    Icons.Outlined.NotificationsActive
-                } else {
-                    Icons.Outlined.NotificationsNone
-                },
                 accentIndex = 3,
                 testTag = "home_fab_option_notifications",
                 onClick = {
@@ -1792,27 +1774,20 @@ private fun HomeQuickMenuOverlay(
         )
     }
 
-    val maxFadeRangePx = with(density) { 260.dp.toPx() }
-    val dismissThresholdPx = with(density) { 88.dp.toPx() }
-    val maxUpPullPx = with(density) { 18.dp.toPx() }
-
     Box(modifier = modifier) {
         AnimatedVisibility(
             visible = expanded,
-            enter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(180)),
-            exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(150))
+            enter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(160)),
+            exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(130))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawBehind {
-                        val progress = (dockDragOffsetY.value / maxFadeRangePx).coerceIn(0f, 1f)
-                        drawRect(Color.Black.copy(alpha = 0.44f * (1f - progress * 0.85f)))
-                    }
+                    .background(Color.Black.copy(alpha = 0.28f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = dismissDock
+                        onClick = dismissMenu
                     )
             )
         }
@@ -1823,197 +1798,54 @@ private fun HomeQuickMenuOverlay(
                 fadeIn(snap())
             } else {
                 slideInVertically(
-                    initialOffsetY = { (it * 0.36f).toInt() },
+                    initialOffsetY = { (it * 0.22f).toInt() },
                     animationSpec = AppSprings.sheetOffset
                 ) + scaleIn(
-                    initialScale = 0.48f,
-                    transformOrigin = TransformOrigin(0.92f, 0.95f),
-                    animationSpec = AppSprings.sheetSettle
-                ) + fadeIn(tween(220))
+                    initialScale = 0.86f,
+                    transformOrigin = TransformOrigin(1f, 1f),
+                    animationSpec = AppSprings.subtleBounce
+                ) + fadeIn(tween(180))
             },
             exit = if (reduceMotion) {
                 fadeOut(snap())
             } else {
                 slideOutVertically(
-                    targetOffsetY = { (it * 0.28f).toInt() },
-                    animationSpec = tween(200)
+                    targetOffsetY = { (it * 0.18f).toInt() },
+                    animationSpec = tween(150)
                 ) + scaleOut(
-                    targetScale = 0.56f,
-                    transformOrigin = TransformOrigin(0.92f, 0.95f),
-                    animationSpec = tween(200)
-                ) + fadeOut(tween(170))
+                    targetScale = 0.88f,
+                    transformOrigin = TransformOrigin(1f, 1f),
+                    animationSpec = tween(150)
+                ) + fadeOut(tween(130))
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)
+                .padding(end = 18.dp, bottom = 86.dp)
         ) {
-            QuickDockMenu(
-                options = dockOptions,
-                onDismiss = dismissDock,
-                modifier = Modifier
-                    .graphicsLayer {
-                        val dragY = dockDragOffsetY.value
-                        val progress = (dragY / maxFadeRangePx).coerceIn(0f, 1f)
-                        translationY = dragY
-                        val s = if (reduceMotion) 1f else (1f - progress * 0.04f)
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .pointerInput(expanded, reduceMotion) {
-                        if (!expanded) return@pointerInput
-                        val tracker = VelocityTracker()
-                        detectVerticalDragGestures(
-                            onDragStart = { tracker.resetTracking() },
-                            onDragCancel = {
-                                overlayScope.launch {
-                                    if (reduceMotion) dockDragOffsetY.snapTo(0f)
-                                    else dockDragOffsetY.animateTo(0f, AppSprings.sheetSettle)
-                                }
-                            },
-                            onDragEnd = {
-                                val velocityY = tracker.calculateVelocity().y
-                                if (dockDragOffsetY.value > dismissThresholdPx || velocityY > 650f) {
-                                    dismissDock()
-                                } else {
-                                    overlayScope.launch {
-                                        if (reduceMotion) dockDragOffsetY.snapTo(0f)
-                                        else dockDragOffsetY.animateTo(0f, AppSprings.sheetSettle)
-                                    }
-                                }
-                            },
-                            onVerticalDrag = { change, dragAmount ->
-                                change.consume()
-                                tracker.addPosition(change.uptimeMillis, change.position)
-                                overlayScope.launch {
-                                    val delta = if (dragAmount < 0f && dockDragOffsetY.value <= 0f) {
-                                        dragAmount * 0.22f
-                                    } else {
-                                        dragAmount
-                                    }
-                                    dockDragOffsetY.snapTo((dockDragOffsetY.value + delta).coerceAtLeast(-maxUpPullPx))
-                                }
-                            }
-                        )
-                    }
-            )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("home_quick_dock_panel")
+            ) {
+                quickLinks.forEachIndexed { idx, option ->
+                    val reverseIndex = (quickLinks.lastIndex - idx).coerceAtLeast(0)
+                    QuickDockTextPill(
+                        option = option,
+                        staggerIndex = reverseIndex
+                    )
+                }
+            }
         }
     }
 }
 
 private data class QuickDockOption(
     val label: String,
-    val icon: ImageVector,
     val accentIndex: Int,
     val testTag: String,
     val onClick: () -> Unit
 )
-
-@Composable
-private fun QuickDockMenu(
-    options: List<QuickDockOption>,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val ext = LocalExtendedColors.current
-    val panelColor = MaterialTheme.colorScheme.surface
-    val panelBorder = if (ext.isMulticolor) {
-        ext.cardBorderFor(0, MaterialTheme.colorScheme.outlineVariant)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
-
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = panelColor,
-        border = BorderStroke(1.dp, panelBorder),
-        shadowElevation = 10.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 420.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
-            .testTag("home_quick_dock_panel")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Quick Menu",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_fab_close_menu")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close quick menu",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            val topRow = options.take(3)
-            val bottomRow = options.drop(3)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                topRow.forEachIndexed { idx, option ->
-                    QuickDockActionTile(
-                        option = option,
-                        index = idx,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            if (bottomRow.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    bottomRow.forEachIndexed { idx, option ->
-                        QuickDockActionTile(
-                            option = option,
-                            index = topRow.size + idx,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (bottomRow.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun HomeQuickMenuFab(
@@ -2045,58 +1877,37 @@ private fun HomeQuickMenuFab(
         label = "quick_fab_icon_rot"
     )
 
-    AnimatedVisibility(
-        visible = !expanded,
-        enter = if (reduceMotion) {
-            fadeIn(snap())
-        } else {
-            scaleIn(
-                initialScale = 0.56f,
-                animationSpec = AppSprings.subtleBounce
-            ) + fadeIn(tween(200))
-        },
-        exit = if (reduceMotion) {
-            fadeOut(snap())
-        } else {
-            scaleOut(
-                targetScale = 0.58f,
-                animationSpec = tween(170)
-            ) + fadeOut(tween(140))
-        },
+    Surface(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(18.dp),
+        color = bgColor,
+        contentColor = iconTint,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 6.dp,
+        tonalElevation = 3.dp,
         modifier = modifier
+            .size(56.dp)
+            .pressScale(interaction, pressedScale = 0.88f)
+            .testTag("home_fab_books_library")
     ) {
-        Surface(
-            onClick = onClick,
-            interactionSource = interaction,
-            shape = RoundedCornerShape(18.dp),
-            color = bgColor,
-            contentColor = iconTint,
-            border = BorderStroke(1.dp, borderColor),
-            shadowElevation = 6.dp,
-            tonalElevation = 3.dp,
-            modifier = Modifier
-                .size(56.dp)
-                .pressScale(interaction, pressedScale = 0.88f)
-                .testTag("home_fab_books_library")
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.Close else Icons.Outlined.GridView,
-                    contentDescription = if (expanded) "Close quick menu" else "Open quick menu",
-                    tint = iconTint,
-                    modifier = Modifier
-                        .size(23.dp)
-                        .graphicsLayer { rotationZ = iconRotation }
-                )
-            }
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.Close else Icons.Outlined.GridView,
+                contentDescription = if (expanded) "Close quick menu" else "Open quick menu",
+                tint = iconTint,
+                modifier = Modifier
+                    .size(23.dp)
+                    .graphicsLayer { rotationZ = iconRotation }
+            )
         }
     }
 }
 
 @Composable
-private fun QuickDockActionTile(
+private fun QuickDockTextPill(
     option: QuickDockOption,
-    index: Int = 0,
+    staggerIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val reduceMotion = LocalReduceMotion.current
@@ -2107,12 +1918,11 @@ private fun QuickDockActionTile(
         if (reduceMotion) {
             popProgress.snapTo(1f)
         } else {
-            if (index > 0) delay(index * 28L)
+            if (staggerIndex > 0) delay(staggerIndex * 22L)
             popProgress.animateTo(1f, AppSprings.subtleBounce)
         }
     }
-    val bgColor = ext.cardSurfaceFor(option.accentIndex, MaterialTheme.colorScheme.surfaceContainerLow)
-    val iconColor = ext.cardIconFor(option.accentIndex, MaterialTheme.colorScheme.primary)
+    val bgColor = ext.cardSurfaceFor(option.accentIndex, MaterialTheme.colorScheme.surfaceContainerHigh)
     val textColor = ext.cardContentFor(option.accentIndex, MaterialTheme.colorScheme.onSurface)
     val borderColor = ext.cardBorderFor(option.accentIndex, MaterialTheme.colorScheme.outlineVariant)
 
@@ -2122,35 +1932,27 @@ private fun QuickDockActionTile(
         shape = RoundedCornerShape(16.dp),
         color = bgColor,
         border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 4.dp,
         modifier = modifier
-            .heightIn(min = 68.dp)
+            .heightIn(min = 48.dp)
             .graphicsLayer {
                 val p = popProgress.value
                 alpha = p.coerceIn(0f, 1f)
-                val s = 0.78f + 0.22f * p
+                val s = 0.84f + 0.16f * p
                 scaleX = s
                 scaleY = s
                 translationY = (1f - p) * 14f * density
             }
-            .pressScale(interaction, pressedScale = 0.91f)
+            .pressScale(interaction, pressedScale = 0.93f)
             .testTag(option.testTag)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
-            Icon(
-                imageVector = option.icon,
-                contentDescription = option.label,
-                tint = iconColor,
-                modifier = Modifier.size(22.dp)
-            )
             Text(
                 text = option.label,
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = textColor,
                 maxLines = 1,

@@ -197,8 +197,9 @@ class MotionAndUiPolishTest {
         composeRule.onNodeWithTag("home_fab_books_library").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_quick_dock_panel").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_fab_close_menu").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("home_fab_books_library").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_quick_dock_panel").assertDoesNotExist()
 
         composeRule.onNodeWithTag("home_study_list").performScrollToIndex(6)
         composeRule.waitForIdle()

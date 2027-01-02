@@ -114,15 +114,7 @@ object AppIndexManager {
             assetPaths = listOf(LiterateDictionaryRepository.ASSET_FILE)
         ),
 
-        // 2. Core large textbook & library datasets in global_search_index.db
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_PDF,
-            displayName = "EPS-TOPIK Textbook",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("epstopik_index.json")
-        ),
+        // 2. Core meaning-only datasets in global_search_index.db
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_CULTURE,
             displayName = "Culture & Information",
@@ -133,22 +125,6 @@ object AppIndexManager {
             assetDirPrefixes = listOf("culture")
         ),
         SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_SENTENCE,
-            displayName = "Sentence Library",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("sentence_library.json")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_PHRASE,
-            displayName = "Korean Phrases",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetDirPrefixes = listOf("phrases")
-        ),
-        SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_BOOK_WORD,
             displayName = "Book Vocabulary",
             group = IndexGroup.DEEP_SEARCH,
@@ -157,7 +133,7 @@ object AppIndexManager {
             assetDirPrefixes = listOf("book_meanings")
         ),
 
-        // 3. All additional JSON & text study datasets (now persistently indexed!)
+        // 3. Meaning-only JSON & text study datasets (no example sentences, no phrases/dialogues/PDFs)
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_GRAMMAR,
             displayName = "Grammar Patterns",
@@ -165,30 +141,6 @@ object AppIndexManager {
             schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
             requiredForDeepSearch = true,
             assetPaths = listOf("grammar/noun_grammar.json", "grammar/verb_grammar.json")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_SURVIVAL,
-            displayName = "Survival Korean",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetDirPrefixes = listOf("survival")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_LISTENING,
-            displayName = "Listening Transcripts",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("listening_conversations.json")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_CONVERSATION,
-            displayName = "Conversations",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("conversation_collections.json")
         ),
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_RELATED_WORDS,
@@ -200,11 +152,11 @@ object AppIndexManager {
         ),
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_PROVERB,
-            displayName = "Proverbs & Idioms",
+            displayName = "Idioms",
             group = IndexGroup.DEEP_SEARCH,
             schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
             requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/korean_proverbs.txt", "grammar/korean_idioms.txt")
+            assetPaths = listOf("grammar/korean_idioms.txt")
         ),
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_EVERYDAY,
@@ -248,7 +200,7 @@ object AppIndexManager {
         ),
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_EXT_VERB,
-            displayName = "Extended Verbs",
+            displayName = "Verbs & Adjectives",
             group = IndexGroup.DEEP_SEARCH,
             schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
             requiredForDeepSearch = true,
@@ -279,14 +231,6 @@ object AppIndexManager {
             assetPaths = listOf("grammar/texting_shorthand.json")
         ),
         SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_SPEECH_LEVEL,
-            displayName = "Speech Levels",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/speech_levels.json")
-        ),
-        SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_SHORTENED,
             displayName = "Shortened Words",
             group = IndexGroup.DEEP_SEARCH,
@@ -303,30 +247,6 @@ object AppIndexManager {
             assetPaths = listOf("grammar/hanja_roots.json")
         ),
         SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_SPACING,
-            displayName = "Spacing Rules",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/spacing_rules.json")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_NOUN_MOD,
-            displayName = "Noun Modifying",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/noun_modifying.json")
-        ),
-        SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_DEMONSTRATIVE,
-            displayName = "Demonstratives & Questions",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/demonstratives_questions.json")
-        ),
-        SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_LOANWORD,
             displayName = "Loanwords & Konglish",
             group = IndexGroup.DEEP_SEARCH,
@@ -335,38 +255,19 @@ object AppIndexManager {
             assetPaths = listOf("grammar/loanwords_konglish.json")
         ),
         SearchDatasetDescriptor(
-            id = PersistentSearchIndex.SRC_DIALOGUE,
-            displayName = "Dialogues & Passages",
-            group = IndexGroup.DEEP_SEARCH,
-            schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
-            requiredForDeepSearch = true,
-            assetPaths = listOf("grammar/dialogues_passages.json")
-        ),
-        SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_GUIDES,
-            displayName = "Grammar Guides",
+            displayName = "Fillers & Idioms",
             group = IndexGroup.DEEP_SEARCH,
             schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
             requiredForDeepSearch = true,
             assetPaths = listOf(
-                "grammar/address_terms_guide.txt",
-                "grammar/auxiliary_verbs_guide.txt",
-                "grammar/confusing_grammar_guide.txt",
-                "grammar/honorifics_guide.txt",
-                "grammar/indirect_speech_guide.txt",
                 "grammar/mimetic_idioms_guide.txt",
-                "grammar/negation_guide.txt",
-                "grammar/nuance_endings_guide.txt",
-                "grammar/particles_guide.txt",
-                "grammar/passive_causative_guide.txt",
-                "grammar/questions_guide.txt",
-                "grammar/spoken_fillers_guide.txt",
-                "grammar/tense_guide.txt"
+                "grammar/spoken_fillers_guide.txt"
             )
         ),
         SearchDatasetDescriptor(
             id = PersistentSearchIndex.SRC_BUILTIN_CATALOGS,
-            displayName = "Core Reference Catalogs",
+            displayName = "Basic Meanings & Counters",
             group = IndexGroup.DEEP_SEARCH,
             schemaVersion = PersistentSearchIndex.INDEX_SCHEMA_VERSION,
             requiredForDeepSearch = false,
@@ -407,7 +308,15 @@ object AppIndexManager {
         val dictReady = LiterateDictionaryRepository.isReadyInMemory() ||
             LiterateDictionaryRepository.isCachedOnDisk(appCtx)
         val deepReady = PersistentSearchIndex.isIndexBuilt(appCtx)
-        return dictReady && deepReady
+        return dictReady && deepReady && findIncompleteDeepDatasets(appCtx).isEmpty()
+    }
+
+    internal fun findIncompleteDeepDatasets(context: Context): List<SearchDatasetDescriptor> {
+        val persisted = PersistentSearchIndex.readAllDatasetRecords(context.applicationContext)
+        return allDescriptors.filter { desc ->
+            if (desc.group != IndexGroup.DEEP_SEARCH) return@filter false
+            persisted[desc.id]?.status != DatasetIndexStatus.INDEXED
+        }
     }
 
     fun isDeepSearchReadyFast(context: Context): Boolean =
@@ -571,9 +480,31 @@ object AppIndexManager {
         var deepOk = PersistentSearchIndex.isIndexBuilt(appCtx)
 
         if (dictOk && deepOk) {
+            val incomplete = findIncompleteDeepDatasets(appCtx)
+            if (incomplete.isEmpty()) {
+                refreshSnapshotFromDisk(appCtx, isIndexing = false)
+                onProgress?.invoke(100, "Ready", totalDatasets, totalDatasets)
+                return@withLock true
+            }
+            var repairedAll = true
+            _state.value = _state.value.copy(
+                isIndexing = true,
+                isDictionaryReady = true,
+                isDeepSearchReady = true,
+                activeLabel = "Resuming remaining search indexes",
+                lastError = null
+            )
+            for ((idx, desc) in incomplete.withIndex()) {
+                val pct = ((idx * 99) / incomplete.size.coerceAtLeast(1)).coerceIn(0, 99)
+                onProgress?.invoke(pct, "Indexing ${desc.displayName}", idx, incomplete.size)
+                val ok = PersistentSearchIndex.rebuildSingleDataset(appCtx, desc.id)
+                if (!ok) repairedAll = false
+            }
             refreshSnapshotFromDisk(appCtx, isIndexing = false)
-            onProgress?.invoke(100, "Ready", totalDatasets, totalDatasets)
-            return@withLock true
+            if (repairedAll) {
+                onProgress?.invoke(100, "All search indexes ready", totalDatasets, totalDatasets)
+            }
+            return@withLock repairedAll
         }
 
         _state.value = _state.value.copy(

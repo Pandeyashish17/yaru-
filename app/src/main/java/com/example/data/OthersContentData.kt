@@ -41,15 +41,19 @@ data class NounModifyingTransform(
 @JsonClass(generateAdapter = true)
 data class NounModifyingPattern(
     val id: String = "",
+    val badge: String = "",
     val title: String = "",
     val subtitle: String = "",
     val ruleNepali: String = "",
+    val markdown: String = "",
     val transforms: List<NounModifyingTransform> = emptyList(),
     val examples: List<KoreanNepaliExample> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
 internal data class NounModifyingRoot(
+    val title: String = "",
+    val subtitle: String = "",
     val patterns: List<NounModifyingPattern> = emptyList()
 )
 

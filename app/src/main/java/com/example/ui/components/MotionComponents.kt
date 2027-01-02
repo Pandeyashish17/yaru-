@@ -485,9 +485,9 @@ internal fun computeDepthScrollMetrics(
     lastVisibleItemBottom: Int?,
     totalItemsCount: Int,
     maxContentBottom: Float,
-    minScale: Float = 0.955f,
-    maxScale: Float = 1.012f,
-    minAlpha: Float = 0.80f,
+    minScale: Float = 0.972f,
+    maxScale: Float = 1.007f,
+    minAlpha: Float = 0.86f,
     centerOffsetFraction: Float = 0.45f,
     activity: Float = 1f
 ): DepthScrollMetrics {
@@ -542,9 +542,9 @@ internal fun computeDepthScrollMetrics(
 fun Modifier.depthScrollEffect(
     listState: LazyListState,
     itemKey: Any,
-    minScale: Float = 0.955f,
-    maxScale: Float = 1.012f,
-    minAlpha: Float = 0.80f,
+    minScale: Float = 0.972f,
+    maxScale: Float = 1.007f,
+    minAlpha: Float = 0.86f,
     centerOffsetFraction: Float = 0.45f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
@@ -620,9 +620,9 @@ fun Modifier.depthScrollEffect(
 fun Modifier.depthScrollEffect(
     gridState: LazyGridState,
     itemKey: Any,
-    minScale: Float = 0.955f,
-    maxScale: Float = 1.012f,
-    minAlpha: Float = 0.80f,
+    minScale: Float = 0.972f,
+    maxScale: Float = 1.007f,
+    minAlpha: Float = 0.86f,
     centerOffsetFraction: Float = 0.45f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
@@ -723,9 +723,9 @@ private class DepthScrollItemBounds {
  */
 fun Modifier.depthScrollItem(
     host: DepthScrollViewportState,
-    minScale: Float = 0.955f,
-    maxScale: Float = 1.012f,
-    minAlpha: Float = 0.80f,
+    minScale: Float = 0.972f,
+    maxScale: Float = 1.007f,
+    minAlpha: Float = 0.86f,
     centerOffsetFraction: Float = 0.45f
 ): Modifier = composed {
     if (LocalReduceMotion.current) return@composed this
